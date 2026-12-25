@@ -1,0 +1,1 @@
+{"code":"OK","message":"OK","data":{"status":"ok","version":"1.0.0","checks":{"db":true,"cache":true,"storage":true},"time":"2026-12-24T06:32:00Z"},"request_id":"01MAKBZPKA7F7ACDXZ2XNQXXK0"}

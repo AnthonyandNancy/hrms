@@ -11,6 +11,36 @@ use Tests\Support\PeopleTestCase;
  */
 final class CrossLegalEntityTest extends PeopleTestCase
 {
+    public function test_retired_employment_transfer_returns_gone_without_writing_any_business_rows(): void
+    {
+        $scenario = $this->scenario();
+        $employment = $scenario->employment($scenario->person(), 'RETIRED-TRANSFER-1');
+        $this->autoIdempotencyTestKeys = false;
+
+        $before = [
+            'employments' => \App\Modules\People\Models\Employment::query()->count(),
+            'assignments' => \App\Modules\People\Models\Assignment::query()->count(),
+            'cases' => \App\Modules\Workflow\Models\CaseModel::query()->count(),
+        ];
+
+        $this->postJson("/v1/employments/{$employment->id}/transfer", [
+            'employee_no' => 'RETIRED-TRANSFER-2',
+            'valid_from' => '2026-12-01',
+            'org_unit_id' => $scenario->orgUnit('RETIRED-TRANSFER-ORG')->id,
+        ])
+            ->assertStatus(410)
+            ->assertJsonPath('code', 'LEGACY_WRITE_RETIRED')
+            ->assertJsonPath('data.reason', 'LEGACY_WRITE_RETIRED')
+            ->assertJsonPath('data.replacement', '/v1/lifecycle/transfers')
+            ->assertJsonPath('data.employment_transfer_written', false);
+
+        $this->assertSame($before, [
+            'employments' => \App\Modules\People\Models\Employment::query()->count(),
+            'assignments' => \App\Modules\People\Models\Assignment::query()->count(),
+            'cases' => \App\Modules\Workflow\Models\CaseModel::query()->count(),
+        ]);
+    }
+
     public function test_assignment_to_an_inactive_department_is_rejected_with_reason_code(): void
     {
         $scenario = $this->scenario();

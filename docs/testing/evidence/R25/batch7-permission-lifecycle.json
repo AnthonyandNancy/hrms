@@ -1,0 +1,338 @@
+{
+  "generatedAt": "2026-12-25T03:57:59.131Z",
+  "commit": "a485129df7715afc997353bd9119905b1cb14f66",
+  "total": 12,
+  "pass": 8,
+  "fail": 4,
+  "results": [
+    {
+      "id": "R25-M1-ROLE-CREATE",
+      "bug": null,
+      "name": "创建临时角色 201，DB ACTIVE/TEMPORARY/version=1/expires 2027-01-18，能力 1 条",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "code": "AI_R25_ROLE_20261225035750",
+        "db": {
+          "code": "AI_R25_ROLE_20261225035750",
+          "name": "AI_TEST R25 权限生命周期角色",
+          "kind": "TEMPORARY",
+          "status": "ACTIVE",
+          "version": "1",
+          "expires_at": "2027-01-18 00:00:00"
+        },
+        "caps": [
+          {
+            "capability_code": "people.employee.read",
+            "anchor_type": "COMPANY",
+            "anchor_mode": "FIXED",
+            "field_profile": "P1_INTERNAL"
+          }
+        ]
+      }
+    },
+    {
+      "id": "R25-M2-ROLE-PAGE-AUTH",
+      "bug": null,
+      "name": "角色授权页 hr-employees + UI 操作 people.employee:read 200；DB role_pages/role_ui_permissions 写入",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "pages": [
+          {
+            "page_code": "hr-employees"
+          }
+        ],
+        "uiPerms": [
+          {
+            "permission_key": "people.employee",
+            "operation_key": "read"
+          }
+        ]
+      }
+    },
+    {
+      "id": "R25-M3-USER-BIND-ROLE",
+      "bug": null,
+      "name": "创建用户 201 并绑定自定义角色 200，DB 当前 auth_version 下 user_roles 存在且能力继承",
+      "status": "FAIL",
+      "detail": {
+        "userCreate": 201,
+        "uid": 9,
+        "bind": 200,
+        "rolesDb": [
+          {
+            "role_code": "AI_R25_ROLE_20261225035750",
+            "state": "ACTIVE",
+            "auth_version": "1"
+          },
+          {
+            "role_code": "AI_R25_ROLE_20261225035750",
+            "state": "ACTIVE",
+            "auth_version": "2"
+          }
+        ]
+      }
+    },
+    {
+      "id": "R25-M4-INITIAL-LOGIN",
+      "bug": null,
+      "name": "新用户登录 200；/me/permissions 含 people.employee.read 与 hr-employees；员工列表 200 且可见多条（COMPANY 范围）",
+      "status": "PASS",
+      "detail": {
+        "login": 200,
+        "capsCount": 1,
+        "hasEmployeeRead": true,
+        "pages": [
+          "hr-employees"
+        ],
+        "employees": 200,
+        "total": 20,
+        "sampleCount": 20
+      }
+    },
+    {
+      "id": "R25-M5-ROLE-REFERENCED-DELETE",
+      "bug": null,
+      "name": "仍绑定给用户的角色删除应被拒绝 409（如允许则记录实际）",
+      "status": "PASS",
+      "detail": {
+        "status": 409,
+        "code": "CONFLICT",
+        "reason": "ROLE_IN_USE",
+        "roleStillExists": "1"
+      }
+    },
+    {
+      "id": "R25-M6-ROLE-REVOKE-PROPAGATION",
+      "bug": null,
+      "name": "撤销角色 people.employee.read 后：旧会话与重新登录均不再含该能力，旧/新会话员工接口均 403",
+      "status": "FAIL",
+      "detail": {
+        "replace": 200,
+        "sameHasCap": false,
+        "sameEmpStatus": 401,
+        "newLogin": 200,
+        "newHasCap": false,
+        "newEmpStatus": 403,
+        "dbCaps": [
+          {
+            "capability_code": "people.contract.read"
+          }
+        ]
+      }
+    },
+    {
+      "id": "R25-M7-ROLE-CHANGE-UNION",
+      "bug": null,
+      "name": "旧会话在改绑 REPORT_VIEWER 后即时获得 reporting.report.read 且报表运行 200；失去 people.employee.read 后员工接口 403",
+      "status": "FAIL",
+      "detail": {
+        "bind": 200,
+        "hasReport": false,
+        "reportStatus": 401,
+        "empStatus": 401,
+        "rolesDb": [
+          {
+            "role_code": "AI_R25_ROLE_20261225035750",
+            "state": "ACTIVE"
+          },
+          {
+            "role_code": "AI_R25_ROLE_20261225035750",
+            "state": "ACTIVE"
+          },
+          {
+            "role_code": "AI_R25_ROLE_20261225035750",
+            "state": "REVOKED"
+          },
+          {
+            "role_code": "REPORT_VIEWER",
+            "state": "ACTIVE"
+          },
+          {
+            "role_code": "REPORT_VIEWER",
+            "state": "ACTIVE"
+          }
+        ]
+      }
+    },
+    {
+      "id": "R25-M8-BINDING-CLEAR",
+      "bug": null,
+      "name": "清空角色绑定 200 后旧会话不再有业务能力，报表运行/员工读取均 401/403",
+      "status": "PASS",
+      "detail": {
+        "clear": 200,
+        "capsCount": 0,
+        "reportStatus": 401,
+        "empStatus": 401,
+        "rolesDb": [
+          {
+            "role_code": "AI_R25_ROLE_20261225035750",
+            "state": "ACTIVE"
+          },
+          {
+            "role_code": "AI_R25_ROLE_20261225035750",
+            "state": "ACTIVE"
+          },
+          {
+            "role_code": "AI_R25_ROLE_20261225035750",
+            "state": "REVOKED"
+          },
+          {
+            "role_code": "REPORT_VIEWER",
+            "state": "ACTIVE"
+          },
+          {
+            "role_code": "REPORT_VIEWER",
+            "state": "REVOKED"
+          }
+        ]
+      }
+    },
+    {
+      "id": "R25-M9-DISABLE-INVALIDATES-SESSION",
+      "bug": null,
+      "name": "停用用户 200 后既有会话 /me 与员工接口均 401；停用账号重新登录失败 401/403",
+      "status": "PASS",
+      "detail": {
+        "disable": 200,
+        "oldMe": 401,
+        "oldMeReason": "SESSION_INVALID",
+        "oldEmp": 401,
+        "loginDisabled": 401,
+        "db": {
+          "id": "9",
+          "status": "DISABLED",
+          "auth_version": "5"
+        }
+      }
+    },
+    {
+      "id": "R25-M10-PROTECTED-ROLE",
+      "bug": null,
+      "name": "角色列表 200 含 15 角色；SUPER_ADMIN 删除/停用均 409 PROTECTED_ROLE_IMMUTABLE 且仍 ACTIVE",
+      "status": "PASS",
+      "detail": {
+        "roles": 200,
+        "count": 15,
+        "super": {
+          "updated_at": "2026-12-24T06:30:31Z",
+          "code": "SUPER_ADMIN",
+          "name": "超级管理员",
+          "kind": "PROTECTED",
+          "status": "ACTIVE",
+          "protected": true,
+          "version": 1,
+          "purpose": "在法定实体范围内拥有完整管理权限，授权需设定时限并定期复核。",
+          "expires_at": null,
+          "scope": {
+            "mode": "FIXED",
+            "anchors": [
+              {
+                "anchor_type": "COMPANY",
+                "anchor_id": null,
+                "label": "COMPANY"
+              }
+            ]
+          },
+          "capabilities": [
+            {
+              "capability": "*",
+              "anchor_type": "COMPANY",
+              "anchor_mode": "FIXED",
+              "anchor_key": "0",
+              "anchor_id": null,
+              "field_profile": "P3_RESTRICTED"
+            }
+          ],
+          "is_template": true,
+          "capability_count": 1,
+          "page_count": 38,
+          "member_count": 1,
+          "active_member_count": 1,
+          "counts": {
+            "capabilities": 1,
+            "pages": 38,
+            "members": 1,
+            "active_members": 1
+          },
+          "last_superadmin_safe": {
+            "is_super_admin": true,
+            "is_last_super_admin": true,
+            "can_assign_users": false,
+            "can_edit": false,
+            "can_disable": false,
+            "can_delete": false
+          },
+          "actions": {
+            "edit": false,
+            "copy": true,
+            "disable": false,
+            "activate": false,
+            "delete": false,
+            "assign_users": false
+          },
+          "blockers": [
+            {
+              "reason": "PROTECTED_ROLE_IMMUTABLE",
+              "message": "The protected SUPER_ADMIN role cannot be changed through this operation."
+            }
+          ]
+        },
+        "del": 409,
+        "delReason": "PROTECTED_ROLE_IMMUTABLE",
+        "disable": 409,
+        "disableReason": "PROTECTED_ROLE_IMMUTABLE"
+      }
+    },
+    {
+      "id": "R25-M11-CLEANUP-ROLE-DELETE",
+      "bug": null,
+      "name": "复启用用户 200；删除未引用自定义角色 200 且角色与能力授权清除",
+      "status": "PASS",
+      "detail": {
+        "enable": 200,
+        "delete": 200,
+        "roleAfter": "0",
+        "capsAfter": "0"
+      }
+    },
+    {
+      "id": "R25-M12-MANAGED-DATA-SCOPE",
+      "bug": null,
+      "name": "LINE_MANAGER 员工列表仅返回被管理的 3 人且与库内 WORKFLOW_APPROVER 链接完全一致；管理员 COMPANY 范围可见全部；范围内详情 200，范围外详情 404/403",
+      "status": "FAIL",
+      "detail": {
+        "managerList": 200,
+        "managerTotal": 4,
+        "managerIds": [
+          2,
+          3,
+          4,
+          5
+        ],
+        "expectedManaged": [
+          1001,
+          1004,
+          1005
+        ],
+        "adminTotal": 20,
+        "inScope": 2,
+        "inDetail": 200,
+        "outScope": 1,
+        "outDetail": 404,
+        "outCode": "NOT_FOUND"
+      }
+    }
+  ],
+  "batch": "permission-lifecycle",
+  "businessDate": "2026-12-25",
+  "created": {
+    "at": "2026-12-25T03:57:50.107Z",
+    "stamp": "20261225035750",
+    "roleCode": "AI_R25_ROLE_20261225035750",
+    "userId": 9,
+    "username": "ai_r25_user_20261225035750"
+  }
+}

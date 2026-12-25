@@ -1,0 +1,48 @@
+{
+  "generatedAt": "2026-12-25T04:24:01.336Z",
+  "commit": "a485129df7715afc997353bd9119905b1cb14f66",
+  "total": 1,
+  "pass": 1,
+  "fail": 0,
+  "results": [
+    {
+      "id": "R25-ROLE9B-RECRUITER-DYNAMIC-CASE",
+      "bug": "BUG-0217",
+      "name": "仅有 workflow.case.read@CASE(DYNAMIC) 的 RECRUITER 没有 workflow.case.decide 能力；因动态 CASE 声明污染 permits()，其 POST /v1/delegations 通过路由门禁并创建委托 201；随后自行撤销 200；委托行保留但 active=0",
+      "status": "PASS",
+      "detail": {
+        "perms": 200,
+        "hasDecide": false,
+        "capsCount": 29,
+        "capSample": [
+          "workflow.case.create",
+          "workflow.case.read"
+        ],
+        "create": 201,
+        "delegId": 1,
+        "revoke": 200,
+        "dbRow": {
+          "id": "1",
+          "principal_user_id": "17",
+          "proxy_user_id": "2",
+          "valid_from": "2027-12-01",
+          "valid_to": "2027-12-02",
+          "active": "0",
+          "revoked_at": "2026-12-25 04:24:00"
+        },
+        "createBody": {
+          "id": 1,
+          "proxy_user_id": 2,
+          "principal_user_id": 17,
+          "valid_from": "2027-12-01",
+          "valid_to": "2027-12-02",
+          "max_amount_minor": 0
+        }
+      }
+    }
+  ],
+  "batch": "dynamic-case-binding-recruiter",
+  "businessDate": "2026-12-25",
+  "userId": 17,
+  "delegId": 1
+}

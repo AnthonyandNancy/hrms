@@ -68,7 +68,7 @@ const TABS: Array<{ key: TabKey; label: string; capability?: string }> = [
   { key: 'policies', label: '假期规则' },
   { key: 'balances', label: '假期余额', capability: 'time.leave.ledger.read' },
   { key: 'calendar', label: '假期日历', capability: 'time.leave.read' },
-  { key: 'reports', label: '假期汇总', capability: 'time.leave.report.read' },
+  { key: 'reports', label: '假期汇总', capability: 'time.leave.read' },
 ]
 
 const validTabs = new Set(TABS.map((tab) => tab.key))
@@ -434,7 +434,7 @@ function sectionLabel(key: string): string {
             <span v-if="balanceSummary">摘要：{{ balanceSummary }}</span>
             <span>业务日期由服务端公司时区计算，页面不读取浏览器“今天”。</span>
             <BusinessField label="请假业务日期">
-              <BusinessDatePicker :model-value="leaveRequestAsOf ?? ''" data-testid="leave-request-as-of" @change="onLeaveRequestAsOfChange" />
+              <BusinessDatePicker :model-value="leaveRequestAsOf ?? ''" data-testid="leave-request-as-of" @update:model-value="onLeaveRequestAsOfChange" />
             </BusinessField>
           </section>
           <EmptyState

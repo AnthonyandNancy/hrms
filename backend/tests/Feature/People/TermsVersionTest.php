@@ -106,4 +106,92 @@ final class TermsVersionTest extends PeopleTestCase
             'work_schedule' => 'STANDARD',
         ])->assertConflict()->assertJsonPath('data.reason', 'TERMS_EFFECTIVE_DATE_NOT_MONOTONIC');
     }
+
+    public function test_direct_terms_write_rejects_salary_fields_without_writing_a_version_or_audit(): void
+    {
+        $scenario = $this->scenario();
+        $employment = $scenario->employment($scenario->person(), 'TV-SALARY-REJECT');
+        $baseline = $scenario->terms($employment, 1, [
+            'effective_from' => '2026-01-01',
+            'base_salary_minor' => 900_000,
+            'salary_currency' => 'CNY',
+        ]);
+
+        $payload = [
+            'effective_from' => '2026-06-01',
+            'work_location' => 'Shanghai',
+            'work_schedule' => 'STANDARD',
+        ];
+
+        foreach ([
+            'base_salary_cents' => 1_000_000,
+            'base_salary_minor' => 1_000_000,
+            'salary_currency' => 'USD',
+        ] as $field => $value) {
+            $this->postJson("/v1/employments/{$employment->id}/terms", [...$payload, $field => $value], [
+                'Idempotency-Key' => 'terms-salary-reject-'.$field,
+            ])->assertUnprocessable()
+                ->assertJsonPath('code', 'VALIDATION_FAILED')
+                ->assertJsonStructure(['data' => ['fields' => [$field]]]);
+        }
+
+        $this->assertSame(1, EmploymentTerms::query()->count());
+        $this->assertSame('9999-12-31', (string) $baseline->fresh()->effective_to);
+        $this->assertDatabaseCount('audit_events', 0);
+        $this->assertDatabaseCount('outbox_events', 0);
+    }
+
+    public function test_terms_service_rejects_salary_fields_for_internal_callers(): void
+    {
+        $scenario = $this->scenario();
+        $employment = $scenario->employment($scenario->person(), 'TV-SALARY-SERVICE');
+
+        $exception = null;
+
+        try {
+            app(\App\Modules\People\Services\TermsService::class)->append($employment->id, [
+                'effective_from' => '2026-06-01',
+                'work_location' => 'Shanghai',
+                'work_schedule' => 'STANDARD',
+                'base_salary_minor' => 1_000_000,
+                'salary_currency' => 'USD',
+            ], 10);
+        } catch (\App\Shared\Exceptions\ValidationException $exception) {
+            // Expected: direct terms are not a salary write path.
+        }
+
+        $this->assertNotNull($exception);
+        $this->assertArrayHasKey('base_salary_minor', (array) ($exception->details()['fields'] ?? []));
+        $this->assertArrayHasKey('salary_currency', (array) ($exception->details()['fields'] ?? []));
+        $this->assertDatabaseCount('employment_terms', 0);
+        $this->assertDatabaseCount('audit_events', 0);
+        $this->assertDatabaseCount('outbox_events', 0);
+    }
+
+    public function test_appending_non_salary_terms_inherits_legacy_compatibility_salary(): void
+    {
+        $scenario = $this->scenario();
+        $employment = $scenario->employment($scenario->person(), 'TV-SALARY-INHERIT');
+        $baseline = $scenario->terms($employment, 1, [
+            'effective_from' => '2026-01-01',
+            'base_salary_minor' => 1_234_567,
+            'salary_currency' => 'CNY',
+        ]);
+
+        $this->postJson("/v1/employments/{$employment->id}/terms", [
+            'effective_from' => '2026-06-01',
+            'work_location' => 'Singapore',
+            'work_schedule' => 'STANDARD',
+            'salary_scheme_code' => 'SCHEME-B',
+        ], ['Idempotency-Key' => 'terms-salary-inherit'])->assertCreated()
+            ->assertJsonPath('data.version', 2)
+            ->assertJsonPath('data.salary_scheme_code', 'SCHEME-B');
+
+        $baseline->refresh();
+        $this->assertSame('2026-06-01', (string) $baseline->effective_to);
+
+        $appended = EmploymentTerms::query()->where('version', 2)->firstOrFail();
+        $this->assertSame(1_234_567, (int) $appended->base_salary_minor);
+        $this->assertSame('CNY', (string) $appended->salary_currency);
+    }
 }

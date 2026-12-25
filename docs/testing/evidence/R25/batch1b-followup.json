@@ -1,0 +1,56 @@
+{
+  "generatedAt": "2026-12-25T03:40:18.466Z",
+  "commit": "a485129df7715afc997353bd9119905b1cb14f66",
+  "total": 2,
+  "pass": 1,
+  "fail": 1,
+  "results": [
+    {
+      "id": "R25-C6-CONTRACT-SOFTDEL-INTERMEDIATE",
+      "bug": null,
+      "name": "激活后软删 200，中间态 deleted_at 非空且版本保留；恢复 200 后 deleted_at 清空且版本保留",
+      "status": "FAIL",
+      "detail": {
+        "cid": 3,
+        "act": 409,
+        "del": 200,
+        "afterDel": {
+          "id": "3",
+          "status": "ACTIVE",
+          "deleted_at": "2026-12-25 03:40:17",
+          "deleted_by": "1",
+          "delete_reason": "AI_TEST R25 软删合同"
+        },
+        "versionsAfterDel": "1",
+        "restore": 200,
+        "afterRest": {
+          "id": "3",
+          "status": "ACTIVE",
+          "deleted_at": null,
+          "deleted_by": null,
+          "delete_reason": null
+        },
+        "versionsAfterRest": "1"
+      }
+    },
+    {
+      "id": "R25-PR9-RETIRE-FUTURE-CURRENT-VIEW",
+      "bug": null,
+      "name": "未来生效退役记录在当前业务日仍可见，superseded_at 为空，retirement_effective_on 精确落库；未来日期过滤仅源码核对（列表接口无 as_of 参数）",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 2,
+        "visibleNow": true,
+        "row": {
+          "id": "3",
+          "superseded_at": null,
+          "retirement_effective_on": "2027-06-30"
+        },
+        "note": "OpenAPI GET /v1/employees/{employmentId}/education has no as_of parameter; future-date hiding is NOT RUN at runtime."
+      }
+    }
+  ],
+  "batch": "org-people-followup",
+  "businessDate": "2026-12-25"
+}

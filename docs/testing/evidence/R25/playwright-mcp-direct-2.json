@@ -1,0 +1,53 @@
+{
+  "at": "2026-12-25T04:42:00Z",
+  "tool": "direct mcp__playwright__browser_* tools (second pass)",
+  "deployment": {
+    "baseUrl": "http://localhost:5180",
+    "commit": "a485129df7715afc997353bd9119905b1cb14f66",
+    "version": "1.0.0"
+  },
+  "actorCoverage": ["demo.admin", "demo.hr"],
+  "credentialsRecorded": false,
+  "checks": [
+    {
+      "id": "MCP-D12-ROLE-AUTH-DRAWER",
+      "path": "/system/roles",
+      "observed": "角色列表 14 行；点击 HR_ADMIN 行“授权”打开角色授权抽屉，显示“角色授权 HR_ADMIN / 角色版本 1 · 目录版本 1 · 影响 1 个用户”，具备页面业务权限、目录/页面/动作/show 清空分支、页面与操作配对说明，包含锚点/字段相关文案；未点击保存，未产生授权变更。",
+      "result": "PASS",
+      "screenshot": "screens/09-role-authorization.png"
+    },
+    {
+      "id": "MCP-D13-IMPORT-WIZARD-UPLOAD-STEP",
+      "path": "/hr/employees",
+      "observed": "点击“导入员工”打开四步向导：1 选择类型与模板（员工主数据 v1、新增模式、可下载模板）→ 2 上传文件；页面声明支持 .xlsx 或 UTF-8 CSV，最大 10 MB、10,000 行、100 列，拒绝宏、外部链接和公式；文件输入 accept=.xlsx,.csv；未上传文件、未写业务数据。",
+      "result": "PASS",
+      "screenshot": "screens/10-import-upload.png"
+    },
+    {
+      "id": "MCP-D14-NOTICE-DETAIL-READS",
+      "path": "/notices?notice=1&tab=reads",
+      "observed": "从公告列表“详情”进入公告 1；详情含公告内容/审批/受众/阅读记录/模板 5 个标签及版本历史（逻辑 #1、版本 1、已发布、受众快照 9）；阅读记录显示“已读 0 个账号 / 未读 9 个账号”，提供催阅未读受众与导出阅读明细；页面说明仅已关联 IAM 账号的回执计入统计。作者在截图中脱敏为 [actor]。",
+      "result": "PASS",
+      "screenshot": "screens/11-notice-detail.png"
+    },
+    {
+      "id": "MCP-D16-ACCOUNT-SESSION-LOGOUT",
+      "path": "/account -> /login?expired=1",
+      "observed": "账号安全页显示账号/角色/会话列表（30 个其他会话）、MFA 未绑定/部署未启用；点击“退出此会话”出现确认对话框，确认后跳转 /login?expired=1；之后点击重新登录关闭“登录状态已失效”对话框并成功登录 demo.hr。属于安全会话失效/退出流程。",
+      "result": "PASS"
+    },
+    {
+      "id": "MCP-D15-LEAVE-PENDING-AFTER-REVOKE",
+      "path": "/leave?tab=balances",
+      "observed": "demo.hr 选择 DEMO-0002（姓名在截图前脱敏为 [员工]）查询假期余额：页面真实显示“年假 15 天 可用；应享 15 · 已用 0 · 待占用 2；截至 2026-12-25”。对应 Case 13 已 REVERSED、投影 REVOKED、可用/余额仍 15 天（7200 分钟），但当前业务日待占用仍显示 2 天，真实 UI 复现历史 BUG-0171。",
+      "result": "FAIL",
+      "bug": "BUG-0171",
+      "screenshot": "screens/12-leave-pending.png"
+    }
+  ],
+  "console": {
+    "expectedSessionExpiryAndAnonymous401": "会话约 30 分钟失效后出现“登录状态已失效”弹窗并跳转登录页；属会话安全预期，不是缺陷。",
+    "unexpectedErrors": 0
+  },
+  "redaction": "截图右上角账号区域已遮盖；公告作者替换为 [actor]；假期余额截图的员工姓名替换为 [员工]（DEMO-0002 编号保留）。"
+}

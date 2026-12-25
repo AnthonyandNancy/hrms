@@ -1,0 +1,172 @@
+{
+  "generatedAt": "2026-12-25T06:11:49.148Z",
+  "deployment": "a485129df7715afc997353bd9119905b1cb14f66",
+  "staticInventory": {
+    "sourceFilesScanned": 2820,
+    "vueFiles": 219,
+    "pageRecords": 41,
+    "registeredPages": 38,
+    "permissionSubpage": 1,
+    "redirects": 2,
+    "controlSites": 3478,
+    "inputs": 638,
+    "searchInputs": 90,
+    "buttons": 751,
+    "tables": 113,
+    "dialogs": 114,
+    "drawers": 65,
+    "pageActions": 210,
+    "serviceActions": 49,
+    "uniqueV1Operations": 453,
+    "openapiPaths": 353,
+    "dbTables": 190,
+    "migrations": 137,
+    "roleTemplates": 15,
+    "actualRoles": 14,
+    "capabilities": 206,
+    "uiPermissionPairs": 124
+  },
+  "execution": {
+    "uiPageVisits": 273,
+    "uiPageTargets": 39,
+    "uiRoles": 7,
+    "uiDirectMcpChecks": 28,
+    "apiAnonymousProbes": 451,
+    "apiGuardProbes": 5811,
+    "apiGuardIdentities": 13,
+    "apiGuardRoutesPerIdentity": 447,
+    "dedicatedBusinessCases": 197,
+    "phpunitTests": 3370,
+    "phpunitFailures": 2,
+    "vitestTests": 1596,
+    "vitestFailures": 0,
+    "executionTotals": {
+      "total": 7703,
+      "pass": 7005,
+      "fail": 25,
+      "skipped": 605,
+      "unverified": 68
+    },
+    "uiRetestRows": 160,
+    "uiUnverifiedRawRows": 1216,
+    "dedicatedBatchFiles": 24
+  },
+  "roleCoverage": {
+    "actualRoles": 14,
+    "actualRolesTouched": 14,
+    "identities": {
+      "demo": [
+        "A",
+        "H",
+        "M",
+        "E",
+        "P",
+        "Q",
+        "R"
+      ],
+      "synthetic": [
+        "S REPORT_VIEWER",
+        "R1 ATTENDANCE_SPECIALIST",
+        "R2 AUDITOR",
+        "R3 BENEFITS_ADMIN",
+        "R4 HR_SPECIALIST",
+        "R5 ONBOARDING_CLERK",
+        "R6 RECRUITER",
+        "R7 TRAINING_ADMIN"
+      ]
+    },
+    "gaps": [
+      "SUPER_ADMIN/SYSTEM_ADMIN not in full capability matrix; A used for lifecycle/admin flows",
+      "supplemental roles completed guard matrix but not every business lifecycle"
+    ]
+  },
+  "gaps": [
+    "Exhaustive 638-input/751-button/114-dialog/65-drawer control matrix NOT RUN; 45 original UI UNVERIFIED triaged in ui-unverified-triage.json (1 blocked: EMP-A-PAST historical date fixture)",
+    "MFA challenge NOT RUN (MFA disabled)",
+    "External email/SMS delivery not executed",
+    "Scheduled reporting subscription execution not executed (no due subscription fixture without changing next_run_at)",
+    "Only employee import type executed; /v1/imports/types exposes 9 types (departments, positions, employees, contracts, punches, leave_openings, compensations, benefit_enrollments, candidates)",
+    "Bank/tax file format not externally reconciled",
+    "Concurrency/load/long-soak NOT RUN",
+    "23 of 52 frozen historical defects not retested",
+    "SAAS/multi-tenant not applicable; employee self-service not present"
+  ],
+  "defects": {
+    "new": [
+      "BUG-0216",
+      "BUG-0217",
+      "BUG-0218",
+      "BUG-0219",
+      "BUG-0220",
+      "BUG-0221",
+      "BUG-0222",
+      "BUG-0223"
+    ],
+    "historicalReproduced": [
+      "BUG-0029",
+      "BUG-0171",
+      "BUG-0172",
+      "BUG-0176",
+      "BUG-0185",
+      "BUG-0192",
+      "BUG-0197",
+      "BUG-0208",
+      "BUG-0213"
+    ],
+    "p1": [
+      "BUG-0217"
+    ],
+    "p2": [
+      "BUG-0216",
+      "BUG-0218",
+      "BUG-0219",
+      "BUG-0222",
+      "BUG-0029",
+      "BUG-0171",
+      "BUG-0172",
+      "BUG-0192",
+      "BUG-0197"
+    ],
+    "p3": [
+      "BUG-0220",
+      "BUG-0221",
+      "BUG-0223",
+      "BUG-0176",
+      "BUG-0185",
+      "BUG-0208",
+      "BUG-0213"
+    ]
+  },
+  "historicalRegressions": {
+    "retested": 29,
+    "fixed": 18,
+    "partial": 2,
+    "stillReproducing": 9,
+    "notRetested": 23,
+    "stillIds": [
+      "BUG-0029",
+      "BUG-0171",
+      "BUG-0172",
+      "BUG-0176",
+      "BUG-0185",
+      "BUG-0192",
+      "BUG-0197",
+      "BUG-0208",
+      "BUG-0213"
+    ],
+    "partialIds": [
+      "BUG-0183",
+      "BUG-0215"
+    ]
+  },
+  "uiTriage": {
+    "file": "ui-unverified-triage.json",
+    "originalUnverified": 45,
+    "resolvedPass": 17,
+    "closedExpected": 11,
+    "closedHarness": 3,
+    "closedDirectProbe": 4,
+    "mappedDefects": 9,
+    "blocked": 1
+  }
+}

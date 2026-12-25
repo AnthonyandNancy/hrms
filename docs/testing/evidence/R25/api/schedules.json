@@ -1,0 +1,3 @@
+[
+  {"id":"R25-SCH-00001","type":"command","command":"reporting:subscriptions:run-due","chain":["everyMinute","withoutOverlapping"],"file":"backend/routes/console.php","line":13,"commandIds":["R25-CMD-00042"]}
+]

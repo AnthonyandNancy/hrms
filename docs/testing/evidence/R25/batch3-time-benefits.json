@@ -1,0 +1,247 @@
+{
+  "generatedAt": "2026-12-25T03:44:14.033Z",
+  "commit": "a485129df7715afc997353bd9119905b1cb14f66",
+  "total": 11,
+  "pass": 9,
+  "fail": 2,
+  "results": [
+    {
+      "id": "R25-T1-TRAVEL-POLICY",
+      "bug": null,
+      "name": "创建差旅政策 201，DB 金额/版本/状态落库；同城市同生效日重复发布被 409 拒绝",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "id": 1,
+        "tier": "R25F4405",
+        "db": {
+          "id": "1",
+          "city_tier": "R25F4405",
+          "hotel_cap_cents": "60000",
+          "transport_cap_cents": "30000",
+          "version": "1",
+          "status": "PUBLISHED"
+        },
+        "dup": 409,
+        "dupReason": "POLICY_EFFECTIVE_DATE_NOT_MONOTONIC"
+      }
+    },
+    {
+      "id": "R25-T2-TRAVEL-CREATE",
+      "bug": null,
+      "name": "差旅申请 201，DB PENDING_APPROVAL 且关联审批 Case",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "id": 1,
+        "caseId": 11,
+        "db": {
+          "id": "1",
+          "employment_id": "2",
+          "status": "PENDING_APPROVAL",
+          "from_date": "2027-02-10",
+          "to_date": "2027-02-12"
+        },
+        "members": [
+          {
+            "user_id": "1",
+            "role": "REQUESTER"
+          },
+          {
+            "user_id": "3",
+            "role": "APPROVER"
+          }
+        ]
+      }
+    },
+    {
+      "id": "R25-T3-TRAVEL-EXPENSE-BEFORE-APPROVAL",
+      "bug": null,
+      "name": "未审批差旅申请登记费用应被 409/422 拒绝，且 DB 无费用行",
+      "status": "PASS",
+      "detail": {
+        "status": 409,
+        "reason": "TRIP_NOT_APPROVED",
+        "rows": "0"
+      }
+    },
+    {
+      "id": "R25-T4-TRAVEL-APPROVE",
+      "bug": null,
+      "name": "HR 经领域接口审批差旅 200，Trip APPROVED 且 Case APPROVED/APPLIED",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "tripStatus": "APPROVED",
+        "caseDb": {
+          "status": "APPROVED",
+          "effect_status": "APPLIED"
+        }
+      }
+    },
+    {
+      "id": "R25-T5-TRAVEL-EXPENSE-CLAIM",
+      "bug": null,
+      "name": "已批准差旅可登记两笔费用 201，负数金额 422，按 travel_id 查询 total=2",
+      "status": "PASS",
+      "detail": {
+        "first": 201,
+        "second": 201,
+        "bad": 422,
+        "db": [
+          {
+            "id": "1",
+            "category": "TRANSPORT",
+            "amount_cents": "12500",
+            "status": "CLAIMED"
+          },
+          {
+            "id": "2",
+            "category": "MEALS",
+            "amount_cents": "25000",
+            "status": "CLAIMED"
+          }
+        ],
+        "listStatus": 200,
+        "listTotal": 2,
+        "badFields": {
+          "amount_cents": [
+            "amount cents 不能小于 0。"
+          ]
+        }
+      }
+    },
+    {
+      "id": "R25-O1-OVERTIME-POLICY",
+      "bug": null,
+      "name": "创建加班政策版本 201，DB PUBLISHED/version=1/倍率精确字符串",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "id": 1,
+        "db": {
+          "id": "1",
+          "version": "1",
+          "status": "PUBLISHED",
+          "multiplier": "1.500000",
+          "time_unit_minutes": "30",
+          "allow_pay": "1",
+          "allow_timeoff": "1"
+        }
+      }
+    },
+    {
+      "id": "R25-O2-OVERTIME-REQUEST",
+      "bug": null,
+      "name": "加班申请 201（SUBMITTED，关联 Case）；同日同员工重复 409 OVERTIME_REQUEST_DUPLICATE",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "id": 1,
+        "caseId": 12,
+        "db": {
+          "id": "1",
+          "business_date": "2027-02-15",
+          "declared_minutes": "120",
+          "status": "SUBMITTED",
+          "employment_id": "2",
+          "case_id": "12"
+        },
+        "dup": 409,
+        "dupReason": "OVERTIME_REQUEST_DUPLICATE",
+        "members": [
+          {
+            "user_id": "1",
+            "role": "REQUESTER"
+          },
+          {
+            "user_id": "3",
+            "role": "APPROVER"
+          }
+        ]
+      }
+    },
+    {
+      "id": "R25-O3-OVERTIME-APPROVE",
+      "bug": null,
+      "name": "主管经领域接口审批加班 200，请求状态 APPROVED、Case APPROVED/APPLIED",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "db": {
+          "status": "APPROVED",
+          "case_id": "12"
+        },
+        "caseDb": {
+          "status": "APPROVED",
+          "effect_status": "APPLIED"
+        },
+        "reason": "AI_TEST R25 项目上线加班"
+      }
+    },
+    {
+      "id": "R25-O4-OVERTIME-CONFIRM",
+      "bug": null,
+      "name": "HR 确认加班 90 分钟 200，DB CONFIRMED/90 且生成 APPROVED 加班记录；重复确认 409",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "reqDb": {
+          "status": "CONFIRMED",
+          "confirmed_minutes": "90",
+          "policy_version_id": "1",
+          "overtime_record_id": "1"
+        },
+        "recId": 1,
+        "recDb": {
+          "id": "1",
+          "employment_id": "2",
+          "business_date": "2027-02-15",
+          "minutes": "90",
+          "status": "APPROVED",
+          "payroll_run_id": null
+        },
+        "again": 409,
+        "againReason": "ALREADY_CONFIRMED"
+      }
+    },
+    {
+      "id": "R25-O5-OVERTIME-SETTLE-SPECIALIST",
+      "bug": "BUG-0166",
+      "name": "PAYROLL_SPECIALIST 对已确认加班记录结算 PAY 应 201 并落库；若 404/403 则复现 BUG-0166",
+      "status": "FAIL",
+      "detail": {
+        "status": 404,
+        "code": "NOT_FOUND",
+        "requestId": "01MANMS60MQSD23NHXZZ9EKRHD",
+        "settleDb": null
+      }
+    },
+    {
+      "id": "R25-O5B-OVERTIME-SETTLE-ADMIN-CONTROL",
+      "bug": "BUG-0166",
+      "name": "管理员对同一加班记录结算 PAY 201，证明记录本身合法、专员失败是授权缺陷",
+      "status": "FAIL",
+      "detail": {
+        "status": 404,
+        "db": null
+      }
+    }
+  ],
+  "batch": "time-benefits",
+  "businessDate": "2026-12-25",
+  "prefix": "AI_TEST_20261225_R25_TIME_20261225034405",
+  "error": "read-only query failed (1): ERROR 1054 (42S22) at line 2: Unknown column 'status' in 'field list'\n",
+  "created": {
+    "prefix": "AI_TEST_20261225_R25_TIME_20261225034405",
+    "businessDate": "2026-12-25",
+    "at": "2026-12-25T03:44:05.841Z",
+    "travelPolicyId": 1,
+    "travelId": 1,
+    "travelCaseId": 11,
+    "overtimePolicyId": 1,
+    "overtimeRequestId": 1,
+    "overtimeCaseId": 12,
+    "overtimeRecordId": 1
+  }
+}

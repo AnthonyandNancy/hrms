@@ -89,6 +89,110 @@ final class EmploymentWriteTest extends PeopleTestCase
         ])->assertUnprocessable();
     }
 
+    public function test_assignment_rejects_an_unknown_position_without_writes(): void
+    {
+        $scenario = $this->scenario();
+        $org = $scenario->orgUnit('ASSIGN-UNKNOWN-POS-ORG');
+        $employment = $scenario->employment($scenario->person(), 'ASSIGN-UNKNOWN-POS');
+
+        $this->postJson("/v1/employments/{$employment->id}/assignments", [
+            'org_unit_id' => $org->id,
+            'position_id' => 999_999,
+            'assignment_type' => 'PRIMARY',
+            'valid_from' => '2026-03-01',
+        ])->assertUnprocessable()
+            ->assertJsonPath('code', 'VALIDATION_FAILED')
+            ->assertJsonPath('data.reason', 'POSITION_ORG_MISMATCH')
+            ->assertJsonStructure(['data' => ['fields' => ['position_id']]]);
+
+        $this->assertDatabaseCount('assignments', 0);
+    }
+
+    public function test_assignment_rejects_a_position_from_another_org_unit(): void
+    {
+        $scenario = $this->scenario();
+        $home = $scenario->orgUnit('ASSIGN-HOME-ORG');
+        $other = $scenario->orgUnit('ASSIGN-OTHER-ORG');
+        $position = $scenario->position($other, 'ASSIGN-OTHER-POSITION');
+        $employment = $scenario->employment($scenario->person(), 'ASSIGN-CROSS-ORG');
+
+        $this->postJson("/v1/employments/{$employment->id}/assignments", [
+            'org_unit_id' => $home->id,
+            'position_id' => $position->id,
+            'assignment_type' => 'PRIMARY',
+            'valid_from' => '2026-03-01',
+        ])->assertUnprocessable()
+            ->assertJsonPath('data.reason', 'POSITION_ORG_MISMATCH')
+            ->assertJsonStructure(['data' => ['fields' => ['position_id']]]);
+
+        $this->assertDatabaseCount('assignments', 0);
+    }
+
+    public function test_assignment_rejects_an_inactive_or_expired_position_without_writes(): void
+    {
+        $scenario = $this->scenario();
+        $org = $scenario->orgUnit('ASSIGN-POSITION-STATUS-ORG');
+        $employment = $scenario->employment($scenario->person(), 'ASSIGN-POSITION-STATUS');
+        $disabled = $scenario->position($org, 'ASSIGN-DISABLED-POSITION', ['status' => 'DISABLED']);
+        $expired = $scenario->position($org, 'ASSIGN-EXPIRED-POSITION', ['valid_to' => '2026-03-01']);
+
+        foreach ([$disabled, $expired] as $position) {
+            $this->postJson("/v1/employments/{$employment->id}/assignments", [
+                'org_unit_id' => $org->id,
+                'position_id' => $position->id,
+                'assignment_type' => 'MATRIX',
+                'valid_from' => '2026-03-01',
+            ])->assertUnprocessable()
+                ->assertJsonPath('data.reason', 'POSITION_NOT_ACTIVE')
+                ->assertJsonStructure(['data' => ['fields' => ['position_id']]]);
+        }
+
+        $this->assertDatabaseCount('assignments', 0);
+    }
+
+    public function test_assignment_accepts_a_valid_position_in_the_same_org_unit(): void
+    {
+        $scenario = $this->scenario();
+        $org = $scenario->orgUnit('ASSIGN-VALID-POSITION-ORG');
+        $position = $scenario->position($org, 'ASSIGN-VALID-POSITION');
+        $employment = $scenario->employment($scenario->person(), 'ASSIGN-VALID-POSITION');
+
+        $this->postJson("/v1/employments/{$employment->id}/assignments", [
+            'org_unit_id' => $org->id,
+            'position_id' => $position->id,
+            'assignment_type' => 'PRIMARY',
+            'valid_from' => '2026-03-01',
+        ])->assertCreated()
+            ->assertJsonPath('data.position_id', $position->id);
+
+        $this->assertDatabaseHas('assignments', [
+            'employment_id' => $employment->id,
+            'position_id' => $position->id,
+            'org_unit_id' => $org->id,
+        ]);
+    }
+
+    public function test_assignment_accepts_a_null_position(): void
+    {
+        $scenario = $this->scenario();
+        $org = $scenario->orgUnit('ASSIGN-NULL-POSITION-ORG');
+        $employment = $scenario->employment($scenario->person(), 'ASSIGN-NULL-POSITION');
+
+        $this->postJson("/v1/employments/{$employment->id}/assignments", [
+            'org_unit_id' => $org->id,
+            'position_id' => null,
+            'assignment_type' => 'PRIMARY',
+            'valid_from' => '2026-03-01',
+        ])->assertCreated()
+            ->assertJsonPath('data.position_id', null);
+
+        $this->assertDatabaseHas('assignments', [
+            'employment_id' => $employment->id,
+            'position_id' => null,
+            'org_unit_id' => $org->id,
+        ]);
+    }
+
     public function test_terms_cannot_start_before_employment(): void
     {
         $scenario = $this->scenario();

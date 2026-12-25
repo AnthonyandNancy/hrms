@@ -4,10 +4,10 @@
 > **不是**手工清单。`kernel` 由“控制器是否引用 CommandRunner/ProjectionResponder”判定，
 > 不依赖人工声明，因此新端点一旦使用内核就会自动升级。
 
-- v1 操作总数：**452**
-- 有能力的操作：**446**
+- v1 操作总数：**453**
+- 有能力的操作：**447**
 - 公共白名单操作：**6**
-- kernel 操作：**291**
+- kernel 操作：**292**
 
 ## 1. 台账
 
@@ -246,6 +246,7 @@
 | 225 | `POST` | `/v1/reporting/subscriptions` | `reporting.subscription.manage` | `LEGAL_ENTITY` | kernel | — |
 | 226 | `DELETE` | `/v1/reporting/subscriptions/{subscriptionId}` | `reporting.subscription.manage` | `LEGAL_ENTITY` | kernel | — |
 | 227 | `PATCH` | `/v1/reporting/subscriptions/{subscriptionId}` | `reporting.subscription.manage` | `LEGAL_ENTITY` | kernel | — |
+| 458 | `GET` | `/v1/reporting/subscription-executions/{executionId}` | `reporting.report.read` | `—` | kernel | — |
 | 228 | `GET` | `/v1/roles` | `iam.role.manage` | `LEGAL_ENTITY` | kernel | — |
 | 229 | `POST` | `/v1/roles` | `iam.role.manage` | `LEGAL_ENTITY` | kernel | — |
 | 230 | `PUT` | `/v1/roles/{id}/capabilities` | `iam.role.manage` | `LEGAL_ENTITY` | kernel | — |

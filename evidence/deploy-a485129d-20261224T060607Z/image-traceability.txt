@@ -1,0 +1,8 @@
+=== source migrations ===
+count=137
+=== image migrations (running php-app) ===
+count=137
+file_list_match=YES
+=== db migrations ===
+count=137
+latest=2026_12_23_230100_create_report_subscription_executions

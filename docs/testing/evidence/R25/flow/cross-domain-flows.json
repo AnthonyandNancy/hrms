@@ -1,0 +1,837 @@
+{
+  "schema_version": "R25-flow-1.0",
+  "asset_kind": "static_cross_domain_flow_catalog",
+  "snapshot": {
+    "commit": "a485129df7715afc997353bd9119905b1cb14f66",
+    "branch": "main",
+    "generated_at": "2026-12-25T10:23:21+08:00",
+    "source_policy": "repository files and git history only; no runtime access"
+  },
+  "execution": {
+    "status": "STATIC_NOT_EXECUTED",
+    "runtime_touched": false,
+    "tests_run": [],
+    "note": "All scenarios are source-derived test assets. Existing test names are evidence of intended coverage only; no application, scheduler, queue, database, browser, or deployment system was operated."
+  },
+  "modules": ["IAM", "Organization", "People", "Lifecycle", "Workflow", "Time", "Payroll", "Talent", "Engagement", "Reporting", "Platform"],
+  "counts": {
+    "scenario_total": 20,
+    "module_total": 11,
+    "latest_commit_scenarios": 12,
+    "historical_difference_total": 5,
+    "not_run_total": 20
+  },
+  "scenarios": [
+    {
+      "id": "R25-FLOW-0001",
+      "title": "Management actor resolves an explicit employee subject and current organization scope",
+      "modules": ["IAM", "People", "Organization", "Platform"],
+      "coverage": {
+        "direct_hops": ["IAM session/principal -> People employment", "People assignment -> Organization org unit"],
+        "second_order": ["organization scope changes the rows visible to management APIs", "field profile lowers the projection without widening code ceiling"],
+        "third_order": ["audit event records actor and aggregate while the employee remains a business object", "the same scope is consumed by downstream reports and workflow assignee resolution"]
+      },
+      "preconditions": {
+        "roles": ["authenticated HR management actor", "employee subject selected by employment_id", "IAM binding with people.employee.read or people.assignment.manage"],
+        "state": ["active session and current auth_version", "active company profile and as-of assignment", "no client-supplied actor override"]
+      },
+      "operations": ["Resolve the actor from the server session and select employment_id explicitly through a scoped picker.", "Read employee/assignment data using the effective binding anchor and company business date.", "Attempt an out-of-scope employment read as a negative branch; return 404/forbidden without disclosing rows.", "Record sensitive reads through the Platform audit contract when the endpoint requires it."],
+      "expected": ["Actor identity is never taken from request body, query, header, or client capability flags.", "Employment link to the actor does not default the management subject or create a self-service business grant.", "As-of assignment and field ceiling are applied before pagination and serialization.", "Out-of-scope detail does not create a write, audit payload does not expose restricted identity data, and all command envelopes carry idempotency where required."],
+      "downstream": {
+        "direct": ["People employee and assignment projections", "Organization scope directory", "Platform audit_events"],
+        "second_order": ["Workflow MANAGED/CASE assignee eligibility", "Reporting workforce projections"],
+        "third_order": ["Payroll run membership and payslip visibility", "Talent training/recruitment visibility by employment scope"]
+      },
+      "apis": ["GET /v1/me/permissions", "GET /v1/employees", "GET /v1/employees/{id}", "GET /v1/employments/{id}/timeline", "POST /v1/employments/{employment_id}/assignments"],
+      "entities": [
+        {"module": "IAM", "table": "users / authority_bindings / iam_data_scope_policies / iam_field_policies", "access": "read", "read_attributes": ["user_id", "auth_version", "capability", "anchor_type", "anchor_id", "field_profile", "valid dates"], "write_attributes": []},
+        {"module": "People", "table": "employments / assignments / persons", "access": "read_projection", "read_attributes": ["employment_id", "employee_no", "person_id", "org_unit_id", "position_id", "valid_from", "valid_to"], "write_attributes": []},
+        {"module": "Organization", "table": "org_units / company_profile", "access": "read", "read_attributes": ["org_unit_id", "status", "valid_from", "valid_to", "timezone"], "write_attributes": []},
+        {"module": "Platform", "table": "audit_events", "access": "audit_only", "read_attributes": [], "write_attributes": ["actor_user_id", "action", "aggregate_type", "aggregate_id", "request_id", "before_json", "after_json"]}
+      ],
+      "sources": [
+        {"file": "docs/adr/0040-v25-management-actor-subject-ui-and-import.md", "lines": "33-63", "kind": "adr", "claim": "Management actor and employee subject are separate; employee creation does not provision IAM by default."},
+        {"file": "docs/02-permissions.md", "lines": "23-40", "kind": "business_rule", "claim": "Page, menu, action, scope, and field ceiling are independent decisions."},
+        {"file": "docs/03-data-model.md", "lines": "11-24", "kind": "business_rule", "claim": "Users are actors; employments are subjects; employment links do not imply management subject."},
+        {"file": "backend/routes/api.php", "lines": "159-162", "kind": "route", "claim": "Session/SELF permission projection endpoints are capability guarded."}
+      ],
+      "existing_tests": ["backend/tests/Authorization/RoleMatrixTest.php:195-233", "backend/tests/Feature/People/EmployeeProfileRetireTest.php:218-234"],
+      "execution_status": "NOT_RUN_STATIC",
+      "limits": ["No runtime principal, database row, or browser permission projection was inspected.", "This scenario records the management contract, not a claim that every endpoint was executed."]
+    },
+    {
+      "id": "R25-FLOW-0002",
+      "title": "Versioned Platform import commits a People employee row without creating an IAM account",
+      "modules": ["Platform", "People", "Organization", "IAM"],
+      "coverage": {
+        "direct_hops": ["Platform import job -> domain handler", "People handler -> Organization reference validation"],
+        "second_order": ["row-level results and idempotency are retained by Platform", "new employment becomes available to scope directories without user provisioning"],
+        "third_order": ["future workflow, payroll, time, and talent records can refer to employment_id", "audit/history remain valid when no account exists"]
+      },
+      "preconditions": {
+        "roles": ["MFA-enrolled management actor with platform.import.job.manage", "domain capability people.employee.import", "synthetic file and valid preview hash"],
+        "state": ["template schema version is current", "preview has produced zero business writes", "target org_unit_id is active and in scope", "published payroll/history is not an import target"]
+      },
+      "operations": ["GET the domain template and POST the import job upload.", "POST /v1/imports/jobs/{id}/validate to produce row-level preview and preview hash.", "POST /v1/imports/jobs/{id}/commit with Idempotency-Key; reauthorize actor, scope, business date, and row references.", "People handler calls the owning employee command; Platform stores row outcomes and audit evidence."],
+      "expected": ["Preview writes only Platform import metadata and no persons/employments/assignments.", "Commit creates or updates People-owned facts through People services, never raw cross-domain DB writes or the offline migration target.", "A rejected row remains visible with an error reason; retry is per row and idempotent.", "No users, passwords, roles, authority bindings, or sessions are created by employee import."],
+      "downstream": {
+        "direct": ["Platform import_jobs/import_rows/file_objects/idempotency_keys", "People persons/employments/assignments", "Organization org_units"],
+        "second_order": ["IAM object scope can resolve the new employment but does not auto-provision access", "Lifecycle onboarding can use the employment as a subject"],
+        "third_order": ["Payroll/time/talent facts can reference employment_id while preserving account independence", "Reporting workforce projection includes the employee after commit"]
+      },
+      "apis": ["GET /v1/imports/types/{type}/template", "POST /v1/imports/jobs", "POST /v1/imports/jobs/{id}/validate", "POST /v1/imports/jobs/{id}/commit", "GET /v1/imports/jobs/{id}/errors.csv"],
+      "entities": [
+        {"module": "Platform", "table": "import_jobs / import_rows / file_objects / idempotency_keys", "access": "read_and_write", "read_attributes": ["schema_version", "file_hash", "preview_hash", "row_number", "status"], "write_attributes": ["actor_user_id", "scope_snapshot", "preview_hash", "row_result", "error_reason", "audit_id"]},
+        {"module": "People", "table": "persons / employments / assignments", "access": "write", "read_attributes": ["employee_no", "person reference", "employment validity", "assignment host"], "write_attributes": ["person fields", "employee_no", "hire_date", "employment_type", "org_unit_id", "assignment validity"]},
+        {"module": "Organization", "table": "org_units", "access": "read", "read_attributes": ["org_unit_id", "status", "valid_from", "valid_to"], "write_attributes": []},
+        {"module": "IAM", "table": "users / authority_bindings / sessions", "access": "read", "read_attributes": ["actor session and capability only"], "write_attributes": []}
+      ],
+      "sources": [
+        {"file": "docs/adr/0040-v25-management-actor-subject-ui-and-import.md", "lines": "79-99", "kind": "adr", "claim": "Generic import orchestration is Platform-owned; domain handlers own business writes; preview is write-free; employee import never creates IAM accounts."},
+        {"file": "docs/03-data-model.md", "lines": "26-49", "kind": "business_rule", "claim": "Import ownership, domain handler boundaries, preview/commit semantics, and immutable-history exclusions."},
+        {"file": "backend/routes/api.php", "lines": "120-156", "kind": "route", "claim": "Upload, validate, commit, errors, and retry routes are MFA/capability/idempotency guarded."}
+      ],
+      "existing_tests": ["backend/tests/Feature/Imports/ImportUpdateSafetyTest.php:180-180", "backend/tests/Feature/Imports/PayrollImportHandlersTest.php:407-416", "backend/tests/Feature/Talent/RecruitmentFunnelTest.php:144-192"],
+      "execution_status": "NOT_RUN_STATIC",
+      "limits": ["The asset does not inspect an uploaded file or run a preview/commit.", "Candidate import is a Talent-owned handler variant; this scenario models the generic Platform contract with People as the business example."]
+    },
+    {
+      "id": "R25-FLOW-0003",
+      "title": "Organization host validity gates direct assignment and Lifecycle secondment writes",
+      "modules": ["Organization", "People", "Lifecycle", "Platform"],
+      "coverage": {
+        "direct_hops": ["People writer -> AssignmentHostValidator -> OrganizationFacts", "Lifecycle secondment -> PeopleEmploymentWriter"],
+        "second_order": ["invalid host rolls back assignment, audit, and outbox in the caller transaction", "valid host is checked across the complete half-open assignment window"],
+        "third_order": ["assignment validity affects manager resolution, reporting scope, and payroll subject facts", "secondment remains parallel and does not rewrite PRIMARY history"]
+      },
+      "preconditions": {
+        "roles": ["HR actor with people.assignment.manage for direct assignment", "Lifecycle actor with lifecycle.secondment.manage for secondment"],
+        "state": ["employment is active", "host org exists", "host status and valid date window are known", "Idempotency-Key is supplied for HTTP commands"]
+      },
+      "operations": ["POST /v1/employments/{id}/assignments with MATRIX/PROJECT or POST /v1/lifecycle/secondments with SECONDMENT.", "Validate host status, start containment, and end-minus-one-day containment before checking overlap or writing the assignment.", "For secondment, read the PRIMARY assignment at effective_from and check every stored secondment for overlap.", "Commit the People assignment and Platform audit only when the host window is valid."],
+      "expected": ["Inactive, missing, future, or early-closing hosts return 422 with ORG_UNIT_NOT_ACTIVE and no assignment row.", "Valid ACTIVE host covering the full window returns 201.", "Secondment overlap remains SECONDMENT_OVERLAP even when the old row is not active today.", "Rollback covers caller-owned transaction effects; no partial employment/assignment/audit/outbox residue is allowed."],
+      "downstream": {
+        "direct": ["Organization org_units", "People assignments", "Platform audit_events/outbox_events"],
+        "second_order": ["Lifecycle secondment projection and case list", "IAM managed/organization scope", "Payroll and Time as-of employment facts"],
+        "third_order": ["Reporting workforce/headcount metrics", "Workflow manager/approver resolution", "Talent training and performance visibility"]
+      },
+      "apis": ["POST /v1/employments/{employment_id}/assignments", "POST /v1/lifecycle/secondments", "GET /v1/lifecycle/secondments?employment_id={id}&as_of={date}"],
+      "entities": [
+        {"module": "Organization", "table": "org_units", "access": "read", "read_attributes": ["status", "valid_from", "valid_to", "id"], "write_attributes": []},
+        {"module": "People", "table": "assignments", "access": "write", "read_attributes": ["employment_id", "assignment_type", "valid_from", "valid_to", "is_primary"], "write_attributes": ["org_unit_id", "position_id", "manager_assignment_id", "assignment_type", "validity", "source_type"]},
+        {"module": "Platform", "table": "audit_events / outbox_events", "access": "audit_only", "read_attributes": [], "write_attributes": ["action", "aggregate_id", "after_json", "event_type", "payload_ids"]}
+      ],
+      "sources": [
+        {"file": "backend/app/Modules/People/Services/AssignmentHostValidator.php", "lines": "20-45", "kind": "service", "claim": "Host existence, ACTIVE status, start containment, and end-minus-one-day containment are validated."},
+        {"file": "backend/app/Modules/Lifecycle/Services/SecondmentService.php", "lines": "80-127", "kind": "service", "claim": "Secondment requires PRIMARY, checks all overlap history, then creates a non-primary SECONDMENT and audits it."},
+        {"file": "docs/plans/2026-12-23-audit-defect-remediation-implementation-plan.md", "lines": "405-445", "kind": "plan", "claim": "BUG-0194/0195 caller matrix and transaction rollback impact."},
+        {"file": "backend/routes/api.php", "lines": "453-456,1107-1112", "kind": "route", "claim": "Direct assignment and secondment routes are capability guarded."}
+      ],
+      "existing_tests": ["backend/tests/Feature/People/CrossLegalEntityTest.php:14-69", "backend/tests/Feature/Lifecycle/SecondmentAsOfTest.php:42-63"],
+      "execution_status": "NOT_RUN_STATIC",
+      "limits": ["No database transaction or route request was run.", "The source calls the historical test class CrossLegalEntityTest although the product now has a single-company boundary; this is recorded as a naming/history limitation below."]
+    },
+    {
+      "id": "R25-FLOW-0004",
+      "title": "Lifecycle onboarding Case approval applies an atomic People employment, assignment, terms, and checklist effect",
+      "modules": ["Lifecycle", "Workflow", "People", "Organization", "Platform"],
+      "coverage": {
+        "direct_hops": ["Lifecycle command -> Workflow Case", "Workflow EffectExecutor -> OnboardingEffectHandler -> People writers"],
+        "second_order": ["assignment host validation and employee-number uniqueness gate the effect", "outbox event and audit are committed with the People facts"],
+        "third_order": ["IAM can later bind an account explicitly", "Time, Payroll, Talent, and Reporting consume the stable employment subject"]
+      },
+      "preconditions": {
+        "roles": ["HR onboarding actor with lifecycle.onboarding.manage", "eligible workflow assignee with workflow.case.decide", "Organization host is active"],
+        "state": ["onboarding template exists and snapshots its version", "synthetic person/employee payload is valid", "idempotency key is available"]
+      },
+      "operations": ["POST /v1/lifecycle/onboarding creates/submits the lifecycle case rather than writing People directly.", "Workflow resolves an assignee, records Decision, and schedules the lifecycle.onboarding Effect.", "EffectExecutor locks the effect and invokes OnboardingEffectHandler in a savepoint/transaction.", "Handler creates employment, PRIMARY assignment, terms, optional explicit user link, onboarding checklist, and employment.created outbox event."],
+      "expected": ["Case, decision, effect_status and business facts keep separate states.", "Template snapshot remains stable after template changes and duplicate submissions are idempotent.", "Invalid host, duplicate employee_no, or overlapping employment fails the effect and rolls back all handler writes before FAILED is recorded.", "Employee creation does not implicitly create an IAM account; an explicit link is the only account relation."],
+      "downstream": {
+        "direct": ["Workflow cases/decisions/effects", "People persons/employments/assignments/employment_terms", "Lifecycle onboarding checklist", "Platform audit/outbox"],
+        "second_order": ["IAM employment link and later permission scope", "Time/Payroll/Talent subject directories"],
+        "third_order": ["Reports/headcount projections", "workflow manager resolution and future leave/payroll approvals"]
+      },
+      "apis": ["POST /v1/lifecycle/onboarding", "GET /v1/cases/{id}", "POST /v1/cases/{id}/submit", "POST /v1/cases/{caseId}/decisions", "GET /v1/employees/{employment_id}/onboarding-checklist"],
+      "entities": [
+        {"module": "Workflow", "table": "cases / decisions / effects / workflow_instances / case_members", "access": "read_and_write", "read_attributes": ["type", "subject_id", "template_snapshot_json", "status", "effect_status"], "write_attributes": ["case payload", "decision action", "effect status", "attempts", "assignee"]},
+        {"module": "People", "table": "persons / employments / assignments / employment_terms / employment_user_links", "access": "write", "read_attributes": ["employee_no", "employment status", "assignment host"], "write_attributes": ["person", "employment", "PRIMARY assignment", "terms", "optional explicit user link"]},
+        {"module": "Organization", "table": "org_units", "access": "read", "read_attributes": ["host status and validity"], "write_attributes": []},
+        {"module": "Lifecycle", "table": "lifecycle_tasks / onboarding_checklist_templates", "access": "write", "read_attributes": ["template and case"], "write_attributes": ["checklist tasks and case linkage"]},
+        {"module": "Platform", "table": "audit_events / outbox_events", "access": "audit_only", "read_attributes": [], "write_attributes": ["audit action", "employment.created.v1 payload"]}
+      ],
+      "sources": [
+        {"file": "backend/routes/api.php", "lines": "1080-1126", "kind": "route", "claim": "Lifecycle commands create/advance Workflow Cases and expose onboarding checklist."},
+        {"file": "backend/app/Modules/Lifecycle/Services/LifecycleService.php", "lines": "37-164", "kind": "service", "claim": "Lifecycle submission creates a typed Workflow case with subject and planned effective date."},
+        {"file": "backend/app/Modules/Lifecycle/EffectHandlers/OnboardingEffectHandler.php", "lines": "45-191", "kind": "service", "claim": "Onboarding effect writes employment, assignment, terms, checklist and outbox atomically."},
+        {"file": "docs/06-workflows.md", "lines": "14-42,80-91", "kind": "business_rule", "claim": "Case–Decision–Effect, snapshot, idempotency, and transaction boundary are binding."}
+      ],
+      "existing_tests": ["backend/tests/Feature/People/EmployeeChangeWorkflowAdapterTest.php:1-250", "backend/tests/Feature/Lifecycle/SecondmentTest.php:1-217", "backend/tests/Feature/Talent/RecruitmentFunnelTest.php:32-52"],
+      "execution_status": "NOT_RUN_STATIC",
+      "limits": ["The source inventory establishes the effect chain; it does not prove the seeded approver exists in a runtime database.", "The listed existing tests are not executed by this asset."]
+    },
+    {
+      "id": "R25-FLOW-0005",
+      "title": "Future-dated secondment is projected by business date while overlap validation still reads full history",
+      "modules": ["Lifecycle", "People", "Organization", "Platform"],
+      "coverage": {
+        "direct_hops": ["SecondmentService.create -> People assignment writer", "SecondmentService.project -> AssignmentDirectory with as_of"],
+        "second_order": ["As-of list changes at half-open boundary without changing stored row", "overlap guard intentionally ignores projection filter and sees historical/future rows"],
+        "third_order": ["Lifecycle case list and manager scope retain all history semantics", "Reporting and downstream payroll read a consistent business-date projection"]
+      },
+      "preconditions": {
+        "roles": ["Lifecycle secondment manager with COMPANY scope"],
+        "state": ["active employment with PRIMARY assignment", "host org active across each requested range", "two non-overlapping synthetic secondment ranges"]
+      },
+      "operations": ["Create [2026-02-01, 2026-03-01) and [2026-12-01, 2027-03-31) secondments.", "GET /v1/lifecycle/secondments with as_of before, inside, and on each end boundary.", "POST an overlapping historical range using a fresh idempotency key.", "Compare projection total/items with the full-history overlap decision."],
+      "expected": ["The first row appears on 2026-02-15 and disappears on 2026-03-01; the second appears on 2027-01-15.", "Projection total equals returned items and uses [valid_from, valid_to).", "The overlapping POST returns SECONDMENT_OVERLAP even when the old row is not active today.", "No write occurs during GET projection and no primary assignment is rewritten."],
+      "downstream": {
+        "direct": ["People assignments and AssignmentDirectory", "Lifecycle secondment projection"],
+        "second_order": ["Lifecycle case categorization", "IAM organization/managed scope", "Workflow assignee manager lookup"],
+        "third_order": ["Reporting workforce/headcount", "Payroll and Time as-of inputs"]
+      },
+      "apis": ["POST /v1/lifecycle/secondments", "GET /v1/lifecycle/secondments?employment_id={id}&as_of={date}"],
+      "entities": [
+        {"module": "People", "table": "assignments", "access": "read_and_write", "read_attributes": ["assignment_type", "valid_from", "valid_to", "employment_id", "org_unit_id"], "write_attributes": ["SECONDMENT row only"]},
+        {"module": "Lifecycle", "table": "audit_events (action lifecycle.secondment.started)", "access": "audit_only", "read_attributes": [], "write_attributes": ["host_org_unit_id", "primary_assignment_id", "effective dates", "reason"]},
+        {"module": "Organization", "table": "org_units", "access": "read", "read_attributes": ["status", "validity"], "write_attributes": []}
+      ],
+      "sources": [
+        {"file": "backend/app/Modules/Lifecycle/Services/SecondmentService.php", "lines": "80-174", "kind": "service", "claim": "The service keeps full-history overlap detection separate from as-of projection."},
+        {"file": "backend/tests/Feature/Lifecycle/SecondmentAsOfTest.php", "lines": "12-63", "kind": "test", "claim": "Existing assertions specify date-boundary projection and historical overlap denial."},
+        {"file": "docs/plans/2026-12-23-audit-defect-remediation-implementation-plan.md", "lines": "538-588", "kind": "plan", "claim": "BUG-0215 explicitly protects the two AssignmentDirectory call semantics."}
+      ],
+      "existing_tests": ["backend/tests/Feature/Lifecycle/SecondmentAsOfTest.php:12-63", "backend/tests/Feature/Lifecycle/SecondmentTest.php:1-217"],
+      "execution_status": "NOT_RUN_STATIC",
+      "limits": ["The scenario uses documented synthetic dates only; no company calendar was queried.", "It does not assert frontend date-picker behavior, which is a separate UI consumer."]
+    },
+    {
+      "id": "R25-FLOW-0006",
+      "title": "Offboarding checks checklist and leave balances before terminating employment and revoking linked access",
+      "modules": ["Lifecycle", "People", "Time", "IAM", "Payroll", "Platform"],
+      "coverage": {
+        "direct_hops": ["Lifecycle offboarding Case/Effect -> People employment", "OffboardEffectHandler -> Time leave balance and IAM linked users"],
+        "second_order": ["active assignment ends at last working date", "pending exports for the employment are cancelled and outbox/audit are recorded"],
+        "third_order": ["terminated employment disappears from current scope and future payroll/time facts", "reporting projections and authority checks change after business date"]
+      },
+      "preconditions": {
+        "roles": ["HR offboarding actor", "workflow approver", "employment with linked account optional"],
+        "state": ["offboarding checklist snapshot exists and is resolved", "employment is not already TERMINATED", "leave balances and assignment as-of last_working_date are readable"]
+      },
+      "operations": ["POST /v1/lifecycle/offboardings creates a case with last working date.", "Approve the case and apply the offboard effect.", "Read leave outstanding balance and assignment at the last working date.", "End assignment, mark employment TERMINATED, revoke linked user access, cancel pending exports, and publish employment.terminated event."],
+      "expected": ["Unresolved checklist or already terminated employment fails closed without termination writes.", "Leave/assignment facts are evaluated at the requested last working date, not server timestamp.", "Employment history remains queryable, while current People/IAM scope no longer grants active access after termination.", "Payroll export cancellation and Platform audit/outbox remain in the same effect transaction."],
+      "downstream": {
+        "direct": ["Lifecycle cases/effects", "People employments/assignments", "Time leave balance", "IAM linked access", "Platform export/audit/outbox"],
+        "second_order": ["Payroll run/payslip population and pending exports", "Workflow manager resolution", "Reporting workforce projection"],
+        "third_order": ["Historical reports and audit remain readable", "future Time/Talent operations reject or hide terminated subject"]
+      },
+      "apis": ["POST /v1/lifecycle/offboardings", "POST /v1/cases/{caseId}/decisions", "GET /v1/lifecycle/cases/{caseId}", "GET /v1/employees/{id}"],
+      "entities": [
+        {"module": "Lifecycle", "table": "cases / effects / lifecycle_tasks", "access": "read_and_write", "read_attributes": ["last_working_date", "effect_status", "checklist snapshot"], "write_attributes": ["case and effect state"]},
+        {"module": "People", "table": "employments / assignments", "access": "write", "read_attributes": ["status", "termination_date", "validity", "assignment"], "write_attributes": ["TERMINATED status", "valid_to", "termination_date"]},
+        {"module": "Time", "table": "leave_balances / leave_ledger_entries", "access": "read", "read_attributes": ["outstanding balance at date"], "write_attributes": []},
+        {"module": "IAM", "table": "employment_user_links / users / authority_bindings", "access": "write", "read_attributes": ["linked user ids"], "write_attributes": ["access revocation effects"]},
+        {"module": "Platform", "table": "export_jobs / audit_events / outbox_events", "access": "read_and_write", "read_attributes": ["pending exports"], "write_attributes": ["cancel state", "audit", "employment.terminated.v1"]}
+      ],
+      "sources": [
+        {"file": "backend/app/Modules/Lifecycle/EffectHandlers/OffboardEffectHandler.php", "lines": "42-160", "kind": "service", "claim": "Offboarding checks checklist/leave, ends assignment, revokes linked access, cancels pending exports, and emits outbox."},
+        {"file": "docs/06-workflows.md", "lines": "80-91", "kind": "business_rule", "claim": "Domain effects execute in caller-owned atomic transaction."},
+        {"file": "backend/routes/api.php", "lines": "1098-1100", "kind": "route", "claim": "Offboarding command endpoint is capability guarded."}
+      ],
+      "existing_tests": ["backend/tests/Feature/Lifecycle/OffboardEffectTest.php:1-1", "backend/tests/Feature/People/EmployeeProfileRetireTest.php:195-215"],
+      "execution_status": "NOT_RUN_STATIC",
+      "limits": ["The exact offboarding feature-test path was not asserted in this static pass; source and route evidence are authoritative for the flow map.", "No user or employee data is included."]
+    },
+    {
+      "id": "R25-FLOW-0007",
+      "title": "Profile child-record retirement uses a business effective date and preserves transaction-time history",
+      "modules": ["People", "Organization", "Platform"],
+      "coverage": {
+        "direct_hops": ["EmployeeProfileController -> EmployeeProfileService", "People profile read -> CompanyBusinessDate"],
+        "second_order": ["future retirement remains visible and editable until the business date", "current profile filtering changes without a scheduler write"],
+        "third_order": ["approved change-request revision carries the scheduled retirement", "reports and downstream profile reads see the same as-of visibility"]
+      },
+      "preconditions": {
+        "roles": ["management actor with people.employee.manage", "explicit employment subject", "company business date available"],
+        "state": ["education/experience/contact/certificate row has superseded_at null", "effective_from is a real calendar date", "Idempotency-Key is present"]
+      },
+      "operations": ["DELETE /v1/employees/{employmentId}/{education|experiences|contacts|certificates}/{id} with reason and required effective_from.", "For future date, store retirement_effective_on and leave superseded_at null.", "GET profile before and after the business date; for same-day date, row disappears from current list but remains in table.", "Replay same key and attempt a second logical retirement with a new key."],
+      "expected": ["Missing/impossible effective_from returns validation failure; cross-employment row returns 404.", "Future retirement returns retired=false, retirement_scheduled=true, stores the date, and keeps the row visible until that date.", "Same-day retirement returns retired=true, retirement_scheduled=false, stores the date, does not delete the row, and does not set superseded_at.", "Second retirement returns PROFILE_ALREADY_RETIRED; same-key replay is stable."],
+      "downstream": {
+        "direct": ["People profile child table and current profile projection", "Platform audit_events"],
+        "second_order": ["People change-request revision and employee profile UI status", "CompanyBusinessDate/as-of read contract"],
+        "third_order": ["Reporting/profile consumers and audit review", "future import/change commands must preserve immutable history"]
+      },
+      "apis": ["DELETE /v1/employees/{employmentId}/education/{id}", "DELETE /v1/employees/{employmentId}/experiences/{id}", "DELETE /v1/employees/{employmentId}/contacts/{id}", "DELETE /v1/employees/{employmentId}/certificates/{id}", "GET /v1/employees/{employmentId}/education"],
+      "entities": [
+        {"module": "People", "table": "employee_educations / employee_experiences / employee_contacts / employee_certificates", "access": "read_and_write", "read_attributes": ["superseded_at", "retirement_effective_on", "employment_id", "version fields"], "write_attributes": ["retirement_effective_on", "reason/audit metadata"]},
+        {"module": "Organization", "table": "company_profile", "access": "read", "read_attributes": ["timezone and business date"], "write_attributes": []},
+        {"module": "Platform", "table": "audit_events / idempotency_keys", "access": "read_and_write", "read_attributes": ["request and replay key"], "write_attributes": ["people.profile.retired audit", "idempotency response"]}
+      ],
+      "sources": [
+        {"file": "docs/adr/0050-profile-retirement-effective-date.md", "lines": "26-69", "kind": "adr", "claim": "Retirement date is a separate business DATE; no delete, no superseded_at mutation, read-time date filtering, and revision retention."},
+        {"file": "backend/app/Modules/People/Services/EmployeeProfileService.php", "lines": "51-66,117-162,176-265", "kind": "service", "claim": "List/revise/retire implement the new date semantics and stable conflict response."},
+        {"file": "backend/app/Modules/People/Http/Controllers/EmployeeProfileController.php", "lines": "140-186", "kind": "route", "claim": "Controller requires effective_from and passes it to the service."},
+        {"file": "backend/database/migrations/2026_12_23_230000_add_profile_retirement_effective_on.php", "lines": "11-27", "kind": "migration", "claim": "Four profile tables receive nullable retirement_effective_on columns."}
+      ],
+      "existing_tests": ["backend/tests/Feature/People/EmployeeProfileRetireTest.php:21-234", "frontend/tests/unit/employeeProfileRetire.spec.ts:1-257"],
+      "execution_status": "NOT_RUN_STATIC",
+      "limits": ["This is static evidence only; the business date was not resolved from a running company profile.", "The UI response branch is catalogued but not browser-tested here."]
+    },
+    {
+      "id": "R25-FLOW-0008",
+      "title": "Approved employee profile change preserves a scheduled retirement date",
+      "modules": ["People", "Workflow", "Lifecycle", "Platform"],
+      "coverage": {
+        "direct_hops": ["Profile change request -> Workflow Case/Decision/Effect", "EmployeeProfileChangeApplier -> new profile version"],
+        "second_order": ["future retirement date is copied to the revised row", "old version is superseded only by revision, not by retirement"],
+        "third_order": ["profile projection remains visible until effective date", "audit/history lets reviewers distinguish business retirement from transaction replacement"]
+      },
+      "preconditions": {
+        "roles": ["HR management actor", "eligible change approver", "employment-specific profile row with future retirement date"],
+        "state": ["profile row is current and unexpired", "change request payload is valid", "workflow template and assignee are available"]
+      },
+      "operations": ["Create a future retirement on a child profile row.", "POST the employee change request, submit, decide APPROVE, and execute the effect.", "Read the new profile version and current profile list before the retirement date.", "Read after the date to verify both old/new history semantics and current visibility."],
+      "expected": ["Workflow approval creates exactly one revised version and does not silently cancel the scheduled retirement.", "New version carries retirement_effective_on; old version records superseded_at only as the revision replacement.", "Current profile remains visible before date and is hidden at the date while history remains queryable.", "Case/effect/audit records identify actor, decision, and profile aggregate without mutating old audit history."],
+      "downstream": {
+        "direct": ["People profile versions", "Workflow case/decision/effect", "Platform audit/outbox"],
+        "second_order": ["Employee profile UI and future profile edits", "Reporting or export projections that honor current date"],
+        "third_order": ["Retention/legal review and downstream data-history consumers"]
+      },
+      "apis": ["POST /v1/employees/{employmentId}/education/{id}/change-requests", "POST /v1/cases/{id}/submit", "POST /v1/cases/{caseId}/decisions", "GET /v1/employees/{employmentId}/education"],
+      "entities": [
+        {"module": "People", "table": "employee_change_requests / employee_educations (or peer profile table)", "access": "read_and_write", "read_attributes": ["request payload", "retirement_effective_on", "superseded_at", "version"], "write_attributes": ["new version fields", "copied retirement_effective_on", "superseded_at on replaced version"]},
+        {"module": "Workflow", "table": "cases / decisions / effects", "access": "read_and_write", "read_attributes": ["subject employment", "payload", "effect status"], "write_attributes": ["decision and effect state"]},
+        {"module": "Platform", "table": "audit_events / outbox_events", "access": "audit_only", "read_attributes": [], "write_attributes": ["change-request audit and profile event"]}
+      ],
+      "sources": [
+        {"file": "backend/tests/Feature/People/EmployeeChangeWorkflowAdapterTest.php", "lines": "1-250", "kind": "test", "claim": "Existing adapter test is the intended approved-correction evidence for profile changes."},
+        {"file": "docs/adr/0050-profile-retirement-effective-date.md", "lines": "43-47,67-77", "kind": "adr", "claim": "Revise copies an unexpired retirement date and approved correction keeps the schedule."},
+        {"file": "backend/app/Modules/People/Services/EmployeeProfileService.php", "lines": "117-162", "kind": "service", "claim": "Revision queries current/unexpired row, replicates it, and carries retirement_effective_on."}
+      ],
+      "existing_tests": ["backend/tests/Feature/People/EmployeeChangeWorkflowAdapterTest.php:1-250"],
+      "execution_status": "NOT_RUN_STATIC",
+      "limits": ["The exact change-request route and effect adapter are catalogued from source/test names; no approval was executed.", "A future date is synthetic and does not represent a real person."]
+    },
+    {
+      "id": "R25-FLOW-0009",
+      "title": "Employment contract activation/amendment appends Lifecycle versions consumed by People and Payroll",
+      "modules": ["People", "Lifecycle", "Payroll", "Organization", "Platform"],
+      "coverage": {
+        "direct_hops": ["People contract command -> Lifecycle EmploymentContractVersionLedger", "contract effective status -> Payroll terms/as-of input"],
+        "second_order": ["future activation stays PENDING_EFFECTIVE until company date", "amendment/termination history remains append-only"],
+        "third_order": ["payroll snapshot resolves the effective contract version", "reporting contract alerts use the same business-date projection"]
+      },
+      "preconditions": {
+        "roles": ["HR contract manager with people.contract.manage", "Payroll reader/prepare actor for downstream use"],
+        "state": ["draft contract is scoped to an employment", "no overlapping reserving contract period", "signed start date and company business date are valid"]
+      },
+      "operations": ["POST /v1/employments/{employmentId}/contracts or contract activation endpoint.", "Activate at start_date; set ACTIVE if today or PENDING_EFFECTIVE if future.", "Append activation/amendment/termination version through Lifecycle ledger port.", "Payroll later reads effective terms by employment and earning period without rewriting historical versions."],
+      "expected": ["Activation cannot use an effective date different from signed start date and rejects period overlap.", "Every amendment/termination creates an employment_contract_versions row; old contract history is not overwritten.", "Future activation is visible as PENDING_EFFECTIVE and becomes effective by read-time business date, not a scheduler rewrite.", "Payroll snapshot references the effective People/Lifecycle version and preserves the locked snapshot for closed runs."],
+      "downstream": {
+        "direct": ["People employment_contracts/contract_templates", "Lifecycle employment_contract_versions", "Platform audit"],
+        "second_order": ["Payroll compensation and run input snapshot", "Reporting expiring-contract projection", "Workflow contract renewal case"],
+        "third_order": ["Payslips and correction runs retain prior snapshot", "Talent/recruitment onboarding may reference contract template versions"]
+      },
+      "apis": ["POST /v1/employments/{employmentId}/contracts", "POST /v1/employment-contracts/{id}/activate", "POST /v1/employment-contracts/{id}/amendments", "POST /v1/employment-contracts/{id}/terminate", "GET /v1/employments/contracts?as_of={date}"],
+      "entities": [
+        {"module": "People", "table": "employment_contracts / contract_templates", "access": "read_and_write", "read_attributes": ["employment_id", "status", "start_date", "end_date", "template_id"], "write_attributes": ["status", "amendable fields", "termination metadata"]},
+        {"module": "Lifecycle", "table": "employment_contract_versions", "access": "write", "read_attributes": ["change_type", "effective_from", "snapshot"], "write_attributes": ["activation/amendment/termination version snapshot"]},
+        {"module": "Payroll", "table": "payroll_input_snapshots / payroll_runs", "access": "read", "read_attributes": ["as-of employment terms and salary version"], "write_attributes": []},
+        {"module": "Organization", "table": "company_profile", "access": "read", "read_attributes": ["business date"], "write_attributes": []}
+      ],
+      "sources": [
+        {"file": "backend/app/Modules/People/Services/ContractLifecycleService.php", "lines": "28-49,179-245", "kind": "service", "claim": "Contract lifecycle uses Lifecycle ledger, overlap locks, business date, and PENDING_EFFECTIVE status."},
+        {"file": "backend/tests/Feature/People/ContractLifecycleTest.php", "lines": "13-46,58-205", "kind": "test", "claim": "Existing tests cover append-only amendment/termination and template version monotonicity."},
+        {"file": "backend/routes/api.php", "lines": "388-412,433-447", "kind": "route", "claim": "Contract lifecycle API endpoints are registered."},
+        {"file": "docs/07-business-rules.md", "lines": "216-224", "kind": "business_rule", "claim": "Payroll snapshots retain as-of employment terms and are immutable after lock."}
+      ],
+      "existing_tests": ["backend/tests/Feature/People/ContractLifecycleTest.php:13-205", "backend/tests/Feature/People/EmploymentContractApiTest.php:1-501"],
+      "execution_status": "NOT_RUN_STATIC",
+      "limits": ["Payroll consumption is mapped from documentation and contracts; no run or snapshot was built.", "No contract numbers or employee identifiers are included."]
+    },
+    {
+      "id": "R25-FLOW-0010",
+      "title": "Leave request reserves ledger minutes while Workflow owns approval and Time owns the projection",
+      "modules": ["Time", "Workflow", "People", "Organization", "Platform"],
+      "coverage": {
+        "direct_hops": ["LeaveRequestService -> WorkflowCasePort", "LeaveRequestService -> LeaveLedgerService and LeaveRequestProjection"],
+        "second_order": ["approval assignee resolution uses employment/manager contracts and business date", "projection returns both application and effect status"],
+        "third_order": ["Payroll consumes closed Time facts/leave ledger entries", "Reporting leave summaries and manager scope use the same employment subject"]
+      },
+      "preconditions": {
+        "roles": ["management actor with explicit subject employment_id", "eligible manager/approver", "published leave type/policy and available balance"],
+        "state": ["requested interval is valid and no overlap", "Time account is not frozen", "company business date and calendar are available"]
+      },
+      "operations": ["POST /v1/time/leave/preview for policy/overlap/balance feedback.", "POST /v1/time/leave/requests with leave type, dates, reason, employment subject, and Idempotency-Key.", "Create Workflow Case, reserve integer minutes in leave ledger, and persist leave_request_projection in one transaction.", "GET request/projection as_of date and return application/effect states."],
+      "expected": ["Management subject is explicit or derived from record; actor account is not silently used as subject.", "Invalid policy, overlap, frozen period, or insufficient balance returns a domain error with no partial reserve/case/projection.", "Successful request returns case_id, requested_minutes, subject_employment_id, projection_id, applicationStatus SUBMITTED and effectStatus NONE/PENDING.", "As-of list only includes requests covering the requested business date and combines scope/date-window filters."],
+      "downstream": {
+        "direct": ["Time leave_requests/leave_request_projections/leave_ledger_entries", "Workflow cases/assignee", "People employment and Organization scope"],
+        "second_order": ["manager approval and leave consume effect", "Payroll Time fact input and leave balance projection", "Reporting leave summary"],
+        "third_order": ["payslip proration", "offboarding outstanding leave", "audit and notification of approval outcomes"]
+      },
+      "apis": ["POST /v1/time/leave/preview", "POST /v1/time/leave/requests", "GET /v1/time/leave/requests?scope=all&as_of={date}", "GET /v1/time/leave/ledger", "GET /v1/cases/{id}"],
+      "entities": [
+        {"module": "Time", "table": "leave_requests / leave_request_projections / leave_ledger_entries / leave_accounts", "access": "read_and_write", "read_attributes": ["employment_id", "leave_type", "date range", "minutes", "state"], "write_attributes": ["request/projection", "RESERVE ledger entry", "policy snapshot"]},
+        {"module": "Workflow", "table": "cases / workflow_tasks", "access": "write", "read_attributes": ["case status", "assignee", "effect status"], "write_attributes": ["leave case and assignment"]},
+        {"module": "People", "table": "employments / assignments", "access": "read", "read_attributes": ["subject and org scope"], "write_attributes": []},
+        {"module": "Organization", "table": "company_profile / org_units", "access": "read", "read_attributes": ["business date and scope"], "write_attributes": []}
+      ],
+      "sources": [
+        {"file": "backend/app/Modules/Time/Services/LeaveRequestService.php", "lines": "24-35,132-354", "kind": "service", "claim": "Leave submission creates a Workflow case, reserves ledger minutes, and creates a projection."},
+        {"file": "backend/tests/Feature/Time/LeaveRequestAsOfTest.php", "lines": "19-65", "kind": "test", "claim": "As-of and scope/date-window intersection expectations."},
+        {"file": "backend/routes/api.php", "lines": "842-865", "kind": "route", "claim": "Leave list, preview, request, cancel, and ledger APIs/capabilities."},
+        {"file": "docs/06-workflows.md", "lines": "46-61,80-91", "kind": "business_rule", "claim": "Leave request maps to a typed Case and Time owns the reserve/effect boundary."}
+      ],
+      "existing_tests": ["backend/tests/Feature/Time/LeaveRequestAsOfTest.php:19-65", "backend/tests/Feature/Time/LeavePolicyAndOnBehalfTest.php:1-1"],
+      "execution_status": "NOT_RUN_STATIC",
+      "limits": ["The source notes an inclusive leave end-date projection while generic validity is half-open; the asset preserves the domain-specific assertion and flags it for reviewer attention.", "No leave account or ledger row was queried."]
+    },
+    {
+      "id": "R25-FLOW-0011",
+      "title": "Approved leave consumes ledger minutes and revocation reverses or releases them idempotently",
+      "modules": ["Time", "Workflow", "People", "Payroll", "Platform"],
+      "coverage": {
+        "direct_hops": ["Workflow decision/effect -> Time LeaveApprovalEffectHandler", "Time revoke -> reverse/release ledger entries"],
+        "second_order": ["case effect_status and projection state stay aligned", "append-only ledger supports replay and net-zero reversal"],
+        "third_order": ["Payroll consumes only CONSUME entries after Time closure", "offboarding and reporting see the corrected balance"]
+      },
+      "preconditions": {
+        "roles": ["manager approver with workflow.case.decide", "HR/admin actor with time.leave.admin for revoke"],
+        "state": ["submitted leave case has RESERVE ledger", "approval effect is available", "period is not frozen for reversal"]
+      },
+      "operations": ["POST /v1/cases/{caseId}/decisions with APPROVE; Workflow applies leave approval effect.", "Read case/projection and ledger to confirm CONSUME entry.", "POST /v1/time/leave/requests/{caseId}/revoke for an approved request.", "Read ledger and projection after replay with the same/different idempotency keys."],
+      "expected": ["Approval writes a single CONSUME entry and sets application/effect states without mutating the original reserve.", "Revocation creates a REVERSE entry when approved effect was applied, or RELEASE when not consumed; projection becomes REVOKED/CANCELLED as designed.", "Replay does not append duplicate reverse/release entries and net balance returns to expected value.", "Invalid actor/subject/period freeze is denied with no ledger mutation."],
+      "downstream": {
+        "direct": ["Workflow decisions/effects", "Time leave projection and append-only ledger"],
+        "second_order": ["Payroll time fact version and leave proration", "Leave balance/reporting summary", "offboarding outstanding balance"],
+        "third_order": ["payslip correction input and audit trail", "manager scope/read projections"]
+      },
+      "apis": ["POST /v1/cases/{caseId}/decisions", "POST /v1/time/leave/requests/{caseId}/revoke", "GET /v1/time/leave/ledger", "GET /v1/time/leave/requests"],
+      "entities": [
+        {"module": "Workflow", "table": "decisions / effects / cases", "access": "read_and_write", "read_attributes": ["APPROVE decision", "effect status"], "write_attributes": ["decision append", "effect APPLIED/REVERSED"]},
+        {"module": "Time", "table": "leave_ledger_entries / leave_request_projections", "access": "read_and_write", "read_attributes": ["entry_type", "quantity_minutes", "case_id", "state"], "write_attributes": ["CONSUME", "REVERSE", "RELEASE", "REVOKED/CANCELLED state"]},
+        {"module": "Payroll", "table": "time_payroll_fact_versions / time_payroll_fact_rows", "access": "read", "read_attributes": ["closed Time facts and leave consumption"], "write_attributes": []},
+        {"module": "Platform", "table": "audit_events / idempotency_keys", "access": "read_and_write", "read_attributes": ["replay key"], "write_attributes": ["revoke audit and idempotency response"]}
+      ],
+      "sources": [
+        {"file": "backend/app/Modules/Time/Services/LeaveRequestService.php", "lines": "365-529,740-788", "kind": "service", "claim": "Revoke path distinguishes approved reverse effect from reserve release and preserves idempotence."},
+        {"file": "docs/06-workflows.md", "lines": "20-42,80-91", "kind": "business_rule", "claim": "Decision/effect state and retry/idempotency are separate from business facts."},
+        {"file": "docs/07-business-rules.md", "lines": "275-277", "kind": "business_rule", "claim": "Payroll consumes attendance_days and CONSUME leave-ledger entries."}
+      ],
+      "existing_tests": ["backend/tests/Feature/Time/LeaveRequestAsOfTest.php:41-65", "docs/testing/evidence/2026-12-16-d6987b25-live/batch4b-time-workflows-fixed.json:45-130"],
+      "execution_status": "NOT_RUN_STATIC",
+      "limits": ["The historical evidence file contains failures caused by SQL readback, so it is cited as prior evidence not a PASS claim.", "No ledger mutation or payroll run was performed."]
+    },
+    {
+      "id": "R25-FLOW-0012",
+      "title": "Time attendance facts close into a payroll-readable immutable fact version",
+      "modules": ["Time", "People", "Organization", "Payroll", "Platform"],
+      "coverage": {
+        "direct_hops": ["Time punch/attendance calculation -> attendance_days", "Time close/recalculation -> time_payroll_fact_versions"],
+        "second_order": ["Payroll lockInputs reads closed Time facts and leave CONSUME entries", "future/current dates are blocked rather than synthetic ABSENT"],
+        "third_order": ["correction runs consume a new controlled snapshot", "reports show a consistent as-of attendance/leave view"]
+      },
+      "preconditions": {
+        "roles": ["time manager with attendance import/manage", "payroll preparer with payroll.run.prepare"],
+        "state": ["company timezone/calendar exists", "punch records are append-only", "period is eligible for close and not already frozen"]
+      },
+      "operations": ["POST punches/import or attendance recalculation for a bounded historical range.", "Resolve overnight/business date using company timezone and shared Clock.", "Close attendance/time fact period and persist immutable version/rows.", "Create payroll run and lock inputs; inspect Time-derived attendance/leave inputs in snapshot."],
+      "expected": ["Punch rows are not updated/deleted; corrections create a Workflow Case.", "Overnight shift tail belongs to shift-start business date and UTC timestamps are preserved.", "Current/future recalculation remains BLOCKED with explicit not_processed ranges; historical range can complete.", "Payroll snapshot freezes Time inputs and later changes do not rewrite locked bytes."],
+      "downstream": {
+        "direct": ["Time punch_records/attendance_days/attendance_recalculation_jobs/time_payroll_fact_versions", "People employment and Organization company calendar"],
+        "second_order": ["Payroll input snapshot/calculation", "Workflow attendance-correction case", "Time/reporting projections"],
+        "third_order": ["Payslip proration and correction chain", "audit/reconciliation and dashboards"]
+      },
+      "apis": ["POST /v1/time/punches/import", "POST /v1/time/attendance/recalculations", "POST /v1/time/attendance/close", "POST /v1/payroll/runs", "POST /v1/payroll/runs/{id}/lock-inputs"],
+      "entities": [
+        {"module": "Time", "table": "punch_records / attendance_days / attendance_recalculation_jobs / time_payroll_fact_versions / time_payroll_fact_rows", "access": "read_and_write", "read_attributes": ["UTC punch", "business_date", "rule_version", "job status", "cursor"], "write_attributes": ["append punch/correction", "attendance projection", "fact version and rows", "job counters"]},
+        {"module": "People", "table": "employments / assignments", "access": "read", "read_attributes": ["employment validity and subject scope"], "write_attributes": []},
+        {"module": "Organization", "table": "company_profile", "access": "read", "read_attributes": ["timezone/calendar"], "write_attributes": []},
+        {"module": "Payroll", "table": "payroll_input_snapshots / payroll_runs", "access": "read_and_write", "read_attributes": ["Time facts at lock"], "write_attributes": ["snapshot payload and input_hash"]}
+      ],
+      "sources": [
+        {"file": "docs/03-data-model.md", "lines": "61-67", "kind": "business_rule", "claim": "Attendance recalculation job states, leases, authorization rechecks, and historical/current boundaries."},
+        {"file": "docs/07-business-rules.md", "lines": "286-300", "kind": "business_rule", "claim": "Time business dates, append-only punches, and overnight ownership."},
+        {"file": "backend/app/Modules/Time/Services/AttendanceRecalculationService.php", "lines": "48-150", "kind": "service", "claim": "Request/run path carries bounded range, actor authorization, and durable job state."},
+        {"file": "backend/routes/api.php", "lines": "687-689,1516-1520", "kind": "route", "claim": "Time import and Payroll lock-input APIs are capability/idempotency guarded."}
+      ],
+      "existing_tests": ["backend/tests/Feature/Time/AttendanceRecalculationTest.php:1-1", "docs/testing/evidence/2026-12-16-d6987b25-live/batch4b-time-workflows-fixed.json:229-283"],
+      "execution_status": "NOT_RUN_STATIC",
+      "limits": ["No scheduler/worker or time period was executed.", "Historical evidence includes a failed SQL readback and is not treated as current PASS evidence."]
+    },
+    {
+      "id": "R25-FLOW-0013",
+      "title": "Benefit enrollment and monthly transactions enter a Payroll snapshot with append-only reversal semantics",
+      "modules": ["Payroll", "People", "Organization", "Platform"],
+      "coverage": {
+        "direct_hops": ["BenefitService -> People employmentSnapshot and Payroll benefit tables", "BenefitPayrollInputService -> PayrollInputSnapshot"],
+        "second_order": ["effective plan/enrollment ranges and duplicate period checks protect the monthly ledger", "reversing latest transaction removes the benefit from frozen-for-period input without mutating history"],
+        "third_order": ["Payroll calculator emits employee deductions/employer cost payslip lines", "reports and exports read immutable run/payslip artifacts"]
+      },
+      "preconditions": {
+        "roles": ["benefit manager with benefit.manage", "payroll preparer with payroll.run.prepare", "People employment visible at company business date"],
+        "state": ["benefit plan is effective for enrollment interval", "base amount is integer minor units", "time fact period is closed before payroll calculation"]
+      },
+      "operations": ["POST /v1/benefits/plans and /enrollments with effective dates.", "POST /v1/benefits/transactions for the earning period; reject duplicate enrollment-period pair.", "Create Payroll run, lock inputs, and read benefit rows into snapshot.", "Reverse a transaction through /transactions/{id}/reverse and recalculate a new run or inspect frozen input."],
+      "expected": ["Enrollment resolves employment through People contract and checks plan/effective range before writing.", "Monthly transaction is append-only; duplicate period returns BENEFIT_PERIOD_DUPLICATE and no extra row.", "Locked snapshot remains unchanged when a post-lock transaction is reversed.", "Payroll output has traceable employee deduction and employer-cost lines; reversal of latest version does not fall back to an older version."],
+      "downstream": {
+        "direct": ["Payroll benefit_plans/benefit_enrollments/benefit_transactions", "People employment snapshot", "Payroll input snapshot"],
+        "second_order": ["Payroll calculator/payslip_lines/payroll_run_employee", "Payroll YTD and employer cost"],
+        "third_order": ["Payroll approval/publish/export and reporting cost metrics", "audit/reconciliation and correction runs"]
+      },
+      "apis": ["POST /v1/benefits/plans", "POST /v1/benefits/enrollments", "POST /v1/benefits/transactions", "POST /v1/benefits/transactions/{id}/reverse", "POST /v1/payroll/runs/{id}/lock-inputs", "POST /v1/payroll/runs/{id}/calculate"],
+      "entities": [
+        {"module": "Payroll", "table": "benefit_plans / benefit_enrollments / benefit_transactions", "access": "read_and_write", "read_attributes": ["plan code", "effective dates", "version", "base_amount_cents", "period", "entry_type"], "write_attributes": ["versioned plan/enrollment", "monthly transaction", "REVERSAL linkage"]},
+        {"module": "People", "table": "employments", "access": "read", "read_attributes": ["employment_id and business-date snapshot"], "write_attributes": []},
+        {"module": "Payroll", "table": "payroll_input_snapshots / payroll_runs / payslips / payslip_lines", "access": "read_and_write", "read_attributes": ["benefit inputs", "calculator context"], "write_attributes": ["frozen benefit payload", "deduction/employer cost lines"]},
+        {"module": "Platform", "table": "audit_events / idempotency_keys", "access": "audit_only", "read_attributes": ["command replay"], "write_attributes": ["benefit audit and idempotency response"]}
+      ],
+      "sources": [
+        {"file": "backend/app/Modules/Payroll/Services/BenefitService.php", "lines": "142-268", "kind": "service", "claim": "Enrollment checks People snapshot, plan range/order, writes versioned enrollment, and audits it."},
+        {"file": "backend/tests/Feature/Payroll/BenefitPayrollInputTest.php", "lines": "24-60,62-150,153-214", "kind": "test", "claim": "Existing assertions cover snapshot freezing, deductions/employer cost, duplicate periods, and reversal behavior."},
+        {"file": "backend/routes/api.php", "lines": "1639-1662,1516-1525", "kind": "route", "claim": "Benefit and Payroll input/calculation APIs and capabilities."},
+        {"file": "docs/07-business-rules.md", "lines": "46-90,183-224", "kind": "business_rule", "claim": "Payroll calculation order, immutable snapshots, and Time/People as-of inputs."}
+      ],
+      "existing_tests": ["backend/tests/Feature/Payroll/BenefitPayrollInputTest.php:24-214", "backend/tests/Feature/Platform/BenefitTest.php:20-399", "backend/tests/Feature/Imports/BenefitUpdateImportTest.php:36-322"],
+      "execution_status": "NOT_RUN_STATIC",
+      "limits": ["Rates and amounts in this asset are field names only; no real compensation or personal data is recorded.", "No payroll run was created or calculated."]
+    },
+    {
+      "id": "R25-FLOW-0014",
+      "title": "Payroll run uses Time/People inputs, then Workflow approval controls publication and immutable export",
+      "modules": ["Payroll", "Time", "People", "Workflow", "Engagement", "Platform"],
+      "coverage": {
+        "direct_hops": ["Payroll create/lock/calculate -> Time and People contracts", "Payroll approval -> Workflow payroll.approval case/effect"],
+        "second_order": ["SOD actors review/approve/publish distinct run states", "payslip and export artifacts become immutable after publication/close"],
+        "third_order": ["Engagement/notification can surface completion", "Reporting dashboard/export reads run/payslip projection under current authorization"]
+      },
+      "preconditions": {
+        "roles": ["PAYROLL_SPECIALIST preparer", "PAYROLL_APPROVER reviewer", "PAYROLL_PUBLISHER publisher", "workflow approver for payroll.approval"],
+        "state": ["closed Time facts and effective People terms exist", "statutory parameter versions are approved", "run membership and SOD constraints are configured"]
+      },
+      "operations": ["POST /v1/payroll/runs, lock-inputs, calculate, review, and approve in order.", "Create/resolve payroll.approval Case and apply idempotent Workflow effect to run.", "POST publish, mark-paid, close; optionally generate bank/tax adapter artifacts after approval.", "Read management payslips, reconciliation, and audit/outbox status."],
+      "expected": ["Input lock captures employment, Time, benefit, scheme, YTD, parameter versions and stable input hash.", "Illegal status transitions and same-actor SOD violations return conflict; approval does not directly mutate Payroll status outside the owning service/effect port.", "Published/closed run, payslips, receipts, and export artifacts are immutable; corrections create a new delta run.", "Export contains only whitelisted synthetic fields and audit hash; no bank clearing or tax filing is implied."],
+      "downstream": {
+        "direct": ["Payroll runs/payslips/payroll_input_snapshots/payroll_export_artifacts", "Workflow case/decision/effect", "Time and People read contracts"],
+        "second_order": ["Engagement notifications/audit", "Reporting payroll metrics and management payslip scope"],
+        "third_order": ["Correction chain/YTD reconciliation", "retention/legal hold for artifacts"]
+      },
+      "apis": ["POST /v1/payroll/runs", "POST /v1/payroll/runs/{id}/lock-inputs", "POST /v1/payroll/runs/{id}/calculate", "POST /v1/payroll/runs/{id}/review", "POST /v1/payroll/runs/{id}/approve", "POST /v1/payroll/runs/{id}/publish", "GET /v1/payroll/management/payslips", "GET /v1/payroll/runs/{id}/exports/bank"],
+      "entities": [
+        {"module": "Payroll", "table": "payroll_runs / payroll_input_snapshots / payslips / payslip_lines / payroll_export_artifacts", "access": "read_and_write", "read_attributes": ["state", "input_hash", "period", "payslip lines", "artifact hash"], "write_attributes": ["state transitions", "snapshots", "payslips", "correction/export artifact"]},
+        {"module": "Workflow", "table": "cases / decisions / effects", "access": "read_and_write", "read_attributes": ["PAYROLL_APPROVAL case and effect"], "write_attributes": ["approval decision/effect linkage"]},
+        {"module": "Time", "table": "time_payroll_fact_versions / leave_ledger_entries", "access": "read", "read_attributes": ["closed attendance and CONSUME leave"], "write_attributes": []},
+        {"module": "People", "table": "employment_terms / assignments", "access": "read", "read_attributes": ["as-of terms and employment population"], "write_attributes": []},
+        {"module": "Engagement", "table": "notifications", "access": "write", "read_attributes": [], "write_attributes": ["notification facts if configured"]}
+      ],
+      "sources": [
+        {"file": "docs/07-business-rules.md", "lines": "176-245", "kind": "business_rule", "claim": "Payroll state machine, SOD, Workflow approval linkage, snapshots, and exports."},
+        {"file": "docs/06-workflows.md", "lines": "80-91", "kind": "business_rule", "claim": "Payroll domain effect executes inside caller-owned transaction."},
+        {"file": "backend/routes/api.php", "lines": "1487-1579", "kind": "route", "claim": "Payroll run lifecycle, publish, close, correction, and exports are separately capability guarded."},
+        {"file": "backend/app/Modules/Workflow/Services/PayrollApprovalWorkflowService.php", "lines": "60-60", "kind": "service", "claim": "Workflow service exposes payroll approval entry point."}
+      ],
+      "existing_tests": ["backend/tests/Feature/Payroll/PayrollRunLifecycleTest.php:1-1", "backend/tests/Feature/Payroll/PayrollApprovalWorkflowTest.php:1-1", "backend/tests/Feature/Payroll/BenefitPayrollInputTest.php:153-190"],
+      "execution_status": "NOT_RUN_STATIC",
+      "limits": ["No payroll calculation, approval, export, or external notification was run.", "The source map does not assert statutory values; all numeric examples in tests are synthetic DEMO parameters."]
+    },
+    {
+      "id": "R25-FLOW-0015",
+      "title": "Recruitment funnel approval reaches offer acceptance and Lifecycle onboarding without premature employment creation",
+      "modules": ["Talent", "Workflow", "Lifecycle", "People", "Organization", "Platform"],
+      "coverage": {
+        "direct_hops": ["Talent requisition Case/effect -> opening/candidate/offer", "accepted offer -> Lifecycle onboarding Case"],
+        "second_order": ["candidate conversion is idempotent and leaves employment absent while pending", "approved offer salary/budget appears in talent projections"],
+        "third_order": ["onboarding effect later creates People employment and assignment", "Payroll/Time/Talent history links through stable subject after onboarding"]
+      },
+      "preconditions": {
+        "roles": ["RECRUITER", "offer approver", "onboarding approver"],
+        "state": ["requisition is APPROVED before opening", "candidate/application/interview exist", "synthetic offer is PENDING_APPROVAL"]
+      },
+      "operations": ["Create requisition and approve its Workflow case; open a requisition channel.", "Create candidate/application, schedule interview, and create offer.", "Approve offer Case/effect, accept offer, and verify onboarding case is created.", "Convert/replay with same and new idempotency keys; only later onboarding effect may create employment."],
+      "expected": ["Opening before requisition approval returns REQUISITION_NOT_APPROVED.", "Offer approval is a Workflow effect, not a client-trusted status write.", "Offer acceptance is idempotent and returns the same onboarding_case_id on replay.", "Pending conversion does not create employment or CandidateConversion rows until onboarding is actually applied."],
+      "downstream": {
+        "direct": ["Talent requisitions/openings/candidates/applications/interviews/offers", "Workflow cases/effects", "Lifecycle onboarding case"],
+        "second_order": ["People employment/assignment only after onboarding effect", "Organization host validation", "Platform audit/outbox"],
+        "third_order": ["Payroll/Time/Talent subject facts and reporting funnel metrics"]
+      },
+      "apis": ["POST /v1/recruitment/requisitions", "POST /v1/recruitment/requisitions/{id}/openings", "POST /v1/recruitment/candidates", "POST /v1/recruitment/candidates/{id}/applications", "POST /v1/recruitment/offers", "POST /v1/recruitment/offers/{id}/accept", "POST /v1/cases/{caseId}/decisions"],
+      "entities": [
+        {"module": "Talent", "table": "recruitment_requisitions / requisition_openings / candidates / candidate_applications / interviews / offers", "access": "read_and_write", "read_attributes": ["status", "candidate", "offer", "budget_minor"], "write_attributes": ["requisition/opening/application/interview/offer states"]},
+        {"module": "Workflow", "table": "cases / decisions / effects", "access": "read_and_write", "read_attributes": ["approval case/effect"], "write_attributes": ["approval decision/effect"]},
+        {"module": "Lifecycle", "table": "cases", "access": "write", "read_attributes": ["onboarding case id"], "write_attributes": ["ONBOARDING_REQUEST case"]},
+        {"module": "People", "table": "employments / assignments", "access": "read", "read_attributes": ["absence before onboarding effect"], "write_attributes": []}
+      ],
+      "sources": [
+        {"file": "backend/tests/Feature/Talent/RecruitmentFunnelTest.php", "lines": "32-118", "kind": "test", "claim": "Existing tests cover idempotent conversion and requisition approval gate."},
+        {"file": "docs/testing/evidence/2026-12-15-13b11149-live/batch9-recruit-flow.json", "lines": "1-101", "kind": "test", "claim": "Prior evidence records requisition approval, opening, application, interview, offer approval, and acceptance chain."},
+        {"file": "backend/routes/api.php", "lines": "1182-1249", "kind": "route", "claim": "Recruitment funnel write/read endpoints and capabilities."},
+        {"file": "docs/06-workflows.md", "lines": "80-91", "kind": "business_rule", "claim": "Talent offer acceptance is a domain effect through Workflow."}
+      ],
+      "existing_tests": ["backend/tests/Feature/Talent/RecruitmentFunnelTest.php:32-221", "docs/testing/evidence/2026-12-15-13b11149-live/batch9-recruit-flow.json:1-101"],
+      "execution_status": "NOT_RUN_STATIC",
+      "limits": ["The prior evidence is historical and is not re-executed or promoted to current PASS.", "No candidate personal data is copied into the asset."]
+    },
+    {
+      "id": "R25-FLOW-0016",
+      "title": "Training enrollment, check-in, exam, feedback, and as-of reporting share the People employment subject",
+      "modules": ["Talent", "People", "Organization", "Platform"],
+      "coverage": {
+        "direct_hops": ["Talent training commands -> employment_id subject", "check-in/feedback -> live training records and audit"],
+        "second_order": ["as_of date filters sessions/enrollments without changing stored rows", "cancelled/inactive enrollment blocks new check-in while preserving existing evidence"],
+        "third_order": ["training reports and exports feed Reporting or management decisions", "future Payroll/People history can refer to same employment_id"]
+      },
+      "preconditions": {
+        "roles": ["training manager with training.* capabilities", "explicit employment subject", "active scheduled session and enrollment"],
+        "state": ["program/course/session date ranges are valid", "session capacity is available", "as-of date is a real company business date"]
+      },
+      "operations": ["Create training program/session and enroll employment_id.", "Record check-in/out with idempotency; submit exam attempt and feedback; complete enrollment.", "Cancel an enrollment and attempt a new check-in as a negative branch.", "GET sessions/enrollments/records/reports for multiple as_of dates and permitted export fields."],
+      "expected": ["Enrollment/check-in/feedback use explicit employment subject and audit actor separately.", "Same-key and same-fact replay returns existing check-in without duplicate evidence or audit; different completed checkout conflicts.", "Cancelled enrollment cannot create a new check-in; existing check-in remains valid for checkout/completion boundary.", "As-of queries include session/enrollment only on its valid date range; export rejects restricted fields and emits audit evidence."],
+      "downstream": {
+        "direct": ["Talent training_programs/sessions/enrollments/checkins/exams/attempts/feedback", "People employment scope", "Platform audit"],
+        "second_order": ["Talent training records/reports", "IAM field/scope checks", "Reporting training metrics"],
+        "third_order": ["performance/talent decisions and workforce dashboards", "future payroll or lifecycle subject references"]
+      },
+      "apis": ["POST /v1/training/programs", "POST /v1/training/sessions", "POST /v1/training/enrollments", "POST /v1/training/sessions/{id}/checkins", "POST /v1/training/exams/{id}/attempts", "POST /v1/training/feedback", "GET /v1/training/sessions?as_of={date}", "GET /v1/training/enrollments?as_of={date}"],
+      "entities": [
+        {"module": "Talent", "table": "training_programs / training_sessions / training_enrollments / training_checkins / training_exams / training_exam_attempts / training_feedback", "access": "read_and_write", "read_attributes": ["session dates", "employment_id", "status", "study_minutes", "score"], "write_attributes": ["program/session/enrollment/check-in/exam/feedback state"]},
+        {"module": "People", "table": "employments / assignments", "access": "read", "read_attributes": ["subject and scope"], "write_attributes": []},
+        {"module": "Organization", "table": "company_profile", "access": "read", "read_attributes": ["business date/timezone"], "write_attributes": []},
+        {"module": "Platform", "table": "audit_events / idempotency_keys", "access": "read_and_write", "read_attributes": ["replay facts"], "write_attributes": ["training audit and idempotency response"]}
+      ],
+      "sources": [
+        {"file": "backend/app/Modules/Talent/Services/TrainingService.php", "lines": "463-519,574-683", "kind": "service", "claim": "Enrollment/cancel/complete flows write training facts and audit."},
+        {"file": "backend/app/Modules/Talent/Services/TrainingLifecycleService.php", "lines": "151-220,274-301,336-400", "kind": "service", "claim": "Check-in, feedback, records, and as-of projections are separate operations."},
+        {"file": "backend/tests/Feature/Talent/TrainingAsOfTest.php", "lines": "14-57", "kind": "test", "claim": "Existing as-of assertions for sessions and enrollments."},
+        {"file": "backend/routes/api.php", "lines": "1364-1420", "kind": "route", "claim": "Training APIs and capabilities."}
+      ],
+      "existing_tests": ["backend/tests/Feature/Talent/TrainingAsOfTest.php:14-57", "backend/tests/Feature/Talent/TrainingLifecycleTest.php:72-601", "backend/tests/Feature/Talent/TrainingExamAttemptSourceTest.php:1-299"],
+      "execution_status": "NOT_RUN_STATIC",
+      "limits": ["Frontend date-picker propagation is represented only as a downstream consumer; no browser run is performed.", "All employment references are synthetic IDs, not employee data."]
+    },
+    {
+      "id": "R25-FLOW-0017",
+      "title": "Engagement notice approval uses Workflow Case then schedules publication and notification delivery",
+      "modules": ["Engagement", "Workflow", "IAM", "People", "Platform"],
+      "coverage": {
+        "direct_hops": ["Notice governance -> Workflow approval case", "Notice publication -> Engagement notification/outbox"],
+        "second_order": ["audience preview resolves scope without granting access", "scheduled publication and revision/trash states remain auditable"],
+        "third_order": ["notification read/acknowledgement becomes an employee-facing projection", "report-ready notifications share the same Engagement delivery ledger"]
+      },
+      "preconditions": {
+        "roles": ["notice manager", "notice publisher/approver with step-up MFA", "audience scope resolved by IAM/People contracts"],
+        "state": ["notice draft/revision exists", "template and audience are valid", "schedule idempotency key supplied for scheduled publish"]
+      },
+      "operations": ["POST /v1/engagement/notices and optionally create revision.", "POST submit, decision, and publish or schedule; Workflow records approval rather than trusting notice status from client.", "Scheduler/publication dispatches Engagement notification to audience and writes delivery/outbox/audit state.", "GET notifications and POST notification read/acknowledge."],
+      "expected": ["Unapproved notice cannot publish; decision and publication are separate auditable steps.", "Audience is permission-scoped and does not reveal unauthorized employee rows.", "Schedule/replay does not create duplicate publication or delivery facts.", "Notification delivery status is observable and failure does not falsely claim sent."],
+      "downstream": {
+        "direct": ["Engagement notices/revisions/audience/notifications", "Workflow cases/decisions", "IAM/People scope contracts"],
+        "second_order": ["Platform notification delivery ledger/outbox", "employee inbox and acknowledgement projection"],
+        "third_order": ["report subscription REPORT_READY deep link uses same notification infrastructure", "audit/retention review"]
+      },
+      "apis": ["POST /v1/engagement/notices", "POST /v1/engagement/notices/{notice}/submit", "POST /v1/engagement/notices/{notice}/decision", "POST /v1/engagement/notices/{notice}/publish", "POST /v1/engagement/notices/{notice}/schedule", "GET /v1/engagement/notifications", "POST /v1/engagement/notifications/{notification}/read"],
+      "entities": [
+        {"module": "Engagement", "table": "notices / notice_templates / notice_acknowledgements / notifications", "access": "read_and_write", "read_attributes": ["revision", "approval state", "audience", "notification type"], "write_attributes": ["draft/revision/publication", "notification and acknowledgement"]},
+        {"module": "Workflow", "table": "cases / decisions / effects", "access": "read_and_write", "read_attributes": ["notice approval case"], "write_attributes": ["decision and effect state"]},
+        {"module": "IAM", "table": "authority_bindings", "access": "read", "read_attributes": ["audience scope"], "write_attributes": []},
+        {"module": "Platform", "table": "notification_outbox / notification_deliveries / audit_events", "access": "read_and_write", "read_attributes": ["delivery state"], "write_attributes": ["outbox/delivery/audit facts"]}
+      ],
+      "sources": [
+        {"file": "backend/routes/api.php", "lines": "943-1050", "kind": "route", "claim": "Notice governance and notification routes are capability/MFA guarded; comment states approval is a Workflow Case decision."},
+        {"file": "backend/app/Modules/Engagement/Services/NoticeGovernanceService.php", "lines": "91-330", "kind": "service", "claim": "Notice submit/decide/publish lifecycle."},
+        {"file": "backend/app/Modules/Engagement/Services/NoticePublicationScheduler.php", "lines": "208-208", "kind": "service", "claim": "Scheduled notice publication has a dedicated run path."},
+        {"file": "docs/01-architecture.md", "lines": "35-46", "kind": "architecture", "claim": "Platform owns notification delivery while business modules integrate through contracts."}
+      ],
+      "existing_tests": ["backend/tests/Feature/Engagement/NoticeGovernanceTest.php:1-1", "frontend/tests/unit/NotificationFactsBoundary.spec.ts:1-156"],
+      "execution_status": "NOT_RUN_STATIC",
+      "limits": ["The source map does not execute an external notification provider; provider outcomes must remain environment-observable.", "No notice text or audience personal data is copied."]
+    },
+    {
+      "id": "R25-FLOW-0018",
+      "title": "Reporting dashboard rebuilds authorized projections from People, Payroll, Talent, and Time contracts",
+      "modules": ["Reporting", "People", "Payroll", "Talent", "Time", "IAM", "Organization"],
+      "coverage": {
+        "direct_hops": ["Reporting dashboard -> read-only projection/contracts", "IAM principal -> per-row scope/field ceiling"],
+        "second_order": ["as_of and filters are propagated to metric and drilldown", "projection freshness/source_hash exposes read-model status"],
+        "third_order": ["same projection inputs feed subscriptions and exports", "Payroll/Time immutable facts prevent dashboard writes from changing truth"]
+      },
+      "preconditions": {
+        "roles": ["management reader with reporting.dashboard.read or reporting.report.read", "People/Payroll/Talent/Time directories available"],
+        "state": ["company business date resolves", "projection contract returns source hash/freshness", "authorization scope is active"]
+      },
+      "operations": ["GET /v1/reporting/dashboard and metric/drilldown endpoints with as_of/filters.", "Reporting reads People workforce, Payroll cost/payslip, Talent funnel/training, and Time leave/attendance contracts.", "Apply IAM row scope and field ceiling before aggregating; return freshness/source_hash.", "POST /v1/reporting/run for a report definition using same principal and as_of."],
+      "expected": ["Reporting never writes live business tables and never reconstructs payroll truth from projection rows.", "KPI and drilldown share as_of and scope; unauthorized fields/rows are omitted or denied.", "Projection is marked LIVE/partial/freshness truthfully, with source_hash for readback.", "Report run records caller and definition but does not grant export capability or persist report rows as business truth."],
+      "downstream": {
+        "direct": ["Reporting projections/report_runs", "People/Payroll/Talent/Time read contracts", "IAM authorizer"],
+        "second_order": ["dashboard drilldowns and exports", "report subscription execution"],
+        "third_order": ["notifications/deep links and audit", "payroll reconciliation and workforce management decisions"]
+      },
+      "apis": ["GET /v1/reporting/dashboard", "GET /v1/reporting/dashboard/metrics/{metric}", "GET /v1/reporting/definitions", "POST /v1/reporting/run", "GET /v1/payroll/reports/summary", "GET /v1/time/leave/reports/summary"],
+      "entities": [
+        {"module": "Reporting", "table": "projections / report_definitions / report_runs", "access": "read_and_write", "read_attributes": ["definition", "as_of", "filters", "freshness", "source_hash"], "write_attributes": ["projection rows and report run metadata only"]},
+        {"module": "People", "table": "employments / assignments", "access": "read", "read_attributes": ["workforce rows at as_of"], "write_attributes": []},
+        {"module": "Payroll", "table": "payroll_runs / payslips", "access": "read", "read_attributes": ["authorized cost/payslip aggregates"], "write_attributes": []},
+        {"module": "Talent", "table": "recruitment_* / training_*", "access": "read", "read_attributes": ["funnel/training aggregates"], "write_attributes": []},
+        {"module": "Time", "table": "leave_request_projections / attendance_days", "access": "read", "read_attributes": ["leave/attendance aggregates"], "write_attributes": []},
+        {"module": "IAM", "table": "authority_bindings / iam_field_policies", "access": "read", "read_attributes": ["scope and field profile"], "write_attributes": []}
+      ],
+      "sources": [
+        {"file": "docs/01-architecture.md", "lines": "8-20,35-46", "kind": "architecture", "claim": "Reporting is a projection layer and reads contracts; projections are not sources of truth."},
+        {"file": "backend/app/Modules/Reporting/Services/ReportService.php", "lines": "46-46", "kind": "service", "claim": "Report run accepts principal, definition code, as_of, and filters."},
+        {"file": "backend/routes/api.php", "lines": "1678-1693", "kind": "route", "claim": "Dashboard, definitions, and report run APIs use reporting read capability."},
+        {"file": "backend/tests/Feature/Reporting/DashboardConsistencyTest.php", "lines": "30-220", "kind": "test", "claim": "Existing assertions require KPI/drilldown as_of consistency."}
+      ],
+      "existing_tests": ["backend/tests/Feature/Reporting/DashboardConsistencyTest.php:30-220", "backend/tests/Feature/Reporting/ReportFieldProjectionTest.php:1-231", "backend/tests/Feature/Reporting/PayrollRecruitmentMetricTest.php:1-196"],
+      "execution_status": "NOT_RUN_STATIC",
+      "limits": ["No projections or report runs were read.", "This asset does not infer runtime freshness from source code; it only records the contract and intended assertions."]
+    },
+    {
+      "id": "R25-FLOW-0019",
+      "title": "Scheduled report subscription creates one durable occurrence and runs under the recipient's live authority",
+      "modules": ["Reporting", "IAM", "Engagement", "Platform", "People", "Organization"],
+      "coverage": {
+        "direct_hops": ["Scheduler -> ReportSubscriptionExecution -> queue job", "Runner -> recipient principal -> ReportService -> NotificationService"],
+        "second_order": ["recipient revocation fails occurrence without ReportRun and audits denial", "paused/deleted subscription cancels; stale lease is re-dispatched"],
+        "third_order": ["recipient-only detail deep link rebuilds report under current scope", "notification delivery ledger status remains separate from run status"]
+      },
+      "preconditions": {
+        "roles": ["subscription owner with reporting.subscription.manage", "recipient with reporting.report.read but possibly no reporting.export", "scheduler and queue worker configured for real deployment"],
+        "state": ["active subscription has next_run_at <= now", "report definition and filters are valid", "company business date is available"]
+      },
+      "operations": ["POST /v1/reporting/subscriptions with recipient_user_id, definition_code, frequency, and filters.", "Every-minute scheduler runs reporting:subscriptions:run-due; transaction locks subscription, firstOrCreate occurrence by (subscription_id, scheduled_for), advances next_run_at, and dispatches job after commit.", "Runner claims lease, reauthorizes recipient, runs ReportService with ReportSubscriptionPrincipal(recipient, liveAuthVersion), stores report_run_id/status, then notifies recipient.", "GET /v1/reporting/subscription-executions/{executionId} as recipient and open /reports?subscription_execution=id for live recomputation."],
+      "expected": ["Two due ticks create one occurrence and one ReportRun; monthly 31st advances to the next month without overflow.", "Report execution uses recipient authority, not owner/system authority; revoked read access yields FAILED/RECIPIENT_NOT_AUTHORIZED, no ReportRun, and audit.", "Paused/deleted subscription yields no new occurrence or CANCELLED queued occurrence.", "Execution detail is recipient-only, contains metadata/delivery status but no report rows; reports page hides export and says it recomputes under current permission.", "Delivery failure is represented by Platform ledger status and never copied as a false sent state into business execution."],
+      "downstream": {
+        "direct": ["Reporting report_subscriptions/report_subscription_executions/report_runs", "IAM recipient auth version/scope", "Engagement REPORT_READY notification", "Platform delivery ledger/audit"],
+        "second_order": ["Reports page deep link and current-authority recomputation", "notification retry/provider outcome", "audit denial and retention evidence"],
+        "third_order": ["recipient sees only current scoped rows", "future capability revocation changes next occurrence without rewriting history"]
+      },
+      "apis": ["POST /v1/reporting/subscriptions", "GET /v1/reporting/subscriptions", "GET /v1/reporting/subscription-executions/{executionId}", "POST /v1/reporting/run", "GET /v1/engagement/notifications"],
+      "entities": [
+        {"module": "Reporting", "table": "report_subscriptions / report_subscription_executions / report_runs", "access": "read_and_write", "read_attributes": ["recipient_user_id", "definition_code", "frequency", "next_run_at", "scheduled_for", "as_of", "status", "report_run_id"], "write_attributes": ["subscription lifecycle", "unique occurrence", "lease/attempt/status", "run identity"]},
+        {"module": "IAM", "table": "users / authority_bindings / auth_events", "access": "read", "read_attributes": ["recipient current auth_version and reporting.report.read scope"], "write_attributes": []},
+        {"module": "Engagement", "table": "notifications", "access": "write", "read_attributes": ["REPORT_READY payload"], "write_attributes": ["execution_id-only notification"]},
+        {"module": "Platform", "table": "notification_deliveries / audit_events", "access": "read_and_write", "read_attributes": ["provider delivery status"], "write_attributes": ["delivery attempt and execution_denied audit"]}
+      ],
+      "sources": [
+        {"file": "docs/adr/0051-report-subscription-scheduled-execution.md", "lines": "26-65,78-108", "kind": "adr", "claim": "Occurrence uniqueness, recipient principal, reauthorization, status separation, no rows, lease recovery, and validation."},
+        {"file": "backend/app/Modules/Reporting/Console/RunDueSubscriptionsCommand.php", "lines": "17-120", "kind": "service", "claim": "Due scan, transactional firstOrCreate/advance, after-commit dispatch, and stale lease redispatch."},
+        {"file": "backend/app/Modules/Reporting/Services/ReportSubscriptionRunner.php", "lines": "16-207", "kind": "service", "claim": "Lease claim, recipient authorization, recipient-principal report run, status update, and post-commit notification."},
+        {"file": "backend/database/migrations/2026_12_23_230100_create_report_subscription_executions.php", "lines": "17-37", "kind": "migration", "claim": "Occurrence table and unique subscription/scheduled_for constraint."},
+        {"file": "backend/routes/console.php", "lines": "13-15", "kind": "route", "claim": "Scheduler invokes due command every minute without overlap."},
+        {"file": "backend/routes/api.php", "lines": "1691-1711", "kind": "route", "claim": "Subscription and recipient-only execution detail APIs."}
+      ],
+      "existing_tests": ["backend/tests/Feature/Reporting/ReportSubscriptionExecutionTest.php:23-265", "backend/tests/Feature/Reporting/ReportSubscriptionTest.php:32-181", "frontend/tests/unit/ReportingWorkspace.spec.ts:1-1258", "frontend/tests/unit/NotificationFactsBoundary.spec.ts:1-156"],
+      "execution_status": "NOT_RUN_STATIC",
+      "limits": ["The scheduler, queue, database, and external provider were explicitly not operated.", "Existing tests are cited as intended validation and may contain environment-specific delivery outcomes; no PASS is asserted here."]
+    },
+    {
+      "id": "R25-FLOW-0020",
+      "title": "Platform audit, outbox, request id, and idempotency provide shared evidence around every cross-domain command",
+      "modules": ["Platform", "IAM", "People", "Lifecycle", "Workflow", "Time", "Payroll", "Talent", "Engagement", "Reporting"],
+      "coverage": {
+        "direct_hops": ["HTTP command -> IdempotencyService -> domain transaction", "domain mutation -> AuditRecorder/OutboxRecorder contracts"],
+        "second_order": ["replay returns the original response without duplicate business rows", "outbox payload remains ID/version-only and rejects sensitive keys"],
+        "third_order": ["audit and outbox make cross-module effects observable for reconciliation/retention", "notification/report/payroll evidence can be correlated by request_id and aggregate"]
+      },
+      "preconditions": {
+        "roles": ["any authenticated management actor appropriate to the domain capability"],
+        "state": ["Idempotency-Key on writes", "single transaction owner established", "Platform contract bindings available"]
+      },
+      "operations": ["Submit a representative write from People, Lifecycle, Time, Payroll, Talent, Engagement, or Reporting with Idempotency-Key.", "Replay same key/payload and then reuse key with a different payload.", "Inspect response request_id, audit aggregate/action, and outbox event payload shape in static contract.", "Verify business and idempotency reservation commit/rollback together."],
+      "expected": ["Same key and payload returns stable response and does not duplicate side effects.", "Same key with different payload returns conflict; failed reservation is released according to service semantics.", "Audit is append-only and includes actor/action/aggregate/before/after/request_id; modules do not directly update audit table.", "Outbox is narrow ID/version data and rejects credentials, identity, bank, health, and contact sensitive payload keys.", "No cross-module direct table writer is introduced; module ownership remains singular."],
+      "downstream": {
+        "direct": ["Platform idempotency_keys/audit_events/outbox_events"],
+        "second_order": ["domain facts/effects and notification/report execution evidence", "reconciliation and retry tools"],
+        "third_order": ["retention/legal hold and audit review", "replay-safe downstream consumers"]
+      },
+      "apis": ["Representative POST/DELETE command endpoints with Idempotency-Key", "GET response envelopes with request_id", "No direct public audit/outbox write API"],
+      "entities": [
+        {"module": "Platform", "table": "idempotency_keys / audit_events / outbox_events", "access": "read_and_write", "read_attributes": ["scope", "payload_hash", "request_id", "aggregate", "event type"], "write_attributes": ["reservation", "response status/body", "audit before/after", "outbox IDs/versions"]},
+        {"module": "All business modules", "table": "module-owned aggregate tables", "access": "read_and_write", "read_attributes": ["domain subject and current state"], "write_attributes": ["only owning module facts within caller transaction"]}
+      ],
+      "sources": [
+        {"file": "docs/01-architecture.md", "lines": "95-131", "kind": "architecture", "claim": "Request id, API envelope, audit, outbox, and idempotency conventions."},
+        {"file": "docs/01-architecture.md", "lines": "40-46,68-83", "kind": "architecture", "claim": "One writer per table, Contracts-only cross-module access, and architecture scanner enforcement."},
+        {"file": "backend/app/Modules/Platform/Services/IdempotencyService.php", "lines": "33-33", "kind": "service", "claim": "Shared idempotency runner entry point."},
+        {"file": "backend/app/Modules/Platform/Services/AuditService.php", "lines": "44-44", "kind": "service", "claim": "Platform audit writer entry point."}
+      ],
+      "existing_tests": ["backend/tests/Feature/People/ContractLifecycleTest.php:91-124", "backend/tests/Feature/Talent/TrainingLifecycleTest.php:182-231", "backend/tests/Feature/Reporting/ReportSubscriptionExecutionTest.php:23-85"],
+      "execution_status": "NOT_RUN_STATIC",
+      "limits": ["This is a cross-cutting invariant scenario, not a single endpoint test.", "No audit/outbox row was opened and no request id was generated at runtime."]
+    }
+  ],
+  "historical_differences": [
+    {
+      "id": "R25-HIST-0001",
+      "before": "Before a485129d, docs/01-architecture.md stated eleven modules but its ownership table listed Talent, IAM, Organization, People, Lifecycle, Workflow, Time, Reporting, and Platform only; Payroll and Engagement were absent.",
+      "current": "The current scanner has explicit Payroll and Engagement table owners, while docs/01-architecture.md still has no separate Payroll/Engagement rows; the table is therefore still incomplete as a human architecture index.",
+      "impact": "A reviewer using only the architecture document can miss Payroll/Engagement writers and misread cross-domain ownership; this catalog uses ModuleBoundaryScanner as the executable ownership source and flags the documentation gap.",
+      "sources": [
+        {"file": "docs/01-architecture.md", "lines": "22-38", "kind": "history", "claim": "Current human ownership table and its eleven-module statement."},
+        {"file": "backend/app/Shared/Architecture/ModuleBoundaryScanner.php", "lines": "43-54", "kind": "architecture", "claim": "Executable table owners include Payroll and Engagement."},
+        {"file": "a485129d^:docs/01-architecture.md", "lines": "22-36", "kind": "history", "claim": "Pre-a485 human table omitted Payroll and Engagement and also omitted report_runs/executions."}
+      ]
+    },
+    {
+      "id": "R25-HIST-0002",
+      "before": "Profile retirement accepted nullable effective_from in the controller and immediately set superseded_at=now, so a future date in audit metadata still removed the row immediately.",
+      "current": "ADR-0050, migration, service, controller, API, and tests use retirement_effective_on DATE; list reads company business date, retirement never deletes or sets superseded_at, and revision copies an unexpired date.",
+      "impact": "Second-order profile/change-request readers must distinguish transaction replacement from business retirement; third-order reports and UI must show scheduled-retirement visibility honestly.",
+      "sources": [
+        {"file": "a485129d^:backend/app/Modules/People/Services/EmployeeProfileService.php", "lines": "163-234", "kind": "history", "claim": "Pre-change retirement closed the row with superseded_at immediately."},
+        {"file": "docs/adr/0050-profile-retirement-effective-date.md", "lines": "26-69", "kind": "adr", "claim": "Current retirement decision and consequences."},
+        {"file": "backend/app/Modules/People/Services/EmployeeProfileService.php", "lines": "176-265", "kind": "service", "claim": "Current implementation uses retirement_effective_on and stable conflict behavior."}
+      ]
+    },
+    {
+      "id": "R25-HIST-0003",
+      "before": "Before a485129d, report_subscriptions stored next_run_at but routes/console.php had no scheduler, no occurrence table, no queue job, and no durable execution identity.",
+      "current": "ADR-0051 adds a per-minute due command, report_subscription_executions unique occurrence ledger, queue runner, recipient reauthorization, lease recovery, execution detail API, and Engagement deep link.",
+      "impact": "Scheduling is now a multi-module Reporting–IAM–Engagement–Platform flow; old subscription CRUD evidence alone cannot prove delivery or authorization safety.",
+      "sources": [
+        {"file": "a485129d^:backend/routes/console.php", "lines": "1-10", "kind": "history", "claim": "Pre-change console routes had no subscription schedule."},
+        {"file": "a485129d^:backend/app/Modules/Reporting/Services/ReportSubscriptionService.php", "lines": "42-77", "kind": "history", "claim": "Pre-change service created next_run_at but had no production consumer."},
+        {"file": "docs/adr/0051-report-subscription-scheduled-execution.md", "lines": "16-65", "kind": "adr", "claim": "Current durable occurrence and recipient-authority design."},
+        {"file": "backend/routes/console.php", "lines": "13-15", "kind": "route", "claim": "Current scheduler registration."}
+      ]
+    },
+    {
+      "id": "R25-HIST-0004",
+      "before": "ADR-0003 retained older wording that derives business date through TenantBusinessDate/legal-entity terminology, even after the single-company override.",
+      "current": "ADR-0003 explicitly says ADR-0034 supersedes that part and names company_profile.timezone; current architecture and a485 as-of flows use CompanyBusinessDate/company profile, not tenant/legal-entity data.",
+      "impact": "Historical wording can cause a reviewer to expect tenant/legal-entity tables or a second timezone source; business-date scenarios must use company_profile and shared contracts only.",
+      "sources": [
+        {"file": "docs/adr/0003-time-semantics-and-business-calendar.md", "lines": "1-4,18-24", "kind": "history", "claim": "ADR-0003 announces partial supersession but still contains legal-entity terminology."},
+        {"file": "docs/01-architecture.md", "lines": "6,24-36", "kind": "architecture", "claim": "Current product is single-company and has no tenant/legal-entity context."},
+        {"file": "docs/adr/0050-profile-retirement-effective-date.md", "lines": "63-69", "kind": "adr", "claim": "Profile reads use CompanyBusinessDate as the sole source."}
+      ]
+    },
+    {
+      "id": "R25-HIST-0005",
+      "before": "Prior time/training/benefit consumers often defaulted to today or omitted as_of, so list/detail/report branches could disagree for historical or future facts.",
+      "current": "a485129d adds/validates as-of branches for secondment, leave, training, and benefit reads plus downstream UI date propagation; tests assert boundary dates and preserve full-history overlap checks.",
+      "impact": "Second-order impact is not limited to a query: Workflow assignee eligibility, report projections, Payroll inputs, and frontend reloads must carry the same business date. A focused endpoint PASS would be insufficient.",
+      "sources": [
+        {"file": "docs/plans/2026-12-23-audit-defect-remediation-implementation-plan.md", "lines": "538-620", "kind": "history", "claim": "BUG-0215 lists six date branches, callers, UI consumers, and regression requirements."},
+        {"file": "backend/tests/Feature/Lifecycle/SecondmentAsOfTest.php", "lines": "12-63", "kind": "test", "claim": "Boundary and full-history overlap assertions."},
+        {"file": "backend/tests/Feature/Time/LeaveRequestAsOfTest.php", "lines": "19-65", "kind": "test", "claim": "Leave as-of plus scope/window assertions."},
+        {"file": "backend/tests/Feature/Talent/TrainingAsOfTest.php", "lines": "14-57", "kind": "test", "claim": "Training session/enrollment date assertions."}
+      ]
+    }
+  ],
+  "readable_verification": [
+    {"id": "R25-VERIFY-001", "check": "Every scenario has a unique R25-FLOW-#### id and execution_status NOT_RUN_STATIC.", "method": "Parse scenarios, assert id regex/uniqueness and status; no runtime dependency.", "status": "NOT_RUN_STATIC"},
+    {"id": "R25-VERIFY-002", "check": "Every scenario has at least one source with file and line range, at least one API or command, and at least one entity with read/write attributes.", "method": "Static JSON structural validation against schema.json.", "status": "NOT_RUN_STATIC"},
+    {"id": "R25-VERIFY-003", "check": "Latest a485129d direct scenarios cover profile retirement, report subscription execution, secondment/assignment host validity, benefits, approval eligibility, and as-of consumers.", "method": "Search scenario titles/modules/source claims for each a485 change area; no application execution.", "status": "NOT_RUN_STATIC"},
+    {"id": "R25-VERIFY-004", "check": "No scenario claims PASS, SENT, or runtime observation; top-level execution.runtime_touched is false and tests_run is empty.", "method": "Static value and token scan of this JSON asset.", "status": "NOT_RUN_STATIC"},
+    {"id": "R25-VERIFY-005", "check": "Historical differences cite both pre-a485 and current source anchors where possible.", "method": "Read git history/source references only; do not infer from report markdown.", "status": "NOT_RUN_STATIC"},
+    {"id": "R25-VERIFY-006", "check": "No personal data, credentials, tokens, real employee identifiers, or provider secrets are present.", "method": "Static redaction review; examples use role names, endpoint placeholders, and synthetic IDs only.", "status": "NOT_RUN_STATIC"}
+  ],
+  "limitations": [
+    "The catalog is static and intentionally unexecuted; NOT_RUN_STATIC is not PASS and must not be promoted to PASS evidence.",
+    "No backend, frontend, scheduler, queue, database, Docker, browser, external provider, or deployment runtime was operated.",
+    "Existing test paths and historical JSON evidence are cited as source claims only; they were not re-run and historical failures remain possible.",
+    "The architecture human table still lacks explicit Payroll and Engagement rows even though executable table ownership includes them; this is recorded as R25-HIST-0001 rather than silently corrected.",
+    "Some module flows (performance, travel, overtime, IAM catalog publication, retention) are represented as downstream impact or shared invariants rather than separate end-to-end scenarios in this 10-minute initial catalog; a later expansion should split them into independent R25-FLOW ids.",
+    "As-of semantics are domain-specific where existing contracts differ (for example leave inclusive end dates versus generic half-open assignment ranges); each exception is preserved and should be reviewed against its owning contract."
+  ]
+}

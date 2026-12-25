@@ -330,6 +330,83 @@ describe('Travel workspace tabs and capability guards', () => {
   })
 })
 
+describe('Travel report metadata lifecycle', () => {
+  async function loadReport(wrapper: ReturnType<typeof mount>, from = '2026-12-01', to = '2026-12-31'): Promise<void> {
+    await wrapper.get('[data-testid="travel-report-from"]').setValue(from)
+    await wrapper.get('[data-testid="travel-report-to"]').setValue(to)
+    await wrapper.get('[data-testid="travel-report-filters"]').trigger('submit')
+    await flushPromises()
+  }
+
+  it('clears report rows and as-of metadata when reset removes the date range', async () => {
+    installReads()
+    const { wrapper } = await mountTravel('/travel?tab=reports')
+    await flushPromises()
+
+    await loadReport(wrapper)
+    expect(wrapper.get('[data-testid="travel-report-as-of"]').text()).toContain('2026-11-27')
+    expect(wrapper.get('[data-testid="travel-report-table"]').text()).toContain('2026-12')
+    expect(wrapper.text()).toContain('1 行')
+
+    const reset = wrapper.findAll('button').find((button) => button.text() === '重置')
+    expect(reset).toBeTruthy()
+    await reset!.trigger('click')
+    await flushPromises()
+
+    expect(wrapper.find('[data-testid="travel-report-as-of"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="travel-report-table"]').exists()).toBe(false)
+    expect(wrapper.get('[data-testid="travel-report-error"]').text()).toContain('请选择统计开始日期与结束日期')
+    expect(wrapper.text()).toContain('0 行')
+  })
+
+  it('clears stale report metadata after failure and restores the new success metadata', async () => {
+    let reportReads = 0
+    resource.get.mockImplementation((path: string) => {
+      if (path !== '/v1/travel/reports/summary') return Promise.resolve({ items: [] })
+      reportReads += 1
+      if (reportReads === 2) {
+        return Promise.reject(new ApiError('INTERNAL', '合成出差统计失败', {
+          status: 500,
+          requestId: 'req-travel-report-stale',
+        }))
+      }
+      if (reportReads === 3) {
+        return Promise.resolve({
+          rows: [reportRow({ month: '2027-01', approved_trips: 7 })],
+          total: 4,
+          as_of: '2027-01-31',
+          source_hash: 'c'.repeat(64),
+        })
+      }
+      return Promise.resolve({
+        rows: [reportRow()],
+        total: 1,
+        as_of: '2026-11-27',
+        source_hash: 'b'.repeat(64),
+      })
+    })
+    const { wrapper } = await mountTravel('/travel?tab=reports')
+    await flushPromises()
+
+    await loadReport(wrapper)
+    const firstMeta = wrapper.get('[data-testid="travel-report-as-of"]').text()
+    expect(firstMeta).toContain('2026-11-27')
+    expect(firstMeta).toContain('bbbbbbbbbbbb')
+
+    await loadReport(wrapper)
+    expect(wrapper.get('[data-testid="travel-report-load-error"]').text()).toContain('req-travel-report-stale')
+    expect(wrapper.find('[data-testid="travel-report-as-of"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="travel-report-table"]').exists()).toBe(false)
+
+    await loadReport(wrapper)
+    const restoredMeta = wrapper.get('[data-testid="travel-report-as-of"]').text()
+    expect(restoredMeta).toContain('2027-01-31')
+    expect(restoredMeta).toContain('cccccccccccc')
+    expect(restoredMeta).not.toContain('2026-11-27')
+    expect(wrapper.text()).toContain('4 行')
+  })
+})
+
 describe('Travel request ledger rendering', () => {
   it('renders the attendance link and the change projection from the server payload', async () => {
     resource.get.mockImplementation((path: string) => {

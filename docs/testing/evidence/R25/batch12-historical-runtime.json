@@ -1,0 +1,69 @@
+{
+  "generatedAt": "2026-12-25T06:00:31.958Z",
+  "commit": "a485129df7715afc997353bd9119905b1cb14f66",
+  "total": 1,
+  "pass": 1,
+  "fail": 0,
+  "results": [
+    {
+      "id": "R25-HIST-0209-AUDITOR-AUDIT-EXPORT",
+      "bug": "BUG-0209",
+      "name": "合成只读 AUDITOR 用户 13 重新启用后 /v1/me/permissions 不含 iam.audit.export；POST /v1/audit/events/export 无键/有键均 403（未返回导出数据）；历史 BUG-0209 不再复现（测试后立即停用用户 13）",
+      "status": "PASS",
+      "detail": {
+        "syntheticUser": {
+          "id": 13,
+          "username": "ai_r25_auditor_20261225041834",
+          "beforeStatus": "DISABLED",
+          "roles": [
+            "AUDITOR",
+            "AUDITOR"
+          ]
+        },
+        "permissions": {
+          "http": 200,
+          "count": 0,
+          "hasAuditRead": false,
+          "hasAuditExport": false
+        },
+        "exportWithoutKey": {
+          "http": 403,
+          "code": "FORBIDDEN",
+          "message": "You are not allowed to perform this action.",
+          "reason": "CAPABILITY_DENIED",
+          "rowCount": null,
+          "requestId": "01MANWJRGG0PJVDPGJA0GH26RF"
+        },
+        "exportWithKey": {
+          "http": 403,
+          "code": "FORBIDDEN",
+          "message": "You are not allowed to perform this action.",
+          "reason": "CAPABILITY_DENIED",
+          "rowCount": null,
+          "requestId": "01MANWJRHM7SF9YBJ1525QCZ67"
+        },
+        "restoredDisabled": {
+          "http": 200,
+          "code": "OK",
+          "requestId": "01MANWJRJSZT6JJZM7E56S6NDW",
+          "after": {
+            "status": "DISABLED",
+            "auth_version": "7"
+          },
+          "activeSessions": 0
+        }
+      }
+    }
+  ],
+  "batch": "historical-runtime-auditor",
+  "businessDate": "2026-12-25",
+  "cleanup": {
+    "syntheticUser": {
+      "id": 13,
+      "username": "ai_r25_auditor_20261225041834",
+      "finalStatus": "DISABLED",
+      "activeSessions": 0
+    },
+    "note": "user 13 disabled and sessions revoked via official API; no business code, role definition or custom role changed"
+  }
+}

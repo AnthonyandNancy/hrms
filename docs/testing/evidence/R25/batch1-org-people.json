@@ -1,0 +1,459 @@
+{
+  "generatedAt": "2026-12-25T03:39:24.629Z",
+  "commit": "a485129df7715afc997353bd9119905b1cb14f66",
+  "total": 26,
+  "pass": 21,
+  "fail": 5,
+  "results": [
+    {
+      "id": "R25-O1-DEPT-CREATE",
+      "bug": null,
+      "name": "创建部门 201，数据库 org_units 落库且父级/类型/状态一致",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "code": "CREATED",
+        "id": 108,
+        "db": {
+          "id": "108",
+          "code": "AI_R25_DEPT_20261225033911",
+          "name": "AI_TEST_R25部门_20261225033911",
+          "type": "DEPARTMENT",
+          "status": "ACTIVE",
+          "parent_id": "1",
+          "valid_from": "2026-12-25"
+        }
+      }
+    },
+    {
+      "id": "R25-O2-DEPT-VALIDATION",
+      "bug": null,
+      "name": "非法部门类型 422；重复部门编码 409/422；均不新增有效部门行",
+      "status": "PASS",
+      "detail": {
+        "badType": 422,
+        "dup": 409,
+        "dupReason": "ORG_UNIT_CODE_DUPLICATE",
+        "rows": "1"
+      }
+    },
+    {
+      "id": "R25-O3-DEPT-LIST",
+      "bug": null,
+      "name": "部门目录 200 包含刚创建的部门，且 total 与列表一致",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "total": 9,
+        "items": 9,
+        "found": true
+      }
+    },
+    {
+      "id": "R25-O4-POSITION-CREATE",
+      "bug": null,
+      "name": "创建岗位 201，数据库 positions 落库且组织/标题一致",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "code": "CREATED",
+        "id": 1,
+        "db": {
+          "id": "1",
+          "org_unit_id": "108",
+          "code": "AI_R25_POS_20261225033911",
+          "title": "AI_TEST_R25岗位_20261225033911",
+          "status": "ACTIVE",
+          "valid_from": "2026-12-25"
+        }
+      }
+    },
+    {
+      "id": "R25-O5-POSITION-VALIDATION",
+      "bug": null,
+      "name": "空岗位标题 422；不存在组织 422/404；均不落库",
+      "status": "FAIL",
+      "detail": {
+        "badTitle": 422,
+        "noOrg": 201,
+        "rows": "2"
+      }
+    },
+    {
+      "id": "R25-P1-PERSON-CREATE",
+      "bug": null,
+      "name": "创建自然人 201，数据库 persons 落库，且不会自动创建 IAM 用户",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "id": 19,
+        "db": {
+          "id": "19",
+          "legal_name": "AI_TEST_R25人员_20261225033911",
+          "email": "ai_r25_20261225033911@example.test",
+          "gender": "FEMALE",
+          "nationality": "CN"
+        },
+        "usersWithEmail": "0"
+      }
+    },
+    {
+      "id": "R25-P2-PERSON-VALIDATION",
+      "bug": null,
+      "name": "自然人空姓名/非法邮箱被 422 拒绝",
+      "status": "PASS",
+      "detail": {
+        "status": 422,
+        "code": "VALIDATION_FAILED",
+        "fields": {
+          "legal_name": [
+            "legal name 字段是必填项。"
+          ],
+          "email": [
+            "邮箱 必须是有效的邮箱地址。"
+          ]
+        }
+      }
+    },
+    {
+      "id": "R25-P3-EMPLOYMENT-CREATE",
+      "bug": null,
+      "name": "创建雇佣 201（PROBATION），数据库 employments 一致且不创建 IAM 用户",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "id": 1013,
+        "db": {
+          "id": "1013",
+          "person_id": "19",
+          "employee_no": "AI_R25_EMP_20261225033911",
+          "status": "PROBATION",
+          "employment_type": "FULL_TIME",
+          "hire_date": "2026-12-25",
+          "valid_from": "2026-12-25"
+        }
+      }
+    },
+    {
+      "id": "R25-P4-EMPLOYMENT-VALIDATION",
+      "bug": null,
+      "name": "重复工号 409/422；hire_date 早于 valid_from 422；非法雇佣类型 422；均无新增雇佣",
+      "status": "PASS",
+      "detail": {
+        "dup": 409,
+        "dupReason": "EMPLOYEE_NO_DUPLICATE",
+        "badHire": 422,
+        "badType": 422,
+        "rows": "1"
+      }
+    },
+    {
+      "id": "R25-P5-ASSIGNMENT-CREATE",
+      "bug": null,
+      "name": "创建主任职 201，数据库 assignments 与组织/岗位/生效日一致",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "id": 21,
+        "db": {
+          "id": "21",
+          "employment_id": "1013",
+          "org_unit_id": "108",
+          "position_id": "1",
+          "assignment_type": "PRIMARY",
+          "is_primary": "1",
+          "valid_from": "2026-12-25"
+        }
+      }
+    },
+    {
+      "id": "R25-P6-ASSIGNMENT-REFERENCES",
+      "bug": "BUG-0192",
+      "name": "不存在组织 422；不存在岗位 422（若 201 则复现 BUG-0192 孤儿岗位引用）",
+      "status": "FAIL",
+      "detail": {
+        "badOrg": 422,
+        "orphanPosition": 201,
+        "orphanAssignmentId": 22,
+        "db": {
+          "id": "22",
+          "employment_id": "1013",
+          "org_unit_id": "108",
+          "position_id": "999999",
+          "assignment_type": "MATRIX"
+        }
+      }
+    },
+    {
+      "id": "R25-P7-TERMS-APPEND",
+      "bug": null,
+      "name": "追加雇佣条款 201，数据库版本=1、工作地/薪资/通知期一致",
+      "status": "FAIL",
+      "detail": {
+        "status": 201,
+        "id": 19,
+        "db": {
+          "id": "19",
+          "employment_id": "1013",
+          "version": "1",
+          "effective_from": "2026-12-25",
+          "work_location": "上海",
+          "work_schedule": "STANDARD",
+          "base_salary_minor": null,
+          "salary_currency": "CNY",
+          "notice_period_days": "30"
+        }
+      }
+    },
+    {
+      "id": "R25-P8-TERMS-VALIDATION",
+      "bug": null,
+      "name": "空工作地条款 422 且不新增版本",
+      "status": "PASS",
+      "detail": {
+        "status": 422,
+        "fields": {
+          "work_location": [
+            "work location 字段是必填项。"
+          ]
+        },
+        "rows": "1"
+      }
+    },
+    {
+      "id": "R25-C1-CONTRACT-CREATE",
+      "bug": null,
+      "name": "创建 DRAFT 合同 201，数据库一致且存在 CREATION 版本记录",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "id": 1,
+        "db": {
+          "id": "1",
+          "contract_no": "AI_R25_CT_20261225033911",
+          "status": "DRAFT",
+          "contract_type": "FIXED_TERM",
+          "start_date": "2026-12-25",
+          "end_date": "2027-12-31"
+        },
+        "versions": "1"
+      }
+    },
+    {
+      "id": "R25-C2-CONTRACT-VALIDATION",
+      "bug": null,
+      "name": "合同结束日等于开始日 422；重复合同编号 409/422",
+      "status": "PASS",
+      "detail": {
+        "badDates": 422,
+        "duplicate": 409,
+        "duplicateReason": "CONTRACT_NO_DUPLICATE"
+      }
+    },
+    {
+      "id": "R25-C3-CONTRACT-ACTIVATE",
+      "bug": null,
+      "name": "激活 DRAFT 合同 200，数据库 ACTIVE 且版本追加 ACTIVATION",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "code": "OK",
+        "db": {
+          "status": "ACTIVE",
+          "version": "1"
+        },
+        "versions": "2",
+        "versionTypes": "CREATION,ACTIVATION"
+      }
+    },
+    {
+      "id": "R25-C4-CONTRACT-RENEW",
+      "bug": null,
+      "name": "已激活合同续签 201，新合同 previous_contract_id 指向原合同",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "id": 2,
+        "db": {
+          "previous_contract_id": "1",
+          "status": "ACTIVE",
+          "start_date": "2028-01-01",
+          "end_date": "2028-12-31"
+        }
+      }
+    },
+    {
+      "id": "R25-C5-CONTRACT-SOFTDEL-RESTORE",
+      "bug": null,
+      "name": "合同软删 200 保留行与版本；恢复 200 后 deleted_at 为空且版本历史保留",
+      "status": "FAIL",
+      "detail": {
+        "del": 200,
+        "restore": 200,
+        "versions": "2"
+      }
+    },
+    {
+      "id": "R25-PR1-PROFILE-CREATE",
+      "bug": null,
+      "name": "新增教育/经历/紧急联系人/证书均 201，数据库落库；联系人手机号响应脱敏",
+      "status": "PASS",
+      "detail": {
+        "edu": 201,
+        "exp": 201,
+        "contact": 201,
+        "cert": 201,
+        "contactKeys": [
+          "id",
+          "employment_id",
+          "recorded_at",
+          "superseded_at",
+          "retirement_effective_on",
+          "name",
+          "relationship",
+          "phone",
+          "email",
+          "is_emergency",
+          "is_primary"
+        ],
+        "contactPhone": {
+          "display": null,
+          "masked": true,
+          "profile": "P2_SENSITIVE",
+          "revealable": false,
+          "exportable": false
+        },
+        "dbContacts": "1",
+        "dbCerts": "1"
+      }
+    },
+    {
+      "id": "R25-PR2-PROFILE-VALIDATION",
+      "bug": null,
+      "name": "教育经历结束日早于开始日 422，不新增记录",
+      "status": "PASS",
+      "detail": {
+        "status": 422,
+        "fields": {
+          "end_date": [
+            "end date 必须是一个在 start date 之后或等于 start date 的日期。"
+          ]
+        },
+        "rows": "1"
+      }
+    },
+    {
+      "id": "R25-PR3-CHANGE-REQUEST-CREATE",
+      "bug": null,
+      "name": "创建员工资料变更草稿 201，数据库 DRAFT 且 diff 结构化保存",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "id": 1,
+        "db": {
+          "status": "DRAFT",
+          "case_id": null,
+          "reason": "AI_TEST R25 申请更正教育经历专业"
+        }
+      }
+    },
+    {
+      "id": "R25-PR4-CHANGE-REQUEST-SUBMIT",
+      "bug": null,
+      "name": "提交资料变更 200，数据库 SUBMITTED 并关联 Workflow Case",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "caseId": 1,
+        "db": {
+          "status": "SUBMITTED",
+          "case_id": "1"
+        },
+        "reason": "AI_TEST R25 申请更正教育经历专业"
+      }
+    },
+    {
+      "id": "R25-PR5-CHANGE-REQUEST-IMMUTABLE",
+      "bug": null,
+      "name": "已提交变更申请不可编辑 409 CHANGE_REQUEST_NOT_DRAFT",
+      "status": "PASS",
+      "detail": {
+        "status": 409,
+        "reason": "CHANGE_REQUEST_NOT_DRAFT"
+      }
+    },
+    {
+      "id": "R25-PR6-CHANGE-REQUEST-APPROVE-APPLY",
+      "bug": null,
+      "name": "HR 审批变更 Case 200 且 effect APPLIED，教育经历新增版本、当前有效专业为软件工程、变更请求 APPROVED",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "effect": "APPLIED",
+        "eduRows": "2",
+        "liveEdu": {
+          "major": "软件工程",
+          "superseded_at": null,
+          "retirement_effective_on": null
+        },
+        "crStatus": "APPROVED"
+      }
+    },
+    {
+      "id": "R25-PR7-RETIRE-FUTURE-EFFECTIVE",
+      "bug": null,
+      "name": "未来生效退役：当前业务日列表仍应可见，未来日期列表不再可见；不应立即 supersede",
+      "status": "FAIL",
+      "detail": {
+        "status": 200,
+        "row": {
+          "id": "3",
+          "superseded_at": null,
+          "retirement_effective_on": "2027-06-30"
+        },
+        "beforeHas": true,
+        "afterHas": true,
+        "futureHas": true,
+        "beforeTotal": 2,
+        "afterTotal": 2,
+        "futureTotal": 2
+      }
+    },
+    {
+      "id": "R25-PR8-RETIRE-REQUIRES-DATE",
+      "bug": null,
+      "name": "退役子档案缺少 effective_from 被 422 拒绝，不改变记录",
+      "status": "PASS",
+      "detail": {
+        "status": 422,
+        "fields": {
+          "effective_from": [
+            "生效日期 字段是必填项。"
+          ]
+        },
+        "supersededAt": null
+      }
+    }
+  ],
+  "batch": "org-people",
+  "businessDate": "2026-12-25",
+  "prefix": "AI_TEST_20261225_R25_20261225033911",
+  "created": {
+    "prefix": "AI_TEST_20261225_R25_20261225033911",
+    "businessDate": "2026-12-25",
+    "at": "2026-12-25T03:39:11.200Z",
+    "departmentId": 108,
+    "positionId": 1,
+    "personId": 19,
+    "employmentId": 1013,
+    "assignmentId": 21,
+    "orphanPositionAssignmentId": 22,
+    "termsId": 19,
+    "contractId": 1,
+    "renewalContractId": 2,
+    "educationId": 1,
+    "changeRequestId": 1,
+    "changeCaseId": 1,
+    "futureRetireEducationId": 3
+  }
+}

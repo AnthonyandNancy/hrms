@@ -75,6 +75,80 @@ final class PositionApiTest extends PeopleTestCase
             ->assertJsonPath('data.reason', 'POSITION_STAFFED');
     }
 
+    public function test_position_creation_rejects_an_unknown_org_unit_without_writes(): void
+    {
+        $this->postJson('/v1/positions', [
+            'org_unit_id' => 999_999,
+            'code' => 'UNKNOWN-ORG-POSITION',
+            'title' => 'Synthetic Unknown Org Position',
+            'valid_from' => '2026-03-01',
+        ], ['Idempotency-Key' => 'pos-unknown-org'])->assertUnprocessable()
+            ->assertJsonPath('code', 'VALIDATION_FAILED')
+            ->assertJsonPath('data.reason', 'ORG_UNIT_NOT_FOUND')
+            ->assertJsonStructure(['data' => ['fields' => ['org_unit_id']]]);
+
+        $this->assertDatabaseCount('positions', 0);
+        $this->assertDatabaseCount('audit_events', 0);
+    }
+
+    public function test_position_creation_rejects_a_non_active_org_unit_without_writes(): void
+    {
+        $org = $this->scenario()->orgUnit('POS-INACTIVE-ORG');
+        $org->forceFill(['status' => 'INACTIVE'])->save();
+
+        $this->postJson('/v1/positions', [
+            'org_unit_id' => $org->id,
+            'code' => 'INACTIVE-ORG-POSITION',
+            'title' => 'Synthetic Inactive Org Position',
+            'valid_from' => '2026-03-01',
+        ], ['Idempotency-Key' => 'pos-inactive-org'])->assertUnprocessable()
+            ->assertJsonPath('data.reason', 'ORG_UNIT_NOT_ACTIVE')
+            ->assertJsonStructure(['data' => ['fields' => ['org_unit_id']]]);
+
+        $this->assertDatabaseCount('positions', 0);
+        $this->assertDatabaseCount('audit_events', 0);
+    }
+
+    public function test_position_creation_rejects_an_org_unit_that_is_not_active_on_the_position_start(): void
+    {
+        $org = $this->scenario()->orgUnit(
+            'POS-FUTURE-ORG',
+            null,
+            'Future Org',
+            'DEPARTMENT',
+            '2027-01-01',
+        );
+
+        $this->postJson('/v1/positions', [
+            'org_unit_id' => $org->id,
+            'code' => 'FUTURE-ORG-POSITION',
+            'title' => 'Synthetic Future Org Position',
+            'valid_from' => '2026-03-01',
+        ], ['Idempotency-Key' => 'pos-future-org'])->assertUnprocessable()
+            ->assertJsonPath('data.reason', 'ORG_UNIT_NOT_ACTIVE')
+            ->assertJsonStructure(['data' => ['fields' => ['org_unit_id']]]);
+
+        $this->assertDatabaseCount('positions', 0);
+        $this->assertDatabaseCount('audit_events', 0);
+    }
+
+    public function test_position_creation_allows_a_company_wide_position_without_an_org_unit(): void
+    {
+        $this->postJson('/v1/positions', [
+            'org_unit_id' => null,
+            'code' => 'COMPANY-WIDE-POSITION',
+            'title' => 'Synthetic Company Wide Position',
+            'valid_from' => '2026-03-01',
+        ], ['Idempotency-Key' => 'pos-company-wide'])->assertCreated()
+            ->assertJsonPath('data.org_unit_id', null)
+            ->assertJsonPath('data.status', 'ACTIVE');
+
+        $this->assertDatabaseHas('positions', [
+            'code' => 'COMPANY-WIDE-POSITION',
+            'org_unit_id' => null,
+        ]);
+    }
+
     public function test_unknown_position_read_is_404(): void
     {
         $this->patchJson('/v1/positions/999999', ['title' => 'Hijack'], [

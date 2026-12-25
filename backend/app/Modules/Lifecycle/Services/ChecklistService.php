@@ -39,6 +39,22 @@ final class ChecklistService
                 throw NotFoundException::forResource();
             }
 
+            $currentStatus = strtoupper((string) $task->status);
+
+            if ($currentStatus === LifecycleTask::STATUS_DONE || $currentStatus === LifecycleTask::STATUS_WAIVED) {
+                throw new ConflictException(
+                    'Checklist task is already resolved.',
+                    ['reason' => 'CHECKLIST_ALREADY_RESOLVED'],
+                );
+            }
+
+            if ($currentStatus !== LifecycleTask::STATUS_PENDING) {
+                throw new ConflictException(
+                    'Checklist task status is not transitionable.',
+                    ['reason' => 'CHECKLIST_INVALID_TRANSITION'],
+                );
+            }
+
             if (! $this->policy->canComplete((bool) $task->required, $status)) {
                 throw new ConflictException('A required checklist task cannot be left incomplete.', ['reason' => 'CHECKLIST_REQUIRED']);
             }

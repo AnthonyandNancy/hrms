@@ -881,7 +881,7 @@ onMounted(() => {
           <template v-if="currentTab === 'plans'">
             <div class="benefit-plan-as-of">
               <BusinessField label="方案业务日期">
-                <BusinessDatePicker :model-value="planListAsOf" data-testid="benefit-plan-as-of" @change="onPlanListAsOfChange" />
+                <BusinessDatePicker :model-value="planListAsOf" data-testid="benefit-plan-as-of" @update:model-value="onPlanListAsOfChange" />
               </BusinessField>
             </div>
             <section v-if="tabLoading('plans')" class="panel" data-testid="benefit-loading">

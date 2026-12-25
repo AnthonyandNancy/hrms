@@ -1,0 +1,35 @@
+{
+  "at": "2026-12-25T04:28:12.294Z",
+  "payslipId": 20,
+  "actors": {
+    "H": {
+      "login": 200,
+      "http": 403,
+      "code": "FORBIDDEN",
+      "reason": "CAPABILITY_DENIED",
+      "capability": "payroll.payslip.read"
+    },
+    "M": {
+      "login": 200,
+      "http": 403,
+      "code": "FORBIDDEN",
+      "reason": "CAPABILITY_DENIED",
+      "capability": "payroll.payslip.read"
+    },
+    "P": {
+      "login": 200,
+      "http": 200,
+      "code": "OK"
+    },
+    "Q": {
+      "login": 200,
+      "http": 200,
+      "code": "OK"
+    },
+    "R": {
+      "login": 200,
+      "http": 200,
+      "code": "OK"
+    }
+  }
+}

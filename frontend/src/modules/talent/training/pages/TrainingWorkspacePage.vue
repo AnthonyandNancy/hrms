@@ -416,7 +416,7 @@ onMounted(async () => {
 
           <div class="training-workspace__as-of">
             <BusinessField label="场次业务日期">
-              <BusinessDatePicker :model-value="viewAsOf" data-testid="training-view-as-of" @change="onViewAsOfChange" />
+              <BusinessDatePicker :model-value="viewAsOf" data-testid="training-view-as-of" @update:model-value="onViewAsOfChange" />
             </BusinessField>
           </div>
 

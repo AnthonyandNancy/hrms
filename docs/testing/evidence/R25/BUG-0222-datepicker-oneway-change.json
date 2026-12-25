@@ -1,0 +1,53 @@
+{
+  "at": "2026-12-25T05:14:20Z",
+  "bug": "BUG-0222",
+  "title": "BusinessDatePicker 单向 model-value + change 用法无法提交日期选择（请假/培训等页面）",
+  "severity": "P2",
+  "runtime": {
+    "actor": "demo.admin (A)",
+    "leave": {
+      "path": "/leave?tab=requests",
+      "inputTestId": "leave-request-as-of",
+      "initialValue": "",
+      "interaction": "打开日历，选择 2026-12-15；尝试真实鼠标点击日期格、键盘输入并 Enter",
+      "afterSelectValue": "",
+      "newRequestsApiCallWithAsOf": false,
+      "requestsApiSeen": "/v1/time/leave/requests?scope=all&page_size=100"
+    },
+    "training": {
+      "path": "/training",
+      "inputTestId": "training-view-as-of",
+      "initialValue": "2026-12-25",
+      "interaction": "打开日历，选择 2026-12-15",
+      "afterSelectValue": "2026-12-25",
+      "newSessionsApiCall": false,
+      "sessionsApiSeen": "/v1/training/sessions?as_of=2026-12-25&program_id=1"
+    },
+    "controlComparison": {
+      "path": "/travel?tab=reports",
+      "inputTestId": "travel-report-from",
+      "binding": "v-model",
+      "interaction": "打开日历，点击 2026-12-15",
+      "afterSelectValue": "2026-12-15",
+      "note": "同一 BusinessDatePicker 在 v-model 用法下可提交选择；差异定位到单向 model-value + @change 的页面用法。"
+    },
+    "trainingFutureSessions": {
+      "apiAsOf20261225": "GET /v1/training/sessions?as_of=2026-12-25&program_id=2 -> 0 items",
+      "apiAsOf20270110": "GET /v1/training/sessions?as_of=2027-01-10&program_id=2 -> 1 item",
+      "uiPath": "/training?program=2&tab=sessions",
+      "uiRows": 0,
+      "impact": "用户无法通过 UI 将场次业务日期改到 2027-01-10，未来场次及详情在 UI 中不可达。"
+    }
+  },
+  "source": {
+    "component": "frontend/src/shared/ui/BusinessDatePicker.vue（emitValue 只发 update:modelValue；change 依赖 el-date-picker @change）",
+    "affectedPages": [
+      "frontend/src/modules/time/leave/pages/LeaveWorkspacePage.vue:437",
+      "frontend/src/modules/talent/training/pages/TrainingWorkspacePage.vue:419",
+      "frontend/src/modules/platform/pages/BenefitsPage.vue:884"
+    ],
+    "note": "培训与福利页未逐一单独重放，但使用了同样的 :model-value + @change 写法；已实测请假与培训两个页面。"
+  },
+  "evidence": ["docs/testing/evidence/R25/time-retest.jsonl#R25-TIME-L10", "docs/testing/evidence/R25/talent-retest.jsonl#TAL-T-DETAIL", "docs/testing/evidence/R25/playwright-mcp-direct-3.json"],
+  "impact": "多个管理页面的业务日期/as_of 选择器显示可选择但选择后立即回落为旧值/空值，不触发对应数据重载；直接阻断未来日期查询（如培训场次 2027-01-10）和请假历史 as_of 查询。"
+}

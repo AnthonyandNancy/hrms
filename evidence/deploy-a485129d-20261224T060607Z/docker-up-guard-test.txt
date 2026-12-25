@@ -1,0 +1,3 @@
+status=FAIL (environment-limited; not reported as PASS)
+command=bash deploy/scripts/tests/docker_up_guard_test.sh
+detail=Initial run under this Windows Git Bash environment exited at a probe-rejection scenario ("FAIL: missing stage laravel_database_probe.php"); a rerun with preserved temp output did not complete within a 60s timeout. The real first-install deployment path itself completed successfully via deploy/scripts/docker_up.sh (see docker-up-production.log). No guard scenarios are claimed as PASS for this deployment.

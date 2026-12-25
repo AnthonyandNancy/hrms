@@ -242,6 +242,40 @@ final class OnboardingEffectTest extends LifecycleTestCase
             ->assertJsonPath('data.reason', 'POSITION_NOT_ACTIVE');
     }
 
+    public function test_onboarding_effect_rejects_a_position_disabled_after_case_creation_without_partial_writes(): void
+    {
+        $org = $this->peopleScenario->orgUnit('ONB-POSITION-TOCTOU');
+        $position = $this->peopleScenario->position($org, 'ONB-POSITION-TOCTOU-CODE');
+        $this->bindWorkflowPrincipal(10);
+
+        $created = $this->createLifecycleCase('onboarding', [
+            'person' => ['legal_name' => 'Synthetic Stale Position Candidate'],
+            'employee_no' => 'ONB-POSITION-TOCTOU-1',
+            'org_unit_id' => $org->id,
+            'position_id' => $position->id,
+            'hire_date' => '2026-12-01',
+            'employment_type' => 'FULL_TIME',
+            'terms' => ['work_location' => 'Shanghai', 'work_schedule' => 'STANDARD'],
+            'submit' => true,
+        ], 'onboarding-position-toctou-create')->assertCreated();
+
+        $caseId = (int) $created->json('data.case_id');
+        $position->forceFill(['status' => 'DISABLED'])->save();
+
+        $this->approveCase($caseId, 'onboarding-position-toctou-approve')
+            ->assertOk()
+            ->assertJsonPath('data.effect_status', 'FAILED');
+
+        $this->assertSame(0, Employment::query()
+            ->where('employee_no', 'ONB-POSITION-TOCTOU-1')
+            ->count());
+        $this->assertSame(0, Assignment::query()
+            ->where('position_id', $position->id)
+            ->count());
+        $this->assertSame(0, Employment::query()->count());
+        $this->assertSame(0, Assignment::query()->count());
+    }
+
     public function test_compensation_draft_failure_rolls_back_all_onboarding_rows(): void
     {
         $org = $this->peopleScenario->orgUnit('ONB-ROLLBACK');

@@ -1,0 +1,459 @@
+{
+  "status": "STATIC_ONLY",
+  "runtime": "NOT RUN",
+  "roles": 15,
+  "firstInstallRoles": 14,
+  "pages": 38,
+  "menuGroups": 17,
+  "menuPages": 27,
+  "actions": 210,
+  "uiPairs": 124,
+  "capabilities": 206,
+  "api": 453,
+  "contractWithCapability": 447,
+  "serviceOnly": 143,
+  "serviceActions": 49,
+  "pageApiLinks": 327,
+  "routeDeclarations": 456,
+  "multipleDeclarations": 3,
+  "grantRows": 435,
+  "anchorTypes": {
+    "COMPANY": 250,
+    "SELF": 14,
+    "CASE": 3,
+    "ORG_SUBTREE": 123,
+    "PAYROLL_RUN": 12,
+    "MANAGED": 33
+  },
+  "perRole": {
+    "SUPER_ADMIN": {
+      "entry": {
+        "PAGE_READ": 10,
+        "UI_OWNER": 25,
+        "BASE_ROUTE": 3
+      },
+      "menu": {
+        "VISIBLE": 26,
+        "HIDDEN": 11,
+        "MERGED": 1
+      },
+      "capabilityCandidates": 206,
+      "uiPairs": 124,
+      "actions": {
+        "CANDIDATE": 210
+      },
+      "api": {
+        "CONDITIONAL": 433,
+        "NON_ROLE_FLOW": 6,
+        "RETIRED_410": 11,
+        "CONTRACT_ONLY_CONDITIONAL": 3
+      }
+    },
+    "SYSTEM_ADMIN": {
+      "entry": {
+        "PAGE_READ": 3,
+        "NO_PAGE": 27,
+        "BASE_ROUTE": 3,
+        "UI_OWNER": 5
+      },
+      "menu": {
+        "VISIBLE": 6,
+        "HIDDEN": 31,
+        "MERGED": 1
+      },
+      "capabilityCandidates": 43,
+      "uiPairs": 9,
+      "actions": {
+        "CANDIDATE": 45,
+        "NO_PAGE": 165
+      },
+      "api": {
+        "CONDITIONAL": 96,
+        "NO_GRANT": 339,
+        "NON_ROLE_FLOW": 6,
+        "RETIRED_410": 9,
+        "CONTRACT_ONLY_NO_GRANT": 3
+      }
+    },
+    "HR_ADMIN": {
+      "entry": {
+        "PAGE_READ": 10,
+        "UI_OWNER": 20,
+        "BASE_ROUTE": 3,
+        "NO_PAGE": 5
+      },
+      "menu": {
+        "VISIBLE": 22,
+        "HIDDEN": 16
+      },
+      "capabilityCandidates": 138,
+      "uiPairs": 21,
+      "actions": {
+        "CANDIDATE": 130,
+        "NO_GRANT": 46,
+        "NO_PAGE": 34
+      },
+      "api": {
+        "NO_GRANT": 121,
+        "CONDITIONAL": 320,
+        "NON_ROLE_FLOW": 6,
+        "CONTRACT_ONLY_CONDITIONAL": 3,
+        "RETIRED_410": 3
+      }
+    },
+    "ONBOARDING_CLERK": {
+      "entry": {
+        "PAGE_READ": 3,
+        "NO_PAGE": 29,
+        "UI_OWNER": 3,
+        "BASE_ROUTE": 3
+      },
+      "menu": {
+        "VISIBLE": 3,
+        "HIDDEN": 35
+      },
+      "capabilityCandidates": 8,
+      "uiPairs": 3,
+      "actions": {
+        "CANDIDATE": 24,
+        "NO_PAGE": 176,
+        "NO_GRANT": 10
+      },
+      "api": {
+        "NO_GRANT": 384,
+        "CONDITIONAL": 60,
+        "NON_ROLE_FLOW": 6,
+        "CONTRACT_ONLY_NO_GRANT": 3
+      }
+    },
+    "HR_SPECIALIST": {
+      "entry": {
+        "PAGE_READ": 10,
+        "UI_OWNER": 8,
+        "NO_PAGE": 16,
+        "BASE_ROUTE": 3,
+        "NO_READ": 1
+      },
+      "menu": {
+        "VISIBLE": 14,
+        "HIDDEN": 24
+      },
+      "capabilityCandidates": 61,
+      "uiPairs": 8,
+      "actions": {
+        "CANDIDATE": 58,
+        "NO_GRANT": 32,
+        "NO_PAGE": 120
+      },
+      "api": {
+        "NO_GRANT": 281,
+        "CONDITIONAL": 143,
+        "SCOPE_NOT_MATCHED": 20,
+        "NON_ROLE_FLOW": 6,
+        "CONTRACT_ONLY_NO_GRANT": 3
+      }
+    },
+    "RECRUITER": {
+      "entry": {
+        "PAGE_READ": 7,
+        "NO_PAGE": 24,
+        "BASE_ROUTE": 3,
+        "NO_READ": 1,
+        "UI_OWNER": 3
+      },
+      "menu": {
+        "VISIBLE": 7,
+        "HIDDEN": 31
+      },
+      "capabilityCandidates": 29,
+      "uiPairs": 3,
+      "actions": {
+        "CANDIDATE": 23,
+        "NO_PAGE": 182,
+        "NO_GRANT": 5
+      },
+      "api": {
+        "NO_GRANT": 356,
+        "CONDITIONAL": 86,
+        "NON_ROLE_FLOW": 6,
+        "SCOPE_NOT_MATCHED": 2,
+        "CONTRACT_ONLY_CONDITIONAL": 3
+      }
+    },
+    "PAYROLL_SPECIALIST": {
+      "entry": {
+        "PAGE_READ": 4,
+        "NO_PAGE": 27,
+        "NO_READ": 1,
+        "BASE_ROUTE": 3,
+        "UI_OWNER": 3
+      },
+      "menu": {
+        "VISIBLE": 5,
+        "HIDDEN": 33
+      },
+      "capabilityCandidates": 21,
+      "uiPairs": 3,
+      "actions": {
+        "CANDIDATE": 22,
+        "NO_PAGE": 177,
+        "NO_GRANT": 11
+      },
+      "api": {
+        "NO_GRANT": 357,
+        "CONDITIONAL": 84,
+        "NON_ROLE_FLOW": 6,
+        "SCOPE_NOT_MATCHED": 3,
+        "CONTRACT_ONLY_NO_GRANT": 3
+      }
+    },
+    "PAYROLL_APPROVER": {
+      "entry": {
+        "PAGE_READ": 4,
+        "NO_PAGE": 28,
+        "BASE_ROUTE": 3,
+        "UI_OWNER": 3
+      },
+      "menu": {
+        "VISIBLE": 5,
+        "HIDDEN": 33
+      },
+      "capabilityCandidates": 15,
+      "uiPairs": 6,
+      "actions": {
+        "CANDIDATE": 16,
+        "NO_PAGE": 177,
+        "NO_GRANT": 17
+      },
+      "api": {
+        "NO_GRANT": 390,
+        "CONDITIONAL": 51,
+        "NON_ROLE_FLOW": 6,
+        "SCOPE_NOT_MATCHED": 3,
+        "CONTRACT_ONLY_NO_GRANT": 3
+      }
+    },
+    "ATTENDANCE_SPECIALIST": {
+      "entry": {
+        "PAGE_READ": 5,
+        "UI_OWNER": 5,
+        "NO_PAGE": 24,
+        "BASE_ROUTE": 3,
+        "NO_READ": 1
+      },
+      "menu": {
+        "VISIBLE": 9,
+        "HIDDEN": 29
+      },
+      "capabilityCandidates": 39,
+      "uiPairs": 6,
+      "actions": {
+        "CANDIDATE": 29,
+        "NO_GRANT": 16,
+        "NO_PAGE": 165
+      },
+      "api": {
+        "NO_GRANT": 347,
+        "CONDITIONAL": 94,
+        "SCOPE_NOT_MATCHED": 3,
+        "NON_ROLE_FLOW": 6,
+        "CONTRACT_ONLY_NO_GRANT": 3
+      }
+    },
+    "LINE_MANAGER": {
+      "entry": {
+        "PAGE_READ": 7,
+        "UI_OWNER": 9,
+        "NO_PAGE": 18,
+        "BASE_ROUTE": 3,
+        "NO_READ": 1
+      },
+      "menu": {
+        "VISIBLE": 12,
+        "HIDDEN": 26
+      },
+      "capabilityCandidates": 34,
+      "uiPairs": 9,
+      "actions": {
+        "CANDIDATE": 20,
+        "NO_GRANT": 73,
+        "NO_PAGE": 117
+      },
+      "api": {
+        "NO_GRANT": 344,
+        "CONDITIONAL": 98,
+        "NON_ROLE_FLOW": 6,
+        "SCOPE_NOT_MATCHED": 2,
+        "CONTRACT_ONLY_NO_GRANT": 3
+      }
+    },
+    "EMPLOYEE": {
+      "entry": {
+        "PAGE_READ": 2,
+        "NO_PAGE": 33,
+        "BASE_ROUTE": 3
+      },
+      "menu": {
+        "VISIBLE": 1,
+        "HIDDEN": 37
+      },
+      "capabilityCandidates": 1,
+      "uiPairs": 0,
+      "actions": {
+        "CANDIDATE": 6,
+        "NO_PAGE": 204
+      },
+      "api": {
+        "NO_GRANT": 425,
+        "CONDITIONAL": 19,
+        "NON_ROLE_FLOW": 6,
+        "CONTRACT_ONLY_NO_GRANT": 3
+      }
+    },
+    "AUDITOR": {
+      "entry": {
+        "PAGE_READ": 4,
+        "NO_PAGE": 25,
+        "BASE_ROUTE": 3,
+        "NO_READ": 2,
+        "UI_OWNER": 4
+      },
+      "menu": {
+        "VISIBLE": 7,
+        "HIDDEN": 31
+      },
+      "capabilityCandidates": 8,
+      "uiPairs": 4,
+      "actions": {
+        "CANDIDATE": 8,
+        "NO_PAGE": 183,
+        "NO_GRANT": 19
+      },
+      "api": {
+        "CONDITIONAL": 38,
+        "NO_GRANT": 406,
+        "NON_ROLE_FLOW": 6,
+        "CONTRACT_ONLY_NO_GRANT": 3
+      }
+    },
+    "TRAINING_ADMIN": {
+      "entry": {
+        "PAGE_READ": 3,
+        "NO_PAGE": 28,
+        "NO_READ": 2,
+        "BASE_ROUTE": 3,
+        "UI_OWNER": 2
+      },
+      "menu": {
+        "VISIBLE": 4,
+        "HIDDEN": 34
+      },
+      "capabilityCandidates": 18,
+      "uiPairs": 2,
+      "actions": {
+        "CANDIDATE": 23,
+        "NO_PAGE": 185,
+        "NO_GRANT": 2
+      },
+      "api": {
+        "NO_GRANT": 382,
+        "CONDITIONAL": 62,
+        "NON_ROLE_FLOW": 6,
+        "CONTRACT_ONLY_NO_GRANT": 3
+      }
+    },
+    "BENEFITS_ADMIN": {
+      "entry": {
+        "PAGE_READ": 3,
+        "NO_PAGE": 29,
+        "UI_OWNER": 2,
+        "NO_READ": 1,
+        "BASE_ROUTE": 3
+      },
+      "menu": {
+        "VISIBLE": 4,
+        "HIDDEN": 34
+      },
+      "capabilityCandidates": 10,
+      "uiPairs": 2,
+      "actions": {
+        "CANDIDATE": 12,
+        "NO_PAGE": 195,
+        "NO_GRANT": 3
+      },
+      "api": {
+        "NO_GRANT": 392,
+        "CONDITIONAL": 52,
+        "NON_ROLE_FLOW": 6,
+        "CONTRACT_ONLY_NO_GRANT": 3
+      }
+    },
+    "REPORT_VIEWER": {
+      "entry": {
+        "PAGE_READ": 4,
+        "NO_PAGE": 30,
+        "BASE_ROUTE": 3,
+        "UI_OWNER": 1
+      },
+      "menu": {
+        "VISIBLE": 4,
+        "HIDDEN": 34
+      },
+      "capabilityCandidates": 9,
+      "uiPairs": 1,
+      "actions": {
+        "CANDIDATE": 9,
+        "NO_PAGE": 200,
+        "NO_GRANT": 1
+      },
+      "api": {
+        "NO_GRANT": 406,
+        "CONDITIONAL": 36,
+        "NON_ROLE_FLOW": 6,
+        "CONTRACT_ONLY_NO_GRANT": 3,
+        "SCOPE_NOT_MATCHED": 2
+      }
+    }
+  },
+  "cells": {
+    "entry": 570,
+    "menu": 570,
+    "groups": 255,
+    "scopes": 105,
+    "capability": 3090,
+    "uiPairs": 1860,
+    "projectedActions": 3150,
+    "api": 6795,
+    "pageApiLinks": 4905,
+    "serviceActions": 735,
+    "systemPageUiPermissionsChild": 15
+  },
+  "totals": {
+    "entry": {
+      "PAGE_READ": 79,
+      "UI_OWNER": 93,
+      "BASE_ROUTE": 45,
+      "NO_PAGE": 343,
+      "NO_READ": 10
+    },
+    "menu": {
+      "VISIBLE": 129,
+      "HIDDEN": 439,
+      "MERGED": 2
+    },
+    "projectedActions": {
+      "CANDIDATE": 635,
+      "NO_PAGE": 2280,
+      "NO_GRANT": 235
+    },
+    "api": {
+      "CONDITIONAL": 1672,
+      "NON_ROLE_FLOW": 90,
+      "RETIRED_410": 23,
+      "CONTRACT_ONLY_CONDITIONAL": 9,
+      "NO_GRANT": 4930,
+      "CONTRACT_ONLY_NO_GRANT": 36,
+      "SCOPE_NOT_MATCHED": 35
+    }
+  }
+}

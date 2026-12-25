@@ -178,7 +178,6 @@ describe('Leave workspace seven-tab closure', () => {
         'time.leave.policy.manage',
         'time.leave.admin',
         'time.leave.request.on-behalf',
-        'time.leave.report.read',
       ],
       '/leave?tab=unknown',
     )
@@ -188,6 +187,15 @@ describe('Leave workspace seven-tab closure', () => {
     for (const tab of ['requests', 'types', 'policies', 'balances', 'calendar', 'reports']) {
       expect(wrapper.find(`[data-testid="leave-tab-${tab}"]`).exists()).toBe(true)
     }
+  })
+
+  it('shows and selects the reports tab with the canonical leave read capability', async () => {
+    const wrapper = await mountPage(['time.leave.read'], '/leave?tab=reports', null, 'COMPANY')
+    await flushPromises()
+
+    const reportsTab = wrapper.get('[data-testid="leave-tab-reports"]')
+    expect(reportsTab.attributes('aria-selected')).toBe('true')
+    expect(wrapper.get('section[aria-label="假期汇总"]').isVisible()).toBe(true)
   })
 
   it('hides configuration tabs while preserving the existing own-request tab', async () => {
@@ -325,7 +333,7 @@ describe('Leave request business date filter', () => {
 
     const picker = wrapper.findAllComponents(BusinessDatePicker).find((item) => item.props('modelValue') === '')
     expect(picker).toBeTruthy()
-    picker!.findComponent({ name: 'ElDatePicker' }).vm.$emit('change', '2027-01-05')
+    picker!.findComponent({ name: 'ElDatePicker' }).vm.$emit('update:modelValue', '2027-01-05')
     await flushPromises()
 
     expect(requestCalls().at(-1)?.[1]).toMatchObject({ scope: 'all', as_of: '2027-01-05' })

@@ -1,0 +1,7 @@
+factoryhr-minio-1|Up 21 hours (healthy)|minio
+factoryhr-mysql-1|Up 21 hours (healthy)|mysql
+factoryhr-nginx-1|Up 21 hours (healthy)|nginx
+factoryhr-php-app-1|Up 21 hours (healthy)|php-app
+factoryhr-php-scheduler-1|Up 21 hours (healthy)|php-scheduler
+factoryhr-php-worker-1|Up 21 hours (healthy)|php-worker
+factoryhr-redis-1|Up 21 hours (healthy)|redis

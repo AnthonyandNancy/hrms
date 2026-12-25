@@ -89,6 +89,7 @@ final class OpenApiSchemaContractTest extends TestCase
         'DELETE /v1/users/{id}/roles/{roleCode}' => '#/components/schemas/IamLegacyWriteRetiredEnvelope',
         'POST /v1/leave/requests' => '#/components/schemas/IamLegacyWriteRetiredEnvelope',
         'POST /v1/leave/requests/{caseId}/cancel' => '#/components/schemas/IamLegacyWriteRetiredEnvelope',
+        'POST /v1/employments/{employment_id}/transfer' => '#/components/schemas/IamLegacyWriteRetiredEnvelope',
     ];
 
     /**
@@ -967,6 +968,51 @@ final class OpenApiSchemaContractTest extends TestCase
 
         sort($missing);
         $this->assertSame([], $missing, 'Undocumented registered operations: '.implode(', ', $missing));
+    }
+
+    public function test_every_registered_v1_route_action_is_callable(): void
+    {
+        $violations = [];
+
+        foreach ($this->registeredRoutes() as $key => $route) {
+            $uses = $route->getAction('uses');
+
+            if ($uses instanceof \Closure || is_callable($uses)) {
+                continue;
+            }
+
+            if (is_array($uses)) {
+                $class = $uses[0] ?? null;
+                $method = $uses[1] ?? '__invoke';
+            } elseif (is_string($uses) && str_contains($uses, '@')) {
+                [$class, $method] = explode('@', $uses, 2);
+            } elseif (is_string($uses) && class_exists($uses)) {
+                $class = $uses;
+                $method = '__invoke';
+            } else {
+                $violations[] = $key.' has an unsupported route action';
+
+                continue;
+            }
+
+            if (! is_string($class) || ! class_exists($class)) {
+                $violations[] = $key.' references missing controller '.$class;
+
+                continue;
+            }
+
+            if (! is_string($method) || ! method_exists($class, $method)) {
+                $violations[] = $key.' references missing action '.$class.'@'.$method;
+
+                continue;
+            }
+
+            if (! (new \ReflectionMethod($class, $method))->isPublic()) {
+                $violations[] = $key.' references non-public action '.$class.'@'.$method;
+            }
+        }
+
+        $this->assertSame([], $violations, implode("\n", $violations));
     }
 
     public function test_retired_writes_document_a_gone_response_and_no_success(): void

@@ -5,7 +5,7 @@ declare(strict_types=1);
 // @generated. Do not edit by hand.
 
 return [
-    'registry_digest' => '9d91756e546cffc924ae1e6562739d3639fd980033393dea063d9fea357eb051',
+    'registry_digest' => 'f1be39abbcc41ef107d50e8678171fbbcd54c6a86e0a395efc82607a64c50458',
     'pages' => [
         'account' => [
             'page_code' => 'account',
@@ -6163,6 +6163,12 @@ return [
             'reason' => 'Service-only operation used by an owning backend/UI workflow; DELETE /v1/bindings/{id} has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 2 Task 6.',
         ],
         [
+            'action_key' => 'retireEmploymentTransfer',
+            'capability_code' => 'people.employee.manage',
+            'api' => 'POST /v1/employments/{employment_id}/transfer',
+            'reason' => 'Deprecated compatibility or alias endpoint; 旧法人雇佣调转端点已退役并固定返回 410 LEGACY_WRITE_RETIRED；统一使用 POST /v1/lifecycle/transfers。',
+        ],
+        [
             'action_key' => 'retireUserBindingCreate',
             'capability_code' => 'iam.binding.manage',
             'api' => 'POST /v1/users/{id}/bindings',
@@ -6203,12 +6209,6 @@ return [
             'capability_code' => 'time.punch.import',
             'api' => 'POST /v1/time/punches/import',
             'reason' => 'Service-only operation used by an owning backend/UI workflow; POST /v1/time/punches/import has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 9.',
-        ],
-        [
-            'action_key' => 'transferEmploymentLegalEntity',
-            'capability_code' => 'people.employee.manage',
-            'api' => 'POST /v1/employments/{employment_id}/transfer',
-            'reason' => 'Service-only operation used by an owning backend/UI workflow; 当前无前端调用，保留 owner/API；MovementDetailPage 仅管理生命周期 Case，未直接调用法人转移端点。',
         ],
         [
             'action_key' => 'updateDataScopePolicy',

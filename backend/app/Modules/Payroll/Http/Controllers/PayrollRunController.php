@@ -6,6 +6,7 @@ namespace App\Modules\Payroll\Http\Controllers;
 
 use App\Modules\IAM\Contracts\AllowedActionResolver;
 use App\Modules\Payroll\Enums\PayrollRunStatus;
+use App\Modules\Payroll\Enums\PayrollRunType;
 use App\Modules\Payroll\Services\ApprovalService;
 use App\Modules\Payroll\Services\CalculationService;
 use App\Modules\Payroll\Services\CorrectionService;
@@ -113,6 +114,8 @@ final class PayrollRunController
                 (int) $run->id,
                 [
                     'status' => $status,
+                    'run_type' => $run->run_type instanceof PayrollRunType ? $run->run_type->value : (string) $run->run_type,
+                    'correction_status' => (string) ($run->correction_status ?? 'OPEN'),
                     'payslip_status' => (string) $run->payslip_status,
                     'disbursement_status' => (string) $run->disbursement_status,
                     'prepared_by' => (int) $run->prepared_by,

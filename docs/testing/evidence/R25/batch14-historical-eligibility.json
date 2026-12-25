@@ -1,0 +1,28 @@
+{
+  "at": "2026-12-25T06:08:02Z",
+  "batch": "historical-runtime-assignee-eligibility",
+  "businessDate": "2026-12-25",
+  "method": "read-only Laravel bootstrap in factoryhr-php-app-1; resolved AssigneeEligibility and called isEligible; no HTTP write, no DML",
+  "command": "docker exec -i factoryhr-php-app-1 php (require backend/vendor/autoload.php; bootstrap backend/bootstrap/app.php; make Workflow Contracts AssigneeEligibility)",
+  "runtimeClass": "App\\Modules\\Workflow\\Services\\EmploymentAssigneeEligibility",
+  "results": {
+    "999999": false,
+    "13": false,
+    "3": true,
+    "1": true,
+    "2": true
+  },
+  "meaning": {
+    "999999": "nonexistent user -> false",
+    "13": "synthetic AUDITOR currently DISABLED -> false",
+    "3": "demo.manager active -> true",
+    "1": "demo.admin active -> true",
+    "2": "demo.hr active -> true"
+  },
+  "historicalBug": "BUG-0186",
+  "conclusion": "历史 BUG-0186 的恒真资格守卫不再复现：运行容器解析为 EmploymentAssigneeEligibility，且不存在/停用用户返回 false、合法活跃用户返回 true。该探针不创建业务数据；未替代完整工作流审批端到端，但已直接覆盖原缺陷根因。",
+  "source": {
+    "binding": "backend/app/Modules/Workflow/Providers/WorkflowServiceProvider.php:91-92 binds EmploymentAssigneeEligibility",
+    "implementation": "backend/app/Modules/Workflow/Services/EmploymentAssigneeEligibility.php:isEligible checks current auth version, enabled state, employment phase, absence and upcoming/ended status"
+  }
+}

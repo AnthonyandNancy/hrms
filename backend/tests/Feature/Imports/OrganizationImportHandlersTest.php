@@ -156,6 +156,44 @@ final class OrganizationImportHandlersTest extends PeopleTestCase
         $this->assertDatabaseMissing('positions', ['code' => 'IMPORT-TOCTOU-POSITION']);
     }
 
+    public function test_position_commit_rejects_an_org_unit_that_is_not_active_on_the_position_start_without_writes(): void
+    {
+        $this->scenario()->orgUnit(
+            'IMPORT-EXPIRING-ORG',
+            null,
+            'Expiring Organization',
+            'DEPARTMENT',
+            '2026-01-01',
+            '2026-12-31',
+        );
+        $context = $this->context();
+
+        $normalized = $this->positionHandler()->normalize([
+            'code' => 'IMPORT-EXPIRED-ORG-POSITION',
+            'title' => 'Expired Org Position',
+            'org_unit_code' => 'IMPORT-EXPIRING-ORG',
+            'grade' => '',
+            'headcount_limit' => '',
+            'valid_from' => '2027-01-01',
+            'valid_to' => '',
+        ], $context);
+
+        $before = $this->businessCounts();
+        $exception = null;
+
+        try {
+            $this->positionHandler()->commit($normalized, $context);
+        } catch (\App\Shared\Exceptions\ValidationException $exception) {
+            // Expected once the owning service validates the org at commit time.
+        }
+
+        $this->assertSame($before, $this->businessCounts(), 'A rejected commit must not write a partial position.');
+        $this->assertNotNull($exception, 'Commit must revalidate the department at the position start date.');
+        $this->assertSame('ORG_UNIT_NOT_ACTIVE', $exception->details()['reason'] ?? null);
+        $this->assertArrayHasKey('org_unit_id', (array) ($exception->details()['fields'] ?? []));
+        $this->assertDatabaseMissing('positions', ['code' => 'IMPORT-EXPIRED-ORG-POSITION']);
+    }
+
     public function test_normalize_and_classify_perform_zero_business_writes(): void
     {
         $this->createGrade('P5');

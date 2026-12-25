@@ -30,6 +30,7 @@ const emit = defineEmits<{
 
 const UNKNOWN = '未知状态'
 const HIDDEN = '无权查看'
+const UNASSIGNED = '未分配岗位'
 const EMPTY = '—'
 
 const has = (value: unknown, key: string): boolean =>
@@ -89,16 +90,26 @@ function departmentValue(): string {
 }
 
 function positionValue(): string {
-  if (!assignment.value) return HIDDEN
-  if (has(assignment.value, 'position_title')) {
-    const value = assignment.value.position_title
-    return value === null || value === undefined || value === '' ? HIDDEN : text(value)
-  }
-  if (has(assignment.value, 'position_id')) {
-    const id = assignment.value.position_id
-    return typeof id === 'number' && id > 0 ? `岗位 #${id}` : HIDDEN
-  }
-  return HIDDEN
+  if (!has(props.employee, 'current_assignment')) return HIDDEN
+  const currentAssignment = props.employee.current_assignment
+  if (currentAssignment === null) return UNASSIGNED
+  if (typeof currentAssignment !== 'object' || Array.isArray(currentAssignment)) return HIDDEN
+
+  const record = currentAssignment as Record<string, unknown>
+  if (record.masked === true) return HIDDEN
+
+  const hasPositionId = has(record, 'position_id')
+  const hasPositionTitle = has(record, 'position_title')
+  if (!hasPositionId && !hasPositionTitle) return HIDDEN
+
+  const id = hasPositionId ? record.position_id : null
+  const title = hasPositionTitle ? record.position_title : null
+  const emptyTitle = title === null || title === undefined || (typeof title === 'string' && title.trim() === '')
+  const emptyId = id === null || id === undefined || id === 0
+
+  if (emptyTitle && emptyId) return UNASSIGNED
+  if (emptyTitle && typeof id === 'number' && id > 0) return `岗位 #${id}`
+  return text(title)
 }
 
 function dateValue(value: unknown): string {

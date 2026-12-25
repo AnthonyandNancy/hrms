@@ -1,0 +1,96 @@
+{
+  "generatedAt": "2026-12-25T03:59:48.004Z",
+  "commit": "a485129df7715afc997353bd9119905b1cb14f66",
+  "total": 3,
+  "pass": 2,
+  "fail": 1,
+  "results": [
+    {
+      "id": "R25-M13-SCOPE-ROLE",
+      "bug": null,
+      "name": "创建并授权 ORG_SUBTREE(anchor 2) 角色 201/200，DB anchor_key=2 且仅 1 条员工读取能力",
+      "status": "PASS",
+      "detail": {
+        "role": 201,
+        "auth": 200,
+        "db": [
+          {
+            "capability_code": "people.employee.read",
+            "anchor_type": "ORG_SUBTREE",
+            "anchor_key": "2",
+            "field_profile": "P1_INTERNAL"
+          }
+        ]
+      }
+    },
+    {
+      "id": "R25-M14-ORG-SUBTREE-DATA-SCOPE",
+      "bug": null,
+      "name": "ORG_SUBTREE(anchor=2) 用户员工列表与组织子树（2/3/107）有效任职完全相同；范围内详情 200，范围外 404",
+      "status": "PASS",
+      "detail": {
+        "list": 200,
+        "actualIds": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          1004,
+          1005,
+          1006,
+          1007,
+          1012
+        ],
+        "expectedIds": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          1004,
+          1005,
+          1006,
+          1007,
+          1012
+        ],
+        "total": 10,
+        "inDetail": 200,
+        "outId": 6,
+        "outDetail": 404,
+        "outCode": "NOT_FOUND"
+      }
+    },
+    {
+      "id": "R25-M15-REPORT-VIEWER-ROLE",
+      "bug": null,
+      "name": "绑定 REPORT_VIEWER 后重新登录 200，含 reporting.report.read 且报表运行 200；员工接口无 people.employee.read 被拒 403",
+      "status": "FAIL",
+      "detail": {
+        "bind": 200,
+        "login": 200,
+        "hasReport": true,
+        "reportStatus": 200,
+        "reportTotal": 20,
+        "empStatus": 200
+      }
+    }
+  ],
+  "batch": "scope-role-retest",
+  "businessDate": "2026-12-25",
+  "created": {
+    "at": "2026-12-25T03:59:42.779Z",
+    "stamp": "20261225035942",
+    "scopeRoleCode": "AI_R25_SCOPE_20261225035942",
+    "scopeUserId": 10
+  },
+  "cleanupRoleDelete": 200,
+  "reportCheck": {
+    "bind": 200,
+    "login": 200,
+    "hasReport": true,
+    "reportStatus": 200,
+    "reportTotal": 20,
+    "empStatus": 200
+  }
+}

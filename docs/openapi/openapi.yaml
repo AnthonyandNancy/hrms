@@ -1551,6 +1551,10 @@ components:
           format: date
     TermsCreate:
       type: object
+      description: >
+        Salary amounts and currency are managed by Payroll compensation or the
+        lifecycle salary-change flow. base_salary_cents, base_salary_minor and
+        salary_currency are prohibited on this endpoint.
       required:
         - effective_from
         - work_location
@@ -1851,8 +1855,10 @@ components:
           type: number
         used:
           type: number
+          description: Current effective consumed amount after leave revocations; not cumulative ledger history.
         pending:
           type: number
+          description: Current effective hold quantity not yet consumed, released, or revoked.
         available:
           type: number
         expiresOn:
@@ -1869,8 +1875,10 @@ components:
           type: integer
         reservedMinutes:
           type: integer
+          description: Current effective pending hold in minutes; not cumulative reserved history.
         consumedMinutes:
           type: integer
+          description: Current effective consumed minutes after leave revocations; not cumulative consumed history.
         releasedMinutes:
           type: integer
         expiredMinutes:
@@ -5098,6 +5106,7 @@ components:
           properties:
             reason: { type: string, const: LEGACY_WRITE_RETIRED }
             replacement: { type: string }
+            employment_transfer_written: { type: boolean, const: false }
         request_id: { type: string }
     LegacyWriteRetiredEnvelope:
       type: object
@@ -6371,6 +6380,7 @@ components:
             - reopen_count
             - employee_count
             - employees
+            - correction_status
           properties:
             scheme_id:
               type: integer
@@ -6392,6 +6402,9 @@ components:
             correction_sequence:
               type: integer
               minimum: 1
+            correction_status:
+              type: string
+              enum: [OPEN, VOID]
             prior_correction_ids:
               type: array
               items:
@@ -15948,65 +15961,30 @@ paths:
       x-capability: people.employee.read
   /v1/employments/{employment_id}/transfer:
     post:
-      operationId: transferEmploymentLegalEntity
-      summary: Transfer an employment between organization units
-      description: Ends the source employment and creates a new employment for the same person. Requires `people.employment.manage`.
-      tags:
-        - People
+      operationId: retireEmploymentTransfer
+      tags: [People]
+      summary: Retired legacy employment transfer endpoint
+      description: Permanently returns 410 LEGACY_WRITE_RETIRED; use POST /v1/lifecycle/transfers for lifecycle-managed transfers.
+      deprecated: true
       parameters:
         - name: employment_id
           in: path
           required: true
           schema:
             type: integer
-        - $ref: "#/components/parameters/IdempotencyKey"
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required:
-                - employee_no
-                - valid_from
-              properties:
-                employee_no:
-                  type: string
-                  maxLength: 64
-                valid_from:
-                  type: string
-                  format: date
-                org_unit_id:
-                  type: integer
-                position_id:
-                  type:
-                    - integer
-                    - "null"
-                reason:
-                  type: string
-                  maxLength: 500
       responses:
-        "200":
-          description: New employment created and old employment ended
+        "410":
+          description: Legacy employment transfer endpoint retired
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Envelope"
-        "401":
-          $ref: "#/components/responses/Unauthenticated"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-        "404":
-          $ref: "#/components/responses/NotFound"
-        "409":
-          $ref: "#/components/responses/Conflict"
-        '419': { $ref: '#/components/responses/CsrfFailed' }
-        "422":
-          $ref: "#/components/responses/ValidationFailed"
-        "500":
-          $ref: "#/components/responses/InternalError"
+                $ref: "#/components/schemas/IamLegacyWriteRetiredEnvelope"
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "419": { $ref: "#/components/responses/CsrfFailed" }
+        "500": { $ref: "#/components/responses/InternalError" }
       x-capability: people.employee.manage
-      x-action-label: 转移员工主体
+      x-action-label: 旧雇佣调转入口已退役
   /v1/engagement/notice-templates:
     get:
       operationId: engagementNoticeTemplatesIndex
@@ -17660,8 +17638,10 @@ paths:
                               type: number
                             used:
                               type: number
+                              description: Current effective consumed amount after leave revocations; not cumulative ledger history.
                             pending:
                               type: number
+                              description: Current effective hold quantity not yet consumed, released, or revoked.
                             available:
                               type: number
                             expiresOn:
@@ -17678,8 +17658,10 @@ paths:
                               type: integer
                             reservedMinutes:
                               type: integer
+                              description: Current effective pending hold in minutes; not cumulative reserved history.
                             consumedMinutes:
                               type: integer
+                              description: Current effective consumed minutes after leave revocations; not cumulative consumed history.
                             releasedMinutes:
                               type: integer
                             expiredMinutes:
@@ -26581,6 +26563,12 @@ paths:
                                 type: integer
                               available:
                                 type: integer
+                              pending:
+                                type: integer
+                                description: Current effective hold quantity as of the ledger request.
+                              effective_consumed:
+                                type: integer
+                                description: Current effective consumed quantity after leave revocations as of the ledger request.
                               unexplained_difference:
                                 type: integer
                           entries:

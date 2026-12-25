@@ -1,0 +1,1 @@
+{"code":"OK","message":"OK","data":{"status":"ready","version":"1.0.0","checks":{"db":true,"cache":true,"storage":true,"migrations":true,"installation":true,"administrator":true,"app_key":true},"workflow_assignees":"configured","time":"2026-12-24T06:32:01Z"},"request_id":"01MAKBZPW27YFMBQEVXP892BR4"}

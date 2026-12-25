@@ -1,0 +1,10 @@
+{
+ "name": "openapi-lint",
+ "start": "2026-12-25T02:18:13.224Z",
+ "end": "2026-12-25T02:18:14.329Z",
+ "exit": 0,
+ "signal": null,
+ "summary": [
+  "openapi-lint: OK (353 paths, 453 operations, 3.1.0)"
+ ]
+}

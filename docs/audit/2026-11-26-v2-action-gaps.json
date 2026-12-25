@@ -164,9 +164,9 @@
     },
     {
       "api": "POST /v1/employments/{employment_id}/transfer",
-      "reason": "当前无前端调用，保留 owner/API；MovementDetailPage 仅管理生命周期 Case，未直接调用法人转移端点。",
+      "reason": "旧法人雇佣调转端点已退役并固定返回 410 LEGACY_WRITE_RETIRED；统一使用 POST /v1/lifecycle/transfers。",
       "owner": "Volume 3 Task 7",
-      "disposition": "SERVICE_ACTION"
+      "disposition": "DEPRECATED"
     },
     {
       "api": "POST /v1/leave/requests",

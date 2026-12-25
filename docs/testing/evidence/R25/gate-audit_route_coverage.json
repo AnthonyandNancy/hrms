@@ -1,0 +1,11 @@
+{
+ "name": "audit_route_coverage",
+ "start": "2026-12-25T02:18:14.331Z",
+ "end": "2026-12-25T02:18:14.886Z",
+ "exit": 0,
+ "signal": null,
+ "summary": [
+  "  \"ok\": true,",
+  "    \"entries\": 38,"
+ ]
+}

@@ -15,6 +15,7 @@ use App\Modules\Time\Models\TimePayrollFactRow;
 use App\Modules\Time\Models\TimePayrollFactVersion;
 use App\Modules\Time\Services\BusinessCalendar;
 use App\Modules\Time\Services\LeaveAccountService;
+use App\Modules\Time\Services\LeaveBalanceService;
 use App\Modules\Time\Services\LeaveLedgerService;
 use App\Modules\Time\Services\LeavePolicyService;
 use App\Modules\Time\Services\LeaveRequestService;
@@ -28,6 +29,7 @@ use App\Modules\Workflow\Models\Effect;
 use App\Modules\Workflow\Services\EffectExecutor;
 use App\Shared\Exceptions\ConflictException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Tests\Support\FakeAssigneeDirectory;
 use Tests\Support\WorkflowTestHelpers;
 use Tests\TestCase;
@@ -484,6 +486,131 @@ final class LeaveWorkflowEffectTest extends TestCase
             ->where('case_id', $caseId)
             ->where('account', 'RELEASE')
             ->value('business_date'), 0, 10));
+    }
+
+    public function test_future_leave_revocation_clears_current_and_future_usage_and_records_one_request_audit(): void
+    {
+        $type = $this->leaveType('ANNUAL');
+        $this->policy((int) $type->id, 'PAID');
+        $this->fundAccount($type);
+
+        $caseId = $this->requestLeave((int) $type->id, 'ANNUAL', '2026-12-15', '2026-12-15');
+
+        $approvedRows = LeaveLedgerEntry::query()
+            ->where('case_id', $caseId)
+            ->orderBy('id')
+            ->get()
+            ->map(static fn (LeaveLedgerEntry $entry): array => [
+                'id' => (int) $entry->id,
+                'account' => (string) $entry->account,
+                'quantity_minutes' => (int) $entry->quantity_minutes,
+                'business_date' => $entry->business_date->format('Y-m-d'),
+                'effective_on' => $entry->effective_on->format('Y-m-d'),
+                'source_type' => (string) $entry->source_type,
+            ])
+            ->all();
+
+        $this->assertSame([
+            ['RESERVE', -480, '2026-12-10', '2026-12-10', 'LEAVE_REQUEST'],
+            ['RELEASE', 480, '2026-12-15', '2026-12-15', 'LEAVE_REQUEST'],
+            ['CONSUME', -480, '2026-12-15', '2026-12-15', 'LEAVE_REQUEST'],
+        ], array_map(static fn (array $row): array => [
+            $row['account'],
+            $row['quantity_minutes'],
+            $row['business_date'],
+            $row['effective_on'],
+            $row['source_type'],
+        ], $approvedRows));
+
+        $this->actAs(20);
+        $revoked = app(LeaveRequestService::class)->cancel(
+            caseId: $caseId,
+            actorUserId: 20,
+            reason: 'Synthetic future leave revocation.',
+            revoke: true,
+            managerOverride: true,
+        );
+
+        $this->assertSame('REVOKED', $revoked['state']);
+        $this->assertSame(480, $revoked['reversed_minutes']);
+
+        $afterRows = LeaveLedgerEntry::query()
+            ->where('case_id', $caseId)
+            ->orderBy('id')
+            ->get();
+
+        $this->assertCount(4, $afterRows);
+        $this->assertSame($approvedRows, $afterRows->take(3)->map(static fn (LeaveLedgerEntry $entry): array => [
+            'id' => (int) $entry->id,
+            'account' => (string) $entry->account,
+            'quantity_minutes' => (int) $entry->quantity_minutes,
+            'business_date' => $entry->business_date->format('Y-m-d'),
+            'effective_on' => $entry->effective_on->format('Y-m-d'),
+            'source_type' => (string) $entry->source_type,
+        ])->all());
+
+        $reverse = $afterRows->last();
+        $this->assertSame('REVERSE', (string) $reverse->account);
+        $this->assertSame(480, (int) $reverse->quantity_minutes);
+        $this->assertSame('2026-12-10', $reverse->business_date->format('Y-m-d'));
+        $this->assertSame('2026-12-10', $reverse->effective_on->format('Y-m-d'));
+        $this->assertSame('LEAVE_REVOKE', (string) $reverse->source_type);
+        $this->assertSame(2, LeaveLedgerEntry::query()
+            ->where('case_id', $caseId)
+            ->where('effective_on', '2026-12-15')
+            ->count());
+
+        $balances = app(LeaveBalanceService::class);
+        $today = $balances->forType(1, (int) $type->id, '2026-12-10');
+        $this->assertSame(0, $today['pending']);
+        $this->assertSame(0, $today['effective_consumed']);
+        $this->assertSame(4800, $today['balance']);
+        $this->assertSame(4800, $today['available']);
+        $this->assertSame(480, $today['reserved']);
+        $this->assertSame(0, $today['consumed']);
+        $this->assertSame(480, $today['reversed']);
+
+        $leaveDate = $balances->forType(1, (int) $type->id, '2026-12-15');
+        $this->assertSame(0, $leaveDate['pending']);
+        $this->assertSame(0, $leaveDate['effective_consumed']);
+        $this->assertSame(4800, $leaveDate['balance']);
+        $this->assertSame(4800, $leaveDate['available']);
+        $this->assertSame(480, $leaveDate['reserved']);
+        $this->assertSame(480, $leaveDate['consumed']);
+        $this->assertSame(480, $leaveDate['released']);
+        $this->assertSame(480, $leaveDate['reversed']);
+
+        $this->assertSame(1, DB::table('audit_events')
+            ->where('action', 'time.leave.request.revoked')
+            ->where('aggregate_type', 'leave_request')
+            ->where('aggregate_id', (string) $caseId)
+            ->count());
+
+        $workflowReversedForCase = DB::table('audit_events')
+            ->where('action', 'workflow.effect.reversed')
+            ->get()
+            ->filter(static function (object $row) use ($caseId): bool {
+                $after = json_decode((string) $row->after_json, true);
+
+                return is_array($after) && (int) ($after['case_id'] ?? 0) === $caseId;
+            })
+            ->count();
+        $this->assertSame(1, $workflowReversedForCase);
+
+        $replay = app(LeaveRequestService::class)->cancel(
+            caseId: $caseId,
+            actorUserId: 20,
+            reason: 'Synthetic future leave revocation replay.',
+            revoke: true,
+            managerOverride: true,
+        );
+        $this->assertTrue($replay['replayed']);
+        $this->assertSame(4, LeaveLedgerEntry::query()->where('case_id', $caseId)->count());
+        $this->assertSame(1, DB::table('audit_events')
+            ->where('action', 'time.leave.request.revoked')
+            ->where('aggregate_type', 'leave_request')
+            ->where('aggregate_id', (string) $caseId)
+            ->count());
     }
 
     private function leaveType(string $code): LeaveType

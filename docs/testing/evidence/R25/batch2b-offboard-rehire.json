@@ -1,0 +1,93 @@
+{
+  "generatedAt": "2026-12-25T03:42:11.834Z",
+  "commit": "a485129df7715afc997353bd9119905b1cb14f66",
+  "total": 3,
+  "pass": 2,
+  "fail": 1,
+  "results": [
+    {
+      "id": "R25-L16-OFFBOARD-RETRY-EFFECT",
+      "bug": null,
+      "name": "补齐离职清单后管理员重试失败 effect 200，Case effect APPLIED，员工 TERMINATED、任职关闭、账号 auth_version 递增且会话吊销",
+      "status": "FAIL",
+      "detail": {
+        "effectId": "7",
+        "retryStatus": 200,
+        "retryCode": "OK",
+        "retryReason": "AI_TEST R25 离职清单已全部完成，重试离职生效",
+        "caseAfter": {
+          "id": "7",
+          "status": "APPROVED",
+          "effect_status": "APPLIED"
+        },
+        "empAfter": {
+          "id": "1014",
+          "status": "TERMINATED",
+          "termination_date": "2027-06-30"
+        },
+        "userAfter": {
+          "id": "8",
+          "status": "ACTIVE",
+          "auth_version": "2"
+        },
+        "revokedSessions": "0",
+        "assignments": [
+          {
+            "id": "23",
+            "org_unit_id": "1",
+            "valid_to": "2027-05-01"
+          },
+          {
+            "id": "24",
+            "org_unit_id": "2",
+            "valid_to": "2027-07-01"
+          }
+        ]
+      }
+    },
+    {
+      "id": "R25-L17-CONTRACT-RENEW-TERMINATED",
+      "bug": null,
+      "name": "已离职员工合同续签应被拒绝或 effect FAILED，不产生新的有效合同",
+      "status": "PASS",
+      "detail": {
+        "create": 201,
+        "caseId": 9,
+        "approve": 200,
+        "effect": "FAILED",
+        "beforeCount": 1,
+        "afterCount": 1,
+        "contracts": [
+          {
+            "id": "4",
+            "status": "DRAFT",
+            "start_date": "2026-12-25",
+            "end_date": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "R25-L18-REHIRE",
+      "bug": null,
+      "name": "已离职员工返聘 Case 201/审批 200 APPLIED，创建新雇佣并保留原司龄起始日",
+      "status": "PASS",
+      "detail": {
+        "create": 201,
+        "caseId": 10,
+        "approve": 200,
+        "rehEmp": 1015,
+        "oldSeniority": "2026-12-25",
+        "newSeniority": "2026-12-25",
+        "newEmp": {
+          "id": "1015",
+          "employee_no": "AI_R25_REH_20261225034208",
+          "status": "PROBATION",
+          "hire_date": "2027-08-01",
+          "seniority_start_date": "2026-12-25"
+        }
+      }
+    }
+  ],
+  "batch": "offboard-rehire-followup"
+}

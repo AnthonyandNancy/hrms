@@ -1,0 +1,159 @@
+{
+  "generatedAt": "2026-12-25T04:34:15.279Z",
+  "commit": "a485129df7715afc997353bd9119905b1cb14f66",
+  "total": 3,
+  "pass": 2,
+  "fail": 1,
+  "results": [
+    {
+      "id": "R25-HIST-0171-LEAVE-PENDING-PROJECTION",
+      "bug": "BUG-0171",
+      "name": "已批准并正式撤销（Case effect REVERSED、projection REVOKED、净余额 7200/15 天）后当前业务日余额接口 pending 应为 0；实际仍为 2 天/reservedMinutes=960，复现历史 BUG-0171（净余额正确）",
+      "status": "FAIL",
+      "detail": {
+        "balances": {
+          "http": 200,
+          "annual": {
+            "leaveTypeId": 1,
+            "leaveTypeCode": "ANNUAL",
+            "leaveTypeName": "年假",
+            "unit": "DAY",
+            "granted": 15,
+            "used": 0,
+            "pending": 2,
+            "available": 15,
+            "asOf": "2026-12-25",
+            "standardDayMinutes": 480,
+            "grantedMinutes": 7200,
+            "consumedMinutes": 0,
+            "reservedMinutes": 960,
+            "availableMinutes": 7200,
+            "balanceMinutes": 7200,
+            "balanceDays": "15.00"
+          },
+          "reservedMinutes": 960,
+          "pendingDays": 2,
+          "balanceMinutes": 7200,
+          "availableMinutes": 7200
+        },
+        "case13": {
+          "id": "13",
+          "status": "APPROVED",
+          "effect_status": "REVERSED"
+        },
+        "projection": {
+          "id": "1",
+          "state": "REVOKED",
+          "from_date": "2027-03-08",
+          "to_date": "2027-03-09",
+          "minutes": "960",
+          "case_id": "13"
+        },
+        "ledger": [
+          {
+            "id": "2",
+            "account": "GRANT",
+            "quantity_minutes": "7200",
+            "effective_on": "2026-01-01",
+            "source_type": "DEMO_OPENING",
+            "source_id": "DEMO:ANNUAL:DEMO-0002:2026-01-01"
+          },
+          {
+            "id": "19",
+            "account": "RESERVE",
+            "quantity_minutes": "-960",
+            "effective_on": "2026-12-25",
+            "source_type": "LEAVE_REQUEST",
+            "source_id": "13"
+          },
+          {
+            "id": "20",
+            "account": "RELEASE",
+            "quantity_minutes": "960",
+            "effective_on": "2027-03-08",
+            "source_type": "LEAVE_REQUEST",
+            "source_id": "13"
+          },
+          {
+            "id": "21",
+            "account": "CONSUME",
+            "quantity_minutes": "-960",
+            "effective_on": "2027-03-08",
+            "source_type": "LEAVE_REQUEST",
+            "source_id": "13"
+          },
+          {
+            "id": "22",
+            "account": "REVERSE",
+            "quantity_minutes": "960",
+            "effective_on": "2026-12-25",
+            "source_type": "LEAVE_REVOKE",
+            "source_id": "13"
+          }
+        ],
+        "asOf": "2026-12-25",
+        "asOfLedgerIds": [
+          "GRANT:7200@2026-01-01",
+          "RESERVE:-960@2026-12-25",
+          "REVERSE:960@2026-12-25"
+        ],
+        "rootCause": "RELEASE(+960) 与 CONSUME(-960) 的 effective_on 为未来请假日期 2027-03-08；REVERSE(+960) 在撤销日 2026-12-25。按 as_of=2026-12-25 只计入 GRANT/RESERVE/REVERSE，reserved=960、released=0，LeaveEquation.pending=960，再按 480 分钟/天显示 2 天；API/UI 未按 REVERSE 冲减 pending。"
+      }
+    },
+    {
+      "id": "R25-HIST-0170-RECRUITMENT-PAGINATION",
+      "bug": null,
+      "name": "候选人分页 page=1/page=2 且 page_size=1 时各返回 1 条、page 字段准确、total=2；page_size=999 与 page=0 均 422；历史 BUG-0170（分页参数无效恒返回 page1/size2）未复现",
+      "status": "PASS",
+      "detail": {
+        "page1": {
+          "http": 200,
+          "page": 1,
+          "page_size": 1,
+          "total": 2,
+          "items": 1,
+          "firstId": 1
+        },
+        "page2": {
+          "http": 200,
+          "page": 2,
+          "page_size": 1,
+          "total": 2,
+          "items": 1,
+          "firstId": 2
+        },
+        "badSize": {
+          "http": 422,
+          "code": "VALIDATION_FAILED"
+        },
+        "badPage": {
+          "http": 422,
+          "code": "VALIDATION_FAILED"
+        }
+      }
+    },
+    {
+      "id": "R25-HIST-0167-MANAGER-REPORTING",
+      "bug": null,
+      "name": "LINE_MANAGER 仪表盘 200（指标均有状态）且报表运行 200，返回 4 条授权范围内数据；历史 BUG-0167（空列名 SQL 500）未复现",
+      "status": "PASS",
+      "detail": {
+        "dashboard": {
+          "http": 200,
+          "asOf": "2026-12-25",
+          "freshnessState": "LIVE",
+          "metricCount": 7,
+          "headcount": 4
+        },
+        "reportRun": {
+          "http": 200,
+          "definition": "WORKFORCE_HEADCOUNT",
+          "total": 4,
+          "rows": 4
+        }
+      }
+    }
+  ],
+  "batch": "historical-regressions-targeted",
+  "businessDate": "2026-12-25"
+}

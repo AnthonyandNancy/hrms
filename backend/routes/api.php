@@ -468,7 +468,7 @@ Route::prefix('employments')->middleware(['auth.session', 'csrf.header'])->group
         ->name('employments.timeline');
     Route::post('/{employment_id}/transfer', [EmploymentController::class, 'transfer'])
         ->whereNumber('employment_id')
-        ->middleware(['capability:people.employee.manage', IdempotentCommand::class])
+        ->middleware('capability:people.employee.manage')
         ->name('employments.transfer');
 });
 

@@ -1,0 +1,33 @@
+{
+  "at": "2026-12-25T05:05:37Z",
+  "bug": "BUG-0220",
+  "title": "请假工作区声明的“假期汇总”页签使用不存在的 capability，页签永久不可见",
+  "severity": "P3",
+  "runtime": {
+    "actor": "demo.admin (A)",
+    "path": "/leave",
+    "visibleTabs": ["请假台账", "假期类型", "假期规则", "假期余额", "假期日历"],
+    "missingTab": "假期汇总 (reports)",
+    "permissionsHttp": 200,
+    "capabilityCount": 206,
+    "hasTimeLeaveRead": true,
+    "hasTimeLeaveReportRead": false,
+    "backendSummary": {
+      "url": "/v1/time/leave/reports/summary?employment_id=2&from=2026-01-01&to=2026-12-31",
+      "http": 200,
+      "code": "OK",
+      "keys": ["rows", "total", "as_of", "source_hash"],
+      "rows": 0,
+      "total": 0
+    },
+    "alternativeEntry": "假期余额页签的“假期汇总”按钮可用；time-retest L26/L27 经该入口展开汇总并调用 /v1/time/leave/reports/summary 成功（HTTP 200）。"
+  },
+  "source": {
+    "uiCapability": "frontend/src/modules/time/leave/pages/LeaveWorkspacePage.vue:71 -> capability: 'time.leave.report.read'",
+    "tabVisibility": "frontend/src/modules/time/leave/pages/LeaveWorkspacePage.vue:106-112 -> session.can(tab.capability)",
+    "backendRoute": "backend/routes/api.php:803-805 -> GET /leave/reports/summary middleware capability:time.leave.read",
+    "catalogCheck": "docs/testing/evidence/R25/iam/catalog.json 与运行 /v1/me/permissions 206 个能力中均无 time.leave.report.read"
+  },
+  "evidence": ["docs/testing/evidence/R25/time-retest.jsonl#R25-TIME-L19", "docs/testing/evidence/R25/time-retest.jsonl#R25-TIME-L26", "docs/testing/evidence/R25/time-retest.jsonl#R25-TIME-L27", "docs/testing/evidence/R25/playwright-mcp-direct-3.json", "docs/testing/evidence/R25/screens/15-leave-no-report-tab.png"],
+  "impact": "报告的独立“假期汇总”页签永远不会出现，能力名与后端/目录漂移；但同一汇总面板可由“假期余额”页签内的“假期汇总”按钮进入且后端接口 200，故功能未完全丢失，定级 P3（死页签/能力契约不一致）。"
+}

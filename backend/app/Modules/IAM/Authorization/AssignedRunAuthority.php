@@ -40,7 +40,7 @@ final class AssignedRunAuthority
      *
      * @return list<array{id:int,principal_id:int,capability_code:string,anchor_type:string,anchor_id:int,field_profile:string,valid_from:string,valid_to:string|null,auth_version:int,purpose_code:string,source_binding_key:string}>
      */
-    public function grants(int $userId, int $authVersion, string $date): array
+    public function grants(int $userId, int $authVersion, string $date, ?string $capabilityCode = null): array
     {
         $bindings = $this->audience->activeRoleBindings($date)
             ->where('user_roles.user_id', $userId)
@@ -62,6 +62,10 @@ final class AssignedRunAuthority
 
             foreach ($role->roleCapabilities as $grant) {
                 if (! self::allowsParameter($grant)) {
+                    continue;
+                }
+
+                if ($capabilityCode !== null && (string) $grant->capability_code !== $capabilityCode) {
                     continue;
                 }
 
@@ -134,6 +138,24 @@ final class AssignedRunAuthority
         }
 
         return $rows;
+    }
+
+    public function hasDynamicDeclaration(int $userId, int $authVersion, string $date, string $capabilityCode): bool
+    {
+        if (! $this->availability->isActive($capabilityCode)) {
+            return false;
+        }
+
+        return $this->audience->activeRoleBindings($date)
+            ->where('user_roles.user_id', $userId)
+            ->where('user_roles.auth_version', $authVersion)
+            ->whereHas('role.roleCapabilities', static fn ($query) => $query
+                ->where('capability_code', $capabilityCode)
+                ->where('anchor_type', 'PAYROLL_RUN')
+                ->where('anchor_mode', 'DYNAMIC')
+                ->where('anchor_key', self::ANCHOR_KEY)
+                ->whereNull('anchor_id'))
+            ->exists();
     }
 
     /**

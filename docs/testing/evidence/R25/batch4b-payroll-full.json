@@ -1,0 +1,345 @@
+{
+  "generatedAt": "2026-12-25T03:52:06.683Z",
+  "commit": "a485129df7715afc997353bd9119905b1cb14f66",
+  "total": 16,
+  "pass": 15,
+  "fail": 1,
+  "results": [
+    {
+      "id": "R25-PR17-CANCEL-BLOCKED-RUN",
+      "bug": null,
+      "name": "含阻塞员工的 CALCULATED_WITH_BLOCKERS 批次可由制单人取消，状态 CANCELLED，避免继续审批",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "code": "OK",
+        "db": {
+          "id": "2",
+          "status": "CANCELLED"
+        }
+      }
+    },
+    {
+      "id": "R25-PR18-COMPENSATION-CREATE",
+      "bug": null,
+      "name": "为合成员工 1013 创建 2027-01 生效的薪酬档案 201，DB base_salary_cents=1,000,000",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "id": 3,
+        "body": {
+          "id": 3,
+          "employment_id": 1013,
+          "contract_version_id": null,
+          "effective_from": "2027-01-01",
+          "effective_to": null,
+          "status": "ACTIVE",
+          "currency": "CNY",
+          "salary_scheme_code": "AI_TEST_20261225_R25_SCHEME",
+          "payroll_scheme_id": 1,
+          "payroll_scheme_version": 1,
+          "content_hash": "47b38c13427979b6722372713ce6522b42a70ac9f60ad5bccd1f57a7131590fb",
+          "supersedes_id": null,
+          "created_by": 1,
+          "created_at": "2026-12-25T03:51:58Z",
+          "base_salary_cents": 1000000,
+          "parameter_overrides": []
+        },
+        "db": {
+          "id": "3",
+          "employment_id": "1013",
+          "effective_from": "2027-01-01",
+          "base_salary_cents": "1000000",
+          "currency": "CNY",
+          "status": "ACTIVE"
+        }
+      }
+    },
+    {
+      "id": "R25-PR19-PAYROLL-RUN-CREATE-CLEAN",
+      "bug": null,
+      "name": "PAYROLL_SPECIALIST 创建 2027-03 新批次 201 DRAFT",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "runId": 3,
+        "code": "CREATED"
+      }
+    },
+    {
+      "id": "R25-PR20-PAYROLL-MEMBERS",
+      "bug": null,
+      "name": "制单人 P 指定 REVIEWER=Q、APPROVER=R、PUBLISHER=admin 均 201；非法角色 422；DB 四名成员落库",
+      "status": "PASS",
+      "detail": {
+        "reviewer": 201,
+        "approver": 201,
+        "publisher": 201,
+        "bad": 422,
+        "members": [
+          {
+            "user_id": "5",
+            "member_role": "PREPARER"
+          },
+          {
+            "user_id": "6",
+            "member_role": "REVIEWER"
+          },
+          {
+            "user_id": "7",
+            "member_role": "APPROVER"
+          },
+          {
+            "user_id": "1",
+            "member_role": "PUBLISHER"
+          }
+        ]
+      }
+    },
+    {
+      "id": "R25-PR21-PAYROLL-LOCK",
+      "bug": null,
+      "name": "制单人锁定输入 200，状态 INPUT_LOCKED 且生成 input_hash",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "db": {
+          "status": "INPUT_LOCKED",
+          "input_hash": "16604873d660c887dcb712df834bd6e0ef101ad3a88cd8fdc3aa98e111e4bd60",
+          "snapshot_version": "1"
+        },
+        "snapshots": "20"
+      }
+    },
+    {
+      "id": "R25-PR22-PAYROLL-CALCULATE",
+      "bug": null,
+      "name": "计算 200，状态 CALCULATED（无阻塞），金额整数分保存，员工状态全部 CALCULATED",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "runAfterCalc": {
+          "id": "3",
+          "status": "CALCULATED",
+          "gross_cents": "22220000",
+          "deductions_cents": "3601710",
+          "net_cents": "18618290",
+          "employer_cost_cents": "27330600"
+        },
+        "empStates": [
+          {
+            "status": "CALCULATED",
+            "n": "20"
+          }
+        ],
+        "keys": [
+          "calculated",
+          "failed",
+          "blocked",
+          "gross_cents",
+          "deductions_cents",
+          "net_cents",
+          "employer_cost_cents",
+          "run"
+        ]
+      }
+    },
+    {
+      "id": "R25-PR23-PAYROLL-SOD-SELF-REVIEW",
+      "bug": null,
+      "name": "制单人自复核被 409 SOD_CONFLICT 拒绝，状态保持 CALCULATED",
+      "status": "PASS",
+      "detail": {
+        "status": 409,
+        "reason": "SOD_CONFLICT",
+        "body": {
+          "reason": "SOD_CONFLICT",
+          "step": "review",
+          "conflicts_with": [
+            "preparer"
+          ]
+        },
+        "runStatus": "CALCULATED"
+      }
+    },
+    {
+      "id": "R25-PR24-PAYROLL-REVIEW",
+      "bug": null,
+      "name": "复核人 Q 复核 200，状态 REVIEWED，reviewed_by=6",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "db": {
+          "status": "REVIEWED",
+          "reviewed_by": "6",
+          "reviewed_at": "2026-12-25 03:52:02.000000"
+        }
+      }
+    },
+    {
+      "id": "R25-PR25-PAYROLL-SOD-REVIEWER-APPROVE",
+      "bug": null,
+      "name": "复核人再次审批被 409 SOD_CONFLICT 拒绝，状态保持 REVIEWED",
+      "status": "FAIL",
+      "detail": {
+        "status": 403,
+        "reason": "CAPABILITY_DENIED",
+        "body": {
+          "reason": "CAPABILITY_DENIED",
+          "capability": "payroll.run.approve",
+          "anchor_type": "PAYROLL_RUN"
+        }
+      }
+    },
+    {
+      "id": "R25-PR26-PAYROLL-APPROVE",
+      "bug": null,
+      "name": "审批人 R 审批 200，状态 APPROVED，审批 Case/effect 已记录，制单/复核/审批三人不同",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "afterApprove": {
+          "id": "3",
+          "status": "APPROVED",
+          "prepared_by": "5",
+          "reviewed_by": "6",
+          "approved_by": "7",
+          "approval_case_id": "14",
+          "approval_effect_status": "APPLIED"
+        },
+        "case": {
+          "id": "14",
+          "type": "payroll.approval",
+          "status": "APPROVED",
+          "effect_status": "APPLIED"
+        }
+      }
+    },
+    {
+      "id": "R25-PR27-PAYROLL-PUBLISH",
+      "bug": null,
+      "name": "发布人管理员(非制单/复核/审批)发布 200，状态 PUBLISHED 且 payslip_status=PUBLISHED",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "afterPublish": {
+          "id": "3",
+          "status": "PUBLISHED",
+          "payslip_status": "PUBLISHED",
+          "published_by": "1"
+        },
+        "bankEarlyStatus": 200
+      }
+    },
+    {
+      "id": "R25-PR28-PAYROLL-EXPORTS",
+      "bug": null,
+      "name": "已发布批次银行/税务 CSV 下载 200，非空并记录字节数与哈希；不保存原文",
+      "status": "PASS",
+      "detail": {
+        "bank": {
+          "status": 200,
+          "bytes": 1355,
+          "sha256": "3301637a4d926fa8da99cdb712e2c19a21e0d0e4fb849ecfb9c624e34e9a6cba",
+          "contentType": "application/json"
+        },
+        "tax": {
+          "status": 200,
+          "bytes": 1445,
+          "sha256": "ad5af22e704853e978187784e0fa5639c5956c348a80843b3c32c9ef241b1ecb",
+          "contentType": "application/json"
+        }
+      }
+    },
+    {
+      "id": "R25-PR29-PAYROLL-MARK-PAID",
+      "bug": null,
+      "name": "标记支付 200，批次状态 PAID",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "afterPaid": {
+          "id": "3",
+          "status": "PAID"
+        }
+      }
+    },
+    {
+      "id": "R25-PR30-PAYROLL-CLOSE",
+      "bug": null,
+      "name": "关账 200，批次状态 CLOSED",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "afterClose": {
+          "id": "3",
+          "status": "CLOSED"
+        }
+      }
+    },
+    {
+      "id": "R25-PR31-PAYROLL-CLOSED-IMMUTABLE",
+      "bug": null,
+      "name": "已关账批次取消/重开均被 409 拒绝，状态保持 CLOSED",
+      "status": "PASS",
+      "detail": {
+        "cancel": 409,
+        "cancelReason": "RUN_SEALED",
+        "reopen": 409,
+        "reopenReason": "RUN_NOT_REOPENABLE",
+        "runStatus": "CLOSED"
+      }
+    },
+    {
+      "id": "R25-PR32-PAYSLIP-MEMBERSHIP-READ",
+      "bug": null,
+      "name": "批次成员 Q/P 可读取管理工资条 200（受字段档位约束）",
+      "status": "PASS",
+      "detail": {
+        "payslipId": 20,
+        "reviewerRead": 200,
+        "preparerRead": 200,
+        "reviewerKeys": [
+          "id",
+          "run_id",
+          "employment_id",
+          "version",
+          "period",
+          "pay_date",
+          "published_at",
+          "gross_cents",
+          "deductions_cents",
+          "net_cents",
+          "lines"
+        ],
+        "preparerKeys": [
+          "id",
+          "run_id",
+          "employment_id",
+          "version",
+          "period",
+          "pay_date",
+          "published_at",
+          "gross_cents",
+          "deductions_cents",
+          "net_cents",
+          "lines"
+        ]
+      }
+    }
+  ],
+  "batch": "payroll-full",
+  "businessDate": "2026-12-25",
+  "created": {
+    "period": "2027-03",
+    "at": "2026-12-25T03:51:56.632Z",
+    "cancelledBlockedRun": {
+      "id": 2,
+      "status": 200,
+      "code": "OK"
+    },
+    "compensationId": 3,
+    "runId": 3,
+    "payslipId": 20
+  }
+}

@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Time;
 
+use App\Modules\Time\Models\LeaveLedgerEntry;
 use App\Modules\Time\Models\LeavePolicyVersion;
 use App\Modules\Time\Models\LeaveRequestProjection;
 use App\Modules\Time\Services\LeaveLedgerService;
 use App\Modules\Time\Services\LeavePolicyService;
+use App\Modules\Workflow\Models\CaseModel;
 use App\Shared\Exceptions\ConflictException;
 use Illuminate\Support\Facades\Route;
 use Tests\Support\Time\TimeHttpTestCase;
@@ -286,6 +288,122 @@ final class LeavePolicyAndOnBehalfTest extends TimeHttpTestCase
         ], $this->headers('no-policy-1'))
             ->assertStatus(409)
             ->assertJsonPath('data.reason', 'LEAVE_POLICY_UNPUBLISHED');
+    }
+
+    public function test_terminated_and_archived_employments_are_rejected_for_preview_on_behalf_and_self_request_without_writes(): void
+    {
+        $type = $this->leaveType();
+        $this->policy((int) $type->id);
+        $this->leaveAccount($type, 2);
+        $this->leaveAccount($type, 3);
+        $ledger = app(LeaveLedgerService::class);
+        $ledger->grant(2, (int) $type->id, 4800, '2026-01-01', 'ACCRUAL', '2026', 'Opening 2');
+        $ledger->grant(3, (int) $type->id, 4800, '2026-01-01', 'ACCRUAL', '2026', 'Opening 3');
+        $this->people->add(TimeTestFixtures::employment(2, managerEmploymentId: 1, status: 'TERMINATED'));
+        $this->people->add(TimeTestFixtures::employment(3, managerEmploymentId: 1, archived: true));
+
+        $ledgerCount = LeaveLedgerEntry::query()->count();
+        $projectionCount = LeaveRequestProjection::query()->count();
+        $caseCount = CaseModel::query()->count();
+
+        $this->actAsHttp(TimeTestFixtures::actor(
+            userId: 10,
+            employmentId: 1,
+            scope: 'COMPANY',
+            capabilities: [
+                'time.leave.read',
+                'time.leave.request',
+                'time.leave.request.on-behalf',
+            ],
+        ));
+
+        foreach ([2, 3] as $employmentId) {
+            $this->postJson('/v1/time/leave/preview', [
+                'employment_id' => $employmentId,
+                'leaveTypeCode' => 'ANNUAL',
+                'startDate' => '2026-12-01',
+                'endDate' => '2026-12-01',
+                'halfDay' => false,
+                'reason' => 'Synthetic inactive preview.',
+            ], $this->headers('inactive-preview-'.$employmentId))
+                ->assertUnprocessable()
+                ->assertJsonPath('data.reason', 'EMPLOYMENT_NOT_ACTIVE');
+
+            $this->postJson('/v1/time/leave/requests/on-behalf', [
+                'employment_id' => $employmentId,
+                'leaveTypeCode' => 'ANNUAL',
+                'startDate' => '2026-12-01',
+                'endDate' => '2026-12-01',
+                'halfDay' => false,
+                'reason' => 'Synthetic inactive on-behalf.',
+            ], $this->headers('inactive-on-behalf-'.$employmentId))
+                ->assertUnprocessable()
+                ->assertJsonPath('data.reason', 'EMPLOYMENT_NOT_ACTIVE');
+        }
+
+        $this->assertSame($ledgerCount, LeaveLedgerEntry::query()->count());
+        $this->assertSame($projectionCount, LeaveRequestProjection::query()->count());
+        $this->assertSame($caseCount, CaseModel::query()->count());
+
+        foreach ([2, 3] as $employmentId) {
+            $this->actAsHttp(TimeTestFixtures::actor(
+                userId: 20 + $employmentId,
+                employmentId: $employmentId,
+                scope: 'SELF',
+                capabilities: ['time.leave.read', 'time.leave.request'],
+            ));
+
+            $this->postJson('/v1/time/leave/requests', [
+                'leaveTypeCode' => 'ANNUAL',
+                'startDate' => '2026-12-01',
+                'endDate' => '2026-12-01',
+                'halfDay' => false,
+                'reason' => 'Synthetic inactive self request.',
+            ], $this->headers('inactive-self-'.$employmentId))
+                ->assertUnprocessable()
+                ->assertJsonPath('data.reason', 'EMPLOYMENT_NOT_ACTIVE');
+        }
+
+        $this->assertSame($ledgerCount, LeaveLedgerEntry::query()->count());
+        $this->assertSame($projectionCount, LeaveRequestProjection::query()->count());
+        $this->assertSame($caseCount, CaseModel::query()->count());
+
+        // Out-of-scope subjects still fail closed with 404 before any status
+        // check, so callers cannot enumerate inactive employees via 422.
+        $this->actAsHttp(TimeTestFixtures::actor(
+            userId: 30,
+            employmentId: 1,
+            scope: 'MANAGED',
+            capabilities: ['time.leave.read', 'time.leave.request', 'time.leave.request.on-behalf'],
+            managedEmploymentIds: [2],
+        ));
+
+        $this->postJson('/v1/time/leave/preview', [
+            'employment_id' => 3,
+            'leaveTypeCode' => 'ANNUAL',
+            'startDate' => '2026-12-01',
+            'endDate' => '2026-12-01',
+        ], $this->headers('out-of-scope-preview'))->assertNotFound();
+
+        $this->postJson('/v1/time/leave/requests', [
+            'employment_id' => 3,
+            'leaveTypeCode' => 'ANNUAL',
+            'startDate' => '2026-12-01',
+            'endDate' => '2026-12-01',
+            'reason' => 'Synthetic out-of-scope self request.',
+        ], $this->headers('out-of-scope-self'))->assertNotFound();
+
+        $this->postJson('/v1/time/leave/requests/on-behalf', [
+            'employment_id' => 3,
+            'leaveTypeCode' => 'ANNUAL',
+            'startDate' => '2026-12-01',
+            'endDate' => '2026-12-01',
+            'reason' => 'Synthetic out-of-scope on-behalf request.',
+        ], $this->headers('out-of-scope-on-behalf'))->assertNotFound();
+
+        $this->assertSame($ledgerCount, LeaveLedgerEntry::query()->count());
+        $this->assertSame($projectionCount, LeaveRequestProjection::query()->count());
+        $this->assertSame($caseCount, CaseModel::query()->count());
     }
 
     /**

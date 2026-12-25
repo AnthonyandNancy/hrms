@@ -1,0 +1,28 @@
+{
+  "at": "2026-12-25T05:35:00Z",
+  "method": "read-only DB queries + prior official-API cleanup; no DML/DDL",
+  "afterTests": ["talent-retest.jsonl", "time-retest.jsonl (base + followup)", "playwright-mcp-direct-3.json"],
+  "writesByUiRetests": "none (read-only navigation, open/cancel, GET only; direct MCP opened drawers and did not submit)",
+  "smoke": {
+    "roles": 14,
+    "users": 18,
+    "activeUsers": 7,
+    "disabledSyntheticUsers": 11,
+    "featureFlags": [
+      {"flag": "export_enabled", "enabled": "0"},
+      {"flag": "payroll_enabled", "enabled": "0"},
+      {"flag": "recruitment_enabled", "enabled": "0"},
+      {"flag": "self_service_enabled", "enabled": "0"},
+      {"flag": "time_enabled", "enabled": "0"}
+    ],
+    "featureFlagsAllZero": true,
+    "syntheticUsersActiveSessions": 0,
+    "reportSubscriptionsActive": 0,
+    "workflowInstancesCompleted": 21,
+    "workflowInstancesNonTerminal": 0,
+    "workflowTasks": {"APPROVED": 20, "CANCELLED": 1},
+    "activeWorkflowDelegations": 0,
+    "shiftTemplates": 1
+  },
+  "note": "talent/time UI 复跑与第三轮直接 MCP 没有新增合成业务数据；既有清理结果保持不变。未使用 DML 清理或修改任何业务事实。"
+}

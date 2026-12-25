@@ -1,0 +1,31 @@
+{
+  "at": "2026-12-25T05:05:21Z",
+  "bug": "BUG-0221",
+  "title": "出差统计重置后仍保留上次数据截至/来源哈希元数据并同时显示校验错误",
+  "severity": "P3",
+  "runtime": {
+    "actor": "demo.admin (A)",
+    "path": "/travel?tab=reports",
+    "beforeReset": {
+      "inputs": ["2025-12-31", "2026-01-01"],
+      "metaVisible": true,
+      "metaText": "数据截至：2026-12-25 · 来源哈希：4f53cda18c2b",
+      "error": null,
+      "emptyState": "所选期间没有出差记录"
+    },
+    "afterReset": {
+      "inputs": ["", ""],
+      "metaVisible": true,
+      "metaText": "数据截至：2026-12-25 · 来源哈希：4f53cda18c2b",
+      "errorVisible": true,
+      "errorText": "请选择统计开始日期与结束日期。",
+      "panelSnippet": "请选择统计开始日期与结束日期。 数据截至：2026-12-25 · 来源哈希：4f53cda18c2b ! 出差统计暂时无法加载"
+    }
+  },
+  "source": {
+    "component": "frontend/src/modules/time/travel/components/TravelReportPanel.vue",
+    "rootCause": "load() 在 fromFilter/toFilter 为空时提前 return，设置 validation error 并清 rows，但没有清 asOf/sourceHash/total；模板对 asOf!=='' 独立渲染 travel-report-as-of，因此重置后旧元数据与校验错误同屏。"
+  },
+  "evidence": ["docs/testing/evidence/R25/time-retest.jsonl#R25-TIME-T17", "docs/testing/evidence/R25/playwright-mcp-direct-3.json", "docs/testing/evidence/R25/screens/14-travel-reset-stale.png"],
+  "impact": "重置后用户仍看到上一轮查询的截至日期/来源哈希（非空结果时 badge/total 也可能保留），与“请选择日期”错误同屏，造成状态混淆与错误溯源风险。"
+}

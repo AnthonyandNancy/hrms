@@ -87,8 +87,9 @@ final class EmploymentController
             'work_location' => ['required', 'string', 'max:160'],
             'work_schedule' => ['required', 'string', 'max:80'],
             'salary_scheme_code' => ['nullable', 'string', 'max:64'],
-            'base_salary_cents' => ['nullable', 'integer', 'min:0'],
-            'salary_currency' => ['nullable', 'string', 'regex:/^[A-Z]{3}$/'],
+            'base_salary_cents' => ['prohibited'],
+            'base_salary_minor' => ['prohibited'],
+            'salary_currency' => ['prohibited'],
             'notice_period_days' => ['nullable', 'integer', 'min:0', 'max:3650'],
             'confidentiality' => ['nullable', 'boolean'],
             'non_compete' => ['nullable', 'boolean'],
@@ -128,6 +129,20 @@ final class EmploymentController
             'retention_class' => (string) $document->retention_class,
             'legal_hold' => (bool) $document->legal_hold,
         ]);
+    }
+
+    public function transfer(Request $request, int $employmentId): JsonResponse
+    {
+        return ApiResponse::error(
+            'LEGACY_WRITE_RETIRED',
+            'The legacy employment transfer endpoint is retired. Use /v1/lifecycle/transfers.',
+            410,
+            [
+                'reason' => 'LEGACY_WRITE_RETIRED',
+                'replacement' => '/v1/lifecycle/transfers',
+                'employment_transfer_written' => false,
+            ],
+        );
     }
 
     public function downloadDocument(int $documentId, DocumentService $service): JsonResponse

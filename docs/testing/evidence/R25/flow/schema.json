@@ -1,0 +1,178 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://factoryhr.local/schemas/R25-flow-catalog.schema.json",
+  "title": "FactoryHR R25 static cross-domain business-flow test asset",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "asset_kind",
+    "snapshot",
+    "execution",
+    "modules",
+    "counts",
+    "scenarios",
+    "historical_differences",
+    "readable_verification",
+    "limitations"
+  ],
+  "properties": {
+    "schema_version": { "const": "R25-flow-1.0" },
+    "asset_kind": { "const": "static_cross_domain_flow_catalog" },
+    "snapshot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["commit", "branch", "generated_at", "source_policy"],
+      "properties": {
+        "commit": { "type": "string", "pattern": "^[0-9a-f]{40}$" },
+        "branch": { "type": "string" },
+        "generated_at": { "type": "string", "format": "date-time" },
+        "source_policy": { "const": "repository files and git history only; no runtime access" }
+      }
+    },
+    "execution": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status", "runtime_touched", "tests_run", "note"],
+      "properties": {
+        "status": { "const": "STATIC_NOT_EXECUTED" },
+        "runtime_touched": { "const": false },
+        "tests_run": { "type": "array", "maxItems": 0 },
+        "note": { "type": "string" }
+      }
+    },
+    "modules": {
+      "type": "array",
+      "items": { "type": "string", "enum": ["IAM", "Organization", "People", "Lifecycle", "Workflow", "Time", "Payroll", "Talent", "Engagement", "Reporting", "Platform"] },
+      "minItems": 11,
+      "uniqueItems": true
+    },
+    "counts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["scenario_total", "module_total", "latest_commit_scenarios", "historical_difference_total", "not_run_total"],
+      "properties": {
+        "scenario_total": { "type": "integer", "minimum": 1 },
+        "module_total": { "const": 11 },
+        "latest_commit_scenarios": { "type": "integer", "minimum": 1 },
+        "historical_difference_total": { "type": "integer", "minimum": 1 },
+        "not_run_total": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "scenarios": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/scenario" },
+      "minItems": 1
+    },
+    "historical_differences": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/historicalDifference" },
+      "minItems": 1
+    },
+    "readable_verification": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/verification" },
+      "minItems": 1
+    },
+    "limitations": {
+      "type": "array",
+      "items": { "type": "string" },
+      "minItems": 1
+    }
+  },
+  "$defs": {
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["file", "lines", "kind", "claim"],
+      "properties": {
+        "file": { "type": "string" },
+        "lines": { "type": "string", "pattern": "^[0-9]+(-[0-9]+)?$" },
+        "kind": { "type": "string", "enum": ["architecture", "business_rule", "adr", "plan", "route", "service", "migration", "test", "ui", "history"] },
+        "claim": { "type": "string" }
+      }
+    },
+    "entity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["module", "table", "access", "read_attributes", "write_attributes"],
+      "properties": {
+        "module": { "type": "string" },
+        "table": { "type": "string" },
+        "access": { "type": "string", "enum": ["read", "write", "read_projection", "read_and_write", "audit_only"] },
+        "read_attributes": { "type": "array", "items": { "type": "string" } },
+        "write_attributes": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "scenario": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "title", "modules", "coverage", "preconditions", "operations", "expected", "downstream", "apis", "entities", "sources", "existing_tests", "execution_status", "limits"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^R25-FLOW-[0-9]{4}$" },
+        "title": { "type": "string" },
+        "modules": { "type": "array", "items": { "type": "string" }, "minItems": 2, "uniqueItems": true },
+        "coverage": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["direct_hops", "second_order", "third_order"],
+          "properties": {
+            "direct_hops": { "type": "array", "items": { "type": "string" } },
+            "second_order": { "type": "array", "items": { "type": "string" } },
+            "third_order": { "type": "array", "items": { "type": "string" } }
+          }
+        },
+        "preconditions": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["roles", "state"],
+          "properties": {
+            "roles": { "type": "array", "items": { "type": "string" } },
+            "state": { "type": "array", "items": { "type": "string" } }
+          }
+        },
+        "operations": { "type": "array", "items": { "type": "string" }, "minItems": 1 },
+        "expected": { "type": "array", "items": { "type": "string" }, "minItems": 1 },
+        "downstream": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["direct", "second_order", "third_order"],
+          "properties": {
+            "direct": { "type": "array", "items": { "type": "string" } },
+            "second_order": { "type": "array", "items": { "type": "string" } },
+            "third_order": { "type": "array", "items": { "type": "string" } }
+          }
+        },
+        "apis": { "type": "array", "items": { "type": "string" } },
+        "entities": { "type": "array", "items": { "$ref": "#/$defs/entity" }, "minItems": 1 },
+        "sources": { "type": "array", "items": { "$ref": "#/$defs/source" }, "minItems": 1 },
+        "existing_tests": { "type": "array", "items": { "type": "string" } },
+        "execution_status": { "const": "NOT_RUN_STATIC" },
+        "limits": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "historicalDifference": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "before", "current", "impact", "sources"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^R25-HIST-[0-9]{4}$" },
+        "before": { "type": "string" },
+        "current": { "type": "string" },
+        "impact": { "type": "string" },
+        "sources": { "type": "array", "items": { "$ref": "#/$defs/source" }, "minItems": 1 }
+      }
+    },
+    "verification": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "check", "method", "status"],
+      "properties": {
+        "id": { "type": "string" },
+        "check": { "type": "string" },
+        "method": { "type": "string" },
+        "status": { "const": "NOT_RUN_STATIC" }
+      }
+    }
+  }
+}

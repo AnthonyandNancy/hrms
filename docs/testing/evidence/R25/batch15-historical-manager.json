@@ -1,0 +1,40 @@
+{
+  "at": "2026-12-25T06:11:16Z",
+  "batch": "historical-manager-field-and-leave-guard",
+  "businessDate": "2026-12-25",
+  "historicalBug": "BUG-0013",
+  "method": "direct Chromium UI observation of employee-create drawer + official POST /v1/time/leave/requests/on-behalf with synthetic employment 1015; no business write",
+  "ui": {
+    "path": "/hr/employees",
+    "drawer": "新建员工",
+    "visibleFieldCount": 18,
+    "managerFieldPresent": true,
+    "managerFieldLabel": "直属主管（可选）",
+    "screenshot": "screens/18-employee-create-manager-field.png"
+  },
+  "api": {
+    "request": {
+      "endpoint": "POST /v1/time/leave/requests/on-behalf",
+      "employment_id": 1015,
+      "leaveTypeCode": "PERSONAL",
+      "startDate": "2027-08-02",
+      "endDate": "2027-08-02"
+    },
+    "response": {
+      "http": 422,
+      "code": "VALIDATION_FAILED",
+      "reason": "LEAVE_MANAGER_REQUIRED",
+      "field": "manager_employment_id",
+      "message": "A manager must be assigned before requesting leave on behalf of an employee.",
+      "requestId": "01MANX5GBYDXPWTN1TNEZFCCNN"
+    },
+    "before": {"cases": 21, "leaveLedgerEntries": 22, "leaveRequestProjections": 1},
+    "after": {"cases": 21, "leaveLedgerEntries": 22, "leaveRequestProjections": 1},
+    "noWrite": true
+  },
+  "source": {
+    "ui": "frontend/src/modules/people/employees/components/EmployeeCreateDrawer.vue:399-406 manager field",
+    "api": "backend/app/Modules/Time/Http/Controllers/LeaveOnBehalfController.php:50-60 activeEmployment then explicit manager_employment_id validation"
+  },
+  "conclusion": "历史 BUG-0013 不再复现：入职表单已显示“直属主管（可选）”且提交无主管的 on-behalf 请假在写入前返回 422 LEAVE_MANAGER_REQUIRED，不再进入无法解析审批人的 409/工作流；前后 cases/ledger/projection 不变。"
+}

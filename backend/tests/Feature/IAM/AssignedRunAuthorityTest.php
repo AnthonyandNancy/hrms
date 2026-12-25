@@ -4,12 +4,16 @@ declare(strict_types=1);
 
 namespace Tests\Feature\IAM;
 
+use App\Modules\IAM\Auth\CapabilityAuthorizer;
 use App\Modules\IAM\Authorization\AssignedCaseAuthority;
 use App\Modules\IAM\Authorization\AssignedRunAuthority;
 use App\Modules\IAM\Models\Role;
 use App\Modules\IAM\Models\RoleCapability;
 use App\Modules\IAM\Models\User;
 use App\Modules\IAM\Models\UserRole;
+use App\Modules\Time\Models\OvertimeRecord;
+use App\Shared\Authorization\AnchorRef;
+use App\Shared\Authorization\Contracts\AuthorityBindingRepository;
 use App\Shared\Authorization\FieldProfile;
 use Tests\Feature\Authorization\AuthorizationTestSupport;
 
@@ -90,6 +94,61 @@ final class AssignedRunAuthorityTest extends AuthorizationTestSupport
         );
     }
 
+    public function test_dynamic_run_declaration_only_grants_its_own_capability(): void
+    {
+        $user = $this->userWithDynamicRole('PAYROLL_REVIEW_DYNAMIC', 'payroll.run.review');
+        $this->otherDynamicRole('PAYROLL_PREPARE_DECLARATION', 'payroll.run.prepare');
+
+        $this->payroll->runsByUser[(int) $user->id] = [11];
+        $this->payroll->memberships[11] = ['payroll.run.review', 'payroll.run.prepare'];
+        $this->payroll->knownRunIds = [11 => true];
+
+        $principal = $this->actingAsUser($user);
+        $authorizer = app(CapabilityAuthorizer::class);
+
+        $this->assertSame(
+            [],
+            app(AuthorityBindingRepository::class)->effectiveBindings(
+                (int) $user->id,
+                'payroll.run.prepare',
+                (int) $user->auth_version,
+                '2026-11-23',
+            ),
+            'Another role\'s prepare declaration must not append this user\'s review grant.',
+        );
+        $this->assertFalse($authorizer->permits($principal, 'payroll.run.prepare', '2026-11-23'));
+        $this->assertFalse($authorizer->allows(
+            $principal,
+            'payroll.run.prepare',
+            AnchorRef::payrollRun(11),
+            '2026-11-23',
+        ));
+        $this->assertTrue($authorizer->permits($principal, 'payroll.run.review', '2026-11-23'));
+        $this->assertTrue($authorizer->allows(
+            $principal,
+            'payroll.run.review',
+            AnchorRef::payrollRun(11),
+            '2026-11-23',
+        ));
+
+        $denied = $authorizer->constrain(
+            OvertimeRecord::query(),
+            $principal,
+            'payroll.run.prepare',
+            '2026-11-23',
+        );
+        $this->assertStringContainsString('1 = 0', $denied->toSql());
+
+        $allowed = $authorizer->constrain(
+            OvertimeRecord::query(),
+            $principal,
+            'payroll.run.review',
+            '2026-11-23',
+        );
+        $this->assertStringContainsString('payroll_run_id', $allowed->toSql());
+        $this->assertSame([11], $allowed->getBindings());
+    }
+
     private function dynamicGrant(string $anchorType, string $anchorKey, string $capability, string $roleCode): RoleCapability
     {
         return new RoleCapability([
@@ -139,6 +198,29 @@ final class AssignedRunAuthorityTest extends AuthorizationTestSupport
         ]);
 
         return $user;
+    }
+
+    private function otherDynamicRole(string $roleCode, string $capability): void
+    {
+        Role::query()->create([
+            'code' => $roleCode,
+            'name' => 'Synthetic '.$roleCode,
+            'kind' => 'NORMAL',
+            'status' => 'ACTIVE',
+            'version' => 1,
+            'owner' => 1,
+            'purpose' => 'Synthetic unassigned dynamic role.',
+            'expires_at' => null,
+        ]);
+        RoleCapability::query()->create([
+            'role_code' => $roleCode,
+            'capability_code' => $capability,
+            'anchor_type' => 'PAYROLL_RUN',
+            'anchor_mode' => 'DYNAMIC',
+            'anchor_key' => AssignedRunAuthority::ANCHOR_KEY,
+            'anchor_id' => null,
+            'field_profile' => FieldProfile::P1_INTERNAL->value,
+        ]);
     }
 
     /**

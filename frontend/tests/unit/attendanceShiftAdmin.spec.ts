@@ -106,6 +106,43 @@ describe('M09 shift administration UI', () => {
     expect(wrapper.text()).toContain('DAY')
   })
 
+  it('uses the drawer footer as the only action group and submits exactly once', async () => {
+    resource.post.mockResolvedValue({
+      id: 2,
+      code: 'FLEX',
+      name: '弹性班',
+      start_local_time: '10:00',
+      end_local_time: '19:00',
+      crosses_midnight: false,
+      break_minutes: 60,
+      late_grace_minutes: 0,
+      early_grace_minutes: 0,
+      standard_hours_decimal: '8.000000',
+      version: 1,
+      valid_from: '2026-11-01',
+      valid_to: '9999-12-31',
+    })
+
+    const wrapper = mountAdmin(['time.shift.manage'])
+    await flushPromises()
+    await wrapper.get('[data-testid="attendance-shift-create"]').trigger('click')
+    await flushPromises()
+
+    const visibleCancelButtons = wrapper.findAll('button').filter((button) => button.isVisible() && button.text() === '取消')
+    expect(visibleCancelButtons).toHaveLength(1)
+
+    const footer = wrapper.get('.form-drawer__footer')
+    const submit = footer.get('[data-testid="attendance-shift-submit"]')
+    expect(wrapper.findAll('[data-testid="attendance-shift-submit"]')).toHaveLength(1)
+
+    await wrapper.get('[data-testid="attendance-shift-code"]').setValue('FLEX')
+    await wrapper.get('[data-testid="attendance-shift-name"]').setValue('弹性班')
+    await submit.trigger('click')
+    await flushPromises()
+
+    expect(resource.post).toHaveBeenCalledTimes(1)
+  })
+
   it('requires a real disable reason and sends it to the audited endpoint', async () => {
     resource.post.mockResolvedValue({
       ...shift,

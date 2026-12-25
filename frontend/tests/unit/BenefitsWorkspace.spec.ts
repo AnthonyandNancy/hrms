@@ -1044,7 +1044,7 @@ describe('Benefit plan list business date', () => {
 
       const picker = wrapper.findAllComponents(BusinessDatePicker).find((item) => item.props('modelValue') === todayBusinessDate())
       expect(picker).toBeTruthy()
-      picker!.findComponent({ name: 'ElDatePicker' }).vm.$emit('change', '2028-03-01')
+      picker!.findComponent({ name: 'ElDatePicker' }).vm.$emit('update:modelValue', '2028-03-01')
       await flushPromises()
 
       expect(resource.get).toHaveBeenCalledWith('/v1/benefits/plans', expect.objectContaining({ as_of: '2028-03-01' }))

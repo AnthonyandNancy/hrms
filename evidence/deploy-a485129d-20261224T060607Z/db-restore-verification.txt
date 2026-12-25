@@ -1,0 +1,15 @@
+restore_drill=isolated mysql:8.4 (--network none, ephemeral container)
+restore_import_rc=0
+tables	189
+migrations	135
+users	8
+persons	19
+employments	18
+org_units	9
+assignments	23
+employment_terms	19
+employment_user_links	7
+payroll_runs	0
+cases	10
+company	锦禾人事管理系统|CN|Asia/Shanghai|CNY
+restore_container_removed=YES

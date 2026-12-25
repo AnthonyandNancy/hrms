@@ -1,0 +1,56 @@
+{
+  "generatedAt": "2026-12-25T03:56:26.491Z",
+  "commit": "a485129df7715afc997353bd9119905b1cb14f66",
+  "total": 3,
+  "pass": 2,
+  "fail": 1,
+  "results": [
+    {
+      "id": "R25-TR10B-EXAM-ATTEMPT-WITH-CHECKIN",
+      "bug": null,
+      "name": "已签到后提交考试 86 分 201（passed=true），完成报名 200 COMPLETED/PASS/86",
+      "status": "PASS",
+      "detail": {
+        "checkin": 201,
+        "attempt": 201,
+        "attemptId": 1,
+        "attemptPassed": true,
+        "complete": 200,
+        "enrollment": {
+          "id": "3",
+          "status": "COMPLETED",
+          "completion_result": "PASS",
+          "score": "86"
+        }
+      }
+    },
+    {
+      "id": "R25-TR11B-SESSION-COMPLETE",
+      "bug": null,
+      "name": "无活跃报名后场次可置 COMPLETED 200；同状态重放 200；终态修改容量被 409 TRAINING_SESSION_NOT_EDITABLE",
+      "status": "PASS",
+      "detail": {
+        "patch": 200,
+        "again": 200,
+        "edit": 409,
+        "editReason": "TRAINING_SESSION_NOT_EDITABLE",
+        "session": {
+          "id": "2",
+          "status": "COMPLETED",
+          "capacity": "2"
+        }
+      }
+    },
+    {
+      "id": "R25-TR11C-TERMINAL-SESSION-ENROLL",
+      "bug": null,
+      "name": "已 COMPLETED 场次拒绝新报名（4xx）",
+      "status": "FAIL",
+      "detail": {
+        "status": 200,
+        "code": "OK"
+      }
+    }
+  ],
+  "batch": "training-retest"
+}

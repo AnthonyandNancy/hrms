@@ -66,7 +66,17 @@ function captureError(reason: unknown): void {
   errorRequestId.value = null
 }
 
+function resetReportState(): void {
+  rows.value = []
+  total.value = 0
+  asOf.value = ''
+  sourceHash.value = ''
+  errorCode.value = ''
+  errorRequestId.value = null
+}
+
 async function load(): Promise<void> {
+  resetReportState()
   if (fromFilter.value === '' || toFilter.value === '') {
     errorMessage.value = '请选择统计开始日期与结束日期。'
     errorCode.value = 'VALIDATION_FAILED'
@@ -84,9 +94,8 @@ async function load(): Promise<void> {
     asOf.value = result.asOf
     sourceHash.value = result.sourceHash
   } catch (reason) {
+    resetReportState()
     captureError(reason)
-    rows.value = []
-    total.value = 0
   } finally {
     loading.value = false
   }
@@ -147,7 +156,7 @@ function openDetail(row: TravelReportRow): void {
     </SearchPanel>
 
     <p v-if="errorMessage !== ''" class="travel-report__error" role="alert" data-testid="travel-report-error">{{ errorMessage }}</p>
-    <p v-if="asOf !== ''" class="travel-report__meta" data-testid="travel-report-as-of">
+    <p v-if="errorMessage === '' && asOf !== ''" class="travel-report__meta" data-testid="travel-report-as-of">
       数据截至：{{ asOf }} · 来源哈希：<span class="mono">{{ sourceHash.slice(0, 12) }}</span>
     </p>
 

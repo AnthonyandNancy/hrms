@@ -139,7 +139,7 @@ final class LeaveApprovalService
         ?int $actorUserId = null,
         string $reason = 'Leave approval reversed',
     ): array {
-        return DB::transaction(function () use ($caseId, $actorUserId, $reason): array {
+        return DB::transaction(function () use ($caseId, $reason): array {
             /** @var LeaveRequestProjection|null $projection */
             $projection = LeaveRequestProjection::query()
                 ->where('case_id', $caseId)
@@ -207,18 +207,6 @@ final class LeaveApprovalService
                 'state' => 'REVOKED',
                 'updated_at' => $this->clock->now(),
             ])->save();
-
-            $this->audit->record(
-                $actorUserId,
-                'time.leave.request.revoked',
-                'leave_request',
-                $caseId,
-                before: ['state' => $state],
-                after: [
-                    'state' => 'REVOKED',
-                    'reversed_minutes' => $minutes,
-                ],
-            );
 
             return [
                 'case_id' => $caseId,

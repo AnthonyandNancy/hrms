@@ -1,0 +1,10 @@
+{
+ "name": "audit_action_manifest",
+ "start": "2026-12-25T02:18:15.617Z",
+ "end": "2026-12-25T02:18:17.991Z",
+ "exit": 0,
+ "signal": null,
+ "summary": [
+  "actions:check OK (38 registered pages, 210 page actions, 49 service actions, 49 explicit write gaps, 0 owned capability gaps, 1 public write exceptions)"
+ ]
+}

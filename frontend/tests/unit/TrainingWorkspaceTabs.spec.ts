@@ -262,7 +262,7 @@ describe('training nine-tab workspace', () => {
 
     const workspacePicker = wrapper.findAllComponents(BusinessDatePicker).find((item) => item.element.closest('.training-workspace__as-of') !== null)
     expect(workspacePicker).toBeTruthy()
-    workspacePicker!.findComponent({ name: 'ElDatePicker' }).vm.$emit('change', '2028-06-05')
+    workspacePicker!.findComponent({ name: 'ElDatePicker' }).vm.$emit('update:modelValue', '2028-06-05')
     await flushPromises()
     await flushPromises()
 

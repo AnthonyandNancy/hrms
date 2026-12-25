@@ -255,7 +255,13 @@ async function disable(): Promise<void> {
       </template>
     </DataTable>
 
-    <FormDrawer v-model="formOpen" :title="mode === 'create' ? '新建班次' : `编辑班次 #${editingId}`" size="md">
+    <FormDrawer
+      v-model="formOpen"
+      :title="mode === 'create' ? '新建班次' : `编辑班次 #${editingId}`"
+      :confirm-loading="saving"
+      size="md"
+      @confirm="submit"
+    >
       <BusinessForm :model="form" :columns="2" data-testid="attendance-shift-form" @submit="submit">
         <BusinessField label="编码" prop="code">
           <el-input v-model="form.code" data-testid="attendance-shift-code" maxlength="32" />
@@ -283,13 +289,18 @@ async function disable(): Promise<void> {
         <BusinessField label="失效日（不含）" prop="validTo">
           <AttendanceDateTimePicker v-model="form.validTo" type="date" data-testid="attendance-shift-valid-to" />
         </BusinessField>
-        <template #actions>
-          <el-button :disabled="saving" @click="formOpen = false">取消</el-button>
-          <el-button type="primary" native-type="submit" :loading="saving" data-testid="attendance-shift-submit">
-            {{ saving ? '提交中…' : mode === 'create' ? '创建班次' : '发布新版本' }}
-          </el-button>
-        </template>
       </BusinessForm>
+      <template #footer="{ confirm, cancel }">
+        <el-button :disabled="saving" @click="cancel()">取消</el-button>
+        <el-button
+          type="primary"
+          :loading="saving"
+          data-testid="attendance-shift-submit"
+          @click="confirm()"
+        >
+          {{ saving ? '提交中…' : mode === 'create' ? '创建班次' : '发布新版本' }}
+        </el-button>
+      </template>
     </FormDrawer>
 
     <FormDialog v-model="disableOpen" title="停用班次" size="sm">

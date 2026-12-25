@@ -1,0 +1,512 @@
+{
+  "generatedAt": "2026-12-25T03:55:21.622Z",
+  "commit": "a485129df7715afc997353bd9119905b1cb14f66",
+  "total": 23,
+  "pass": 20,
+  "fail": 3,
+  "results": [
+    {
+      "id": "R25-TR1-TRAINING-PLAN",
+      "bug": null,
+      "name": "创建培训计划 201 且 DB 落库；重复编码 409 TRAINING_PLAN_DUPLICATE",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "id": 1,
+        "db": {
+          "id": "1",
+          "code": "AI_R25_TPLAN_20261225035509",
+          "title": "AI_TEST R25 培训计划 20261225035509",
+          "year": "2026",
+          "budget_cents": "80000",
+          "currency": "CNY"
+        },
+        "dup": 409,
+        "dupReason": "TRAINING_PLAN_DUPLICATE"
+      }
+    },
+    {
+      "id": "R25-TR2-TRAINING-COURSE",
+      "bug": null,
+      "name": "创建课程 201 且挂接计划；不存在计划 422",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "id": 1,
+        "db": {
+          "id": "1",
+          "plan_id": "1",
+          "code": "AI_R25_TCOURSE_20261225035509",
+          "title": "AI_TEST R25 课程 20261225035509",
+          "instructor": "AI_TEST 讲师",
+          "delivery_mode": "ONSITE",
+          "duration_minutes": "120"
+        },
+        "badPlan": 422,
+        "badFields": {
+          "plan_id": [
+            "The training plan does not exist."
+          ]
+        }
+      }
+    },
+    {
+      "id": "R25-TR3-TRAINING-PROGRAM",
+      "bug": null,
+      "name": "创建培训项目 201 且 DB 落库（ACTIVE/容量 20）",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "id": 2,
+        "db": {
+          "id": "2",
+          "code": "AI_R25_TPROG_20261225035509",
+          "title": "AI_TEST R25 培训项目 20261225035509",
+          "default_capacity": "20",
+          "status": "ACTIVE"
+        }
+      }
+    },
+    {
+      "id": "R25-TR4-TRAINING-SESSION",
+      "bug": null,
+      "name": "创建容量 1 场次 201，UTC 时间保存；结束早于开始/日期倒置 422",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "id": 1,
+        "db": {
+          "id": "1",
+          "program_id": "2",
+          "course_id": "1",
+          "starts_on": "2027-01-10",
+          "ends_on": "2027-01-10",
+          "starts_at": "2027-01-10 01:00:00.000000",
+          "ends_at": "2027-01-10 03:00:00.000000",
+          "capacity": "1",
+          "status": "SCHEDULED"
+        },
+        "bad": 422,
+        "badFields": {
+          "ends_on": [
+            "Session end date must be on or after start date."
+          ]
+        }
+      }
+    },
+    {
+      "id": "R25-TR5-ENROLL-CAPACITY",
+      "bug": null,
+      "name": "报名 201 ENROLLED；容量满后另一员工 409 TRAINING_CAPACITY_REACHED；同员工重复报名 200 不新增",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "id": 1,
+        "db": {
+          "id": "1",
+          "session_id": "1",
+          "employment_id": "2",
+          "status": "ENROLLED"
+        },
+        "full": 409,
+        "fullReason": "TRAINING_CAPACITY_REACHED",
+        "replay": 200,
+        "rows": "1"
+      }
+    },
+    {
+      "id": "R25-TR6-CHECKIN",
+      "bug": null,
+      "name": "签到 201 且时间保存；倒序时间 422；不同签退 409 TRAINING_CHECKOUT_CONFLICT；相同签退 200 不新增",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "id": 1,
+        "db": {
+          "id": "1",
+          "session_id": "1",
+          "employment_id": "2",
+          "checked_in_at": "2027-01-10 01:00:00",
+          "checked_out_at": "2027-01-10 03:00:00"
+        },
+        "bad": 422,
+        "conflict": 409,
+        "conflictReason": "TRAINING_CHECKOUT_CONFLICT",
+        "same": 200
+      }
+    },
+    {
+      "id": "R25-TR7-FEEDBACK-COMPLETE",
+      "bug": null,
+      "name": "反馈 201；完成报名 200 DB COMPLETED/PASS/94/attended=1；已完成报名取消被 409 拒绝",
+      "status": "PASS",
+      "detail": {
+        "feedback": 201,
+        "complete": 200,
+        "enroll": {
+          "id": "1",
+          "status": "COMPLETED",
+          "attended": "1",
+          "completion_result": "PASS",
+          "score": "94",
+          "completed_at": "2027-01-10 00:00:00"
+        },
+        "cancel": 409,
+        "cancelReason": "TRAINING_ENROLLMENT_NOT_CANCELLABLE"
+      }
+    },
+    {
+      "id": "R25-TR8-RECORDS-REPORT",
+      "bug": null,
+      "name": "培训记录查询 200 反映完成报名/签到/反馈；培训报表按计划 200",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "item": {
+          "enrollment_id": 1,
+          "status": "COMPLETED",
+          "study_minutes": 120,
+          "checkin_count": 1,
+          "feedback_count": 1
+        },
+        "reportStatus": 200
+      }
+    },
+    {
+      "id": "R25-TR9-CANCEL-RELEASE",
+      "bug": null,
+      "name": "取消报名 200 且 DB CANCELLED；重复取消 200；已取消不可完成 409；取消后释放名额可再报名 201",
+      "status": "PASS",
+      "detail": {
+        "enroll": 201,
+        "id": 2,
+        "cancel": 200,
+        "cancelAgain": 200,
+        "compCanceled": 409,
+        "compReason": "TRAINING_ENROLLMENT_NOT_ACTIVE",
+        "chkCanceledStatus": 409,
+        "chkCanceledReason": "TRAINING_ENROLLMENT_NOT_ACTIVE",
+        "enrollAfterRelease": 201,
+        "e8Id": 3,
+        "rows": [
+          {
+            "id": "2",
+            "employment_id": "2",
+            "status": "CANCELLED"
+          },
+          {
+            "id": "3",
+            "employment_id": "1008",
+            "status": "ENROLLED"
+          }
+        ]
+      }
+    },
+    {
+      "id": "R25-TR9B-CANCELLED-CHECKIN-GUARD",
+      "bug": null,
+      "name": "已取消报名签到被正确拒绝（4xx）",
+      "status": "PASS",
+      "detail": {
+        "status": 409,
+        "code": "CONFLICT",
+        "reason": "TRAINING_ENROLLMENT_NOT_ACTIVE"
+      }
+    },
+    {
+      "id": "R25-TR10-EXAM-ATTEMPT",
+      "bug": null,
+      "name": "考试发布 201 PUBLISHED；重复发布 409；无考试记录完成 409；86 分考试 201；完成后报名 COMPLETED/PASS/86",
+      "status": "FAIL",
+      "detail": {
+        "exam": 201,
+        "examId": 1,
+        "publishAgain": 409,
+        "noAttempt": 409,
+        "noAttemptReason": "TRAINING_EXAM_ATTEMPT_REQUIRED",
+        "attempt": 409,
+        "completeAfter": 409,
+        "enrollment": {
+          "id": "3",
+          "status": "ENROLLED",
+          "completion_result": null,
+          "score": null
+        },
+        "reason": "TRAINING_EXAM_ATTEMPT_REQUIRED"
+      }
+    },
+    {
+      "id": "R25-TR11-TERMINAL-SESSION-ENROLL",
+      "bug": "BUG-0191",
+      "name": "已 COMPLETED 场次仍接受新报名并 201 ENROLLED（复现 BUG-0191，随后已取消）",
+      "status": "FAIL",
+      "detail": {
+        "sessionPatch": 409,
+        "enrollStatus": 201,
+        "enrollmentId": 4,
+        "sessionDb": {
+          "id": "2",
+          "status": "SCHEDULED"
+        },
+        "enrollmentDb": {
+          "id": "4",
+          "status": "CANCELLED"
+        }
+      }
+    },
+    {
+      "id": "R25-TR12-CROSS-COURSE-EXAM",
+      "bug": null,
+      "name": "跨课程考试提交被正确拒绝（4xx）",
+      "status": "PASS",
+      "detail": {
+        "status": 409,
+        "code": "CONFLICT",
+        "reason": "TRAINING_EXAM_SESSION_MISMATCH"
+      }
+    },
+    {
+      "id": "R25-PF1-TEMPLATE",
+      "bug": null,
+      "name": "创建绩效模板 201（权重和 100）；权重和≠100 被 422 INVALID_WEIGHT_TOTAL",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "id": 2,
+        "db": {
+          "id": "2",
+          "code": "AI_R25_PTPL_20261225035509",
+          "name": "AI_TEST R25 绩效模板",
+          "version": "1"
+        },
+        "bad": 422,
+        "badReason": "INVALID_WEIGHT_TOTAL"
+      }
+    },
+    {
+      "id": "R25-PF2-INDICATOR",
+      "bug": null,
+      "name": "创建绩效指标 201 且 DB 落库；重复编码 409 PERFORMANCE_INDICATOR_DUPLICATE",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "id": 1,
+        "db": {
+          "id": "1",
+          "code": "AI_R25_PIND_20261225035509",
+          "name": "AI_TEST R25 指标",
+          "category": "PERFORMANCE",
+          "data_source": "MANUAL",
+          "active": "1"
+        },
+        "dup": 409,
+        "dupReason": "PERFORMANCE_INDICATOR_DUPLICATE"
+      }
+    },
+    {
+      "id": "R25-PF3-CYCLE",
+      "bug": null,
+      "name": "创建绩效周期 201，DB ACTIVE；结束早于开始 422",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "id": 1,
+        "db": {
+          "id": "1",
+          "name": "AI_TEST R25 绩效周期 20261225035509",
+          "status": "ACTIVE",
+          "period_from": "2026-01-01",
+          "period_to": "2026-12-31"
+        },
+        "bad": 422,
+        "badFields": {
+          "period_to": [
+            "周期结束 必须是一个在 周期开始 之后的日期。"
+          ]
+        }
+      }
+    },
+    {
+      "id": "R25-PF4-GOAL",
+      "bug": null,
+      "name": "创建绩效目标 201 且 DB 落库（DRAFT/权重 60）",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "id": 1,
+        "db": {
+          "id": "1",
+          "cycle_id": "1",
+          "employment_id": "2",
+          "indicator_id": "1",
+          "title": "AI_TEST R25 业绩目标",
+          "target_value": "100",
+          "weight": "60",
+          "status": "DRAFT"
+        }
+      }
+    },
+    {
+      "id": "R25-PF5-REVIEW-CREATE",
+      "bug": null,
+      "name": "创建绩效评价草稿 201 且 DB DRAFT，自评写入",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "id": 1,
+        "db": {
+          "id": "1",
+          "cycle_id": "1",
+          "employment_id": "2",
+          "status": "DRAFT",
+          "self_rating": "B",
+          "self_assessment": "AI_TEST R25 自评：目标达成"
+        }
+      }
+    },
+    {
+      "id": "R25-PF6-REVIEW-SUBMIT",
+      "bug": null,
+      "name": "提交评价 200 DB SUBMITTED/manager_rating=A；再次提交 409 REVIEW_DECIDED 且原值不变",
+      "status": "PASS",
+      "detail": {
+        "submit": 200,
+        "again": 409,
+        "againReason": "REVIEW_DECIDED",
+        "db": {
+          "status": "SUBMITTED",
+          "self_rating": "B",
+          "manager_rating": "A",
+          "manager_assessment": "AI_TEST R25 主管评价：优秀"
+        }
+      }
+    },
+    {
+      "id": "R25-PF7-CALIBRATION-FEEDBACK",
+      "bug": null,
+      "name": "校准评价 200 且 DB calibrated_rating=A+、校准记录 previous=A；反馈 201 且 DB 落库",
+      "status": "FAIL",
+      "detail": {
+        "calibration": 200,
+        "calId": 1,
+        "reviewDb": {
+          "calibrated_rating": "A+",
+          "self_rating": "B",
+          "manager_rating": "A"
+        },
+        "calDb": {
+          "previous_rating": null,
+          "calibrated_rating": "A+"
+        },
+        "feedback": 201,
+        "fbId": 1
+      }
+    },
+    {
+      "id": "R25-PF8-PUBLISH",
+      "bug": null,
+      "name": "发布周期 200 PUBLISHED，写入结果快照（final_rating=A+）；重复发布 409 CYCLE_PUBLISHED",
+      "status": "PASS",
+      "detail": {
+        "publish": 200,
+        "cycle": {
+          "id": "1",
+          "status": "PUBLISHED",
+          "published_by": "1",
+          "published_at": "2026-12-25 03:55:20.000000"
+        },
+        "snapshots": [
+          {
+            "final_rating": "A+",
+            "calibrated_rating": "A+",
+            "manager_rating": "A",
+            "self_rating": "B"
+          }
+        ],
+        "again": 409,
+        "againReason": "CYCLE_PUBLISHED"
+      }
+    },
+    {
+      "id": "R25-PF9-PUBLISHED-FREEZE",
+      "bug": null,
+      "name": "已发布周期冻结：校准/新建目标/新建评价均 409 CYCLE_PUBLISHED，原值不变",
+      "status": "PASS",
+      "detail": {
+        "calibrate": 409,
+        "calibrateReason": "CYCLE_PUBLISHED",
+        "goal": 409,
+        "goalReason": "CYCLE_PUBLISHED",
+        "review": 409,
+        "reviewReason": "CYCLE_PUBLISHED",
+        "reviewDb": "A+"
+      }
+    },
+    {
+      "id": "R25-PF10-RESULTS",
+      "bug": null,
+      "name": "绩效结果读取 200 返回已发布快照（snapshot=true），final_rating=A+",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "snapshot": true,
+        "pending": false,
+        "item": {
+          "review_id": 1,
+          "cycle_id": 1,
+          "employment_id": 2,
+          "cycle_status": "PUBLISHED",
+          "status": "PUBLISHED",
+          "self_rating": "B",
+          "manager_rating": "A",
+          "calibrated_rating": "A+",
+          "final_rating": "A+",
+          "score_scaled": null,
+          "grade": "A+",
+          "source_revision": "f8dfcf967f026f755fee69200563d38b3ecc8441f5332c21fe28c5477414273c",
+          "snapshot": true,
+          "published_at": "2026-12-25T03:55:20Z",
+          "published_by": 1,
+          "submitted_at": null
+        },
+        "keys": [
+          "snapshot",
+          "pending",
+          "items",
+          "page",
+          "page_size",
+          "total",
+          "as_of",
+          "freshness",
+          "source_hash",
+          "partial",
+          "partial_reason",
+          "drilldown"
+        ]
+      }
+    }
+  ],
+  "batch": "training-performance",
+  "businessDate": "2026-12-25",
+  "created": {
+    "businessDate": "2026-12-25",
+    "at": "2026-12-25T03:55:09.099Z",
+    "stamp": "20261225035509",
+    "training": {
+      "planId": 1,
+      "courseId": 1,
+      "programId": 2,
+      "session1Id": 1,
+      "enrollment1Id": 1,
+      "session2Id": 2,
+      "enrollment8Id": 3,
+      "examId": 1
+    },
+    "performance": {
+      "templateId": 2,
+      "indicatorId": 1,
+      "cycleId": 1,
+      "reviewId": 1
+    }
+  }
+}

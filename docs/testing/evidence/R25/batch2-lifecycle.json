@@ -1,0 +1,512 @@
+{
+  "generatedAt": "2026-12-25T03:41:37.210Z",
+  "commit": "a485129df7715afc997353bd9119905b1cb14f66",
+  "total": 16,
+  "pass": 12,
+  "fail": 4,
+  "results": [
+    {
+      "id": "R25-L1-ONBOARDING-CREATE",
+      "bug": null,
+      "name": "发起入职生命周期 201，Case SUBMITTED/EFFECT NONE，未审批前不创建 Employment/IAM",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "caseId": 2,
+        "reusedOnboarding": true,
+        "db": {
+          "id": "2",
+          "type": "ONBOARDING",
+          "status": "SUBMITTED",
+          "effect_status": "NONE"
+        },
+        "preEmployment": "0",
+        "preUser": "not-applicable-reused"
+      }
+    },
+    {
+      "id": "R25-L2-ONBOARDING-IDEMPOTENCY-REQUIRED",
+      "bug": null,
+      "name": "入职命令缺少 Idempotency-Key 被 422 拒绝，不创建 Case",
+      "status": "PASS",
+      "detail": {
+        "status": 422,
+        "code": "VALIDATION_FAILED",
+        "fields": {
+          "idempotency_key": [
+            "A valid Idempotency-Key header is required."
+          ]
+        }
+      }
+    },
+    {
+      "id": "R25-L3-ONBOARDING-APPROVE-EFFECT",
+      "bug": null,
+      "name": "HR 审批入职 200 且 effect APPLIED；自动创建员工/任职/条款/合同草稿/清单，且不自动创建 IAM 用户",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "effect": "APPLIED",
+        "employmentId": 1014,
+        "empRow": {
+          "id": "1014",
+          "employee_no": "AI_R25_ONB_20261225034056",
+          "status": "PROBATION",
+          "hire_date": "2026-12-25",
+          "email": "ai_r25_onb_20261225034056@example.test"
+        },
+        "tasks": "5",
+        "required": "4",
+        "pending": "5",
+        "taskRows": [
+          {
+            "id": "1",
+            "task_code": "ACCOUNT_PROVISION",
+            "status": "PENDING",
+            "required": "1",
+            "waiver_reason": null
+          },
+          {
+            "id": "2",
+            "task_code": "CONTRACT_SIGNATURE",
+            "status": "PENDING",
+            "required": "1",
+            "waiver_reason": null
+          },
+          {
+            "id": "3",
+            "task_code": "EQUIPMENT",
+            "status": "PENDING",
+            "required": "0",
+            "waiver_reason": null
+          },
+          {
+            "id": "4",
+            "task_code": "PAYROLL_ENROLLMENT",
+            "status": "PENDING",
+            "required": "1",
+            "waiver_reason": null
+          },
+          {
+            "id": "5",
+            "task_code": "PROBATION_END_DATE",
+            "status": "PENDING",
+            "required": "1",
+            "waiver_reason": null
+          }
+        ],
+        "contracts": "1",
+        "users": "0",
+        "members": [
+          {
+            "user_id": "1",
+            "role": "REQUESTER"
+          },
+          {
+            "user_id": "2",
+            "role": "APPROVER"
+          }
+        ]
+      }
+    },
+    {
+      "id": "R25-L4-CHECKLIST-UPDATE",
+      "bug": null,
+      "name": "查询入职清单含必办任务；完成 200、无原因豁免被拒 409/422、有原因豁免 200 且 DB 落库",
+      "status": "PASS",
+      "detail": {
+        "checklist": 200,
+        "count": 5,
+        "required": 4,
+        "done": 200,
+        "waiveNoReason": 409,
+        "waiveNoReasonDetail": "CHECKLIST_WAIVER_REASON_REQUIRED",
+        "waive": 200,
+        "taskDb": {
+          "id": "2",
+          "task_code": "CONTRACT_SIGNATURE",
+          "status": "WAIVED",
+          "required": "1",
+          "waiver_reason": "AI_TEST R25 合成豁免原因",
+          "completed_at": "2026-12-25 03:41:28.000000"
+        }
+      }
+    },
+    {
+      "id": "R25-L5-CHECKLIST-TERMINAL-REDECISION",
+      "bug": "BUG-0197",
+      "name": "已 DONE 的终态清单任务再次 PATCH 为 WAIVED 应被 409/422 拒绝；若 200 则复现 BUG-0197",
+      "status": "FAIL",
+      "detail": {
+        "status": 200,
+        "after": {
+          "id": "1",
+          "status": "WAIVED",
+          "waiver_reason": "AI_TEST R25 终态改判复现探针",
+          "completed_at": "2026-12-25 03:41:29.000000"
+        }
+      }
+    },
+    {
+      "id": "R25-L5B-CHECKLIST-REDECISION-RESTORE",
+      "bug": "BUG-0197",
+      "name": "通过正式端点把状态恢复为 DONE（完成时间无法恢复，已披露）",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "after": {
+          "id": "1",
+          "status": "DONE",
+          "waiver_reason": null,
+          "completed_at": "2026-12-25 03:41:29.000000"
+        }
+      }
+    },
+    {
+      "id": "R25-L6-PROBATION-CONFIRM",
+      "bug": null,
+      "name": "发起转正 Case 201；HR 审批 200 effect APPLIED；员工状态 PROBATION→ACTIVE",
+      "status": "PASS",
+      "detail": {
+        "create": 201,
+        "caseId": 3,
+        "approve": 200,
+        "empStatus": "ACTIVE",
+        "caseDb": {
+          "status": "APPROVED",
+          "effect_status": "APPLIED"
+        }
+      }
+    },
+    {
+      "id": "R25-L7-SALARY-CHANGE",
+      "bug": null,
+      "name": "调薪 Case 201/审批 200 APPLIED，新增条款版本且 base_salary_minor=1,500,000、生效日=2027-04-01",
+      "status": "PASS",
+      "detail": {
+        "create": 201,
+        "caseId": 4,
+        "approve": 200,
+        "latestTerms": {
+          "id": "21",
+          "version": "2",
+          "effective_from": "2027-04-01",
+          "base_salary_minor": "1500000",
+          "salary_currency": "CNY"
+        },
+        "termsRows": "2"
+      }
+    },
+    {
+      "id": "R25-L8-TRANSFER",
+      "bug": null,
+      "name": "调动 Case 201/审批 200 APPLIED；新增组织 2 的主任职，旧任职在 2027-05-01 结束",
+      "status": "PASS",
+      "detail": {
+        "create": 201,
+        "caseId": 5,
+        "approve": 200,
+        "assignments": [
+          {
+            "id": "23",
+            "org_unit_id": "1",
+            "assignment_type": "PRIMARY",
+            "is_primary": "1",
+            "valid_from": "2026-12-25",
+            "valid_to": "2027-05-01"
+          },
+          {
+            "id": "24",
+            "org_unit_id": "2",
+            "assignment_type": "PRIMARY",
+            "is_primary": "1",
+            "valid_from": "2027-05-01",
+            "valid_to": "9999-12-31"
+          }
+        ]
+      }
+    },
+    {
+      "id": "R25-L9-OFFBOARD-USER-LINK",
+      "bug": null,
+      "name": "通过正式 IAM 用户接口创建测试账号并链接 employment 201",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "userId": 8,
+        "links": "1"
+      }
+    },
+    {
+      "id": "R25-L10-OFFBOARD-CHECKLIST-BYPASS",
+      "bug": null,
+      "name": "离职清单项 WAIVED 无原因应被拒绝且不得绕过；若创建/审批绕过成功则复现 BUG-0165",
+      "status": "PASS",
+      "detail": {
+        "create": 201,
+        "caseId": 6,
+        "tasksMaterialized": "5",
+        "approve": 200,
+        "effect": "FAILED",
+        "appStatus": "APPROVED",
+        "empStatus": "ACTIVE",
+        "effectError": {
+          "effect_type": "lifecycle.offboard",
+          "status": "FAILED",
+          "failure_reason": "Effect execution failed."
+        }
+      }
+    },
+    {
+      "id": "R25-L11-OFFBOARD-CREATE-CHECKLIST",
+      "bug": null,
+      "name": "离职 Case 201；应自动生成可履行的离职清单任务，且未审批前员工仍 ACTIVE",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "caseId": 7,
+        "empStatus": "ACTIVE",
+        "offTasks": [
+          {
+            "id": "11",
+            "task_code": "ACCOUNT_REVOCATION",
+            "status": "PENDING",
+            "required": "1"
+          },
+          {
+            "id": "12",
+            "task_code": "ASSET_RETURN",
+            "status": "PENDING",
+            "required": "1"
+          },
+          {
+            "id": "13",
+            "task_code": "CONTRACT_ARCHIVE",
+            "status": "PENDING",
+            "required": "1"
+          },
+          {
+            "id": "14",
+            "task_code": "FINAL_PAYROLL",
+            "status": "PENDING",
+            "required": "1"
+          },
+          {
+            "id": "15",
+            "task_code": "KNOWLEDGE_HANDOVER",
+            "status": "PENDING",
+            "required": "0"
+          }
+        ],
+        "allTasksForEmp": [
+          {
+            "id": "1",
+            "case_id": "2",
+            "task_code": "ACCOUNT_PROVISION",
+            "status": "DONE",
+            "required": "1"
+          },
+          {
+            "id": "2",
+            "case_id": "2",
+            "task_code": "CONTRACT_SIGNATURE",
+            "status": "WAIVED",
+            "required": "1"
+          },
+          {
+            "id": "3",
+            "case_id": "2",
+            "task_code": "EQUIPMENT",
+            "status": "PENDING",
+            "required": "0"
+          },
+          {
+            "id": "4",
+            "case_id": "2",
+            "task_code": "PAYROLL_ENROLLMENT",
+            "status": "PENDING",
+            "required": "1"
+          },
+          {
+            "id": "5",
+            "case_id": "2",
+            "task_code": "PROBATION_END_DATE",
+            "status": "PENDING",
+            "required": "1"
+          },
+          {
+            "id": "6",
+            "case_id": "6",
+            "task_code": "ACCOUNT_REVOCATION",
+            "status": "PENDING",
+            "required": "1"
+          },
+          {
+            "id": "7",
+            "case_id": "6",
+            "task_code": "ASSET_RETURN",
+            "status": "PENDING",
+            "required": "1"
+          },
+          {
+            "id": "8",
+            "case_id": "6",
+            "task_code": "CONTRACT_ARCHIVE",
+            "status": "PENDING",
+            "required": "1"
+          },
+          {
+            "id": "9",
+            "case_id": "6",
+            "task_code": "FINAL_PAYROLL",
+            "status": "PENDING",
+            "required": "1"
+          },
+          {
+            "id": "10",
+            "case_id": "6",
+            "task_code": "KNOWLEDGE_HANDOVER",
+            "status": "PENDING",
+            "required": "0"
+          },
+          {
+            "id": "11",
+            "case_id": "7",
+            "task_code": "ACCOUNT_REVOCATION",
+            "status": "PENDING",
+            "required": "1"
+          },
+          {
+            "id": "12",
+            "case_id": "7",
+            "task_code": "ASSET_RETURN",
+            "status": "PENDING",
+            "required": "1"
+          },
+          {
+            "id": "13",
+            "case_id": "7",
+            "task_code": "CONTRACT_ARCHIVE",
+            "status": "PENDING",
+            "required": "1"
+          },
+          {
+            "id": "14",
+            "case_id": "7",
+            "task_code": "FINAL_PAYROLL",
+            "status": "PENDING",
+            "required": "1"
+          },
+          {
+            "id": "15",
+            "case_id": "7",
+            "task_code": "KNOWLEDGE_HANDOVER",
+            "status": "PENDING",
+            "required": "0"
+          }
+        ]
+      }
+    },
+    {
+      "id": "R25-L12-OFFBOARD-UNRESOLVED-BLOCKED",
+      "bug": null,
+      "name": "未完成必办清单时审批离职应被阻断（4xx 或 effect FAILED），员工保持 ACTIVE 且账号未撤销",
+      "status": "PASS",
+      "detail": {
+        "http": 200,
+        "effect": "FAILED",
+        "appStatus": "APPROVED",
+        "emp": "ACTIVE",
+        "effectDb": {
+          "effect_type": "lifecycle.offboard",
+          "status": "FAILED",
+          "failure_reason": "Effect execution failed."
+        }
+      }
+    },
+    {
+      "id": "R25-L13-OFFBOARD-APPROVE-EFFECT",
+      "bug": null,
+      "name": "清单完成后审批离职 200 effect APPLIED；员工 TERMINATED、任职关闭、账号 auth_version 递增且会话吊销",
+      "status": "FAIL",
+      "detail": {
+        "approve": 403,
+        "case": {
+          "status": "APPROVED",
+          "effect_status": "FAILED"
+        },
+        "emp": "ACTIVE",
+        "user": {
+          "id": "8",
+          "status": "ACTIVE",
+          "auth_version": "1"
+        },
+        "revokedSessions": "0",
+        "assignments": [
+          {
+            "id": "23",
+            "org_unit_id": "1",
+            "valid_to": "2027-05-01"
+          },
+          {
+            "id": "24",
+            "org_unit_id": "2",
+            "valid_to": "9999-12-31"
+          }
+        ],
+        "reason": "CAPABILITY_DENIED"
+      }
+    },
+    {
+      "id": "R25-L14-CONTRACT-RENEW-TERMINATED",
+      "bug": null,
+      "name": "已离职员工发起/审批合同续签应被业务校验拒绝或不产生新合同",
+      "status": "FAIL",
+      "detail": {
+        "create": 201,
+        "caseId": 8,
+        "approved": true,
+        "caseDb": {
+          "status": "APPROVED",
+          "effect_status": "APPLIED"
+        },
+        "contracts": [
+          {
+            "id": "4",
+            "status": "DRAFT",
+            "start_date": "2026-12-25",
+            "end_date": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "R25-L15-REHIRE",
+      "bug": null,
+      "name": "前置离职未完成，返聘流程无法继续（记为阻塞）",
+      "status": "FAIL",
+      "detail": {
+        "status": "BLOCKED",
+        "previousEmploymentStatus": "ACTIVE"
+      }
+    }
+  ],
+  "batch": "lifecycle",
+  "businessDate": "2026-12-25",
+  "prefix": "AI_TEST_20261225_R25_LIFE_20261225034124",
+  "created": {
+    "prefix": "AI_TEST_20261225_R25_LIFE_20261225034124",
+    "businessDate": "2026-12-25",
+    "at": "2026-12-25T03:41:24.578Z",
+    "onboardingCaseId": 2,
+    "onboardingEmploymentId": 1014,
+    "redecisionTaskId": 1,
+    "probationCaseId": 3,
+    "salaryChangeCaseId": 4,
+    "transferCaseId": 5,
+    "offboardUserId": 8,
+    "offboardBypassCaseId": 6,
+    "offboardCaseId": 7,
+    "offboardTerminated": false
+  }
+}

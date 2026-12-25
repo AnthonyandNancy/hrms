@@ -1,0 +1,17 @@
+[
+  {"id":"R25-ASYNC-00001","file":"backend/app/Modules/Engagement/Services/NoticePublicationScheduler.php","line":95,"op":"dispatcher->dispatch","jobCandidatesInFile":[]},
+  {"id":"R25-ASYNC-00002","file":"backend/app/Modules/Engagement/Services/NoticePublicationScheduler.php","line":129,"op":"dispatcher->dispatch","jobCandidatesInFile":[]},
+  {"id":"R25-ASYNC-00003","file":"backend/app/Modules/Engagement/Services/NotificationService.php","line":164,"op":"DB::afterCommit","jobCandidatesInFile":[]},
+  {"id":"R25-ASYNC-00004","file":"backend/app/Modules/Engagement/Services/QueueNoticePublicationDispatcher.php","line":19,"op":"DB::afterCommit","jobCandidatesInFile":["R25-JOB-00001"]},
+  {"id":"R25-ASYNC-00005","file":"backend/app/Modules/Engagement/Services/QueueNoticePublicationDispatcher.php","line":39,"op":"dispatch","jobCandidatesInFile":["R25-JOB-00001"]},
+  {"id":"R25-ASYNC-00006","file":"backend/app/Modules/Payroll/Services/PayrollPublicationEventBridge.php","line":35,"op":"DB::afterCommit","jobCandidatesInFile":[]},
+  {"id":"R25-ASYNC-00007","file":"backend/app/Modules/Platform/Http/Controllers/UpHealthController.php","line":29,"op":"Event::dispatch","jobCandidatesInFile":[]},
+  {"id":"R25-ASYNC-00008","file":"backend/app/Modules/Reporting/Console/RunDueSubscriptionsCommand.php","line":97,"op":"RunReportSubscriptionJob::dispatch","jobCandidatesInFile":["R25-JOB-00003"]},
+  {"id":"R25-ASYNC-00009","file":"backend/app/Modules/Reporting/Console/RunDueSubscriptionsCommand.php","line":114,"op":"RunReportSubscriptionJob::dispatch","jobCandidatesInFile":["R25-JOB-00003"]},
+  {"id":"R25-ASYNC-00010","file":"backend/app/Modules/Reporting/Services/ExportService.php","line":123,"op":"dispatcher->dispatch","jobCandidatesInFile":[]},
+  {"id":"R25-ASYNC-00011","file":"backend/app/Modules/Reporting/Services/QueueExportDispatcher.php","line":18,"op":"DB::afterCommit","jobCandidatesInFile":["R25-JOB-00002"]},
+  {"id":"R25-ASYNC-00012","file":"backend/app/Modules/Reporting/Services/QueueExportDispatcher.php","line":20,"op":"Queue::push","jobCandidatesInFile":["R25-JOB-00002"]},
+  {"id":"R25-ASYNC-00013","file":"backend/app/Modules/Time/Services/AttendanceRecalculationService.php","line":216,"op":"DB::afterCommit","jobCandidatesInFile":[]},
+  {"id":"R25-ASYNC-00014","file":"backend/app/Modules/Time/Services/AttendanceRecalculationService.php","line":218,"op":"dispatcher->dispatch","jobCandidatesInFile":[]},
+  {"id":"R25-ASYNC-00015","file":"backend/app/Modules/Time/Services/QueueAttendanceRecalculationDispatcher.php","line":16,"op":"Queue::push","jobCandidatesInFile":["R25-JOB-00004"]}
+]

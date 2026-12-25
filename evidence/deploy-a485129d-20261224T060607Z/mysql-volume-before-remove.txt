@@ -1,0 +1,4 @@
+factoryhr_app-storage
+factoryhr_minio-data
+factoryhr_mysql-data
+factoryhr_redis-data

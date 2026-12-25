@@ -1,0 +1,23 @@
+=== compose ps ===
+factoryhr-minio-1|Up 3 minutes (healthy)|minio/minio:latest
+factoryhr-mysql-1|Up 3 minutes (healthy)|mysql:8.4
+factoryhr-nginx-1|Up About a minute (healthy)|factoryhr/frontend:main-a485129d-20261224T060607Z-cn-deploy
+factoryhr-php-app-1|Up About a minute (healthy)|factoryhr/php-app:main-a485129d-20261224T060607Z-cn-deploy
+factoryhr-php-scheduler-1|Up About a minute (healthy)|factoryhr/php-app:main-a485129d-20261224T060607Z-cn-deploy
+factoryhr-php-worker-1|Up About a minute (healthy)|factoryhr/php-app:main-a485129d-20261224T060607Z-cn-deploy
+factoryhr-redis-1|Up 3 minutes (healthy)|redis:7-alpine
+=== image digests ===
+php-app=sha256:1efe5fa82dbaded39c31effa6b9120e6249c73f23c7f74c164428bf8af963619
+frontend=sha256:88c9b8701d2725bc34b35721baa0b6cc6efb0248886243625a9463b84e4d9720
+=== health ===
+{"code":"OK","message":"OK","data":{"status":"ok","version":"1.0.0","checks":{"db":true,"cache":true,"storage":true},"time":"2026-12-24T06:32:00Z"},"request_id":"01MAKBZPKA7F7ACDXZ2XNQXXK0"}
+=== live ===
+{"code":"OK","message":"OK","data":{"status":"ok","version":"1.0.0","time":"2026-12-24T06:32:01Z"},"request_id":"01MAKBZPR2D89BN90XACNMH4DZ"}
+=== ready ===
+{"code":"OK","message":"OK","data":{"status":"ready","version":"1.0.0","checks":{"db":true,"cache":true,"storage":true,"migrations":true,"installation":true,"administrator":true,"app_key":true},"workflow_assignees":"configured","time":"2026-12-24T06:32:01Z"},"request_id":"01MAKBZPW27YFMBQEVXP892BR4"}
+=== meta ===
+{"code":"OK","message":"OK","data":{"version":"1.0.0","environment":"local","server_time":"2026-12-24T06:32:01Z","supported_timezones":["UTC","Asia\/Shanghai","Asia\/Singapore","Asia\/Hong_Kong","Asia\/Tokyo"],"api_version":"v1","commit":"a485129df7715afc997353bd9119905b1cb14f66","build_time":"2026-12-24T06:06:07Z","spa_build_sha":"a485129df7715afc997353bd9119905b1cb14f66"},"request_id":"01MAKBZQ247NR3WRCA5N6AXJRW"}
+=== up-json ===
+{"status":"up"}
+=== up-text ===
+OK

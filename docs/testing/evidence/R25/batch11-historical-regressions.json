@@ -1,0 +1,306 @@
+{
+  "generatedAt": "2026-12-25T05:55:34.038Z",
+  "commit": "a485129df7715afc997353bd9119905b1cb14f66",
+  "total": 7,
+  "pass": 3,
+  "fail": 4,
+  "results": [
+    {
+      "id": "R25-HIST-0168-APPKEY-ENCRYPTED-PERSON",
+      "bug": "BUG-0168",
+      "name": "就绪检查 app_key=true；官方 POST /v1/persons 携带 mobile/id_number 已创建 person 23（idempotency 345 response_status=201、audit 441 people.person.created），两密文列非空且未创建 IAM 用户；历史 BUG-0168 不再复现（新增合成 person 23 残留已披露）",
+      "status": "PASS",
+      "detail": {
+        "healthReady": {
+          "http": 200,
+          "app_key": true
+        },
+        "person": {
+          "id": "23",
+          "mobileCiphertextLength": 228,
+          "idNumberCiphertextLength": 228,
+          "idNumberHashPresent": true
+        },
+        "idempotency": {
+          "id": "345",
+          "scope": "POST:v1/persons",
+          "response_status": "201",
+          "created_at": "2026-12-25 05:46:26"
+        },
+        "audit": {
+          "id": "441",
+          "action": "people.person.created",
+          "aggregate_id": "23",
+          "request_id": "01MANVRZD8QRTNR8T4R6VFRSRP",
+          "occurred_at": "2026-12-25 05:46:26"
+        },
+        "iamUsersCreatedForEmail": 0,
+        "residual": "persons id 23; no DELETE via DML; disclosed in report §17-18"
+      }
+    },
+    {
+      "id": "R25-HIST-0029-TRANSFER-MISSING-METHOD",
+      "bug": "BUG-0029",
+      "name": "运行路由反射仍指向 EmploymentController@transfer 且 methodExists=false，与 BUG-0216 同根；历史 BUG-0029 仍复现",
+      "status": "FAIL",
+      "detail": {
+        "uri": "v1/employments/{employment_id}/transfer",
+        "action": "App\\Modules\\People\\Http\\Controllers\\EmploymentController@transfer",
+        "methodExists": false,
+        "middleware": [
+          "api",
+          "auth.session",
+          "csrf.header",
+          "capability:people.employee.manage",
+          "App\\Modules\\Platform\\Http\\Middleware\\IdempotentCommand"
+        ],
+        "evidence": "BUG-0216-reconfirm.json (R25 runtime reflection)",
+        "note": "Historical BUG-0029 and R25 BUG-0216 share the same missing handler; not double-counted as a new R25 defect."
+      }
+    },
+    {
+      "id": "R25-HIST-0208-DUPLICATE-LEAVE-REVOKE-AUDIT",
+      "bug": "BUG-0208",
+      "name": "同一成功撤销（leave_request 13，request_id 相同、时刻相同）写入两条 time.leave.request.revoked 审计；历史 BUG-0208 仍复现（只读 DB）",
+      "status": "FAIL",
+      "detail": {
+        "auditRows": [
+          {
+            "id": "149",
+            "action": "time.leave.request.revoked",
+            "aggregate_type": "leave_request",
+            "aggregate_id": "13",
+            "request_id": "01MANMWMC0C33972VY9D4MRG7M",
+            "occurred_at": "2026-12-25 03:46:06"
+          },
+          {
+            "id": "151",
+            "action": "time.leave.request.revoked",
+            "aggregate_type": "leave_request",
+            "aggregate_id": "13",
+            "request_id": "01MANMWMC0C33972VY9D4MRG7M",
+            "occurred_at": "2026-12-25 03:46:06"
+          }
+        ],
+        "distinctRequestIds": 1
+      }
+    },
+    {
+      "id": "R25-HIST-0172-PREVIEW-SUBMIT-GUARD",
+      "bug": "BUG-0172",
+      "name": "已终止任职 1014 的 2027-01-05 请假预览 200/conflicts=[]，同载荷 on-behalf 提交 422 EMPLOYMENT_NOT_ACTIVE；前后 cases/ledger/projection 不变；历史 BUG-0172 仍复现",
+      "status": "FAIL",
+      "detail": {
+        "employment": {
+          "id": "1014",
+          "status": "TERMINATED",
+          "valid_from": "2026-12-25",
+          "valid_to": "2027-07-01",
+          "termination_date": "2027-06-30",
+          "archived_at": null
+        },
+        "preview": {
+          "http": 200,
+          "conflicts": 0,
+          "requestedMinutes": 480,
+          "note": "Balance is reserved at submit and settled on approval.",
+          "requestId": "01MANW9KBBES5VQ9HFEKTP39Y8"
+        },
+        "submit": {
+          "http": 422,
+          "code": "VALIDATION_FAILED",
+          "reason": "EMPLOYMENT_NOT_ACTIVE",
+          "message": "The employment is not active on the requested business date.",
+          "requestId": "01MANW9KD8FXFSQCFJH6Z9GXK2"
+        },
+        "before": {
+          "cases": 21,
+          "ledger": 22,
+          "projections": 1
+        },
+        "after": {
+          "cases": 21,
+          "ledger": 22,
+          "projections": 1
+        },
+        "dbUnchanged": true
+      }
+    },
+    {
+      "id": "R25-HIST-0176-VOID-CORRECTION-PROJECTION",
+      "bug": "BUG-0176",
+      "name": "CLOSED REGULAR run 3 对 admin/Q/R 均暴露 void-correction；实际 POST void 被 409 NOT_CORRECTION_RUN 拒绝且 run 签名不变；历史 BUG-0176 仍复现",
+      "status": "FAIL",
+      "detail": {
+        "get": {
+          "http": 200,
+          "run_type": "REGULAR",
+          "status": "CLOSED",
+          "allowed_actions": [
+            "payroll.run.detail.correct",
+            "payroll.run.detail.void-correction"
+          ],
+          "requestId": "01MANW9M4J2WWGDGDEHE6AT0V9"
+        },
+        "roles": {
+          "Q": {
+            "login": 200,
+            "http": 200,
+            "allowedActions": [
+              "payroll.run.detail.correct",
+              "payroll.run.detail.void-correction"
+            ]
+          },
+          "R": {
+            "login": 200,
+            "http": 200,
+            "allowedActions": [
+              "payroll.run.detail.correct",
+              "payroll.run.detail.void-correction"
+            ]
+          }
+        },
+        "voidProbe": {
+          "http": 409,
+          "code": "CONFLICT",
+          "reason": "NOT_CORRECTION_RUN",
+          "message": "Only a correction run can be voided.",
+          "requestId": "01MANW9M7HVSJQ6M7JH78SMEE4"
+        },
+        "before": {
+          "id": "3",
+          "status": "CLOSED",
+          "run_type": "REGULAR",
+          "correction_status": "OPEN",
+          "correction_voided_at": null,
+          "rule_version": "DEMO-V1",
+          "snapshot_version": "1",
+          "updated_at": "2026-12-25 03:52:05.000000"
+        },
+        "after": {
+          "id": "3",
+          "status": "CLOSED",
+          "run_type": "REGULAR",
+          "correction_status": "OPEN",
+          "correction_voided_at": null,
+          "rule_version": "DEMO-V1",
+          "snapshot_version": "1",
+          "updated_at": "2026-12-25 03:52:05.000000"
+        },
+        "dbUnchanged": true
+      }
+    },
+    {
+      "id": "R25-HIST-0215-ASOF-PARTIAL",
+      "bug": "BUG-0215",
+      "name": "福利方案/培训场次/培训报名均按 as_of 过滤（2020=0, 2027=1）；请假台账与借调当前无行无法验证；历史 BUG-0215 在可测端点不再复现，整体记部分",
+      "status": "PASS",
+      "detail": {
+        "benefitsPlans": {
+          "at2020": {
+            "http": 200,
+            "total": 0,
+            "items": 0,
+            "asOf": "2020-01-01",
+            "code": "OK"
+          },
+          "at2027": {
+            "http": 200,
+            "total": 1,
+            "items": 1,
+            "asOf": "2027-01-01",
+            "code": "OK"
+          }
+        },
+        "trainingSessions": {
+          "at2020": {
+            "http": 200,
+            "total": 0,
+            "items": 0,
+            "asOf": "2020-01-01",
+            "code": "OK"
+          },
+          "at2027": {
+            "http": 200,
+            "total": 1,
+            "items": 1,
+            "asOf": "2027-01-10",
+            "code": "OK"
+          }
+        },
+        "trainingEnrollments": {
+          "at2020": {
+            "http": 200,
+            "total": 0,
+            "items": 0,
+            "asOf": "2020-01-01",
+            "code": "OK"
+          },
+          "at2027": {
+            "http": 200,
+            "total": 1,
+            "items": 1,
+            "asOf": "2027-01-10",
+            "code": "OK"
+          }
+        },
+        "leaveRequestsNoFixture": {
+          "at2020": {
+            "http": 200,
+            "total": 0,
+            "items": 0,
+            "asOf": null,
+            "code": "OK"
+          },
+          "current": {
+            "http": 200,
+            "total": 0,
+            "items": 0,
+            "asOf": null,
+            "code": "OK"
+          }
+        },
+        "secondmentsNoFixture": {
+          "at2020": {
+            "http": 200,
+            "total": 0,
+            "items": 0,
+            "asOf": "2020-01-01",
+            "code": "OK"
+          },
+          "current": {
+            "http": 200,
+            "total": 0,
+            "items": 0,
+            "asOf": "2026-12-25",
+            "code": "OK"
+          }
+        },
+        "conclusion": "3 testable endpoints honor as_of; 2 endpoints have zero rows, not a full fix claim"
+      }
+    },
+    {
+      "id": "R25-HIST-0195-SECONDMENT-INVALID-HOST",
+      "bug": "BUG-0195",
+      "name": "借调引用不存在宿主组织 999999 返回 404 NOT_FOUND，assignments 总数与 SECONDMENT 数前后不变；历史 BUG-0195 不再复现",
+      "status": "PASS",
+      "detail": {
+        "http": 404,
+        "code": "NOT_FOUND",
+        "message": "The requested resource was not found.",
+        "requestId": "01MANW9NPB3E7TV5MQYRVM924H",
+        "before": {
+          "secondments": 1,
+          "assignments": 27
+        },
+        "after": {
+          "secondments": 1,
+          "assignments": 27
+        },
+        "note": "source SecondmentService::create resolves OrganizationFacts::orgUnit first and rejects null host before write"
+      }
+    }
+  ],
+  "batch": "historical-readonly-probes",
+  "businessDate": "2026-12-25"
+}

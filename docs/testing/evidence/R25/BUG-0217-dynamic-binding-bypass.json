@@ -1,0 +1,185 @@
+{
+  "at": "2026-12-25T03:35:41.821Z",
+  "kind": "BUG-0217 dynamic PAYROLL_RUN binding makes permits() true for unrelated capability",
+  "steps": [
+    {
+      "actor": "A",
+      "action": "create synthetic scheme",
+      "http": 201,
+      "code": "CREATED",
+      "requestId": "01MANM9RZEN1B9283Q43A1FJX9",
+      "data": {
+        "id": 1,
+        "code": "AI_TEST_20261225_R25_SCHEME",
+        "name": "AI_TEST R25 synthetic payroll scheme",
+        "currency": "CNY",
+        "version": 1,
+        "base_salary_cents": 1000000
+      }
+    },
+    {
+      "actor": "Q",
+      "action": "permission projection check",
+      "hasPrepare": false,
+      "payrollGrants": [
+        {
+          "cap": "payroll.run.approve",
+          "anchor": "PAYROLL_RUN",
+          "anchorId": null
+        },
+        {
+          "cap": "payroll.run.close",
+          "anchor": "PAYROLL_RUN",
+          "anchorId": null
+        },
+        {
+          "cap": "payroll.run.publish",
+          "anchor": "PAYROLL_RUN",
+          "anchorId": null
+        },
+        {
+          "cap": "payroll.run.read",
+          "anchor": "PAYROLL_RUN",
+          "anchorId": null
+        },
+        {
+          "cap": "payroll.run.review",
+          "anchor": "PAYROLL_RUN",
+          "anchorId": null
+        }
+      ]
+    },
+    {
+      "actor": "Q",
+      "action": "POST /v1/payroll/runs (no payroll.run.prepare grant)",
+      "http": 201,
+      "code": "CREATED",
+      "message": "Created",
+      "requestId": "01MANMA06GZM80C7SQ8HNV4D7Z",
+      "data": {
+        "id": 1,
+        "period": "2027-01",
+        "run_type": "REGULAR",
+        "status": "DRAFT",
+        "correction_of_run_id": null,
+        "correction_baseline_run_id": null,
+        "correction_sequence": 1,
+        "correction_status": "OPEN",
+        "correction_voided_at": null,
+        "correction_void_reason": null,
+        "prior_correction_ids": [],
+        "correction_target_net_cents": null,
+        "correction_baseline_net_cents": null,
+        "correction_delta_net_cents": null,
+        "correction_cumulative_net_cents": null,
+        "pay_date": "2027-01-31",
+        "employee_count": 0,
+        "created_at": "2026-12-25T03:35:55Z",
+        "gross_cents": 0,
+        "deductions_cents": 0,
+        "net_cents": 0,
+        "employer_cost_cents": 0,
+        "scheme_id": 1,
+        "earning_period_start": "2027-01-01",
+        "earning_period_end": "2027-01-31",
+        "posting_period": "2027-01",
+        "cutoff_at": "2026-12-25T03:35:55Z",
+        "prepared_by": 6,
+        "reviewed_by": null,
+        "approved_by": null,
+        "published_by": null,
+        "input_hash": null,
+        "snapshot_version": 1,
+        "reopen_count": 0,
+        "members": [
+          {
+            "user_id": 6,
+            "member_role": "PREPARER",
+            "assigned_by": 6,
+            "reason": "Run creator"
+          }
+        ],
+        "employees": []
+      }
+    },
+    {
+      "actor": "A",
+      "action": "cancel synthetic bypass run",
+      "http": 200,
+      "code": "OK",
+      "requestId": "01MANMA1S71F68BSZE8JSYAR96",
+      "data": {
+        "id": 1,
+        "period": "2027-01",
+        "run_type": "REGULAR",
+        "status": "CANCELLED",
+        "correction_of_run_id": null,
+        "correction_baseline_run_id": null,
+        "correction_sequence": 1,
+        "correction_status": "OPEN",
+        "correction_voided_at": null,
+        "correction_void_reason": null,
+        "prior_correction_ids": [],
+        "correction_target_net_cents": null,
+        "correction_baseline_net_cents": null,
+        "correction_delta_net_cents": null,
+        "correction_cumulative_net_cents": null,
+        "pay_date": "2027-01-31",
+        "employee_count": 0,
+        "created_at": "2026-12-25T03:35:55Z",
+        "gross_cents": 0,
+        "deductions_cents": 0,
+        "net_cents": 0,
+        "employer_cost_cents": 0,
+        "scheme_id": 1,
+        "earning_period_start": "2027-01-01",
+        "earning_period_end": "2027-01-31",
+        "posting_period": "2027-01",
+        "cutoff_at": "2026-12-25T03:35:55Z",
+        "prepared_by": 6,
+        "reviewed_by": null,
+        "approved_by": null,
+        "published_by": null,
+        "input_hash": null,
+        "snapshot_version": 1,
+        "reopen_count": 0,
+        "members": [
+          {
+            "user_id": 6,
+            "member_role": "PREPARER",
+            "assigned_by": 6,
+            "reason": "Run creator"
+          }
+        ],
+        "employees": []
+      }
+    }
+  ],
+  "db": {
+    "before": [],
+    "after": [
+      {
+        "id": "1",
+        "period": "2027-01",
+        "status": "DRAFT",
+        "prepared_by": "6"
+      }
+    ],
+    "members": [
+      {
+        "run_id": "1",
+        "user_id": "6",
+        "member_role": "PREPARER"
+      }
+    ],
+    "afterCleanup": [
+      {
+        "id": "1",
+        "period": "2027-01",
+        "status": "CANCELLED",
+        "prepared_by": "6"
+      }
+    ]
+  },
+  "schemeId": 1
+}

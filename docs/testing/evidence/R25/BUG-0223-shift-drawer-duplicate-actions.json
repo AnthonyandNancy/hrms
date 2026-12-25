@@ -1,0 +1,30 @@
+{
+  "at": "2026-12-25T05:18:01Z",
+  "bug": "BUG-0223",
+  "title": "新建班次抽屉出现两组取消/提交动作，表单内提交与默认“保存”重复",
+  "severity": "P3",
+  "runtime": {
+    "actor": "demo.admin (A)",
+    "path": "/attendance?tab=shifts",
+    "drawerTitle": "新建班次",
+    "visibleButtons": [
+      {"text": "取消", "testid": null, "type": "button"},
+      {"text": "创建班次", "testid": "attendance-shift-submit", "type": "submit"},
+      {"text": "取消", "testid": null, "type": "button"},
+      {"text": "保存", "testid": null, "type": "button"}
+    ],
+    "footers": 2,
+    "note": "未点任何提交/保存按钮，未产生班次写入。"
+  },
+  "source": {
+    "component": "frontend/src/modules/time/attendance/components/AttendanceShiftAdmin.vue:258-295",
+    "detail": "FormDrawer 内 BusinessForm 使用 #actions 提供“取消/创建班次”，但未向 FormDrawer 提供 #footer 或 @confirm；FormDrawer.vue:148-156 因此仍渲染默认 footer 的“取消/保存”。默认保存点击只 emit('confirm')，本组件未监听。",
+    "observedTest": "time-retest.jsonl#R25-TIME-A22: cancelButtons=2, bodyCreate=true, footerSaveCount=1, singleSaveAction=false, singleCancel=false"
+  },
+  "evidence": [
+    "docs/testing/evidence/R25/time-retest.jsonl#R25-TIME-A22",
+    "docs/testing/evidence/R25/playwright-mcp-direct-3.json",
+    "docs/testing/evidence/R25/screens/16-shift-drawer-duplicate-actions.png"
+  ],
+  "impact": "管理员新建/编辑班次时看到两个取消和两个保存类按钮；底部主按钮“保存”没有对应提交处理器，点击不会创建/保存，容易造成操作困惑和重复取消尝试。表单内“创建班次/发布新版本”仍可用，故定级 P3。"
+}

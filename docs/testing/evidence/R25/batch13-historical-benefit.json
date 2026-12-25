@@ -1,0 +1,158 @@
+{
+  "generatedAt": "2026-12-25T06:05:41.922Z",
+  "commit": "a485129df7715afc997353bd9119905b1cb14f66",
+  "total": 1,
+  "pass": 1,
+  "fail": 0,
+  "results": [
+    {
+      "id": "R25-HIST-0184-CROSS-VERSION-DUPLICATE",
+      "bug": "BUG-0184",
+      "name": "同一合成员工/方案创建 v1+v2 后，对 v1 登记 2027-02 RECORD，再对 v2 同月登记：当前实现预期 409 BENEFIT_PERIOD_DUPLICATE，未产生第二笔；历史 BUG-0184 若接受双版本同月则在 detail 中 FAIL",
+      "status": "PASS",
+      "detail": {
+        "plan": {
+          "id": "1",
+          "code": "AI_R25_BEN_20261225034457",
+          "effective_from": "2027-01-01",
+          "effective_to": "2027-06-30"
+        },
+        "before": {
+          "enrollments": 0,
+          "transactions": 0
+        },
+        "created": {
+          "enrollments": [
+            2,
+            3
+          ],
+          "transactions": [
+            3
+          ],
+          "reversals": [
+            {
+              "transactionId": 3,
+              "http": 201,
+              "id": 4,
+              "requestId": "01MANWW7DY4ZXB2V3WQMZB2QS6"
+            }
+          ]
+        },
+        "enrollmentStatuses": {
+          "v1": 201,
+          "v2": 201
+        },
+        "first": {
+          "http": 201,
+          "id": 3,
+          "period": "2027-02",
+          "employeeAmountCents": 20000,
+          "employerAmountCents": 100000,
+          "requestId": "01MANWW6W7R48DXE9KP6F82G71"
+        },
+        "second": {
+          "http": 409,
+          "code": "CONFLICT",
+          "reason": "BENEFIT_PERIOD_DUPLICATE",
+          "requestId": "01MANWW6XVBYFAF7YA80Q8KZDZ"
+        },
+        "duplicateRejected": true,
+        "enrollments": [
+          {
+            "id": "2",
+            "employment_id": "1017",
+            "plan_id": "1",
+            "base_amount_cents": "1000000",
+            "effective_from": "2027-01-01",
+            "effective_to": "2027-06-30",
+            "version": "1"
+          },
+          {
+            "id": "3",
+            "employment_id": "1017",
+            "plan_id": "1",
+            "base_amount_cents": "2000000",
+            "effective_from": "2027-02-01",
+            "effective_to": "2027-06-30",
+            "version": "2"
+          }
+        ],
+        "transactions": [
+          {
+            "id": "3",
+            "employment_id": "1017",
+            "enrollment_id": "2",
+            "period": "2027-02",
+            "entry_type": "RECORD",
+            "status": "RECORDED",
+            "employee_amount_cents": "20000",
+            "employer_amount_cents": "100000"
+          }
+        ],
+        "after": {
+          "enrollments": 2,
+          "transactions": 1
+        },
+        "residual": "enrollment versions remain; RECORD transactions are reversed below",
+        "afterCleanup": {
+          "transactions": [
+            {
+              "id": "3",
+              "enrollment_id": "2",
+              "period": "2027-02",
+              "entry_type": "RECORD",
+              "status": "RECORDED"
+            },
+            {
+              "id": "4",
+              "enrollment_id": "2",
+              "period": "2027-02",
+              "entry_type": "REVERSAL",
+              "status": "REVERSAL"
+            }
+          ],
+          "cleanupError": null
+        }
+      }
+    }
+  ],
+  "batch": "historical-benefit-version-duplicate",
+  "businessDate": "2026-12-25",
+  "cleanup": {
+    "method": "official POST /v1/benefits/transactions/{id}/reverse for each created RECORD",
+    "created": {
+      "enrollments": [
+        2,
+        3
+      ],
+      "transactions": [
+        3
+      ],
+      "reversals": [
+        {
+          "transactionId": 3,
+          "http": 201,
+          "id": 4,
+          "requestId": "01MANWW7DY4ZXB2V3WQMZB2QS6"
+        }
+      ]
+    },
+    "finalTransactions": [
+      {
+        "id": "3",
+        "enrollment_id": "2",
+        "period": "2027-02",
+        "entry_type": "RECORD",
+        "status": "RECORDED"
+      },
+      {
+        "id": "4",
+        "enrollment_id": "2",
+        "period": "2027-02",
+        "entry_type": "REVERSAL",
+        "status": "REVERSAL"
+      }
+    ],
+    "note": "Enrollment versions are append-only synthetic data and remain; no DML, no payroll run created."
+  }
+}

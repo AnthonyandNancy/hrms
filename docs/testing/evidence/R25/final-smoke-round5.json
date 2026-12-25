@@ -1,0 +1,30 @@
+{
+  "at": "2026-12-25T06:05:00Z",
+  "method": "read-only DB queries + official API only; no DML/DDL",
+  "afterTests": ["batch12-historical-runtime.cjs (BUG-0209 AUDITOR audit-export probe)"],
+  "changesMade": [
+    {
+      "what": "synthetic AUDITOR user 13 temporarily enabled, password reset and login tested, then disabled and sessions revoked via official API",
+      "user": {"id": 13, "username": "ai_r25_auditor_20261225041834", "finalStatus": "DISABLED", "authVersion": 7, "activeSessions": 0},
+      "roles": ["AUDITOR"],
+      "businessDataWritten": false,
+      "cleanup": "user restored to DISABLED; sessions revoked; no role definition or custom role changed"
+    }
+  ],
+  "smoke": {
+    "persons": 23,
+    "users": 18,
+    "activeUsers": 7,
+    "roles": 14,
+    "featureFlagsAllZero": true,
+    "user13Status": "DISABLED",
+    "user13AuthVersion": 7,
+    "user13ActiveSessions": 0,
+    "cases": 21,
+    "leaveLedgerEntries": 22,
+    "assignments": 27,
+    "secondments": 1,
+    "workflowInstancesNonTerminal": 0,
+    "activeReportSubscriptions": 0
+  }
+}

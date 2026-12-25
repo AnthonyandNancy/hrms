@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Modules\IAM\Authorization;
 
 use App\Modules\IAM\Models\AuthorityBinding;
-use App\Modules\IAM\Models\RoleCapability;
 use App\Shared\Authorization\AnchorType;
 use App\Shared\Authorization\BindingGrant;
 use App\Shared\Authorization\BindingValidity;
@@ -76,15 +75,20 @@ final class EloquentAuthorityBindingRepository implements AuthorityBindingReposi
                 ->all();
         });
 
-        // Dynamic anchors are declared on the role, so the resolver is chosen
-        // by the published declaration rather than by a hardcoded capability.
-        if ($this->hasDynamicDeclaration($capabilityCode, 'CASE')) {
-            $rows = [...$rows, ...$this->assignedCases->grants($principalId, $authVersion, $utcDate)];
+        // Dynamic anchors are declared on the role. Only declarations for the
+        // requested capability may expand rows for that capability.
+        if ($this->assignedCases->hasDynamicDeclaration($principalId, $authVersion, $utcDate, $capabilityCode)) {
+            $rows = [...$rows, ...$this->assignedCases->grants($principalId, $authVersion, $utcDate, $capabilityCode)];
         }
 
-        if ($this->hasDynamicDeclaration($capabilityCode, 'PAYROLL_RUN')) {
-            $rows = [...$rows, ...$this->assignedRuns->grants($principalId, $authVersion, $utcDate)];
+        if ($this->assignedRuns->hasDynamicDeclaration($principalId, $authVersion, $utcDate, $capabilityCode)) {
+            $rows = [...$rows, ...$this->assignedRuns->grants($principalId, $authVersion, $utcDate, $capabilityCode)];
         }
+
+        $rows = array_values(array_filter(
+            $rows,
+            static fn (array $row): bool => in_array((string) $row['capability_code'], $candidates, true),
+        ));
 
         return array_map(static fn (array $row): BindingGrant => new BindingGrant(
             id: (int) $row['id'],
@@ -99,20 +103,5 @@ final class EloquentAuthorityBindingRepository implements AuthorityBindingReposi
             purposeCode: (string) $row['purpose_code'],
             taskScoped: isset($row['source_binding_key']),
         ), $rows);
-    }
-
-    /**
-     * Whether any published role declares this capability through a dynamic
-     * resolver for the given anchor type. This is the only switch that decides
-     * whether a resolver expands rows; role codes are never special-cased.
-     */
-    private function hasDynamicDeclaration(string $capabilityCode, string $anchorType): bool
-    {
-        return RoleCapability::query()
-            ->where('capability_code', $capabilityCode)
-            ->where('anchor_type', $anchorType)
-            ->where('anchor_mode', 'DYNAMIC')
-            ->whereNull('anchor_id')
-            ->exists();
     }
 }

@@ -203,6 +203,14 @@ final class ObjectAllowedActionResolver implements AllowedActionResolver
                 && in_array(strtoupper((string) ($state['status'] ?? '')), ['PUBLISHED', 'PAID'], true);
         }
 
+        if ($actionKey === 'payroll.run.detail.void-correction') {
+            return strtoupper((string) ($state['run_type'] ?? '')) === 'CORRECTION'
+                && strtoupper((string) ($state['correction_status'] ?? 'OPEN')) === 'OPEN'
+                && in_array(strtoupper((string) ($state['status'] ?? '')), [
+                    'DRAFT', 'INPUT_LOCKED', 'CALCULATED', 'CALCULATED_WITH_BLOCKERS', 'REVIEWED', 'APPROVED',
+                ], true);
+        }
+
         $statuses = self::ALLOWED_STATES[$actionKey] ?? null;
 
         if ($statuses === null) {

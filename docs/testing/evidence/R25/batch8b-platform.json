@@ -1,0 +1,312 @@
+{
+  "generatedAt": "2026-12-25T04:04:47.466Z",
+  "commit": "a485129df7715afc997353bd9119905b1cb14f66",
+  "total": 14,
+  "pass": 14,
+  "fail": 0,
+  "results": [
+    {
+      "id": "R25-E10-SYSTEM-DICTIONARY",
+      "bug": null,
+      "name": "字典项创建 201、重复 409 DICTIONARY_ENTRY_EXISTS；更新 200 且 DB label/active 一致",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "id": 2,
+        "dup": 409,
+        "dupReason": "DICTIONARY_ENTRY_EXISTS",
+        "update": 200,
+        "db": {
+          "id": "2",
+          "type": "AI_R25_TYPE",
+          "code": "AI_R25_D_25040333",
+          "label": "AI_TEST R25 字典项改",
+          "active": "0"
+        }
+      }
+    },
+    {
+      "id": "R25-E11-SYSTEM-PARAMETERS",
+      "bug": null,
+      "name": "predicate 非法参数 422；普通参数 200 且 DB 值正确；敏感参数响应 value=null/masked=true，DB 加密且不含明文",
+      "status": "PASS",
+      "detail": {
+        "bad": 422,
+        "badReason": "INVALID_PARAMETER_SHAPE",
+        "param": 200,
+        "paramDb": "COMPANY|0|AI_TEST R25 参数值",
+        "secret": 200,
+        "secDb": "1|STRING|0",
+        "secretBody": {
+          "id": 3,
+          "key": "ai.r25.secret.20261225040333",
+          "scope": "COMPANY",
+          "value": null,
+          "sensitive": true,
+          "masked": true
+        }
+      }
+    },
+    {
+      "id": "R25-E12-FEATURE-FLAGS",
+      "bug": null,
+      "name": "功能开关列表 200 含 5 项；payroll_enabled 开启→DB 1，恢复关闭→DB 0；过短 reason 422 且不改变状态",
+      "status": "PASS",
+      "detail": {
+        "flags": [
+          "payroll_enabled:false",
+          "time_enabled:false",
+          "self_service_enabled:false",
+          "recruitment_enabled:false",
+          "export_enabled:false"
+        ],
+        "on": 200,
+        "dbOn": "1",
+        "off": 200,
+        "dbOff": "0",
+        "short": 422
+      }
+    },
+    {
+      "id": "R25-E13-SYSTEM-READS",
+      "bug": null,
+      "name": "公司日历年 2026、字段策略、数据范围读接口均 200",
+      "status": "PASS",
+      "detail": {
+        "calendar": 200,
+        "calendarKeys": [
+          "year",
+          "timezone",
+          "workweek",
+          "standard_day_minutes",
+          "version",
+          "holidays"
+        ],
+        "fieldPolicies": 200,
+        "dataScopes": 200
+      }
+    },
+    {
+      "id": "R25-E14-IMPORT-EMPLOYEE-ONBOARDING",
+      "bug": null,
+      "name": "CSV 上传 201→校验 valid=1/invalid=0→错误 preview_hash 409→提交 200 且预检/提交后均无 Employee（生成候选 Case）→HR 审批 200 APPLIED→创建员工 ACTIVE/org1/上海/700000 CNY；全程不创建 IAM 用户",
+      "status": "PASS",
+      "detail": {
+        "upload": 201,
+        "jobId": 1,
+        "validate": 200,
+        "valid": 1,
+        "invalid": 0,
+        "badHash": 409,
+        "badHashReason": "IMPORT_PREVIEW_STALE",
+        "commit": 200,
+        "jobStatus": "SUCCEEDED",
+        "rows": [
+          {
+            "source_row": 2,
+            "entity_type": "onboarding_case",
+            "entity_id": 21
+          }
+        ],
+        "caseId": 21,
+        "preCommitEmp": "0",
+        "afterCommitEmp": "0",
+        "approve": 200,
+        "effect": "APPLIED",
+        "impEmpRow": {
+          "id": "1017",
+          "employee_no": "AI_R25_IMP_20261225040333",
+          "status": "ACTIVE",
+          "org_unit_id": "1",
+          "work_location": "上海",
+          "base_salary_minor": "700000",
+          "salary_currency": "CNY"
+        },
+        "usersAfter": "0"
+      }
+    },
+    {
+      "id": "R25-E15-IMPORT-INVALID-ERRORS",
+      "bug": null,
+      "name": "非法部门 CSV 校验 invalid_rows=1，错误列表/错误 CSV 200；匿名下载错误 CSV 401；非 CSV 文本上传 4xx；不写入员工",
+      "status": "PASS",
+      "detail": {
+        "upload": 201,
+        "jobId": 2,
+        "validate": 200,
+        "invalid": 1,
+        "errorsStatus": 200,
+        "errorItems": 1,
+        "errorsCsv": 200,
+        "errorsCsvBytes": 80,
+        "anonErrorsCsv": 401,
+        "badFormatStatus": 422,
+        "dbWritten": "0"
+      }
+    },
+    {
+      "id": "R25-E16-REPORTING-RUN",
+      "bug": null,
+      "name": "报表定义列表 200（>=7）；运行 WORKFORCE_HEADCOUNT 200，返回 columns/rows 且 total>0",
+      "status": "PASS",
+      "detail": {
+        "definitions": 200,
+        "defCount": 7,
+        "run": 200,
+        "total": 21,
+        "rowCount": 21,
+        "columns": [
+          "employee",
+          "employee_no",
+          "org_path",
+          "status"
+        ]
+      }
+    },
+    {
+      "id": "R25-E17-REPORTING-SUBSCRIPTION",
+      "bug": null,
+      "name": "收件人无报表读取权（user 4）订阅被 403/422 拒绝；合法订阅 201；列表 200；更新 200；删除 200；执行记录不存在 404（路由可达）",
+      "status": "PASS",
+      "detail": {
+        "badRecipient": 422,
+        "badReason": "RECIPIENT_NOT_AUTHORIZED",
+        "create": 201,
+        "subId": 1,
+        "list": 200,
+        "listCount": 1,
+        "update": 200,
+        "delete": 200,
+        "execProbe": 404
+      }
+    },
+    {
+      "id": "R25-E18-REPORTING-EXPORT",
+      "bug": null,
+      "name": "报表导出请求 202；worker 完成 COMPLETED（或记录实际失败）；下载 200 CSV 行数>=rowCount+表头，DB download_count>=1",
+      "status": "PASS",
+      "detail": {
+        "create": 202,
+        "expId": 1,
+        "polledStatus": "COMPLETED",
+        "rowCount": 21,
+        "download": 200,
+        "bytes": 2135,
+        "sha256": "6e03c32cf34bf001d6ecba3899aacc153ca0f0bc6d2392fd26b44015ad3bb36d",
+        "lines": 22,
+        "header": "员工,工号,组织,状态,watermark",
+        "db": {
+          "id": "1",
+          "status": "COMPLETED",
+          "row_count": "21",
+          "download_count": "1",
+          "max_downloads": "5"
+        }
+      }
+    },
+    {
+      "id": "R25-E19-AUDIT-EVENTS-EXPORT",
+      "bug": null,
+      "name": "审计事件列表 200；5 个白名单字段导出 200 有数据且字段顺序一致；非法字段/超过 5 字段均 422 EXPORT_FIELD_NOT_ALLOWED",
+      "status": "PASS",
+      "detail": {
+        "audit": 200,
+        "total": 125,
+        "export": 200,
+        "fields": [
+          "event_type",
+          "result",
+          "user_id",
+          "request_id",
+          "occurred_at"
+        ],
+        "rowsReturned": 119,
+        "bad": 422,
+        "badReason": "EXPORT_FIELD_NOT_ALLOWED",
+        "tooMany": 422
+      }
+    },
+    {
+      "id": "R25-E20-ACCESS-REVIEW",
+      "bug": null,
+      "name": "访问复核投影 200 返回 unused_high_risk_bindings/sod_risks/generated_at 数组与时间",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "unused": 0,
+        "sodRisks": 6,
+        "generatedAt": "2026-12-25T04:03:42Z"
+      }
+    },
+    {
+      "id": "R25-E21-IAM-USER-CREATE",
+      "bug": null,
+      "name": "创建用户 201，DB ACTIVE/display_name 更新；重复用户名 409/422；短密码 422；PATCH status 被 422 DEDICATED_USER_STATUS_ENDPOINT 拒绝",
+      "status": "PASS",
+      "detail": {
+        "create": 201,
+        "uid": 11,
+        "dup": 422,
+        "shortPwd": 422,
+        "badPatch": 422,
+        "badPatchReason": "DEDICATED_USER_STATUS_ENDPOINT",
+        "update": 200,
+        "db": {
+          "id": "11",
+          "username": "ai_r25_iam_20261225040333",
+          "status": "ACTIVE",
+          "auth_version": "1",
+          "display_name": "AI_TEST R25 IAM 用户改"
+        }
+      }
+    },
+    {
+      "id": "R25-E22-IAM-USER-LIFECYCLE",
+      "bug": null,
+      "name": "登录 200→停用后旧会话 401 且停用期间登录失败；启用 200→重置密码 200 后旧密码失败/新密码 200；撤销会话 200 后旧会话 401 且 DB 活跃会话 0",
+      "status": "PASS",
+      "detail": {
+        "loginBefore": 200,
+        "disable": 200,
+        "oldSessionMe": 401,
+        "loginWhileDisabled": 401,
+        "enable": 200,
+        "reset": 200,
+        "oldPasswordLogin": 401,
+        "newPasswordLogin": 200,
+        "revoke": 200,
+        "sessionAfterRevoke": 401,
+        "activeSessions": "0",
+        "db": {
+          "status": "ACTIVE",
+          "auth_version": "3"
+        }
+      }
+    },
+    {
+      "id": "R25-E23-SECURITY-NEGATIVES",
+      "bug": null,
+      "name": "带会话无 CSRF 的写请求 419 CSRF_FAILED；未知路由 404；员工搜索注入串 200 且无 500/异常",
+      "status": "PASS",
+      "detail": {
+        "noCsrf": 419,
+        "noCsrfReason": "CSRF_FAILED",
+        "unknown": 404,
+        "sqli": 200,
+        "sqliRows": 0
+      }
+    }
+  ],
+  "batch": "platform-resume",
+  "businessDate": "2026-12-25",
+  "created": {
+    "businessDate": "2026-12-25",
+    "at": "2026-12-25T04:03:33.220Z",
+    "stamp": "20261225040333",
+    "importJobId": 1,
+    "importEmployeeNo": "AI_R25_IMP_20261225040333",
+    "subscriptionId": 1,
+    "reportExportId": 1,
+    "iamUserId": 11
+  }
+}

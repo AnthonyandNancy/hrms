@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace App\Modules\Organization\Services;
 
 use App\Modules\IAM\Contracts\Principal;
+use App\Modules\Organization\Contracts\OrganizationFacts;
 use App\Modules\Organization\Models\Position;
 use App\Modules\People\Contracts\PositionOccupancyDirectory;
 use App\Shared\Authorization\Authorizer;
 use App\Shared\Exceptions\ConflictException;
 use App\Shared\Exceptions\NotFoundOrForbiddenException;
+use App\Shared\Exceptions\ValidationException;
 use App\Shared\Observability\AuditRecorder;
 use App\Shared\Time\Clock;
 use App\Shared\Time\DateRange;
@@ -31,6 +33,7 @@ final class PositionService
         private readonly AuditRecorder $audit,
         private readonly PositionOccupancyDirectory $occupancy,
         private readonly Authorizer $authorizer,
+        private readonly OrganizationFacts $organization,
     ) {}
 
     /**
@@ -54,10 +57,33 @@ final class PositionService
                 ? (string) $input['valid_to']
                 : DateRange::openEnded($validFrom)->validTo()->value();
             $range = new DateRange($validFrom, $validTo);
+            $orgUnitId = isset($input['org_unit_id']) ? (int) $input['org_unit_id'] : null;
+
+            if ($orgUnitId !== null) {
+                $orgUnit = $this->organization->orgUnit($orgUnitId);
+
+                if ($orgUnit === null) {
+                    throw new ValidationException(
+                        ['org_unit_id' => ['The organization unit does not exist.']],
+                        'The given data was invalid.',
+                        ['reason' => 'ORG_UNIT_NOT_FOUND', 'org_unit_id' => $orgUnitId],
+                    );
+                }
+
+                if ($orgUnit->status !== 'ACTIVE'
+                    || $orgUnit->validFrom > $range->validFrom()->value()
+                    || $orgUnit->validTo <= $range->validFrom()->value()) {
+                    throw new ValidationException(
+                        ['org_unit_id' => ['The organization unit is not active on the position start date.']],
+                        'The given data was invalid.',
+                        ['reason' => 'ORG_UNIT_NOT_ACTIVE', 'org_unit_id' => $orgUnitId],
+                    );
+                }
+            }
 
             /** @var Position $position */
             $position = Position::query()->create([
-                'org_unit_id' => isset($input['org_unit_id']) ? (int) $input['org_unit_id'] : null,
+                'org_unit_id' => $orgUnitId,
                 'code' => $code,
                 'title' => trim((string) $input['title']),
                 'status' => 'ACTIVE',

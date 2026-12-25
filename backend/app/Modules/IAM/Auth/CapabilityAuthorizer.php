@@ -561,6 +561,7 @@ final class CapabilityAuthorizer implements Authorizer
             $grants,
             static fn (BindingGrant $grant): bool => $grant->principalId === $userId
                 && $grant->authVersion === $authVersion
+                && (CapabilityWildcard::is($grant->capabilityCode) || $grant->capabilityCode === $capability)
                 && $grant->isEffectiveOn($businessDate),
         ));
     }

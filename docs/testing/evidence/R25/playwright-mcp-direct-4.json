@@ -1,0 +1,53 @@
+{
+  "at": "2026-12-25T05:48:40Z",
+  "tool": "direct mcp__playwright__browser_* tools (fourth pass: historical BUG-0213 UI)",
+  "deployment": {
+    "baseUrl": "http://localhost:5180",
+    "commit": "a485129df7715afc997353bd9119905b1cb14f66",
+    "version": "1.0.0"
+  },
+  "actor": "demo.admin (A)",
+  "checks": [
+    {
+      "id": "MCP-D28-EMPLOYEE-UNASSIGNED-POSITION-LABEL",
+      "bug": "BUG-0213",
+      "path": "/hr/employees/1017",
+      "syntheticEmployee": "employment 1017 / AI_R25_IMP_20261225040333 (synthetic import test employee)",
+      "apiObserved": {
+        "http": 200,
+        "code": "OK",
+        "position_title": null,
+        "current_assignment": {
+          "id": 27,
+          "org_unit_id": 1,
+          "position_id": null,
+          "position_title": null,
+          "assignment_type": "PRIMARY",
+          "is_primary": true
+        }
+      },
+      "uiObserved": {
+        "path": "/hr/employees/1017",
+        "title": "员工档案详情",
+        "summary": "……部门 锦禾人事管理系统总部 岗位 无权查看 状态 在职……",
+        "unassignedLabelCount": 0,
+        "noPermissionLabelCount": 2
+      },
+      "expected": "有当前 PRIMARY 任职但 position_id/position_title 均为 null 时，摘要应显示“未分配岗位/未设置岗位”，不应与字段策略遮蔽共用“无权查看”。",
+      "result": "FAIL",
+      "screenshot": "screens/17-employee-unassigned-no-perm.png",
+      "console": "仅登录前匿名 GET /v1/me 401 预期错误，详情页无额外 PageError",
+      "source": "frontend/src/modules/people/employees/components/EmployeeSummary.vue:89-100 positionValue() 对 null/空 position_title 返回 HIDDEN（无权查看）"
+    }
+  ],
+  "summary": {
+    "total": 1,
+    "pass": 0,
+    "fail": 1,
+    "bugs": {
+      "BUG-0213": 1
+    }
+  },
+  "screenshots": ["screens/17-employee-unassigned-no-perm.png"],
+  "redaction": "截图右上角账号区已遮盖；页面仅含合成员工姓名与已脱敏字段。"
+}

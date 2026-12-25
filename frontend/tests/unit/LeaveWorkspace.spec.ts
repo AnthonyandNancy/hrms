@@ -250,6 +250,41 @@ beforeEach(() => {
   })
 
 describe('LeaveWorkspace balances and request submission', () => {
+  it('renders revoked DAY and HOUR balances as zero pending and used from current-effective server fields', async () => {
+    resource.get.mockImplementation((path: string) => {
+      if (path === '/v1/time/leave/balances') {
+        return Promise.resolve([
+          rawBalance({ used: 0, pending: 0 }),
+          rawBalance({
+            leaveTypeCode: 'COMP',
+            leaveTypeName: '调休',
+            unit: 'HOUR',
+            used: 0,
+            pending: 0,
+            available: 0,
+            grantedMinutes: 4800,
+            consumedMinutes: 0,
+            reservedMinutes: 0,
+            availableMinutes: 0,
+            standardDayMinutes: null,
+          }),
+        ])
+      }
+      return defaultGet(path)
+    })
+    const { wrapper } = await mountPage(['time.leave.read'])
+    await flushPromises()
+
+    const daily = wrapper.get('[data-testid="leave-balance-ANNUAL"]')
+    expect(daily.text()).toMatch(/已用0 天/)
+    expect(daily.text()).toMatch(/待占用0 天/)
+
+    const hourly = wrapper.get('[data-testid="leave-balance-COMP"]')
+    expect(hourly.text()).toMatch(/已用0 小时/)
+    expect(hourly.text()).toMatch(/待占用0 小时/)
+    wrapper.unmount()
+  })
+
   it('renders per-type entitled, used, pending and available balances with the API as-of date and units', async () => {
     const { wrapper } = await mountPage(['time.leave.read'])
     await flushPromises()

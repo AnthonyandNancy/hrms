@@ -100,6 +100,48 @@ final class SecondmentTest extends LifecycleTestCase
             ->count());
     }
 
+    public function test_secondment_rejects_an_unknown_or_cross_org_position_without_creating_an_assignment(): void
+    {
+        [$employment, $homeOrg, $hostOrg] = $this->seedEmploymentWithOrg();
+        $crossOrgPosition = $this->peopleScenario->position($homeOrg, 'SEC-CROSS-ORG-POSITION');
+        $primaryCount = Assignment::query()
+            ->where('employment_id', $employment->id)
+            ->where('assignment_type', 'PRIMARY')
+            ->count();
+
+        $this->postJson('/v1/lifecycle/secondments', [
+            'employment_id' => $employment->id,
+            'host_org_unit_id' => $hostOrg->id,
+            'position_id' => 999_999,
+            'effective_from' => '2026-12-01',
+            'effective_to' => '2027-03-31',
+            'reason' => 'Synthetic unknown position',
+        ], ['Idempotency-Key' => 'sec-unknown-position'])
+            ->assertStatus(422)
+            ->assertJsonPath('data.reason', 'POSITION_ORG_MISMATCH')
+            ->assertJsonStructure(['data' => ['fields' => ['position_id']]]);
+
+        $this->postJson('/v1/lifecycle/secondments', [
+            'employment_id' => $employment->id,
+            'host_org_unit_id' => $hostOrg->id,
+            'position_id' => $crossOrgPosition->id,
+            'effective_from' => '2026-12-01',
+            'effective_to' => '2027-03-31',
+            'reason' => 'Synthetic cross-org position',
+        ], ['Idempotency-Key' => 'sec-cross-org-position'])
+            ->assertStatus(422)
+            ->assertJsonPath('data.reason', 'POSITION_ORG_MISMATCH')
+            ->assertJsonStructure(['data' => ['fields' => ['position_id']]]);
+
+        $this->assertSame($primaryCount, Assignment::query()
+            ->where('employment_id', $employment->id)
+            ->count());
+        $this->assertSame(0, Assignment::query()
+            ->where('employment_id', $employment->id)
+            ->where('assignment_type', 'SECONDMENT')
+            ->count());
+    }
+
     public function test_secondment_replays_idempotently_and_rejects_changed_payload(): void
     {
         [$employment, , $hostOrg] = $this->seedEmploymentWithOrg();

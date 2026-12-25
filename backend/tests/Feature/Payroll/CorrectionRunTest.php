@@ -257,6 +257,55 @@ final class CorrectionRunTest extends PayrollTestCase
         app(CorrectionService::class)->create((int) $draft->id, 11, '2026-02', 'Draft is not a valid correction base.');
     }
 
+    public function test_open_correction_detail_projects_void_until_it_is_voided_over_http(): void
+    {
+        $base = $this->seedPayrollBase();
+        $original = $this->closedJanuaryRun($base);
+        $correction = app(CorrectionService::class)->create(
+            (int) $original->id,
+            11,
+            '2026-02',
+            'Synthetic correction for HTTP void projection.',
+        );
+        $this->registerRunMembership($correction, 11);
+        $this->actAs(11);
+
+        $openDetail = $this->getJson('/v1/payroll/runs/'.(int) $correction->id)->assertOk();
+        $this->assertSame('CORRECTION', $openDetail->json('data.run_type'));
+        $this->assertSame('OPEN', $openDetail->json('data.correction_status'));
+        $this->assertContains(
+            'payroll.run.detail.void-correction',
+            (array) $openDetail->json('data.allowed_actions'),
+        );
+
+        $this->postJson('/v1/payroll/runs/'.(int) $correction->id.'/corrections/void', [
+            'reason' => 'Synthetic HTTP reason for voiding the unpaid correction.',
+        ], ['Idempotency-Key' => 'correction-void-projection-'.$correction->id])
+            ->assertOk()
+            ->assertJsonPath('data.correction_status', 'VOID');
+
+        $voidedDetail = $this->getJson('/v1/payroll/runs/'.(int) $correction->id)->assertOk();
+        $this->assertSame('VOID', $voidedDetail->json('data.correction_status'));
+        $this->assertNotContains(
+            'payroll.run.detail.void-correction',
+            (array) $voidedDetail->json('data.allowed_actions'),
+        );
+    }
+
+    public function test_closed_regular_run_detail_projects_correct_but_not_void_correction(): void
+    {
+        $base = $this->seedPayrollBase();
+        $regular = $this->closedJanuaryRun($base);
+        $this->registerRunMembership($regular, 10);
+        $this->actAs(10);
+
+        $detail = $this->getJson('/v1/payroll/runs/'.(int) $regular->id)->assertOk();
+        $actions = (array) $detail->json('data.allowed_actions');
+
+        $this->assertNotContains('payroll.run.detail.void-correction', $actions);
+        $this->assertContains('payroll.run.detail.correct', $actions);
+    }
+
     /**
      * @param  array{scheme: PayrollScheme, employment_id: int}  $base
      */

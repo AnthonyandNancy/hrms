@@ -1,0 +1,927 @@
+{
+ "name": "vitest",
+ "start": "2026-12-25T02:17:23.414Z",
+ "end": "2026-12-25T02:25:01.966Z",
+ "exit": 0,
+ "signal": null,
+ "counts": {
+  "total": 1596,
+  "passed": 1596,
+  "failed": 0,
+  "skipped": 0
+ },
+ "suites": [
+  {
+   "file": "frontend/tests/unit/accountSecurity.spec.ts",
+   "status": "passed",
+   "n": 2,
+   "fail": []
+  },
+  {
+   "file": "frontend/tests/unit/AccountSecurityPage.spec.ts",
+   "status": "passed",
+   "n": 10,
+   "fail": []
+  },
+  {
+   "file": "frontend/tests/unit/actionManifest.spec.ts",
+   "status": "passed",
+   "n": 5,
+   "fail": []
+  },
+  {
+   "file": "frontend/tests/unit/adminSnapshot.spec.ts",
+   "status": "passed",
+   "n": 2,
+   "fail": []
+  },
+  {
+   "file": "frontend/tests/unit/apiErrorFeedback.spec.ts",
+   "status": "passed",
+   "n": 29,
+   "fail": []
+  },
+  {
+   "file": "frontend/tests/unit/appTabs.spec.ts",
+   "status": "passed",
+   "n": 21,
+   "fail": []
+  },
+  {
+   "file": "frontend/tests/unit/attendancePunchesTab.spec.ts",
+   "status": "passed",
+   "n": 4,
+   "fail": []
+  },
+  {
+   "file": "frontend/tests/unit/attendanceRecalculationPanel.spec.ts",
+   "status": "passed",
+   "n": 7,
+   "fail": []
+  },
+  {
+   "file": "frontend/tests/unit/attendanceShiftAdmin.spec.ts",
+   "status": "passed",
+   "n": 3,
+   "fail": []
+  },
+  {
+   "file": "frontend/tests/unit/AttendanceWorkspace.spec.ts",
+   "status": "passed",
+   "n": 14,
+   "fail": []
+  },
+  {
+   "file": "frontend/tests/unit/attendanceWorkspaceTabs.spec.ts",
+   "status": "passed",
+   "n": 29,
+   "fail": []
+  },
+  {
+   "file": "frontend/tests/unit/BenefitsWorkspace.spec.ts",
+   "status": "passed",
+   "n": 51,
+   "fail": []
+  },
+  {
+   "file": "frontend/tests/unit/breadcrumbs.spec.ts",
+   "status": "passed",
+   "n": 8,
+   "fail": []
+  },
+  {
+   "file": "frontend/tests/unit/canComponent.spec.ts",
+   "status": "passed",
+   "n": 6,
+   "fail": []
+  },
+  {
+   "file": "frontend/tests/unit/caseList.spec.ts",
+   "status": "passed",
+   "n": 4,
+   "fail": []
+  },
+  {
+   "file": "frontend/tests/unit/chunkFailure.spec.ts",
+   "status": "passed",
+   "n": 2,
+   "fail": []
+  },
+  {
+   "file": "frontend/tests/unit/companyTimezoneBootstrap.spec.ts",
+   "status": "passed",
+   "n": 6,
+   "fail": []
+  },
+  {
+   "file": "frontend/tests/unit/contractLedgerFilter.spec.ts",
+   "status": "passed",
+   "n": 6,
+   "fail": []
+  },
+  {
+   "file": "frontend/tests/unit/ContractWorkspace.spec.ts",
+   "status": "passed",
+   "n": 35,
+   "fail": []
+  },
+  {
+   "file": "frontend/tests/unit/coverageCluster.spec.ts",
+   "status": "passed",
+   "n": 5,
+   "fail": []
+  },
+  {
+   "file": "frontend/tests/unit/dashboard.spec.ts",
+   "status": "passed",
+   "n": 2,
+   "fail": []
+  },
+  {
+   "file": "frontend/tests/unit/dashboardSections.spec.ts",
+   "status": "passed",
+   "n": 10,
+   "fail": []
+  },
+  {
+   "file": "frontend/tests/unit/dataTableContract.spec.ts",
+   "status": "passed",
+   "n": 5,
+   "fail": []
+  },
+  {
+   "file": "frontend/tests/unit/departmentApiContract.spec.ts",
+   "status": "passed",
+   "n": 3,
+   "fail": []
+  },
+  {
+   "file": "frontend/tests/unit/departmentHeadcount.spec.ts",
+   "status": "passed",
+   "n": 3,
+   "fail": []
+  },
+  {
+   "file": "frontend/tests/unit/departmentMove.spec.ts",
+   "status": "passed",
+   "n": 2,
+   "fail": []
+  },
+  {
+   "file": "frontend/tests/unit/departmentSingleWriter.spec.ts",
+   "status": "passed",
+   "n": 2,
+   "fail": []
+  },
+  {
+   "file": "frontend/tests/unit/DepartmentWorkspace.spec.ts",
+   "status": "passed",
+   "n": 11,
+   "fail": []
+  },
+  {
+   "file": "frontend/tests/unit/departmentWorkspaceTabs.spec.ts",
+   "status": "passed",
+   "n": 3,
+   "fail": []
+  },
+  {
+   "file": "frontend/tests/unit/dictionary.spec.ts",
+   "status": "passed",
+   "n": 6,
+   "fail": []
+  },
+  {
+   "file": "frontend/tests/unit/employeeChangeWorkflow.spec.ts",
+   "status": "passed",
+   "n": 3,
+   "fail": []
+  },
+  {
+   "file": "frontend/tests/unit/EmployeeDetailPage.spec.ts",
+   "status": "passed",
+   "n": 32,
+   "fail": []
+  },
+  {
+   "file": "frontend/tests/unit/EmployeeFilter.spec.ts",
+   "status": "passed",
+   "n": 2,
+   "fail": []
+  },
+  {
+   "file": "frontend/tests/unit/employeeImportExportActions.spec.ts",
+   "status": "passed",
+   "n": 5,
+   "fail": []
+  },
+  {
+   "file": "frontend/tests/unit/EmployeeListPage.spec.ts",
+   "status": "passed",
+   "n": 18,
+   "fail": []
+  },
+  {
+   "file": "frontend/tests/unit/employeeOnboardingManager.spec.ts",
+   "status": "passed",
+   "n": 7,
+   "fail": []
+  },
+  {
+   "file": "frontend/tests/unit/employeeProfileRetire.spec.ts",
+   "status": "passed",
+   "n": 8,
+   "fail": []
+  },
+  {
+   "file": "frontend/tests/unit/EmployeeProfileSection.spec.ts",
+   "status": "passed",
+   "n": 14,
+   "fail": []
+  },
+  {
+   "file": "frontend/tests/unit/employeeTabsContract.spec.ts",
+   "status": "passed",
+   "n": 5,
+   "fail": []
+  },
+  {
+   "file": "frontend/tests/unit/EmployeeTrainingRecords.spec.ts",
+   "status": "passed",
+   "n": 4,
+   "fail": []
+  },
+  {
+   "file": "frontend/tests/unit/errorBoundary.spec.ts",
+   "status": "passed",
+   "n": 13,
+   "fail": []
+  },
+  {
+   "file": "frontend/tests/unit/errorToast.spec.ts",
+   "status": "passed",
+   "n": 7,
+   "fail": []
+  },
+  {
+   "file": "frontend/tests/unit/format.spec.ts",
+   "status": "passed",
+   "n": 10,
+   "fail": []
+  },
+  {
+   "file": "frontend/tests/unit/formDialogBusinessFormActions.spec.ts",
+   "status": "passed",
+   "n": 1,
+   "fail": []
+  },
+  {
+   "file": "frontend/tests/unit/gapMarkers.spec.ts",
+   "status": "passed",
+   "n": 6,
+   "fail": []
+  },
+  {
+   "file": "frontend/tests/unit/importWizard.spec.ts",
+   "status": "passed",
+   "n": 36,
+   "fail": []
+  },
+  {
+   "file": "frontend/tests/unit/internalRoutes.spec.ts",
+   "status": "passed",
+   "n": 3,
+   "fail": []
+  },
+  {
+   "file": "frontend/tests/unit/keepAliveShell.spec.ts",
+   "status": "passed",
+   "n": 9,
+   "fail": []
+  },
+  {
+   "file": "frontend/tests/unit/LeaveWorkspace.spec.ts",
+   "status": "passed",
+   "n": 29,
+   "fail": []
+  },
+  {
+   "file": "frontend/tests/unit/leaveWorkspaceTabs.spec.ts",
+   "status": "passed",
+   "n": 16,
+   "fail": []
+  },
+  {
+   "file": "frontend/tests/unit/LoginView.spec.ts",
+   "status": "passed",
+   "n": 14,
+   "fail": []
+  },
+  {
+   "file": "frontend/tests/unit/managementPayslips.spec.ts",
+   "status": "passed",
+   "n": 24,
+   "fail": []
+  },
+  {
+   "file": "frontend/tests/unit/masking.spec.ts",
+   "status": "passed",
+   "n": 5,
+   "fail": []
+  },
+  {
+   "file": "frontend/tests/unit/metricFormat.spec.ts",
+   "status": "passed",
+   "n": 5,
+   "fail": []
+  },
+  {
+   "file": "frontend/tests/unit/mfaChallenge.spec.ts",
+   "status": "passed",
+   "n": 1,
+   "fail": []
+  },
+  {
+   "file": "frontend/tests/unit/moduleBoundaries.spec.ts",
+   "status": "passed",
+   "n": 2,
+   "fail": []
+  },
+  {
+   "file": "frontend/tests/unit/moneyText.spec.ts",
+   "status": "passed",
+   "n": 5,
+   "fail": []
+  },
+  {
+   "file": "frontend/tests/unit/movementDetail.spec.ts",
+   "status": "passed",
+   "n": 8,
+   "fail": []
+  },
+  {
+   "file": "frontend/tests/unit/movementLedgerQuery.spec.ts",
+   "status": "passed",
+   "n": 4,
+   "fail": []
+  },
+  {
+   "file": "frontend/tests/unit/MovementWorkspace.spec.ts",
+   "status": "passed",
+   "n": 23,
+   "fail": []
+  },
+  {
+   "file": "frontend/tests/unit/navigation.spec.ts",
+   "status": "passed",
+   "n": 26,
+   "fail": []
+  },
+  {
+   "file": "frontend/tests/unit/NoticeDetailTabs.spec.ts",
+   "status": "passed",
+   "n": 3,
+   "fail": []
+  },
+  {
+   "file": "frontend/tests/unit/noticeFoldDeletion.spec.ts",
+   "status": "passed",
+   "n": 3,
+   "fail": []
+  },
+  {
+   "file": "frontend/tests/unit/NoticeLifecycle.spec.ts",
+   "status": "passed",
+   "n": 15,
+   "fail": []
+  },
+  {
+   "file": "frontend/tests/unit/NoticeOverrideApi.spec.ts",
+   "status": "passed",
+   "n": 2,
+   "fail": []
+  },
+  {
+   "file": "frontend/tests/unit/NoticeReadSchedule.spec.ts",
+   "status": "passed",
+   "n": 31,
+   "fail": []
+  },
+  {
+   "file": "frontend/tests/unit/NoticesAudience.spec.ts",
+   "status": "passed",
+   "n": 2,
+   "fail": []
+  },
+  {
+   "file": "frontend/tests/unit/NotificationAuditWorkspace.spec.ts",
+   "status": "passed",
+   "n": 10,
+   "fail": []
+  },
+  {
+   "file": "frontend/tests/unit/NotificationFactsBoundary.spec.ts",
+   "status": "passed",
+   "n": 3,
+   "fail": []
+  },
+  {
+   "file": "frontend/tests/unit/objectPickers.spec.ts",
+   "status": "passed",
+   "n": 54,
+   "fail": []
+  },
+  {
+   "file": "frontend/tests/unit/onboardingCaseResponse.spec.ts",
+   "status": "passed",
+   "n": 2,
+   "fail": []
+  },
+  {
+   "file": "frontend/tests/unit/openapiGeneration.spec.ts",
+   "status": "passed",
+   "n": 3,
+   "fail": []
+  },
+  {
+   "file": "frontend/tests/unit/orgMove.spec.ts",
+   "status": "passed",
+   "n": 2,
+   "fail": []
+  },
+  {
+   "file": "frontend/tests/unit/OvertimeTravelWorkspace.spec.ts",
+   "status": "passed",
+   "n": 10,
+   "fail": []
+  },
+  {
+   "file": "frontend/tests/unit/OvertimeWorkspaceTabs.spec.ts",
+   "status": "passed",
+   "n": 14,
+   "fail": []
+  },
+  {
+   "file": "frontend/tests/unit/pageComponentUniqueness.spec.ts",
+   "status": "passed",
+   "n": 12,
+   "fail": []
+  },
+  {
+   "file": "frontend/tests/unit/pageModel.spec.ts",
+   "status": "passed",
+   "n": 9,
+   "fail": []
+  },
+  {
+   "file": "frontend/tests/unit/PageShell.spec.ts",
+   "status": "passed",
+   "n": 2,
+   "fail": []
+  },
+  {
+   "file": "frontend/tests/unit/payrollAllowedActions.spec.ts",
+   "status": "passed",
+   "n": 8,
+   "fail": []
+  },
+  {
+   "file": "frontend/tests/unit/payrollDetail.spec.ts",
+   "status": "passed",
+   "n": 10,
+   "fail": []
+  },
+  {
+   "file": "frontend/tests/unit/payrollItemVersion.spec.ts",
+   "status": "passed",
+   "n": 3,
+   "fail": []
+  },
+  {
+   "file": "frontend/tests/unit/payrollReferencePickers.spec.ts",
+   "status": "passed",
+   "n": 2,
+   "fail": []
+  },
+  {
+   "file": "frontend/tests/unit/payrollRuleEditor.spec.ts",
+   "status": "passed",
+   "n": 2,
+   "fail": []
+  },
+  {
+   "file": "frontend/tests/unit/PayrollWorkspace.spec.ts",
+   "status": "passed",
+   "n": 21,
+   "fail": []
+  },
+  {
+   "file": "frontend/tests/unit/PayrollWorkspaceTabs.spec.ts",
+   "status": "passed",
+   "n": 11,
+   "fail": []
+  },
+  {
+   "file": "frontend/tests/unit/peoplePages.spec.ts",
+   "status": "passed",
+   "n": 4,
+   "fail": []
+  },
+  {
+   "file": "frontend/tests/unit/performanceBonusMapping.spec.ts",
+   "status": "passed",
+   "n": 2,
+   "fail": []
+  },
+  {
+   "file": "frontend/tests/unit/PerformanceSnapshotWorkspace.spec.ts",
+   "status": "passed",
+   "n": 7,
+   "fail": []
+  },
+  {
+   "file": "frontend/tests/unit/PerformanceWorkspace.spec.ts",
+   "status": "passed",
+   "n": 25,
+   "fail": []
+  },
+  {
+   "file": "frontend/tests/unit/platformPages.spec.ts",
+   "status": "passed",
+   "n": 4,
+   "fail": []
+  },
+  {
+   "file": "frontend/tests/unit/platformWorkspaces.spec.ts",
+   "status": "passed",
+   "n": 8,
+   "fail": []
+  },
+  {
+   "file": "frontend/tests/unit/positionGradesPanel.spec.ts",
+   "status": "passed",
+   "n": 3,
+   "fail": []
+  },
+  {
+   "file": "frontend/tests/unit/positionRequirementsPanel.spec.ts",
+   "status": "passed",
+   "n": 5,
+   "fail": []
+  },
+  {
+   "file": "frontend/tests/unit/positionServerQuery.spec.ts",
+   "status": "passed",
+   "n": 5,
+   "fail": []
+  },
+  {
+   "file": "frontend/tests/unit/PositionWorkspace.spec.ts",
+   "status": "passed",
+   "n": 12,
+   "fail": []
+  },
+  {
+   "file": "frontend/tests/unit/positionWorkspaceTabs.spec.ts",
+   "status": "passed",
+   "n": 7,
+   "fail": []
+  },
+  {
+   "file": "frontend/tests/unit/productionGateScript.spec.ts",
+   "status": "passed",
+   "n": 5,
+   "fail": []
+  },
+  {
+   "file": "frontend/tests/unit/recruitmentApplications.spec.ts",
+   "status": "passed",
+   "n": 8,
+   "fail": []
+  },
+  {
+   "file": "frontend/tests/unit/recruitmentCandidateDetailTabs.spec.ts",
+   "status": "passed",
+   "n": 7,
+   "fail": []
+  },
+  {
+   "file": "frontend/tests/unit/RecruitmentWorkspace.spec.ts",
+   "status": "passed",
+   "n": 22,
+   "fail": []
+  },
+  {
+   "file": "frontend/tests/unit/reportCatalog.spec.ts",
+   "status": "passed",
+   "n": 2,
+   "fail": []
+  },
+  {
+   "file": "frontend/tests/unit/reportErrorState.spec.ts",
+   "status": "passed",
+   "n": 7,
+   "fail": []
+  },
+  {
+   "file": "frontend/tests/unit/ReportingWorkspace.spec.ts",
+   "status": "passed",
+   "n": 41,
+   "fail": []
+  },
+  {
+   "file": "frontend/tests/unit/reportWorkspace.spec.ts",
+   "status": "passed",
+   "n": 4,
+   "fail": []
+  },
+  {
+   "file": "frontend/tests/unit/requisitionOwner.spec.ts",
+   "status": "passed",
+   "n": 17,
+   "fail": []
+  },
+  {
+   "file": "frontend/tests/unit/resourceClientPath.spec.ts",
+   "status": "passed",
+   "n": 18,
+   "fail": []
+  },
+  {
+   "file": "frontend/tests/unit/resourcePage.spec.ts",
+   "status": "passed",
+   "n": 11,
+   "fail": []
+  },
+  {
+   "file": "frontend/tests/unit/rolePermissionMatrix.spec.ts",
+   "status": "passed",
+   "n": 1,
+   "fail": []
+  },
+  {
+   "file": "frontend/tests/unit/roleScopeEditor.spec.ts",
+   "status": "passed",
+   "n": 5,
+   "fail": []
+  },
+  {
+   "file": "frontend/tests/unit/roleUiPermissionSelection.spec.ts",
+   "status": "passed",
+   "n": 13,
+   "fail": []
+  },
+  {
+   "file": "frontend/tests/unit/routeRegistry.spec.ts",
+   "status": "passed",
+   "n": 6,
+   "fail": []
+  },
+  {
+   "file": "frontend/tests/unit/routerPageGrant.spec.ts",
+   "status": "passed",
+   "n": 8,
+   "fail": []
+  },
+  {
+   "file": "frontend/tests/unit/routerRegistry.spec.ts",
+   "status": "passed",
+   "n": 3,
+   "fail": []
+  },
+  {
+   "file": "frontend/tests/unit/safeLinks.spec.ts",
+   "status": "passed",
+   "n": 1,
+   "fail": []
+  },
+  {
+   "file": "frontend/tests/unit/selfServiceMerge.spec.ts",
+   "status": "passed",
+   "n": 3,
+   "fail": []
+  },
+  {
+   "file": "frontend/tests/unit/sessionPageGuard.spec.ts",
+   "status": "passed",
+   "n": 9,
+   "fail": []
+  },
+  {
+   "file": "frontend/tests/unit/sessionUiPermission.spec.ts",
+   "status": "passed",
+   "n": 5,
+   "fail": []
+  },
+  {
+   "file": "frontend/tests/unit/SettingsWorkspace.spec.ts",
+   "status": "passed",
+   "n": 16,
+   "fail": []
+  },
+  {
+   "file": "frontend/tests/unit/sharedUiPrimitives.spec.ts",
+   "status": "passed",
+   "n": 52,
+   "fail": []
+  },
+  {
+   "file": "frontend/tests/unit/shellMenu.spec.ts",
+   "status": "passed",
+   "n": 29,
+   "fail": []
+  },
+  {
+   "file": "frontend/tests/unit/status.spec.ts",
+   "status": "passed",
+   "n": 5,
+   "fail": []
+  },
+  {
+   "file": "frontend/tests/unit/step42GovernanceBoundary.spec.ts",
+   "status": "passed",
+   "n": 7,
+   "fail": []
+  },
+  {
+   "file": "frontend/tests/unit/systemAuditImportResume.spec.ts",
+   "status": "passed",
+   "n": 4,
+   "fail": []
+  },
+  {
+   "file": "frontend/tests/unit/systemPagePermissionWorkspace.spec.ts",
+   "status": "passed",
+   "n": 3,
+   "fail": []
+  },
+  {
+   "file": "frontend/tests/unit/systemPagesPage.spec.ts",
+   "status": "passed",
+   "n": 21,
+   "fail": []
+  },
+  {
+   "file": "frontend/tests/unit/systemPageUiPermissionsView.spec.ts",
+   "status": "passed",
+   "n": 9,
+   "fail": []
+  },
+  {
+   "file": "frontend/tests/unit/systemPermissionsPage.spec.ts",
+   "status": "passed",
+   "n": 14,
+   "fail": []
+  },
+  {
+   "file": "frontend/tests/unit/systemRolesPage.spec.ts",
+   "status": "passed",
+   "n": 13,
+   "fail": []
+  },
+  {
+   "file": "frontend/tests/unit/systemUsersPage.spec.ts",
+   "status": "passed",
+   "n": 33,
+   "fail": []
+  },
+  {
+   "file": "frontend/tests/unit/talentPages.spec.ts",
+   "status": "passed",
+   "n": 4,
+   "fail": []
+  },
+  {
+   "file": "frontend/tests/unit/themeTokens.spec.ts",
+   "status": "passed",
+   "n": 4,
+   "fail": []
+  },
+  {
+   "file": "frontend/tests/unit/timePayrollPages.spec.ts",
+   "status": "passed",
+   "n": 4,
+   "fail": []
+  },
+  {
+   "file": "frontend/tests/unit/timezone.spec.ts",
+   "status": "passed",
+   "n": 8,
+   "fail": []
+  },
+  {
+   "file": "frontend/tests/unit/trainingFoldDeletion.spec.ts",
+   "status": "passed",
+   "n": 7,
+   "fail": []
+  },
+  {
+   "file": "frontend/tests/unit/TrainingWorkspaceTabs.spec.ts",
+   "status": "passed",
+   "n": 42,
+   "fail": []
+  },
+  {
+   "file": "frontend/tests/unit/TravelWorkspace.spec.ts",
+   "status": "passed",
+   "n": 23,
+   "fail": []
+  },
+  {
+   "file": "frontend/tests/unit/uiPermissionGate.spec.ts",
+   "status": "passed",
+   "n": 3,
+   "fail": []
+  },
+  {
+   "file": "frontend/tests/unit/userPermissionPreview.spec.ts",
+   "status": "passed",
+   "n": 1,
+   "fail": []
+  },
+  {
+   "file": "frontend/tests/unit/V25ImportHistoryAndExport.spec.ts",
+   "status": "passed",
+   "n": 5,
+   "fail": []
+  },
+  {
+   "file": "frontend/tests/unit/v27ActionGate.spec.ts",
+   "status": "passed",
+   "n": 2,
+   "fail": []
+  },
+  {
+   "file": "frontend/tests/unit/v27IamPrimitives.spec.ts",
+   "status": "passed",
+   "n": 29,
+   "fail": []
+  },
+  {
+   "file": "frontend/tests/unit/v27RoleAuthorizationDrawer.spec.ts",
+   "status": "passed",
+   "n": 35,
+   "fail": []
+  },
+  {
+   "file": "frontend/tests/unit/v27RoleMembersDrawer.spec.ts",
+   "status": "passed",
+   "n": 8,
+   "fail": []
+  },
+  {
+   "file": "frontend/tests/unit/v27UserRoleBindings.spec.ts",
+   "status": "passed",
+   "n": 18,
+   "fail": []
+  },
+  {
+   "file": "frontend/tests/unit/validation.spec.ts",
+   "status": "passed",
+   "n": 6,
+   "fail": []
+  },
+  {
+   "file": "frontend/tests/unit/viewDefaults.spec.ts",
+   "status": "passed",
+   "n": 3,
+   "fail": []
+  },
+  {
+   "file": "frontend/tests/unit/WorkflowCenter.spec.ts",
+   "status": "passed",
+   "n": 14,
+   "fail": []
+  },
+  {
+   "file": "frontend/tests/unit/WorkflowEffectRetry.spec.ts",
+   "status": "passed",
+   "n": 6,
+   "fail": []
+  },
+  {
+   "file": "frontend/tests/unit/WorkflowTemplatePanel.spec.ts",
+   "status": "passed",
+   "n": 3,
+   "fail": []
+  },
+  {
+   "file": "frontend/tests/unit/workspaceCopy.spec.ts",
+   "status": "passed",
+   "n": 3,
+   "fail": []
+  },
+  {
+   "file": "frontend/tests/unit/WorkspaceHome.spec.ts",
+   "status": "passed",
+   "n": 6,
+   "fail": []
+  },
+  {
+   "file": "frontend/tests/unit/workspaceLinks.spec.ts",
+   "status": "passed",
+   "n": 3,
+   "fail": []
+  }
+ ]
+}

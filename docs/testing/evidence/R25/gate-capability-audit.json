@@ -1,0 +1,13 @@
+{
+ "name": "capability-audit",
+ "start": "2026-12-25T02:18:08.910Z",
+ "end": "2026-12-25T02:18:10.161Z",
+ "exit": 0,
+ "signal": null,
+ "summary": [
+  "GUARDED PUT v1/system/pages/{pageCode}/ui-permissions iam.permission.read",
+  "Public routes (explicit allowlist): 6",
+  "Warnings: no negative-test manifest entry for 49 route(s).",
+  "Capability audit OK."
+ ]
+}

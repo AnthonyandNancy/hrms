@@ -1,0 +1,176 @@
+{
+  "generatedAt": "2026-12-25T04:02:18.827Z",
+  "commit": "a485129df7715afc997353bd9119905b1cb14f66",
+  "total": 10,
+  "pass": 9,
+  "fail": 1,
+  "results": [
+    {
+      "id": "R25-E1-NOTICE-AUDIENCE-PREVIEW",
+      "bug": null,
+      "name": "公告受众预览 200 返回 audienceType=ALL、recipientCount>0、resolvedOn 日期",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "audienceType": "ALL",
+        "recipientCount": 9,
+        "employmentCount": 9,
+        "resolvedOn": "2026-12-25"
+      }
+    },
+    {
+      "id": "R25-E2-NOTICE-GOVERNANCE",
+      "bug": null,
+      "name": "空标题/正文 422；创建公告 201→提交 201→HR 审批 200→发布 200，DB PUBLISHED/revision 1",
+      "status": "PASS",
+      "detail": {
+        "create": 201,
+        "id": 2,
+        "badCreate": 422,
+        "submit": 201,
+        "decision": 200,
+        "publish": 200,
+        "db": {
+          "id": "2",
+          "aggregate_id": "2",
+          "status": "PUBLISHED",
+          "revision_no": "1",
+          "publish_at": "2026-12-25 04:02:06"
+        }
+      }
+    },
+    {
+      "id": "R25-E3-NOTICE-ACK-READS",
+      "bug": null,
+      "name": "公告列表可见；确认回执 200 且重复确认幂等仅 1 行；回执列表与导出 200",
+      "status": "PASS",
+      "detail": {
+        "list": 200,
+        "found": true,
+        "ack": 200,
+        "ackAgain": 200,
+        "ackRows": "1",
+        "reads": 200,
+        "export": 200,
+        "exportBytes": 217
+      }
+    },
+    {
+      "id": "R25-E4-NOTICE-REVISION",
+      "bug": null,
+      "name": "已发布公告撤回 200；基于撤回修订创建 revision 2 DRAFT，previous_revision_id 指向原公告；原修订保持 RETRACTED",
+      "status": "PASS",
+      "detail": {
+        "retract": 200,
+        "revision": 201,
+        "revId": 3,
+        "revisionsList": 200,
+        "oldDb": {
+          "id": "2",
+          "status": "RETRACTED",
+          "revision_no": "1"
+        },
+        "newDb": {
+          "id": "3",
+          "status": "DRAFT",
+          "revision_no": "2",
+          "previous_revision_id": "2"
+        }
+      }
+    },
+    {
+      "id": "R25-E5-NOTICE-REMIND-ARCHIVE-RESTORE",
+      "bug": null,
+      "name": "已发布公告：催办 200→撤回 200→归档 200→恢复 200，最终回到 APPROVED",
+      "status": "FAIL",
+      "detail": {
+        "id": 4,
+        "publish": 200,
+        "remind": 200,
+        "retract": 200,
+        "archive": 200,
+        "restore": 200,
+        "finalDb": "RETRACTED"
+      }
+    },
+    {
+      "id": "R25-E6-NOTICE-TRASH-RESTORE",
+      "bug": null,
+      "name": "草稿公告软删 200，aggregate.trashed_at 非空；恢复回收站 200 后清空",
+      "status": "PASS",
+      "detail": {
+        "id": 5,
+        "trash": 200,
+        "trashed": "1",
+        "restore": 200,
+        "restored": "1"
+      }
+    },
+    {
+      "id": "R25-E7-NOTICE-TEMPLATE",
+      "bug": null,
+      "name": "创建公告模板 201 且 DB 落库",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "id": 1
+      }
+    },
+    {
+      "id": "R25-E8-NOTIFICATION-TEMPLATE",
+      "bug": null,
+      "name": "通知模板创建 201 且 DB 落库；重复 code 409 NOTIFICATION_TEMPLATE_EXISTS",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "code": "AI_R25_TNT_20261225040204",
+        "dup": 409,
+        "dupReason": "NOTIFICATION_TEMPLATE_EXISTS"
+      }
+    },
+    {
+      "id": "R25-E9-NOTIFICATION-DISPATCH",
+      "bug": null,
+      "name": "通知派发成功/重放各 200/201，同 event_key 仅 1 条 outbox；无 provider 时 delivery FAILED/attempts1/NO_PROVIDER_CONFIGURED，不伪造 sent_at；重试 200 attempts=2",
+      "status": "PASS",
+      "detail": {
+        "first": 201,
+        "second": 200,
+        "outboxRows": "1",
+        "deliveryId": 42,
+        "delivDb": "IN_APP|FAILED|1|NO_PROVIDER_CONFIGURED",
+        "retry": 200,
+        "delivAfter": "FAILED|2|NO_PROVIDER_CONFIGURED"
+      }
+    },
+    {
+      "id": "R25-E10-SYSTEM-DICTIONARY",
+      "bug": null,
+      "name": "字典项创建 201、重复 409 DICTIONARY_ENTRY_EXISTS；更新 200 且 DB label/active 一致",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "id": 1,
+        "dup": 409,
+        "dupReason": "DICTIONARY_ENTRY_EXISTS",
+        "update": 200,
+        "db": {
+          "id": "1",
+          "type": "AI_R25_TYPE",
+          "code": "AI_R25_D_25040204",
+          "label": "AI_TEST R25 字典项改",
+          "active": "0"
+        }
+      }
+    }
+  ],
+  "batch": "platform-engagement",
+  "businessDate": "2026-12-25",
+  "error": "read-only query failed (1): ERROR 1064 (42000) at line 2: You have an error in your SQL syntax; check the manual that corresponds to your MySQL server version for the right syntax to use near 'sensitive,'|',JSON_UNQUOTE(JSON_EXTRACT(value_json,'$.value'))) FROM sys_paramet' at line 1\n",
+  "created": {
+    "businessDate": "2026-12-25",
+    "at": "2026-12-25T04:02:04.338Z",
+    "stamp": "20261225040204",
+    "noticeId": 2
+  }
+}

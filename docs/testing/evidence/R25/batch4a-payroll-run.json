@@ -1,0 +1,117 @@
+{
+  "generatedAt": "2026-12-25T03:47:50.941Z",
+  "commit": "a485129df7715afc997353bd9119905b1cb14f66",
+  "total": 6,
+  "pass": 5,
+  "fail": 1,
+  "results": [
+    {
+      "id": "R25-PR1-PAYROLL-RUN-CREATE-OVERTIME-LINK",
+      "bug": null,
+      "name": "PAYROLL_SPECIALIST 创建 2027-02 批次 201 DRAFT，创建者记录为 PREPARER，加班记录自动归属该批次",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "runId": 2,
+        "code": "CREATED",
+        "preparedBy": 5,
+        "otAfterCreate": {
+          "id": "1",
+          "employment_id": "2",
+          "business_date": "2027-02-15",
+          "minutes": "90",
+          "status": "APPROVED",
+          "payroll_run_id": "2"
+        },
+        "member": {
+          "run_id": "2",
+          "user_id": "5",
+          "member_role": "PREPARER"
+        }
+      }
+    },
+    {
+      "id": "R25-PR2-PAYROLL-RUN-DUPLICATE",
+      "bug": null,
+      "name": "同期间重复创建批次 409 PAYROLL_RUN_ALREADY_EXISTS 且数据库无重复活跃批次",
+      "status": "PASS",
+      "detail": {
+        "status": 409,
+        "reason": "PAYROLL_RUN_ALREADY_EXISTS",
+        "rows": "1"
+      }
+    },
+    {
+      "id": "R25-PR3-OVERTIME-SETTLE-ASSIGNED",
+      "bug": null,
+      "name": "PAYROLL_SPECIALIST 对已归属本批次且本人为成员的加班记录结算 PAY 应 201；若 404 则复现 BUG-0166",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "code": "CREATED",
+        "requestId": "01MANMZQSP77E3K58A80E2612B",
+        "settleDb": {
+          "id": "1",
+          "overtime_record_id": "1",
+          "employment_id": "2",
+          "method": "PAY",
+          "minutes": "90",
+          "payroll_run_id": "2"
+        }
+      }
+    },
+    {
+      "id": "R25-PR3B-OVERTIME-SETTLE-REPLAY-CONFLICT",
+      "bug": null,
+      "name": "同方法重放 200 不新增结算；不同方法 TIMEOFF 409 ALREADY_SETTLED",
+      "status": "PASS",
+      "detail": {
+        "replay": 200,
+        "conflict": 409,
+        "reason": "ALREADY_SETTLED",
+        "rows": "1"
+      }
+    },
+    {
+      "id": "R25-PR4-PAYROLL-MEMBERS",
+      "bug": null,
+      "name": "为批次指定 REVIEWER(user 6) 与 APPROVER(user 7) 201；非法 member_role 422；DB 成员记录一致",
+      "status": "FAIL",
+      "detail": {
+        "reviewer": 404,
+        "approver": 404,
+        "bad": 422,
+        "members": [
+          {
+            "user_id": "5",
+            "member_role": "PREPARER"
+          }
+        ]
+      }
+    },
+    {
+      "id": "R25-PR5-PAYROLL-LOCK-INPUTS",
+      "bug": null,
+      "name": "DRAFT→INPUT_LOCKED 200，input_hash 生成且快照计数与活跃员工数一致",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "db": {
+          "id": "2",
+          "status": "INPUT_LOCKED",
+          "snapshot_version": "1",
+          "input_hash": "6ad719ab148012190595c0e74d992857231d6237720027b50b0c6d2b2f00118d"
+        },
+        "snapshots": "20"
+      }
+    }
+  ],
+  "batch": "payroll-run",
+  "businessDate": "2026-12-25",
+  "error": "read-only query failed (1): ERROR 1054 (42S22) at line 2: Unknown column 'employee_count' in 'field list'\n",
+  "created": {
+    "period": "2027-02",
+    "at": "2026-12-25T03:47:45.710Z",
+    "runId": 2
+  }
+}

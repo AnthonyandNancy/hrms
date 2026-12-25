@@ -1,0 +1,17 @@
+{
+  "uri": "v1/employments/{employment_id}/transfer",
+  "action": "App\\Modules\\People\\Http\\Controllers\\EmploymentController@transfer",
+  "targetClass": "App\\Modules\\People\\Http\\Controllers\\EmploymentController",
+  "targetMethod": "transfer",
+  "methodExists": false,
+  "middleware": [
+    "api",
+    "auth.session",
+    "csrf.header",
+    "capability:people.employee.manage",
+    "App\\Modules\\Platform\\Http\\Middleware\\IdempotentCommand"
+  ],
+  "at": "2026-12-25T04:15:02.889Z",
+  "defect": "BUG-0216",
+  "source": "runtime container route reflection"
+}

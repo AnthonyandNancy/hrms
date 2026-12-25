@@ -1,0 +1,46 @@
+{
+  "at": "2026-12-25T06:06:01Z",
+  "method": "read-only DB queries + official API only; no DML/DDL",
+  "afterTests": [
+    "batch13-historical-benefit.cjs (BUG-0184 cross-version duplicate check)"
+  ],
+  "changesMade": [
+    {
+      "what": "created two synthetic benefit enrollment versions for employment 1017 / plan 1 via official API; recorded one 2027-02 transaction against v1; v2 same-month attempt rejected 409 BENEFIT_PERIOD_DUPLICATE; v1 transaction reversed 201",
+      "enrollmentIds": [
+        2,
+        3
+      ],
+      "transactionIds": [
+        3,
+        4
+      ],
+      "netTransactionCents": 0,
+      "payrollRunCreated": false,
+      "cleanup": "official reverse endpoint used; enrollment versions remain as append-only synthetic data"
+    }
+  ],
+  "smoke": {
+    "persons": 23,
+    "users": 18,
+    "activeUsers": 7,
+    "roles": 14,
+    "featureFlagsAllZero": true,
+    "user13Status": "DISABLED",
+    "user13AuthVersion": 7,
+    "user13ActiveSessions": 0,
+    "cases": 21,
+    "leaveLedgerEntries": 22,
+    "benefitEnrollmentsEmployment1017": [
+      2,
+      3
+    ],
+    "benefitTransactionsEmployment1017": [
+      3,
+      4
+    ],
+    "benefitTransactionNetCents": 0,
+    "workflowInstancesNonTerminal": 0,
+    "activeReportSubscriptions": 0
+  }
+}

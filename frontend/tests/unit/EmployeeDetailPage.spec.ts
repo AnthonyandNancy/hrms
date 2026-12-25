@@ -96,6 +96,11 @@ function section(kind: string, label: string, rows: Record<string, unknown>[]): 
   }
 }
 
+function summaryField(wrapper: VueWrapper, label: string): string {
+  const row = wrapper.findAll('.employee-summary__fact').find((item) => item.get('dt').text() === label)
+  return row?.get('dd').text() ?? ''
+}
+
 function tabPayload(tab: string): EmployeeTabPayload {
   switch (tab) {
     case 'employment':
@@ -356,6 +361,47 @@ describe('EmployeeDetailPage', () => {
     expect(text).toContain('在职')
     expect(text).toContain('2026年1月2日')
     expect(text).not.toContain('ACTIVE')
+  })
+
+  it('renders a present-null assignment as 未分配岗位 instead of 无权查看', async () => {
+    detailApi.getEmployee.mockResolvedValue({
+      ...ACTIVE_EMPLOYEE,
+      current_assignment: {
+        ...ACTIVE_EMPLOYEE.current_assignment,
+        position_id: null,
+        position_title: null,
+      },
+    })
+    const { wrapper } = await mountPage()
+
+    expect(summaryField(wrapper, '岗位')).toBe('未分配岗位')
+  })
+
+  it('falls back to 岗位 #id when an assigned position has no projected title', async () => {
+    detailApi.getEmployee.mockResolvedValue({
+      ...ACTIVE_EMPLOYEE,
+      current_assignment: {
+        ...ACTIVE_EMPLOYEE.current_assignment,
+        position_id: 7,
+        position_title: null,
+      },
+    })
+    const { wrapper } = await mountPage()
+
+    expect(summaryField(wrapper, '岗位')).toBe('岗位 #7')
+  })
+
+  it.each([
+    ['omitted', undefined],
+    ['masked', { masked: true }],
+  ])('keeps an %s assignment projected as 无权查看', async (_label, currentAssignment) => {
+    const employee = currentAssignment === undefined
+      ? (({ current_assignment: _currentAssignment, ...rest }) => rest)(ACTIVE_EMPLOYEE)
+      : { ...ACTIVE_EMPLOYEE, current_assignment: currentAssignment }
+    detailApi.getEmployee.mockResolvedValue(employee)
+    const { wrapper } = await mountPage()
+
+    expect(summaryField(wrapper, '岗位')).toBe('无权查看')
   })
 
   it('capability-guards edit, archive and restore actions', async () => {

@@ -1,0 +1,21 @@
+{
+  "generatedAt": "2026-12-25T03:56:52.334Z",
+  "commit": "a485129df7715afc997353bd9119905b1cb14f66",
+  "total": 1,
+  "pass": 1,
+  "fail": 0,
+  "results": [
+    {
+      "id": "R25-TR11D-TERMINAL-SESSION-FRESH-EMPLOYEE",
+      "bug": null,
+      "name": "COMPLETED 场次拒绝全新员工报名（4xx）",
+      "status": "PASS",
+      "detail": {
+        "status": 409,
+        "code": "CONFLICT",
+        "reason": "TRAINING_SESSION_NOT_ENROLLABLE"
+      }
+    }
+  ],
+  "batch": "training-retest2"
+}

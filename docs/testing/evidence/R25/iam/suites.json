@@ -1,0 +1,69 @@
+{
+  "status": "NOT RUN",
+  "boundary": "以下只列候选套件，未执行。仅限后续获准的隔离副本、预装可信依赖、断网、无用户配置与凭证、合成夹具；禁止连接真实服务、共享库和已有数据。",
+  "checks": [
+    {
+      "type": "PHPUNIT_PURE",
+      "safety": "低风险，PHPUnit 原生 TestCase；仅选这些文件，不按整个 Unit 目录运行。禁用结果缓存，确认 vendor/autoload 无外部副作用。",
+      "cwd": "backend",
+      "command": "../.tools/php/php.exe -d memory_limit=1G vendor/bin/phpunit --do-not-cache-result tests/Unit/Authorization/CapabilityCatalogTest.php tests/Unit/Authorization/V27CapabilityCatalogTest.php tests/Unit/Authorization/RoleTemplateCoverageTest.php tests/Unit/Authorization/AnchorTypeTest.php tests/Unit/Authorization/FieldProfileTest.php tests/Unit/Authorization/BindingDateRangeTest.php tests/Unit/Authorization/SodConflictTest.php tests/Contract/PagePermissionCoverageTest.php",
+      "covers": "模板枚举、锚点/档位、UTC、SoD、页面动作与契约；不是数据库投影。",
+      "refs": [
+        "backend/tests/Unit/Authorization/CapabilityCatalogTest.php:85,149,175",
+        "backend/tests/Unit/Authorization/V27CapabilityCatalogTest.php:163,173,223",
+        "backend/tests/Contract/PagePermissionCoverageTest.php:12,19,113,195,240,363"
+      ]
+    },
+    {
+      "type": "NODE_LOCAL",
+      "safety": "低风险，清单源扫描；第二个套件另写删临时夹具并调用本地 PHP lint，非纯只读。",
+      "cwd": ".",
+      "command": "node --test scripts/tests/audit_ui_business_permission_manifest.test.mjs scripts/tests/generate_ui_business_permission_manifest.test.mjs",
+      "covers": "UI 对及消费者声明、幂等生成和落盘一致性。",
+      "refs": [
+        "scripts/tests/audit_ui_business_permission_manifest.test.mjs:53,143",
+        "scripts/tests/generate_ui_business_permission_manifest.test.mjs:101,140,151,199"
+      ]
+    },
+    {
+      "type": "VITEST",
+      "safety": "低风险 jsdom 及 mock；可能写缓存，不独立证明实际 UI 与服务端闭环。",
+      "cwd": "frontend",
+      "command": "pnpm exec vitest run tests/unit/uiPermissionGate.spec.ts tests/unit/sessionUiPermission.spec.ts tests/unit/roleScopeEditor.spec.ts tests/unit/roleUiPermissionSelection.spec.ts tests/unit/systemRolesPage.spec.ts tests/unit/shellMenu.spec.ts",
+      "covers": "菜单、会话、范围编辑、UI 选择与单次保存。rolePermissionMatrix 只是指向新套件的检查。",
+      "refs": [
+        "frontend/vitest.config.ts:12-15",
+        "frontend/tests/unit/roleUiPermissionSelection.spec.ts:16-22",
+        "frontend/tests/unit/shellMenu.spec.ts:19-23",
+        "frontend/tests/unit/systemRolesPage.spec.ts:17-25",
+        "frontend/tests/unit/rolePermissionMatrix.spec.ts:1-18"
+      ]
+    },
+    {
+      "type": "LARAVEL_SQLITE",
+      "safety": "有条件。RefreshDatabase 会执行迁移、重建和业务写入。phpunit.xml 默认 testing + sqlite :memory: 并非强制；须在一次性干净容器内硬隔离，仅允许内存库，排除环境覆盖、配置缓存、外部驱动和共享存储，不满足则禁跑。",
+      "cwd": "backend",
+      "command": "../.tools/php/php.exe -d memory_limit=1G vendor/bin/phpunit --do-not-cache-result tests/Feature/IAM/V27PermissionProjectionTest.php tests/Feature/IAM/V27FrontendUiPermissionProjectionTest.php tests/Feature/IAM/AssignedRunAuthorityTest.php tests/Feature/Authorization/AnchorScopeTest.php tests/Feature/Authorization/FieldProjectionTest.php tests/Feature/Authorization/FeatureAccessVersusRowScopeTest.php tests/Feature/Authorization/RoleMatrixTest.php",
+      "covers": "投影、目录、生命周期、动态锚点、逐行字段和角色样例；RoleMatrix 的测试夹具不是全量首装模板。",
+      "refs": [
+        "backend/phpunit.xml:31,37-43",
+        "backend/tests/Feature/IAM/V27PermissionProjectionTest.php:41,56,111,384,446",
+        "backend/tests/Feature/IAM/V27FrontendUiPermissionProjectionTest.php:22,34,64,76,91",
+        "backend/tests/Feature/IAM/AssignedRunAuthorityTest.php:20-72",
+        "backend/tests/Feature/Authorization/AuthorizationTestSupport.php:38,70",
+        "backend/tests/Feature/Authorization/RoleMatrixTest.php:18,30,168,201",
+        "backend/tests/Support/PeopleTestCase.php:22"
+      ]
+    },
+    {
+      "type": "EXCLUDED",
+      "safety": "非本轮安全范围：real 浏览器、MySQL 8.4、真实登录、安装与同步命令、全量门禁不得直接运行。",
+      "refs": [
+        "frontend/playwright.real.config.ts:39-48",
+        "backend/tests/Support/MySql84/v27-iam-expected-tests.json:84-88",
+        "backend/tests/Feature/IAM/RealEntrypointClientLoginTest.php:16-18",
+        "install:103-104"
+      ]
+    }
+  ]
+}

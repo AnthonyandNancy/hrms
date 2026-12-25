@@ -1,0 +1,149 @@
+{
+  "version": 1,
+  "command": "node docs/testing/evidence/R25/api/inventory.mjs",
+  "verify": "append --check for byte comparison without writes",
+  "scope": "STATIC_SOURCE_ONLY",
+  "runtime": "NOT RUN",
+  "inputSha256": "ae9a5d3393d4cfcaffd05c2a2f96934749691ea67a2b7d557a3c03c56d276d5f",
+  "counts": {
+    "routes": 458,
+    "contract": 453,
+    "fragment": 68,
+    "diffs": 92,
+    "unlinked": 240,
+    "pages": 38,
+    "permissions": 124,
+    "links": 1596,
+    "methods": 4622,
+    "bindings": 106,
+    "modelMap": 160,
+    "tables": 201,
+    "migrations": 137,
+    "declarations": 3467,
+    "rawDDL": 32,
+    "schedules": 1,
+    "commands": 54,
+    "jobs": 4,
+    "asyncSites": 15,
+    "files": 1817
+  },
+  "v1": {
+    "routes": 456,
+    "contractMatches": 456,
+    "handlers": 455,
+    "guarded": 450,
+    "public": 6,
+    "pageLinked": 309,
+    "serviceApis": 143,
+    "tableCandidates": 440,
+    "byModule": {
+      "Platform": 26,
+      "IAM": 87,
+      "Time": 65,
+      "Organization": 24,
+      "People": 56,
+      "Workflow": 13,
+      "Engagement": 27,
+      "Lifecycle": 13,
+      "Talent": 81,
+      "Payroll": 51,
+      "Reporting": 13
+    },
+    "byMethod": {
+      "GET": 200,
+      "POST": 204,
+      "DELETE": 18,
+      "PATCH": 24,
+      "PUT": 10
+    }
+  },
+  "distinctV1": {
+    "operations": 453,
+    "contractMatches": 453,
+    "handlers": 452,
+    "guarded": 447,
+    "public": 6,
+    "pageLinked": 306,
+    "serviceApis": 143,
+    "tableCandidates": 437,
+    "duplicateKeys": 3
+  },
+  "commandSources": {
+    "NOT_VERIFIED": 52,
+    "OUTSIDE_APP_TREE_DUPLICATE_FQCN": 1,
+    "CLOSURE": 1
+  },
+  "byArea": {
+    "backend/app": 1062,
+    "backend/artisan": 1,
+    "backend/backend": 1,
+    "backend/bootstrap": 2,
+    "backend/config": 15,
+    "backend/database": 143,
+    "backend/lang": 1,
+    "backend/phpstan-bootstrap.php": 1,
+    "backend/public": 1,
+    "backend/resources": 3,
+    "backend/routes": 3,
+    "backend/tests": 577,
+    "backend/vite.config.js": 1,
+    "docs/openapi": 2,
+    "docs/generated": 4
+  },
+  "diffs": {
+    "ALLOWLIST_WIDER_THAN_ARCHITECTURE": 4,
+    "NO_LITERAL_AUTH_MATRIX_ENTRY": 49,
+    "MATRIX_CAPABILITY_NOT_ON_ROUTE": 16,
+    "ROUTE_OAS_CAPABILITY_SET": 8,
+    "ROUTE_REGISTRY_CAPABILITY_SET": 8,
+    "UNKNOWN_CONTROLLER": 1,
+    "DUPLICATE_ROUTE": 3,
+    "NONCANONICAL_FRAGMENT_PATH_OR_ID": 3
+  },
+  "gaps": {
+    "NO_PAGE_IN_MANIFEST": 4,
+    "TABLE_TRACE_UNKNOWN_OR_NONE": 16,
+    "SERVICE_WITHOUT_PAGE": 143,
+    "PUBLIC_CONTROLLER_WITHOUT_LITERAL_ROUTE": 9,
+    "SCANNER_OWNER_WITHOUT_CREATE": 10,
+    "CREATE_WITHOUT_SCANNER_OWNER": 58
+  },
+  "upDDL": {
+    "create": 191,
+    "column": 2470,
+    "unique": 139,
+    "index": 181,
+    "primary": 1,
+    "table": 93,
+    "change": 7,
+    "dropUnique": 9,
+    "dropColumn": 4,
+    "dropForeign": 1,
+    "dropIndex": 2,
+    "dropIfExists": 2,
+    "foreign": 7
+  },
+  "tablesWithCreate": 191,
+  "unknownTableBlocks": 4,
+  "warnings": [
+    "secondary declaration ignored backend/app/Modules/IAM/Auth/AuthenticationFailedException.php:29 App\\Modules\\IAM\\Auth\\AuthenticationFailedException::__construct",
+    "secondary declaration ignored backend/app/Modules/IAM/Auth/AuthenticationFailedException.php:34 App\\Modules\\IAM\\Auth\\AuthenticationFailedException::errorCode",
+    "nested constructor excluded backend/app/Modules/Payroll/Services/ReopenService.php:208",
+    "duplicate FQCN App\\Modules\\Talent\\Console\\SeedTalentProgramsCommand backend/backend/app/Modules/Talent/Console/SeedTalentProgramsCommand.php"
+  ],
+  "schema": {
+    "identity": "Arrays in <name>.json; id unique across collections, snapshot-local. Join across reruns on api = METHOD + space + exact path; sources 1-based. Null/empty = unknown or no literal evidence, never runtime proof.",
+    "routes": "file:line + groupLines -> controllerFile:controllerLine + handler (methods.id); guards includes anchor args. contract -> contract.id. links -> links.id; pages -> pages.code; serviceApi is registry metadata.",
+    "business": "business and tableEvidence -> methods.id; calls[].target and via[].target -> methods.id; via[].binding -> bindings.id. refs source and line identify table candidates. tables -> tables.table, models -> modelMap.id. markers are lexical method names only.",
+    "database": "declarations block -> declarations.id -> migration -> migrations.id; table createAt/dropAt -> declarations.id. direction up includes named helpers; evidence is chronological migration history, NOT current DB. rawDDL stores statement types and locations only; nullable and primary include timestamps/softDeletes/id conventions. Default values not recorded.",
+    "async": "schedules.commandIds -> commands.id; handle -> methods.id; asyncSites.jobCandidatesInFile -> jobs.id; queue/dispatch/afterCommit tokens are not proof of async execution.",
+    "generated": "links.at, permissions.at and pages.at use JSON pointer; permissions join by page only. Fragment is noncanonical iam.yaml. diffs.ref/unlinked.ref -> item id; gaps are investigation candidates."
+  },
+  "limitations": [
+    "No PHP, DB, API, UI, worker or tests executed. Only static inventory; not a gate or permission verdict.",
+    "Owned source files scanned by extension; backend tests indexed, not executed. vendor, storage, build, caches and secrets excluded. Runtime methods indexed from application, bootstrap and routes only. Framework implicit routes excluded; bootstrap health and explicit /up may overlap.",
+    "Conservative PHP lexical extraction, not AST or resolved DI. Explicit class bindings, typed calls, static model and literal table references only; dynamic maps, closures, traits, reflection, inherited methods, indirect SQL, implicit model names, middleware effects and runtime branch selection may be missed. Call graph includes alternative paths and infrastructure tables.",
+    "Manifest links are not Vue invocation evidence; service-only and login routes may intentionally lack page actions. Compare exact method/path/capability sets, not schema equivalence. Auth matrix literal presence does not prove coverage.",
+    "Migration helper and condition expansion partial; driver-dependent triggers, runtime alterations/drops and backfills not reconstructed. Ownership is scanner metadata only. No data, defaults, credentials, samples or raw SQL copied."
+  ]
+}

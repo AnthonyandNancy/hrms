@@ -2062,10 +2062,11 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Transfer an employment between organization units
-         * @description Ends the source employment and creates a new employment for the same person. Requires `people.employment.manage`.
+         * Retired legacy employment transfer endpoint
+         * @deprecated
+         * @description Permanently returns 410 LEGACY_WRITE_RETIRED; use POST /v1/lifecycle/transfers for lifecycle-managed transfers.
          */
-        post: operations["transferEmploymentLegalEntity"];
+        post: operations["retireEmploymentTransfer"];
         delete?: never;
         options?: never;
         head?: never;
@@ -7552,6 +7553,7 @@ export interface components {
             /** Format: date */
             valid_to?: string;
         };
+        /** @description Salary amounts and currency are managed by Payroll compensation or the lifecycle salary-change flow. base_salary_cents, base_salary_minor and salary_currency are prohibited on this endpoint. */
         TermsCreate: {
             /** Format: date */
             effective_from: string;
@@ -7675,7 +7677,9 @@ export interface components {
             /** @enum {string} */
             unit?: "DAY" | "HOUR";
             granted?: number;
+            /** @description Current effective consumed amount after leave revocations; not cumulative ledger history. */
             used?: number;
+            /** @description Current effective hold quantity not yet consumed, released, or revoked. */
             pending?: number;
             available?: number;
             /** Format: date */
@@ -7684,7 +7688,9 @@ export interface components {
             /** Format: date */
             asOf?: string;
             grantedMinutes?: number;
+            /** @description Current effective pending hold in minutes; not cumulative reserved history. */
             reservedMinutes?: number;
+            /** @description Current effective consumed minutes after leave revocations; not cumulative consumed history. */
             consumedMinutes?: number;
             releasedMinutes?: number;
             expiredMinutes?: number;
@@ -9375,6 +9381,8 @@ export interface components {
                 /** @constant */
                 reason: "LEGACY_WRITE_RETIRED";
                 replacement: string;
+                /** @constant */
+                employment_transfer_written?: false;
             };
             request_id: string;
         };
@@ -9936,6 +9944,8 @@ export interface components {
             cutoff_at: string;
             correction_baseline_run_id?: number | null;
             correction_sequence?: number;
+            /** @enum {string} */
+            correction_status: "OPEN" | "VOID";
             prior_correction_ids?: number[];
             correction_target_net_cents?: number | null;
             correction_baseline_net_cents?: number | null;
@@ -16316,45 +16326,29 @@ export interface operations {
             500: components["responses"]["InternalError"];
         };
     };
-    transferEmploymentLegalEntity: {
+    retireEmploymentTransfer: {
         parameters: {
             query?: never;
-            header?: {
-                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
-            };
+            header?: never;
             path: {
                 employment_id: number;
             };
             cookie?: never;
         };
-        requestBody: {
-            content: {
-                "application/json": {
-                    employee_no: string;
-                    /** Format: date */
-                    valid_from: string;
-                    org_unit_id?: number;
-                    position_id?: number | null;
-                    reason?: string;
-                };
-            };
-        };
+        requestBody?: never;
         responses: {
-            /** @description New employment created and old employment ended */
-            200: {
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            /** @description Legacy employment transfer endpoint retired */
+            410: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Envelope"];
+                    "application/json": components["schemas"]["IamLegacyWriteRetiredEnvelope"];
                 };
             };
-            401: components["responses"]["Unauthenticated"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
             419: components["responses"]["CsrfFailed"];
-            422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
     };
@@ -17685,7 +17679,9 @@ export interface operations {
                             /** @enum {string} */
                             unit?: "DAY" | "HOUR";
                             granted?: number;
+                            /** @description Current effective consumed amount after leave revocations; not cumulative ledger history. */
                             used?: number;
+                            /** @description Current effective hold quantity not yet consumed, released, or revoked. */
                             pending?: number;
                             available?: number;
                             /** Format: date */
@@ -17694,7 +17690,9 @@ export interface operations {
                             /** Format: date */
                             asOf?: string;
                             grantedMinutes?: number;
+                            /** @description Current effective pending hold in minutes; not cumulative reserved history. */
                             reservedMinutes?: number;
+                            /** @description Current effective consumed minutes after leave revocations; not cumulative consumed history. */
                             consumedMinutes?: number;
                             releasedMinutes?: number;
                             expiredMinutes?: number;
@@ -24836,6 +24834,10 @@ export interface operations {
                                 reversed?: number;
                                 balance?: number;
                                 available?: number;
+                                /** @description Current effective hold quantity as of the ledger request. */
+                                pending?: number;
+                                /** @description Current effective consumed quantity after leave revocations as of the ledger request. */
+                                effective_consumed?: number;
                                 unexplained_difference?: number;
                             };
                             entries?: {

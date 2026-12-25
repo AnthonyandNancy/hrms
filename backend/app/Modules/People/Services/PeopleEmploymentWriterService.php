@@ -109,12 +109,15 @@ final class PeopleEmploymentWriterService implements PeopleEmploymentWriter
 
     public function createAssignment(int $employmentId, array $input, ?int $actorUserId): int
     {
-        $this->hosts->assertHostValid(
+        $range = new DateRange(
+            (string) $input['valid_from'],
+            (string) ($input['valid_to'] ?? BusinessDate::OPEN_END),
+        );
+
+        $this->hosts->assertAssignmentHosts(
             (int) $input['org_unit_id'],
-            new DateRange(
-                (string) $input['valid_from'],
-                (string) ($input['valid_to'] ?? BusinessDate::OPEN_END),
-            ),
+            isset($input['position_id']) ? (int) $input['position_id'] : null,
+            $range,
         );
 
         $existing = Assignment::query()

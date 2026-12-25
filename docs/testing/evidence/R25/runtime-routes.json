@@ -1,0 +1,5239 @@
+[
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/access-review",
+  "action": "App\\Modules\\IAM\\Http\\Controllers\\AccessReviewController@show",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "mfa.enrolled",
+   "capability:iam.audit.read,COMPANY"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/audit/events",
+  "action": "App\\Modules\\IAM\\Http\\Controllers\\AuditQueryController@index",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:iam.audit.read,COMPANY"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/audit/events/export",
+  "action": "App\\Modules\\IAM\\Http\\Controllers\\AuditQueryController@export",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "mfa.enrolled",
+   "capability:iam.audit.export,COMPANY",
+   "App\\Modules\\Platform\\Http\\Middleware\\IdempotentCommand"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/auth/break-glass",
+  "action": "App\\Modules\\IAM\\Http\\Controllers\\BreakGlassController@activate",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "mfa.step-up",
+   "capability:iam.session.manage,SELF"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/auth/break-glass/{id}/revoke",
+  "action": "App\\Modules\\IAM\\Http\\Controllers\\BreakGlassController@revoke",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:iam.session.manage,SELF"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/auth/csrf",
+  "action": "App\\Modules\\IAM\\Http\\Controllers\\AuthController@csrf",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:iam.session.manage,SELF"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/auth/events",
+  "action": "App\\Modules\\IAM\\Http\\Controllers\\AuthorizationAdminController@authEvents",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "mfa.enrolled",
+   "capability:iam.audit.read,COMPANY"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/auth/login",
+  "action": "App\\Modules\\IAM\\Http\\Controllers\\AuthController@login",
+  "middleware": [
+   "api",
+   "throttle:5,1"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/auth/logout",
+  "action": "App\\Modules\\IAM\\Http\\Controllers\\AuthController@logout",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:iam.session.manage,SELF"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/auth/logout-all",
+  "action": "App\\Modules\\IAM\\Http\\Controllers\\AuthController@logoutAll",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:iam.session.manage,SELF"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/auth/mfa/challenge",
+  "action": "App\\Modules\\IAM\\Http\\Controllers\\MfaController@completeChallenge",
+  "middleware": [
+   "api",
+   "throttle:5,1"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/auth/mfa/status",
+  "action": "App\\Modules\\IAM\\Http\\Controllers\\MfaController@status",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:iam.session.manage,SELF"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/auth/mfa/step-up",
+  "action": "App\\Modules\\IAM\\Http\\Controllers\\MfaController@stepUp",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:iam.session.manage,SELF"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/auth/mfa/totp/confirm",
+  "action": "App\\Modules\\IAM\\Http\\Controllers\\MfaController@confirmTotp",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:iam.session.manage,SELF"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/auth/mfa/totp/disable",
+  "action": "App\\Modules\\IAM\\Http\\Controllers\\MfaController@disableTotp",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:iam.session.manage,SELF"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/auth/mfa/totp/enroll",
+  "action": "App\\Modules\\IAM\\Http\\Controllers\\MfaController@enrollTotp",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:iam.session.manage,SELF"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/auth/password",
+  "action": "App\\Modules\\IAM\\Http\\Controllers\\AuthController@changePassword",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:iam.session.manage,SELF"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/auth/sessions",
+  "action": "App\\Modules\\IAM\\Http\\Controllers\\AuthController@sessions",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:iam.session.manage,SELF"
+  ]
+ },
+ {
+  "method": "DELETE",
+  "uri": "v1/auth/sessions/{id}",
+  "action": "App\\Modules\\IAM\\Http\\Controllers\\AuthController@revokeSession",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:iam.session.manage,SELF"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/auth/webauthn/assert/options",
+  "action": "App\\Modules\\IAM\\Http\\Controllers\\MfaController@webauthnAssertOptions",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:iam.session.manage,SELF"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/auth/webauthn/register/options",
+  "action": "App\\Modules\\IAM\\Http\\Controllers\\MfaController@webauthnRegisterOptions",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:iam.session.manage,SELF"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/benefits/enrollments",
+  "action": "App\\Modules\\Payroll\\Http\\Controllers\\BenefitController@enrollments",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "mfa.enrolled",
+   "capability:benefit.read,SELF"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/benefits/enrollments",
+  "action": "App\\Modules\\Payroll\\Http\\Controllers\\BenefitController@storeEnrollment",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "mfa.enrolled",
+   "mfa.step-up",
+   "capability:benefit.manage,COMPANY"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/benefits/plans",
+  "action": "App\\Modules\\Payroll\\Http\\Controllers\\BenefitController@plans",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "mfa.enrolled",
+   "capability:benefit.read,SELF"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/benefits/plans",
+  "action": "App\\Modules\\Payroll\\Http\\Controllers\\BenefitController@storePlan",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "mfa.enrolled",
+   "mfa.step-up",
+   "capability:benefit.manage,COMPANY"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/benefits/references/enrollments/{id}",
+  "action": "App\\Modules\\Payroll\\Http\\Controllers\\BenefitReferenceController@enrollment",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "mfa.enrolled",
+   "capability:benefit.read,COMPANY"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/benefits/references/plans",
+  "action": "App\\Modules\\Payroll\\Http\\Controllers\\BenefitReferenceController@plans",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "mfa.enrolled",
+   "capability:benefit.read,COMPANY"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/benefits/transactions",
+  "action": "App\\Modules\\Payroll\\Http\\Controllers\\BenefitController@transactions",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "mfa.enrolled",
+   "capability:benefit.read,SELF"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/benefits/transactions",
+  "action": "App\\Modules\\Payroll\\Http\\Controllers\\BenefitController@storeTransaction",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "mfa.enrolled",
+   "mfa.step-up",
+   "capability:benefit.manage,COMPANY"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/benefits/transactions/{id}/reverse",
+  "action": "App\\Modules\\Payroll\\Http\\Controllers\\BenefitController@reverseTransaction",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "mfa.enrolled",
+   "mfa.step-up",
+   "capability:benefit.manage,COMPANY"
+  ]
+ },
+ {
+  "method": "DELETE",
+  "uri": "v1/bindings/{id}",
+  "action": "App\\Modules\\IAM\\Http\\Controllers\\AuthorizationAdminController@retiredBindingWrite",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "mfa.enrolled",
+   "mfa.step-up",
+   "capability:iam.binding.manage,COMPANY"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/capabilities",
+  "action": "App\\Modules\\IAM\\Http\\Controllers\\AuthorizationAdminController@capabilities",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "mfa.enrolled",
+   "capability:iam.permission.read,COMPANY"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/cases",
+  "action": "App\\Modules\\Workflow\\Http\\Controllers\\CaseController@index",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "App\\Modules\\Workflow\\Http\\Middleware\\WorkflowPrincipalContext",
+   "capability:workflow.case.read"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/cases",
+  "action": "App\\Modules\\Workflow\\Http\\Controllers\\CaseController@store",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "App\\Modules\\Workflow\\Http\\Middleware\\WorkflowPrincipalContext",
+   "capability:workflow.case.create"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/cases/{caseId}/decisions",
+  "action": "App\\Modules\\Workflow\\Http\\Controllers\\DecisionController@store",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "App\\Modules\\Workflow\\Http\\Middleware\\WorkflowPrincipalContext",
+   "capability:workflow.case.decide,CASE,caseId"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/cases/{id}",
+  "action": "App\\Modules\\Workflow\\Http\\Controllers\\CaseController@show",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "App\\Modules\\Workflow\\Http\\Middleware\\WorkflowPrincipalContext",
+   "capability:workflow.case.read"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/cases/{id}/submit",
+  "action": "App\\Modules\\Workflow\\Http\\Controllers\\CaseController@submit",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "App\\Modules\\Workflow\\Http\\Middleware\\WorkflowPrincipalContext",
+   "capability:workflow.case.create"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/cases/{id}/timeline",
+  "action": "App\\Modules\\Workflow\\Http\\Controllers\\CaseController@timeline",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "App\\Modules\\Workflow\\Http\\Middleware\\WorkflowPrincipalContext",
+   "capability:workflow.case.read"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/cases/{id}/withdraw",
+  "action": "App\\Modules\\Workflow\\Http\\Controllers\\CaseController@withdraw",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "App\\Modules\\Workflow\\Http\\Middleware\\WorkflowPrincipalContext",
+   "capability:workflow.case.create"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/contract-templates",
+  "action": "App\\Modules\\People\\Http\\Controllers\\ContractLifecycleController@templates",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:people.contract.read"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/contract-templates",
+  "action": "App\\Modules\\People\\Http\\Controllers\\ContractLifecycleController@createTemplate",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:people.contract.template.manage"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/contract-templates/{id}/publish",
+  "action": "App\\Modules\\People\\Http\\Controllers\\ContractLifecycleController@publishTemplate",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:people.contract.template.manage"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/delegations",
+  "action": "App\\Modules\\Workflow\\Http\\Controllers\\DelegationController@store",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "App\\Modules\\Workflow\\Http\\Middleware\\WorkflowPrincipalContext",
+   "capability:workflow.case.decide",
+   "App\\Modules\\Platform\\Http\\Middleware\\IdempotentCommand"
+  ]
+ },
+ {
+  "method": "DELETE",
+  "uri": "v1/delegations/{id}",
+  "action": "App\\Modules\\Workflow\\Http\\Controllers\\DelegationController@destroy",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "App\\Modules\\Workflow\\Http\\Middleware\\WorkflowPrincipalContext",
+   "capability:workflow.case.decide",
+   "App\\Modules\\Platform\\Http\\Middleware\\IdempotentCommand"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/departments",
+  "action": "App\\Modules\\Organization\\Http\\Controllers\\DepartmentController@store",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:org.unit.manage,COMPANY"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/departments",
+  "action": "App\\Modules\\Organization\\Http\\Controllers\\DepartmentController@index",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:org.unit.read"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/departments/staffing",
+  "action": "App\\Modules\\Organization\\Http\\Controllers\\DepartmentController@staffing",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:org.unit.read"
+  ]
+ },
+ {
+  "method": "PATCH",
+  "uri": "v1/departments/{id}",
+  "action": "App\\Modules\\Organization\\Http\\Controllers\\DepartmentController@update",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:org.unit.manage,COMPANY"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/departments/{id}/members",
+  "action": "App\\Modules\\Organization\\Http\\Controllers\\DepartmentController@members",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:org.unit.read"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/departments/{id}/members",
+  "action": "App\\Modules\\Organization\\Http\\Controllers\\DepartmentController@addMember",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "mfa.enrolled",
+   "capability:org.unit.manage"
+  ]
+ },
+ {
+  "method": "DELETE",
+  "uri": "v1/departments/{id}/members/{employmentId}",
+  "action": "App\\Modules\\Organization\\Http\\Controllers\\DepartmentController@removeMember",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:org.unit.manage,COMPANY"
+  ]
+ },
+ {
+  "method": "DELETE",
+  "uri": "v1/documents/{document_id}",
+  "action": "App\\Modules\\People\\Http\\Controllers\\EmployeeDocumentController@destroy",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:people.employee.manage"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/documents/{document_id}/content",
+  "action": "App\\Modules\\People\\Http\\Controllers\\EmployeeDocumentController@content",
+  "middleware": [
+   "api",
+   "auth.session",
+   "signed",
+   "capability:people.document.download"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/documents/{document_id}/download",
+  "action": "App\\Modules\\People\\Http\\Controllers\\EmploymentController@downloadDocument",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:people.document.download"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/documents/{document_id}/signed-download",
+  "action": "App\\Modules\\People\\Http\\Controllers\\EmployeeDocumentController@signedDownload",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:people.document.download"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/effects/{id}/retry",
+  "action": "App\\Modules\\Workflow\\Http\\Controllers\\EffectController@retry",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "App\\Modules\\Workflow\\Http\\Middleware\\WorkflowPrincipalContext",
+   "capability:workflow.case.admin"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/employee-imports",
+  "action": "App\\Modules\\People\\Http\\Controllers\\EmployeeController@imports",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:people.employee.manage,COMPANY"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/employees",
+  "action": "App\\Modules\\People\\Http\\Controllers\\EmployeeController@index",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:people.employee.read"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/employees/export",
+  "action": "App\\Modules\\People\\Http\\Controllers\\EmployeeController@export",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:people.employee.export,COMPANY"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/employees/onboard",
+  "action": "App\\Modules\\People\\Http\\Controllers\\EmployeeController@onboard",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "mfa.step-up",
+   "capability:people.employee.manage,COMPANY",
+   "capability:lifecycle.onboarding.manage,COMPANY"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/employees/{employmentId}/certificates",
+  "action": "App\\Modules\\People\\Http\\Controllers\\EmployeeProfileController@index",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:people.employee.read"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/employees/{employmentId}/certificates",
+  "action": "App\\Modules\\People\\Http\\Controllers\\EmployeeProfileController@store",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:people.employee.manage"
+  ]
+ },
+ {
+  "method": "PATCH",
+  "uri": "v1/employees/{employmentId}/certificates/{id}",
+  "action": "App\\Modules\\People\\Http\\Controllers\\EmployeeProfileController@update",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:people.employee.manage"
+  ]
+ },
+ {
+  "method": "DELETE",
+  "uri": "v1/employees/{employmentId}/certificates/{id}",
+  "action": "App\\Modules\\People\\Http\\Controllers\\EmployeeProfileController@retire",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:people.employee.manage",
+   "App\\Modules\\Platform\\Http\\Middleware\\IdempotentCommand"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/employees/{employmentId}/change_requests",
+  "action": "App\\Modules\\People\\Http\\Controllers\\EmployeeProfileController@index",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:people.employee.read"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/employees/{employmentId}/change_requests",
+  "action": "App\\Modules\\People\\Http\\Controllers\\EmployeeProfileController@store",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:people.employee.manage"
+  ]
+ },
+ {
+  "method": "PATCH",
+  "uri": "v1/employees/{employmentId}/change_requests/{id}",
+  "action": "App\\Modules\\People\\Http\\Controllers\\EmployeeProfileController@update",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:people.employee.manage"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/employees/{employmentId}/change_requests/{id}/submit",
+  "action": "App\\Modules\\People\\Http\\Controllers\\EmployeeProfileController@submit",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:people.employee.manage"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/employees/{employmentId}/contacts",
+  "action": "App\\Modules\\People\\Http\\Controllers\\EmployeeProfileController@index",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:people.employee.read"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/employees/{employmentId}/contacts",
+  "action": "App\\Modules\\People\\Http\\Controllers\\EmployeeProfileController@store",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:people.employee.manage"
+  ]
+ },
+ {
+  "method": "PATCH",
+  "uri": "v1/employees/{employmentId}/contacts/{id}",
+  "action": "App\\Modules\\People\\Http\\Controllers\\EmployeeProfileController@update",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:people.employee.manage"
+  ]
+ },
+ {
+  "method": "DELETE",
+  "uri": "v1/employees/{employmentId}/contacts/{id}",
+  "action": "App\\Modules\\People\\Http\\Controllers\\EmployeeProfileController@retire",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:people.employee.manage",
+   "App\\Modules\\Platform\\Http\\Middleware\\IdempotentCommand"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/employees/{employmentId}/education",
+  "action": "App\\Modules\\People\\Http\\Controllers\\EmployeeProfileController@index",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:people.employee.read"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/employees/{employmentId}/education",
+  "action": "App\\Modules\\People\\Http\\Controllers\\EmployeeProfileController@store",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:people.employee.manage"
+  ]
+ },
+ {
+  "method": "PATCH",
+  "uri": "v1/employees/{employmentId}/education/{id}",
+  "action": "App\\Modules\\People\\Http\\Controllers\\EmployeeProfileController@update",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:people.employee.manage"
+  ]
+ },
+ {
+  "method": "DELETE",
+  "uri": "v1/employees/{employmentId}/education/{id}",
+  "action": "App\\Modules\\People\\Http\\Controllers\\EmployeeProfileController@retire",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:people.employee.manage",
+   "App\\Modules\\Platform\\Http\\Middleware\\IdempotentCommand"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/employees/{employmentId}/experiences",
+  "action": "App\\Modules\\People\\Http\\Controllers\\EmployeeProfileController@index",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:people.employee.read"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/employees/{employmentId}/experiences",
+  "action": "App\\Modules\\People\\Http\\Controllers\\EmployeeProfileController@store",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:people.employee.manage"
+  ]
+ },
+ {
+  "method": "PATCH",
+  "uri": "v1/employees/{employmentId}/experiences/{id}",
+  "action": "App\\Modules\\People\\Http\\Controllers\\EmployeeProfileController@update",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:people.employee.manage"
+  ]
+ },
+ {
+  "method": "DELETE",
+  "uri": "v1/employees/{employmentId}/experiences/{id}",
+  "action": "App\\Modules\\People\\Http\\Controllers\\EmployeeProfileController@retire",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:people.employee.manage",
+   "App\\Modules\\Platform\\Http\\Middleware\\IdempotentCommand"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/employees/{employment_id}",
+  "action": "App\\Modules\\People\\Http\\Controllers\\EmployeeController@show",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:people.employee.read"
+  ]
+ },
+ {
+  "method": "DELETE",
+  "uri": "v1/employees/{employment_id}",
+  "action": "App\\Modules\\People\\Http\\Controllers\\EmployeeController@archive",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "mfa.step-up",
+   "capability:people.employee.archive,COMPANY",
+   "App\\Modules\\Platform\\Http\\Middleware\\IdempotentCommand"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/employees/{employment_id}/onboarding-checklist",
+  "action": "App\\Modules\\Lifecycle\\Http\\Controllers\\LifecycleController@onboardingChecklist",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:lifecycle.case.read"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/employees/{employment_id}/restore",
+  "action": "App\\Modules\\People\\Http\\Controllers\\EmployeeController@restore",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "mfa.step-up",
+   "capability:people.employee.restore,COMPANY",
+   "App\\Modules\\Platform\\Http\\Middleware\\IdempotentCommand"
+  ]
+ },
+ {
+  "method": "DELETE",
+  "uri": "v1/employment-contracts/{id}",
+  "action": "App\\Modules\\People\\Http\\Controllers\\ContractLifecycleController@destroy",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:people.contract.delete"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/employment-contracts/{id}/activate",
+  "action": "App\\Modules\\People\\Http\\Controllers\\ContractLifecycleController@activate",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:people.contract.manage"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/employment-contracts/{id}/amendments",
+  "action": "App\\Modules\\People\\Http\\Controllers\\ContractLifecycleController@amendments",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:people.contract.read"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/employment-contracts/{id}/amendments",
+  "action": "App\\Modules\\People\\Http\\Controllers\\ContractLifecycleController@amend",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:people.contract.amend"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/employment-contracts/{id}/restore",
+  "action": "App\\Modules\\People\\Http\\Controllers\\ContractLifecycleController@restore",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:people.contract.restore"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/employment-contracts/{id}/terminate",
+  "action": "App\\Modules\\People\\Http\\Controllers\\ContractLifecycleController@terminate",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:people.contract.terminate"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/employments",
+  "action": "App\\Modules\\People\\Http\\Controllers\\EmploymentController@store",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:people.employee.manage",
+   "App\\Modules\\Platform\\Http\\Middleware\\IdempotentCommand"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/employments/contracts",
+  "action": "App\\Modules\\People\\Http\\Controllers\\ContractLifecycleController@contracts",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:people.contract.read"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/employments/contracts/expiring",
+  "action": "App\\Modules\\People\\Http\\Controllers\\EmploymentContractController@expiring",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:people.contract.read"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/employments/contracts/export",
+  "action": "App\\Modules\\People\\Http\\Controllers\\ContractLifecycleController@exportContracts",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:people.contract.export"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/employments/{employmentId}/contract-versions",
+  "action": "App\\Modules\\People\\Http\\Controllers\\EmploymentContractController@versions",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:people.contract.read"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/employments/{employmentId}/contracts",
+  "action": "App\\Modules\\People\\Http\\Controllers\\EmploymentContractController@index",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:people.contract.read"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/employments/{employmentId}/contracts",
+  "action": "App\\Modules\\People\\Http\\Controllers\\EmploymentContractController@store",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "mfa.enrolled",
+   "capability:people.contract.manage"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/employments/{employmentId}/contracts/{id}",
+  "action": "App\\Modules\\People\\Http\\Controllers\\EmploymentContractController@show",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:people.contract.read"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/employments/{employment_id}/assignments",
+  "action": "App\\Modules\\People\\Http\\Controllers\\EmploymentController@storeAssignment",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:people.assignment.manage",
+   "App\\Modules\\Platform\\Http\\Middleware\\IdempotentCommand"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/employments/{employment_id}/document-files",
+  "action": "App\\Modules\\People\\Http\\Controllers\\EmployeeDocumentController@index",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:people.document.read"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/employments/{employment_id}/document-files",
+  "action": "App\\Modules\\People\\Http\\Controllers\\EmployeeDocumentController@store",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:people.document.read"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/employments/{employment_id}/documents",
+  "action": "App\\Modules\\People\\Http\\Controllers\\EmploymentController@storeDocument",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:people.contract.manage",
+   "App\\Modules\\Platform\\Http\\Middleware\\IdempotentCommand"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/employments/{employment_id}/terms",
+  "action": "App\\Modules\\People\\Http\\Controllers\\EmploymentController@storeTerms",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:people.contract.manage",
+   "App\\Modules\\Platform\\Http\\Middleware\\IdempotentCommand"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/employments/{employment_id}/timeline",
+  "action": "App\\Modules\\People\\Http\\Controllers\\EmployeeController@timeline",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:people.employee.read"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/employments/{employment_id}/transfer",
+  "action": "App\\Modules\\People\\Http\\Controllers\\EmploymentController@transfer",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:people.employee.manage",
+   "App\\Modules\\Platform\\Http\\Middleware\\IdempotentCommand"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/engagement/notice-templates",
+  "action": "App\\Modules\\Engagement\\Http\\Controllers\\NoticeGovernanceController@templates",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:engagement.notice.read"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/engagement/notice-templates",
+  "action": "App\\Modules\\Engagement\\Http\\Controllers\\NoticeGovernanceController@storeTemplate",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:engagement.notice.manage"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/engagement/notices",
+  "action": "App\\Modules\\Engagement\\Http\\Controllers\\NoticeController@index",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:engagement.notice.read"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/engagement/notices",
+  "action": "App\\Modules\\Engagement\\Http\\Controllers\\NoticeController@store",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:engagement.notice.manage,COMPANY"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/engagement/notices/archive",
+  "action": "App\\Modules\\Engagement\\Http\\Controllers\\NoticeGovernanceController@archiveIndex",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:engagement.notice.manage"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/engagement/notices/audience-preview",
+  "action": "App\\Modules\\Engagement\\Http\\Controllers\\NoticeController@previewAudience",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:engagement.notice.manage,COMPANY"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/engagement/notices/{notice}",
+  "action": "App\\Modules\\Engagement\\Http\\Controllers\\NoticeController@show",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:engagement.notice.read"
+  ]
+ },
+ {
+  "method": "PATCH",
+  "uri": "v1/engagement/notices/{notice}",
+  "action": "App\\Modules\\Engagement\\Http\\Controllers\\NoticeController@update",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:engagement.notice.manage,COMPANY"
+  ]
+ },
+ {
+  "method": "DELETE",
+  "uri": "v1/engagement/notices/{notice}",
+  "action": "App\\Modules\\Engagement\\Http\\Controllers\\NoticeGovernanceController@trash",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:engagement.notice.manage"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/engagement/notices/{notice}/acknowledge",
+  "action": "App\\Modules\\Engagement\\Http\\Controllers\\NoticeController@acknowledge",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:engagement.notice.read"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/engagement/notices/{notice}/archive",
+  "action": "App\\Modules\\Engagement\\Http\\Controllers\\NoticeGovernanceController@archive",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:engagement.notice.manage"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/engagement/notices/{notice}/audience",
+  "action": "App\\Modules\\Engagement\\Http\\Controllers\\NoticeGovernanceController@audience",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:engagement.notice.manage"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/engagement/notices/{notice}/decision",
+  "action": "App\\Modules\\Engagement\\Http\\Controllers\\NoticeGovernanceController@decision",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "mfa.enrolled",
+   "mfa.step-up",
+   "capability:engagement.notice.publish,COMPANY"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/engagement/notices/{notice}/publish",
+  "action": "App\\Modules\\Engagement\\Http\\Controllers\\NoticeGovernanceController@publish",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "mfa.enrolled",
+   "mfa.step-up",
+   "capability:engagement.notice.publish,COMPANY"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/engagement/notices/{notice}/reads",
+  "action": "App\\Modules\\Engagement\\Http\\Controllers\\NoticeGovernanceController@reads",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:engagement.notice.read"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/engagement/notices/{notice}/reads/export",
+  "action": "App\\Modules\\Engagement\\Http\\Controllers\\NoticeGovernanceController@exportReads",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "mfa.enrolled",
+   "capability:engagement.notice.export"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/engagement/notices/{notice}/remind",
+  "action": "App\\Modules\\Engagement\\Http\\Controllers\\NoticeGovernanceController@remind",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:engagement.notice.manage,COMPANY"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/engagement/notices/{notice}/restore",
+  "action": "App\\Modules\\Engagement\\Http\\Controllers\\NoticeGovernanceController@restore",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:engagement.notice.manage"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/engagement/notices/{notice}/restore-trash",
+  "action": "App\\Modules\\Engagement\\Http\\Controllers\\NoticeGovernanceController@restoreTrash",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:engagement.notice.manage"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/engagement/notices/{notice}/retract",
+  "action": "App\\Modules\\Engagement\\Http\\Controllers\\NoticeController@retract",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "mfa.enrolled",
+   "mfa.step-up",
+   "capability:engagement.notice.publish,COMPANY"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/engagement/notices/{notice}/revisions",
+  "action": "App\\Modules\\Engagement\\Http\\Controllers\\NoticeGovernanceController@createRevision",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:engagement.notice.manage"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/engagement/notices/{notice}/revisions",
+  "action": "App\\Modules\\Engagement\\Http\\Controllers\\NoticeGovernanceController@revisions",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:engagement.notice.read"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/engagement/notices/{notice}/schedule",
+  "action": "App\\Modules\\Engagement\\Http\\Controllers\\NoticeGovernanceController@schedule",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "mfa.enrolled",
+   "mfa.step-up",
+   "capability:engagement.notice.publish,COMPANY",
+   "App\\Modules\\Platform\\Http\\Middleware\\IdempotentCommand"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/engagement/notices/{notice}/schedule/cancel",
+  "action": "App\\Modules\\Engagement\\Http\\Controllers\\NoticeGovernanceController@cancelSchedule",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "mfa.enrolled",
+   "mfa.step-up",
+   "capability:engagement.notice.publish,COMPANY",
+   "App\\Modules\\Platform\\Http\\Middleware\\IdempotentCommand"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/engagement/notices/{notice}/submit",
+  "action": "App\\Modules\\Engagement\\Http\\Controllers\\NoticeGovernanceController@submit",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:engagement.notice.manage"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/engagement/notifications",
+  "action": "App\\Modules\\Engagement\\Http\\Controllers\\NotificationController@index",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:notification.read"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/engagement/notifications/{notification}/read",
+  "action": "App\\Modules\\Engagement\\Http\\Controllers\\NotificationController@markRead",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:notification.read",
+   "App\\Modules\\Platform\\Http\\Middleware\\IdempotentCommand"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/health",
+  "action": "App\\Modules\\Platform\\Http\\Controllers\\HealthController",
+  "middleware": [
+   "api"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/health/live",
+  "action": "App\\Modules\\Platform\\Http\\Controllers\\LivenessController",
+  "middleware": [
+   "api"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/health/ready",
+  "action": "App\\Modules\\Platform\\Http\\Controllers\\ReadinessController",
+  "middleware": [
+   "api"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/imports/jobs",
+  "action": "App\\Modules\\Platform\\Imports\\Http\\Controllers\\ImportController@index",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "mfa.enrolled",
+   "capability:platform.import.job.manage"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/imports/jobs",
+  "action": "App\\Modules\\Platform\\Imports\\Http\\Controllers\\ImportController@upload",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "mfa.step-up",
+   "capability:platform.import.job.manage",
+   "App\\Modules\\Platform\\Http\\Middleware\\IdempotentCommand"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/imports/jobs/{id}",
+  "action": "App\\Modules\\Platform\\Imports\\Http\\Controllers\\ImportController@show",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "mfa.enrolled",
+   "capability:platform.import.job.manage"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/imports/jobs/{id}/commit",
+  "action": "App\\Modules\\Platform\\Imports\\Http\\Controllers\\ImportController@commit",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "mfa.step-up",
+   "capability:platform.import.job.manage",
+   "App\\Modules\\Platform\\Http\\Middleware\\IdempotentCommand"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/imports/jobs/{id}/errors",
+  "action": "App\\Modules\\Platform\\Imports\\Http\\Controllers\\ImportController@errors",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "mfa.enrolled",
+   "capability:platform.import.job.manage"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/imports/jobs/{id}/errors.csv",
+  "action": "App\\Modules\\Platform\\Imports\\Http\\Controllers\\ImportController@downloadErrors",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "mfa.enrolled",
+   "capability:platform.import.job.manage"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/imports/jobs/{id}/retry-failed",
+  "action": "App\\Modules\\Platform\\Imports\\Http\\Controllers\\ImportController@retryFailed",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "mfa.step-up",
+   "capability:platform.import.job.manage",
+   "App\\Modules\\Platform\\Http\\Middleware\\IdempotentCommand"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/imports/jobs/{id}/validate",
+  "action": "App\\Modules\\Platform\\Imports\\Http\\Controllers\\ImportController@validate",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "mfa.step-up",
+   "capability:platform.import.job.manage",
+   "App\\Modules\\Platform\\Http\\Middleware\\IdempotentCommand"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/imports/types",
+  "action": "App\\Modules\\Platform\\Imports\\Http\\Controllers\\ImportController@types",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "mfa.enrolled",
+   "capability:platform.import.job.manage"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/imports/types/{type}/template",
+  "action": "App\\Modules\\Platform\\Imports\\Http\\Controllers\\ImportController@template",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "mfa.enrolled",
+   "capability:platform.import.job.manage"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/leave/balances/{employment_id}",
+  "action": "App\\Modules\\Time\\Http\\Controllers\\LeaveController@balances",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:time.leave.read"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/leave/ledger/{employment_id}",
+  "action": "App\\Modules\\Time\\Http\\Controllers\\LeaveController@ledger",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:time.leave.ledger.read"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/leave/requests",
+  "action": "App\\Modules\\Time\\Http\\Controllers\\LeaveController@retiredAlias",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:time.leave.request"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/leave/requests/{caseId}/cancel",
+  "action": "App\\Modules\\Time\\Http\\Controllers\\LeaveController@retiredAlias",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:time.leave.request.cancel"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/lifecycle/cases",
+  "action": "App\\Modules\\Lifecycle\\Http\\Controllers\\LifecycleController@cases",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:lifecycle.case.read"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/lifecycle/cases/{caseId}",
+  "action": "App\\Modules\\Lifecycle\\Http\\Controllers\\LifecycleController@showCase",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:lifecycle.case.read"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/lifecycle/contract-renewals",
+  "action": "App\\Modules\\Lifecycle\\Http\\Controllers\\LifecycleController@contractRenewal",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:lifecycle.contract.manage"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/lifecycle/offboardings",
+  "action": "App\\Modules\\Lifecycle\\Http\\Controllers\\LifecycleController@offboarding",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:lifecycle.offboard.manage"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/lifecycle/onboarding",
+  "action": "App\\Modules\\Lifecycle\\Http\\Controllers\\LifecycleController@onboarding",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:lifecycle.onboarding.manage,COMPANY"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/lifecycle/probation-confirmations",
+  "action": "App\\Modules\\Lifecycle\\Http\\Controllers\\LifecycleController@probationConfirmation",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:lifecycle.probation.manage"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/lifecycle/rehires",
+  "action": "App\\Modules\\Lifecycle\\Http\\Controllers\\LifecycleController@rehire",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:lifecycle.rehire.manage,COMPANY"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/lifecycle/salary-changes",
+  "action": "App\\Modules\\Lifecycle\\Http\\Controllers\\LifecycleController@salaryChange",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:lifecycle.terms.manage"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/lifecycle/secondments",
+  "action": "App\\Modules\\Lifecycle\\Http\\Controllers\\SecondmentController@index",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "mfa.enrolled",
+   "capability:lifecycle.secondment.manage,COMPANY"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/lifecycle/secondments",
+  "action": "App\\Modules\\Lifecycle\\Http\\Controllers\\SecondmentController@store",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "mfa.enrolled",
+   "capability:lifecycle.secondment.manage,COMPANY"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/lifecycle/transfers",
+  "action": "App\\Modules\\Lifecycle\\Http\\Controllers\\LifecycleController@transfer",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:lifecycle.transfer.manage,COMPANY"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/me",
+  "action": "App\\Modules\\IAM\\Http\\Controllers\\MeController@show",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:iam.session.manage,SELF"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/me/capabilities",
+  "action": "App\\Modules\\IAM\\Http\\Controllers\\MeController@capabilities",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:iam.session.manage,SELF"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/me/permissions",
+  "action": "App\\Modules\\IAM\\Http\\Controllers\\MeController@permissions",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:iam.session.manage,SELF"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/me/workspace",
+  "action": "App\\Modules\\IAM\\Http\\Controllers\\WorkspaceController@show",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:iam.session.manage,SELF"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/meta",
+  "action": "App\\Modules\\Platform\\Http\\Controllers\\MetaController",
+  "middleware": [
+   "api"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/notification-templates",
+  "action": "App\\Modules\\Platform\\Http\\Controllers\\NotificationAdminController@templates",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:notification.template.manage,COMPANY"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/notification-templates",
+  "action": "App\\Modules\\Platform\\Http\\Controllers\\NotificationAdminController@storeTemplate",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:notification.template.manage,COMPANY"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/notifications/deliveries",
+  "action": "App\\Modules\\Platform\\Http\\Controllers\\NotificationAdminController@deliveries",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:notification.delivery.manage,COMPANY"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/notifications/deliveries/{id}/retry",
+  "action": "App\\Modules\\Platform\\Http\\Controllers\\NotificationAdminController@retry",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:notification.delivery.manage,COMPANY"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/notifications/dispatch",
+  "action": "App\\Modules\\Platform\\Http\\Controllers\\NotificationAdminController@dispatch",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:notification.delivery.manage,COMPANY"
+  ]
+ },
+ {
+  "method": "PATCH",
+  "uri": "v1/onboarding-tasks/{id}",
+  "action": "App\\Modules\\Lifecycle\\Http\\Controllers\\LifecycleController@updateChecklistTask",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:lifecycle.checklist.manage"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/org-units",
+  "action": "App\\Modules\\Organization\\Http\\Controllers\\OrgUnitController@store",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:org.unit.manage",
+   "App\\Modules\\Platform\\Http\\Middleware\\IdempotentCommand"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/org-units/export",
+  "action": "App\\Modules\\Organization\\Http\\Controllers\\OrgUnitController@exportTree",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:org.unit.export,COMPANY",
+   "capability:org.tree.read",
+   "capability:org.unit.read"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/org-units/tree",
+  "action": "App\\Modules\\Organization\\Http\\Controllers\\OrgUnitController@tree",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:org.tree.read",
+   "capability:org.unit.read"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/org-units/{id}/impact",
+  "action": "App\\Modules\\Organization\\Http\\Controllers\\OrgUnitController@impact",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:org.unit.manage"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/org-units/{id}/move",
+  "action": "App\\Modules\\Organization\\Http\\Controllers\\OrgUnitController@move",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:org.unit.manage",
+   "App\\Modules\\Platform\\Http\\Middleware\\IdempotentCommand"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/overtime/records/{recordId}/settlements",
+  "action": "App\\Modules\\Time\\Http\\Controllers\\OvertimeController@settle",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:time.overtime.settle"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/pages/catalog",
+  "action": "App\\Modules\\IAM\\Http\\Controllers\\PageAdminController@catalog",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "mfa.enrolled",
+   "capability:iam.page.read,COMPANY"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/payroll/adjustments",
+  "action": "App\\Modules\\Payroll\\Http\\Controllers\\CompensationController@adjustments",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:payroll.compensation.read,COMPANY"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/payroll/adjustments",
+  "action": "App\\Modules\\Payroll\\Http\\Controllers\\CompensationController@storeAdjustment",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:payroll.salary-adjustment.manage,COMPANY"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/payroll/employee-plans",
+  "action": "App\\Modules\\Payroll\\Http\\Controllers\\CompensationController@plans",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:payroll.compensation.read,COMPANY"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/payroll/employee-plans",
+  "action": "App\\Modules\\Payroll\\Http\\Controllers\\CompensationController@storePlan",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:payroll.compensation.manage,COMPANY"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/payroll/items",
+  "action": "App\\Modules\\Payroll\\Http\\Controllers\\PayrollCatalogController@items",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:payroll.run.read,COMPANY"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/payroll/items",
+  "action": "App\\Modules\\Payroll\\Http\\Controllers\\PayrollCatalogController@storeItem",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:payroll.configuration.manage,COMPANY",
+   "App\\Modules\\Platform\\Http\\Middleware\\IdempotentCommand"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/payroll/items/{id}/retire",
+  "action": "App\\Modules\\Payroll\\Http\\Controllers\\PayrollCatalogController@retire",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:payroll.configuration.manage,COMPANY",
+   "App\\Modules\\Platform\\Http\\Middleware\\IdempotentCommand"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/payroll/items/{id}/versions",
+  "action": "App\\Modules\\Payroll\\Http\\Controllers\\PayrollCatalogController@storeVersion",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:payroll.configuration.manage,COMPANY",
+   "App\\Modules\\Platform\\Http\\Middleware\\IdempotentCommand"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/payroll/management/payslips",
+  "action": "App\\Modules\\Payroll\\Http\\Controllers\\PayrollPayslipController@management",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "mfa.step-up",
+   "capability:payroll.payslip.read,PAYROLL_RUN,run_id"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/payroll/management/payslips/export",
+  "action": "App\\Modules\\Payroll\\Http\\Controllers\\PayrollPayslipController@managementExport",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "mfa.step-up",
+   "capability:payroll.export,PAYROLL_RUN,run_id"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/payroll/management/payslips/{id}",
+  "action": "App\\Modules\\Payroll\\Http\\Controllers\\PayrollPayslipController@managementShow",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "mfa.step-up",
+   "App\\Modules\\Payroll\\Http\\Middleware\\ResolveManagementPayslipRun",
+   "capability:payroll.payslip.read,PAYROLL_RUN,resolved_payslip_run"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/payroll/payslips",
+  "action": "App\\Modules\\Payroll\\Http\\Controllers\\PayrollPayslipController@mine",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:payroll.payslip.read.self,SELF"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/payroll/payslips/{id}",
+  "action": "App\\Modules\\Payroll\\Http\\Controllers\\PayrollPayslipController@show",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:payroll.payslip.read.self,SELF"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/payroll/reports/summary",
+  "action": "App\\Modules\\Payroll\\Http\\Controllers\\PayrollReportController@summary",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:payroll.report.read,COMPANY"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/payroll/rules",
+  "action": "App\\Modules\\Payroll\\Http\\Controllers\\PayrollCatalogController@rules",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:payroll.run.read,COMPANY"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/payroll/rules/{id}/publish",
+  "action": "App\\Modules\\Payroll\\Http\\Controllers\\PayrollCatalogController@publishRule",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:payroll.configuration.publish,COMPANY",
+   "App\\Modules\\Platform\\Http\\Middleware\\IdempotentCommand"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/payroll/rules/{id}/retire",
+  "action": "App\\Modules\\Payroll\\Http\\Controllers\\PayrollCatalogController@retireRule",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:payroll.configuration.manage,COMPANY",
+   "App\\Modules\\Platform\\Http\\Middleware\\IdempotentCommand"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/payroll/runs",
+  "action": "App\\Modules\\Payroll\\Http\\Controllers\\PayrollRunController@index",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:payroll.run.read"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/payroll/runs",
+  "action": "App\\Modules\\Payroll\\Http\\Controllers\\PayrollRunController@store",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:payroll.run.prepare",
+   "App\\Modules\\Platform\\Http\\Middleware\\IdempotentCommand"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/payroll/runs/{id}",
+  "action": "App\\Modules\\Payroll\\Http\\Controllers\\PayrollRunController@show",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:payroll.run.read,PAYROLL_RUN"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/payroll/runs/{id}/approve",
+  "action": "App\\Modules\\Payroll\\Http\\Controllers\\PayrollRunController@approve",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "mfa.step-up",
+   "capability:payroll.run.approve,PAYROLL_RUN",
+   "App\\Modules\\Platform\\Http\\Middleware\\IdempotentCommand"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/payroll/runs/{id}/calculate",
+  "action": "App\\Modules\\Payroll\\Http\\Controllers\\PayrollRunController@calculate",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:payroll.run.prepare,PAYROLL_RUN",
+   "App\\Modules\\Platform\\Http\\Middleware\\IdempotentCommand"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/payroll/runs/{id}/cancel",
+  "action": "App\\Modules\\Payroll\\Http\\Controllers\\PayrollRunController@cancel",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:payroll.run.prepare,PAYROLL_RUN",
+   "App\\Modules\\Platform\\Http\\Middleware\\IdempotentCommand"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/payroll/runs/{id}/close",
+  "action": "App\\Modules\\Payroll\\Http\\Controllers\\PayrollRunController@close",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "mfa.step-up",
+   "capability:payroll.run.close,PAYROLL_RUN",
+   "App\\Modules\\Platform\\Http\\Middleware\\IdempotentCommand"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/payroll/runs/{id}/corrections",
+  "action": "App\\Modules\\Payroll\\Http\\Controllers\\PayrollRunController@correction",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "mfa.step-up",
+   "capability:payroll.run.correct,PAYROLL_RUN",
+   "App\\Modules\\Platform\\Http\\Middleware\\IdempotentCommand"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/payroll/runs/{id}/corrections/void",
+  "action": "App\\Modules\\Payroll\\Http\\Controllers\\PayrollRunController@voidCorrection",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "mfa.step-up",
+   "capability:payroll.run.correct,PAYROLL_RUN",
+   "App\\Modules\\Platform\\Http\\Middleware\\IdempotentCommand"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/payroll/runs/{id}/employees",
+  "action": "App\\Modules\\Payroll\\Http\\Controllers\\PayrollRunController@employees",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:payroll.run.read,PAYROLL_RUN"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/payroll/runs/{id}/exports/bank",
+  "action": "App\\Modules\\Payroll\\Http\\Controllers\\PayrollRunController@exportBank",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "mfa.step-up",
+   "capability:payroll.export,PAYROLL_RUN"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/payroll/runs/{id}/exports/tax",
+  "action": "App\\Modules\\Payroll\\Http\\Controllers\\PayrollRunController@exportTax",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "mfa.step-up",
+   "capability:payroll.export,PAYROLL_RUN"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/payroll/runs/{id}/inputs",
+  "action": "App\\Modules\\Payroll\\Http\\Controllers\\PayrollRunController@inputs",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:payroll.run.read,PAYROLL_RUN"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/payroll/runs/{id}/lock-inputs",
+  "action": "App\\Modules\\Payroll\\Http\\Controllers\\PayrollRunController@lockInputs",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:payroll.run.prepare,PAYROLL_RUN",
+   "App\\Modules\\Platform\\Http\\Middleware\\IdempotentCommand"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/payroll/runs/{id}/mark-paid",
+  "action": "App\\Modules\\Payroll\\Http\\Controllers\\PayrollRunController@markPaid",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "mfa.step-up",
+   "capability:payroll.run.close,PAYROLL_RUN",
+   "App\\Modules\\Platform\\Http\\Middleware\\IdempotentCommand"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/payroll/runs/{id}/members",
+  "action": "App\\Modules\\Payroll\\Http\\Controllers\\PayrollRunController@assignMember",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:payroll.run.prepare,PAYROLL_RUN",
+   "App\\Modules\\Platform\\Http\\Middleware\\IdempotentCommand"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/payroll/runs/{id}/publish",
+  "action": "App\\Modules\\Payroll\\Http\\Controllers\\PayrollRunController@publish",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "mfa.step-up",
+   "capability:payroll.run.publish,PAYROLL_RUN",
+   "App\\Modules\\Platform\\Http\\Middleware\\IdempotentCommand"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/payroll/runs/{id}/reconciliation",
+  "action": "App\\Modules\\Payroll\\Http\\Controllers\\PayrollRunController@reconciliation",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:payroll.run.read,PAYROLL_RUN"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/payroll/runs/{id}/reopen",
+  "action": "App\\Modules\\Payroll\\Http\\Controllers\\PayrollRunController@reopen",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "mfa.step-up",
+   "capability:payroll.run.reopen,PAYROLL_RUN",
+   "App\\Modules\\Platform\\Http\\Middleware\\IdempotentCommand"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/payroll/runs/{id}/review",
+  "action": "App\\Modules\\Payroll\\Http\\Controllers\\PayrollRunController@review",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "mfa.step-up",
+   "capability:payroll.run.review,PAYROLL_RUN",
+   "App\\Modules\\Platform\\Http\\Middleware\\IdempotentCommand"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/payroll/scheme-items/{id}/rules",
+  "action": "App\\Modules\\Payroll\\Http\\Controllers\\PayrollCatalogController@storeRule",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:payroll.configuration.manage,COMPANY",
+   "App\\Modules\\Platform\\Http\\Middleware\\IdempotentCommand"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/payroll/schemes",
+  "action": "App\\Modules\\Payroll\\Http\\Controllers\\PayrollCatalogController@schemes",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:payroll.run.read,COMPANY"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/payroll/schemes",
+  "action": "App\\Modules\\Payroll\\Http\\Controllers\\PayrollCatalogController@storeScheme",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:payroll.configuration.manage,COMPANY",
+   "App\\Modules\\Platform\\Http\\Middleware\\IdempotentCommand"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/payroll/statutory-parameters",
+  "action": "App\\Modules\\Payroll\\Http\\Controllers\\PayrollStatutoryParameterController@index",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:payroll.parameters.read,COMPANY"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/payroll/statutory-parameters",
+  "action": "App\\Modules\\Payroll\\Http\\Controllers\\PayrollStatutoryParameterController@store",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "mfa.step-up",
+   "capability:payroll.parameters.manage,COMPANY",
+   "App\\Modules\\Platform\\Http\\Middleware\\IdempotentCommand"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/performance/bonus-mappings",
+  "action": "App\\Modules\\Talent\\Http\\Controllers\\PerformanceController@bonusMappings",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:performance.report.read"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/performance/bonus-mappings",
+  "action": "App\\Modules\\Talent\\Http\\Controllers\\PerformanceController@storeBonusMapping",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:performance.result.publish,COMPANY"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/performance/bonus-mappings/{id}/approve",
+  "action": "App\\Modules\\Talent\\Http\\Controllers\\PerformanceController@approveBonusMapping",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:performance.result.publish,COMPANY"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/performance/calibration",
+  "action": "App\\Modules\\Talent\\Http\\Controllers\\PerformanceCycleController@calibrations",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:performance.calibration.manage"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/performance/cycles",
+  "action": "App\\Modules\\Talent\\Http\\Controllers\\PerformanceController@cycles",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:performance.cycle.read"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/performance/cycles",
+  "action": "App\\Modules\\Talent\\Http\\Controllers\\PerformanceController@storeCycle",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:performance.cycle.manage"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/performance/cycles/{id}/publish",
+  "action": "App\\Modules\\Talent\\Http\\Controllers\\PerformanceCycleController@publishCycle",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:performance.result.publish"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/performance/feedback",
+  "action": "App\\Modules\\Talent\\Http\\Controllers\\PerformanceCycleController@feedback",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:performance.feedback.manage"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/performance/feedback",
+  "action": "App\\Modules\\Talent\\Http\\Controllers\\PerformanceCycleController@storeFeedback",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:performance.feedback.manage"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/performance/goals",
+  "action": "App\\Modules\\Talent\\Http\\Controllers\\PerformanceCycleController@goals",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:performance.goal.manage"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/performance/goals",
+  "action": "App\\Modules\\Talent\\Http\\Controllers\\PerformanceCycleController@storeGoal",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:performance.goal.manage"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/performance/indicators",
+  "action": "App\\Modules\\Talent\\Http\\Controllers\\PerformanceCycleController@indicators",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:performance.indicator.manage"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/performance/indicators",
+  "action": "App\\Modules\\Talent\\Http\\Controllers\\PerformanceCycleController@storeIndicator",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:performance.indicator.manage"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/performance/reports",
+  "action": "App\\Modules\\Talent\\Http\\Controllers\\PerformanceCycleController@reports",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:performance.report.read"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/performance/results",
+  "action": "App\\Modules\\Talent\\Http\\Controllers\\PerformanceCycleController@results",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:performance.result.publish"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/performance/reviews",
+  "action": "App\\Modules\\Talent\\Http\\Controllers\\PerformanceController@reviews",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:performance.review.manage"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/performance/reviews",
+  "action": "App\\Modules\\Talent\\Http\\Controllers\\PerformanceController@storeReview",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:performance.review.manage"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/performance/reviews/{id}/appeals",
+  "action": "App\\Modules\\Talent\\Http\\Controllers\\PerformanceController@storeAppeal",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:performance.appeal.manage"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/performance/reviews/{id}/calibration",
+  "action": "App\\Modules\\Talent\\Http\\Controllers\\PerformanceCycleController@storeCalibration",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:performance.calibration.manage"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/performance/reviews/{id}/submit",
+  "action": "App\\Modules\\Talent\\Http\\Controllers\\PerformanceController@submitReview",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:performance.review.submit"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/performance/templates",
+  "action": "App\\Modules\\Talent\\Http\\Controllers\\PerformanceTemplateController@index",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:performance.cycle.read"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/performance/templates",
+  "action": "App\\Modules\\Talent\\Http\\Controllers\\PerformanceTemplateController@store",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:performance.cycle.manage"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/persons",
+  "action": "App\\Modules\\People\\Http\\Controllers\\PersonController@store",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:people.employee.manage",
+   "App\\Modules\\Platform\\Http\\Middleware\\IdempotentCommand"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/platform/features",
+  "action": "App\\Modules\\Platform\\Http\\Controllers\\FeatureFlagController@index",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:platform.feature.manage"
+  ]
+ },
+ {
+  "method": "PUT",
+  "uri": "v1/platform/features/{flag}",
+  "action": "App\\Modules\\Platform\\Http\\Controllers\\FeatureFlagController@update",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:platform.feature.manage",
+   "App\\Modules\\Platform\\Http\\Middleware\\IdempotentCommand"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/positions",
+  "action": "App\\Modules\\Organization\\Http\\Controllers\\PositionController@index",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:org.position.read"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/positions",
+  "action": "App\\Modules\\Organization\\Http\\Controllers\\PositionController@store",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "mfa.enrolled",
+   "capability:org.position.manage"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/positions/export",
+  "action": "App\\Modules\\Organization\\Http\\Controllers\\PositionController@export",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:org.position.export,COMPANY"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/positions/grades",
+  "action": "App\\Modules\\Organization\\Http\\Controllers\\PositionCatalogController@grades",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:org.position.grade.manage,COMPANY"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/positions/grades",
+  "action": "App\\Modules\\Organization\\Http\\Controllers\\PositionCatalogController@storeGrade",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "mfa.enrolled",
+   "capability:org.position.grade.manage,COMPANY"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/positions/{id}",
+  "action": "App\\Modules\\Organization\\Http\\Controllers\\PositionController@show",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:org.position.read"
+  ]
+ },
+ {
+  "method": "PATCH",
+  "uri": "v1/positions/{id}",
+  "action": "App\\Modules\\Organization\\Http\\Controllers\\PositionController@update",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "mfa.enrolled",
+   "capability:org.position.manage"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/positions/{id}/requirements",
+  "action": "App\\Modules\\Organization\\Http\\Controllers\\PositionCatalogController@requirements",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:org.position.qualification.manage,COMPANY"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/positions/{id}/requirements",
+  "action": "App\\Modules\\Organization\\Http\\Controllers\\PositionCatalogController@storeRequirements",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "mfa.enrolled",
+   "capability:org.position.qualification.manage,COMPANY"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/positions/{id}/staff",
+  "action": "App\\Modules\\Organization\\Http\\Controllers\\PositionCatalogController@staff",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:org.position.staff.read,COMPANY"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/recruitment/board",
+  "action": "App\\Modules\\Talent\\Http\\Controllers\\RecruitmentFunnelController@board",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:recruitment.requisition.read"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/recruitment/budget",
+  "action": "App\\Modules\\Talent\\Http\\Controllers\\RecruitmentFunnelController@budget",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:recruitment.requisition.read"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/recruitment/candidates",
+  "action": "App\\Modules\\Talent\\Http\\Controllers\\RecruitmentFunnelController@candidates",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:recruitment.candidate.read"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/recruitment/candidates",
+  "action": "App\\Modules\\Talent\\Http\\Controllers\\RecruitmentController@storeCandidate",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:recruitment.candidate.manage"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/recruitment/candidates/imports",
+  "action": "App\\Modules\\Talent\\Http\\Controllers\\RecruitmentFunnelController@importCandidates",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "mfa.enrolled",
+   "capability:recruitment.candidate.import"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/recruitment/candidates/{id}/applications",
+  "action": "App\\Modules\\Talent\\Http\\Controllers\\RecruitmentController@applications",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:recruitment.candidate.read"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/recruitment/candidates/{id}/applications",
+  "action": "App\\Modules\\Talent\\Http\\Controllers\\RecruitmentController@storeApplication",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:recruitment.candidate.manage"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/recruitment/candidates/{id}/communications",
+  "action": "App\\Modules\\Talent\\Http\\Controllers\\RecruitmentFunnelController@communications",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:recruitment.communication.manage"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/recruitment/candidates/{id}/communications",
+  "action": "App\\Modules\\Talent\\Http\\Controllers\\RecruitmentFunnelController@storeCommunication",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:recruitment.communication.manage"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/recruitment/candidates/{id}/convert",
+  "action": "App\\Modules\\Talent\\Http\\Controllers\\RecruitmentFunnelController@convert",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "mfa.enrolled",
+   "capability:recruitment.candidate.convert,COMPANY"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/recruitment/candidates/{id}/evaluations",
+  "action": "App\\Modules\\Talent\\Http\\Controllers\\RecruitmentFunnelController@evaluations",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:recruitment.evaluation.manage"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/recruitment/candidates/{id}/evaluations",
+  "action": "App\\Modules\\Talent\\Http\\Controllers\\RecruitmentFunnelController@storeEvaluation",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:recruitment.evaluation.manage"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/recruitment/candidates/{id}/interviews",
+  "action": "App\\Modules\\Talent\\Http\\Controllers\\RecruitmentController@interviews",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:recruitment.interview.manage"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/recruitment/candidates/{id}/interviews",
+  "action": "App\\Modules\\Talent\\Http\\Controllers\\RecruitmentController@storeInterview",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:recruitment.interview.manage"
+  ]
+ },
+ {
+  "method": "PATCH",
+  "uri": "v1/recruitment/candidates/{id}/stage",
+  "action": "App\\Modules\\Talent\\Http\\Controllers\\RecruitmentController@moveCandidateStage",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:recruitment.candidate.manage"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/recruitment/candidates/{id}/talent-pool",
+  "action": "App\\Modules\\Talent\\Http\\Controllers\\RecruitmentFunnelController@talentPool",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:recruitment.talent-pool.manage"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/recruitment/candidates/{id}/talent-pool",
+  "action": "App\\Modules\\Talent\\Http\\Controllers\\RecruitmentFunnelController@storeTalentPoolTag",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:recruitment.talent-pool.manage"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/recruitment/offers",
+  "action": "App\\Modules\\Talent\\Http\\Controllers\\RecruitmentController@offers",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:recruitment.offer.manage"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/recruitment/offers",
+  "action": "App\\Modules\\Talent\\Http\\Controllers\\RecruitmentController@storeOffer",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:recruitment.offer.manage"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/recruitment/offers/{id}/accept",
+  "action": "App\\Modules\\Talent\\Http\\Controllers\\RecruitmentController@acceptOffer",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:recruitment.offer.accept"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/recruitment/reports",
+  "action": "App\\Modules\\Talent\\Http\\Controllers\\RecruitmentFunnelController@reports",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:recruitment.requisition.read"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/recruitment/requisitions",
+  "action": "App\\Modules\\Talent\\Http\\Controllers\\RecruitmentController@requisitions",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:recruitment.requisition.read"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/recruitment/requisitions",
+  "action": "App\\Modules\\Talent\\Http\\Controllers\\RecruitmentController@storeRequisition",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:recruitment.requisition.manage"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/recruitment/requisitions/export",
+  "action": "App\\Modules\\Talent\\Http\\Controllers\\RecruitmentController@exportRequisitions",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:recruitment.requisition.export",
+   "capability:recruitment.requisition.read"
+  ]
+ },
+ {
+  "method": "PATCH",
+  "uri": "v1/recruitment/requisitions/{id}",
+  "action": "App\\Modules\\Talent\\Http\\Controllers\\RecruitmentController@updateRequisition",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:recruitment.requisition.manage"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/recruitment/requisitions/{id}/close",
+  "action": "App\\Modules\\Talent\\Http\\Controllers\\RecruitmentController@closeRequisition",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:recruitment.requisition.manage"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/recruitment/requisitions/{id}/openings",
+  "action": "App\\Modules\\Talent\\Http\\Controllers\\RecruitmentOpeningController@index",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:recruitment.requisition.read"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/recruitment/requisitions/{id}/openings",
+  "action": "App\\Modules\\Talent\\Http\\Controllers\\RecruitmentOpeningController@store",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:recruitment.requisition.manage",
+   "App\\Modules\\Platform\\Http\\Middleware\\IdempotentCommand"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/reporting/dashboard",
+  "action": "App\\Modules\\Reporting\\Http\\Controllers\\DashboardController@show",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:reporting.dashboard.read"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/reporting/dashboard/metrics/{metric}",
+  "action": "App\\Modules\\Reporting\\Http\\Controllers\\DashboardController@metric",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:reporting.dashboard.read"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/reporting/definitions",
+  "action": "App\\Modules\\Reporting\\Http\\Controllers\\ReportingController@definitions",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:reporting.report.read"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/reporting/definitions",
+  "action": "App\\Modules\\Reporting\\Http\\Controllers\\ReportingController@createDefinition",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "mfa.step-up",
+   "capability:reporting.definition.manage,COMPANY"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/reporting/exports",
+  "action": "App\\Modules\\Reporting\\Http\\Controllers\\ReportingController@exports",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:reporting.export.read"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/reporting/exports",
+  "action": "App\\Modules\\Reporting\\Http\\Controllers\\ReportingController@createExport",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "throttle:10,1",
+   "mfa.step-up",
+   "capability:reporting.export,COMPANY"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/reporting/exports/{jobId}/download",
+  "action": "App\\Modules\\Reporting\\Http\\Controllers\\ReportingController@download",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:reporting.export"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/reporting/run",
+  "action": "App\\Modules\\Reporting\\Http\\Controllers\\ReportingController@run",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:reporting.report.read"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/reporting/subscription-executions/{executionId}",
+  "action": "App\\Modules\\Reporting\\Http\\Controllers\\ReportSubscriptionController@execution",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:reporting.report.read"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/reporting/subscriptions",
+  "action": "App\\Modules\\Reporting\\Http\\Controllers\\ReportSubscriptionController@index",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:reporting.subscription.manage"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/reporting/subscriptions",
+  "action": "App\\Modules\\Reporting\\Http\\Controllers\\ReportSubscriptionController@store",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "mfa.step-up",
+   "capability:reporting.subscription.manage,COMPANY"
+  ]
+ },
+ {
+  "method": "PATCH",
+  "uri": "v1/reporting/subscriptions/{subscriptionId}",
+  "action": "App\\Modules\\Reporting\\Http\\Controllers\\ReportSubscriptionController@update",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "mfa.step-up",
+   "capability:reporting.subscription.manage,COMPANY"
+  ]
+ },
+ {
+  "method": "DELETE",
+  "uri": "v1/reporting/subscriptions/{subscriptionId}",
+  "action": "App\\Modules\\Reporting\\Http\\Controllers\\ReportSubscriptionController@destroy",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "mfa.step-up",
+   "capability:reporting.subscription.manage,COMPANY"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/roles",
+  "action": "App\\Modules\\IAM\\Http\\Controllers\\AuthorizationAdminController@roles",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "mfa.enrolled",
+   "capability:iam.role.read,COMPANY"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/roles",
+  "action": "App\\Modules\\IAM\\Http\\Controllers\\RoleAdminController@store",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "mfa.enrolled",
+   "mfa.step-up",
+   "capability:iam.role.create,COMPANY"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/roles/{id}",
+  "action": "App\\Modules\\IAM\\Http\\Controllers\\RoleAdminController@show",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "mfa.enrolled",
+   "capability:iam.role.read,COMPANY"
+  ]
+ },
+ {
+  "method": "PATCH",
+  "uri": "v1/roles/{id}",
+  "action": "App\\Modules\\IAM\\Http\\Controllers\\RoleAdminController@update",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "mfa.enrolled",
+   "mfa.step-up",
+   "capability:iam.role.update,COMPANY"
+  ]
+ },
+ {
+  "method": "DELETE",
+  "uri": "v1/roles/{id}",
+  "action": "App\\Modules\\IAM\\Http\\Controllers\\RoleAdminController@destroy",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "mfa.enrolled",
+   "mfa.step-up",
+   "capability:iam.role.delete,COMPANY"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/roles/{id}/activate",
+  "action": "App\\Modules\\IAM\\Http\\Controllers\\RoleAdminController@activate",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "mfa.enrolled",
+   "mfa.step-up",
+   "capability:iam.role.update,COMPANY"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/roles/{id}/authorization",
+  "action": "App\\Modules\\IAM\\Http\\Controllers\\RoleAuthorizationController@show",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "mfa.enrolled",
+   "capability:iam.role.read,COMPANY"
+  ]
+ },
+ {
+  "method": "PUT",
+  "uri": "v1/roles/{id}/authorization",
+  "action": "App\\Modules\\IAM\\Http\\Controllers\\RoleAuthorizationController@update",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "mfa.enrolled",
+   "mfa.step-up",
+   "capability:iam.role.authorize,COMPANY"
+  ]
+ },
+ {
+  "method": "PUT",
+  "uri": "v1/roles/{id}/capabilities",
+  "action": "App\\Modules\\IAM\\Http\\Controllers\\RoleAdminController@capabilities",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "mfa.enrolled",
+   "mfa.step-up",
+   "capability:iam.role.manage,COMPANY"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/roles/{id}/copy",
+  "action": "App\\Modules\\IAM\\Http\\Controllers\\RoleAdminController@copy",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "mfa.enrolled",
+   "mfa.step-up",
+   "capability:iam.role.copy,COMPANY"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/roles/{id}/disable",
+  "action": "App\\Modules\\IAM\\Http\\Controllers\\RoleAdminController@disable",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "mfa.enrolled",
+   "mfa.step-up",
+   "capability:iam.role.update,COMPANY"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/roles/{id}/disable-preview",
+  "action": "App\\Modules\\IAM\\Http\\Controllers\\RoleAdminController@disablePreview",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "mfa.enrolled",
+   "capability:iam.role.read,COMPANY"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/roles/{id}/member-changes",
+  "action": "App\\Modules\\IAM\\Http\\Controllers\\RoleAdminController@memberChanges",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "mfa.enrolled",
+   "mfa.step-up",
+   "capability:iam.user.assign-roles,COMPANY",
+   "App\\Modules\\Platform\\Http\\Middleware\\IdempotentCommand"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/roles/{id}/members",
+  "action": "App\\Modules\\IAM\\Http\\Controllers\\RoleAdminController@members",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "mfa.enrolled",
+   "capability:iam.role.read,COMPANY",
+   "capability:iam.user.read,COMPANY"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/roles/{id}/pages",
+  "action": "App\\Modules\\IAM\\Http\\Controllers\\RolePageController@index",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "mfa.enrolled",
+   "capability:iam.role.read,COMPANY"
+  ]
+ },
+ {
+  "method": "PUT",
+  "uri": "v1/roles/{id}/pages",
+  "action": "App\\Modules\\IAM\\Http\\Controllers\\RolePageController@update",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "mfa.enrolled",
+   "mfa.step-up",
+   "capability:iam.role.manage,COMPANY"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/system/authorization/preview-change",
+  "action": "App\\Modules\\IAM\\Http\\Controllers\\AuthorizationPreviewController@preview",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "mfa.enrolled",
+   "capability:iam.permission.read,COMPANY"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/system/calendars/publish",
+  "action": "App\\Modules\\Time\\Http\\Controllers\\CalendarAdminController@publish",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "mfa.enrolled",
+   "mfa.step-up",
+   "capability:time.calendar.manage,COMPANY"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/system/company-profile",
+  "action": "App\\Modules\\Organization\\Http\\Controllers\\CompanyProfileController@show",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:system.settings.manage,COMPANY"
+  ]
+ },
+ {
+  "method": "PATCH",
+  "uri": "v1/system/company-profile",
+  "action": "App\\Modules\\Organization\\Http\\Controllers\\CompanyProfileController@save",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:system.settings.manage,COMPANY"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/system/data-scopes",
+  "action": "App\\Modules\\IAM\\Http\\Controllers\\DataScopeAdminController@index",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "mfa.enrolled",
+   "capability:iam.scope.manage,COMPANY"
+  ]
+ },
+ {
+  "method": "PUT",
+  "uri": "v1/system/data-scopes/{id}",
+  "action": "App\\Modules\\IAM\\Http\\Controllers\\DataScopeAdminController@update",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "mfa.enrolled",
+   "mfa.step-up",
+   "capability:iam.scope.manage,COMPANY"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/system/dictionaries",
+  "action": "App\\Modules\\Platform\\Http\\Controllers\\DictionaryAdminController@dictionaries",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "mfa.enrolled",
+   "capability:system.dictionary.manage,COMPANY"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/system/dictionaries",
+  "action": "App\\Modules\\Platform\\Http\\Controllers\\DictionaryAdminController@storeDictionary",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "mfa.enrolled",
+   "capability:system.dictionary.manage,COMPANY"
+  ]
+ },
+ {
+  "method": "PATCH",
+  "uri": "v1/system/dictionaries/{id}",
+  "action": "App\\Modules\\Platform\\Http\\Controllers\\DictionaryAdminController@updateDictionary",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "mfa.enrolled",
+   "capability:system.dictionary.manage,COMPANY"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/system/field-policies",
+  "action": "App\\Modules\\IAM\\Http\\Controllers\\FieldPolicyAdminController@index",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "mfa.enrolled",
+   "capability:iam.field.manage,COMPANY"
+  ]
+ },
+ {
+  "method": "PUT",
+  "uri": "v1/system/field-policies/{field_key}",
+  "action": "App\\Modules\\IAM\\Http\\Controllers\\FieldPolicyAdminController@update",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "mfa.enrolled",
+   "mfa.step-up",
+   "capability:iam.field.manage,COMPANY"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/system/menus",
+  "action": "App\\Modules\\IAM\\Http\\Controllers\\MenuAdminController@index",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "mfa.enrolled",
+   "capability:iam.menu.manage,COMPANY"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/system/menus",
+  "action": "App\\Modules\\IAM\\Http\\Controllers\\MenuAdminController@store",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "mfa.enrolled",
+   "capability:iam.menu.manage,COMPANY"
+  ]
+ },
+ {
+  "method": "PATCH",
+  "uri": "v1/system/menus/{page_code}",
+  "action": "App\\Modules\\IAM\\Http\\Controllers\\MenuAdminController@update",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "mfa.enrolled",
+   "capability:iam.menu.manage,COMPANY"
+  ]
+ },
+ {
+  "method": "DELETE",
+  "uri": "v1/system/menus/{page_code}",
+  "action": "App\\Modules\\IAM\\Http\\Controllers\\MenuAdminController@destroy",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "mfa.enrolled",
+   "capability:iam.menu.manage,COMPANY"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/system/pages",
+  "action": "App\\Modules\\IAM\\Http\\Controllers\\PageAdminController@index",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "mfa.enrolled",
+   "capability:iam.page.read,COMPANY"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/system/pages",
+  "action": "App\\Modules\\IAM\\Http\\Controllers\\PageAdminController@store",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "mfa.enrolled",
+   "mfa.step-up",
+   "capability:iam.page.create,COMPANY"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/system/pages/sync",
+  "action": "App\\Modules\\IAM\\Http\\Controllers\\PageAdminController@sync",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "mfa.enrolled",
+   "mfa.step-up",
+   "capability:iam.page.sync,COMPANY"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/system/pages/{pageCode}",
+  "action": "App\\Modules\\IAM\\Http\\Controllers\\PageAdminController@show",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "mfa.enrolled",
+   "capability:iam.page.read,COMPANY"
+  ]
+ },
+ {
+  "method": "PATCH",
+  "uri": "v1/system/pages/{pageCode}",
+  "action": "App\\Modules\\IAM\\Http\\Controllers\\PageAdminController@update",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "mfa.enrolled",
+   "mfa.step-up",
+   "capability:iam.page.update,COMPANY"
+  ]
+ },
+ {
+  "method": "DELETE",
+  "uri": "v1/system/pages/{pageCode}",
+  "action": "App\\Modules\\IAM\\Http\\Controllers\\PageAdminController@destroy",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "mfa.enrolled",
+   "mfa.step-up",
+   "capability:iam.page.delete,COMPANY"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/system/pages/{pageCode}/disable",
+  "action": "App\\Modules\\IAM\\Http\\Controllers\\PageAdminController@disable",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "mfa.enrolled",
+   "mfa.step-up",
+   "capability:iam.page.disable,COMPANY"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/system/pages/{pageCode}/permissions",
+  "action": "App\\Modules\\IAM\\Http\\Controllers\\PermissionAdminController@pagePermissions",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "mfa.enrolled",
+   "capability:iam.permission.read,COMPANY"
+  ]
+ },
+ {
+  "method": "PUT",
+  "uri": "v1/system/pages/{pageCode}/permissions",
+  "action": "App\\Modules\\IAM\\Http\\Controllers\\PermissionAdminController@replacePagePermissions",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "mfa.enrolled",
+   "mfa.step-up",
+   "capability:iam.page.bind-permission,COMPANY"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/system/pages/{pageCode}/publish",
+  "action": "App\\Modules\\IAM\\Http\\Controllers\\PageAdminController@publish",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "mfa.enrolled",
+   "mfa.step-up",
+   "capability:iam.page.publish,COMPANY"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/system/pages/{pageCode}/ui-permissions",
+  "action": "App\\Modules\\IAM\\Http\\Controllers\\PermissionAdminController@pageUiPermissions",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "mfa.enrolled",
+   "capability:iam.permission.read,COMPANY"
+  ]
+ },
+ {
+  "method": "PUT",
+  "uri": "v1/system/pages/{pageCode}/ui-permissions",
+  "action": "App\\Modules\\IAM\\Http\\Controllers\\PermissionAdminController@replacePageUiPermissions",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "mfa.enrolled",
+   "mfa.step-up",
+   "capability:iam.permission.read,COMPANY",
+   "capability:iam.page.bind-permission,COMPANY"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/system/parameters",
+  "action": "App\\Modules\\Platform\\Http\\Controllers\\DictionaryAdminController@parameters",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "mfa.enrolled",
+   "capability:system.parameter.manage,COMPANY"
+  ]
+ },
+ {
+  "method": "PUT",
+  "uri": "v1/system/parameters",
+  "action": "App\\Modules\\Platform\\Http\\Controllers\\DictionaryAdminController@updateParameter",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "mfa.enrolled",
+   "capability:system.parameter.manage,COMPANY"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/system/permissions",
+  "action": "App\\Modules\\IAM\\Http\\Controllers\\PermissionAdminController@index",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "mfa.enrolled",
+   "capability:iam.permission.read,COMPANY"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/system/permissions",
+  "action": "App\\Modules\\IAM\\Http\\Controllers\\PermissionAdminController@store",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "mfa.enrolled",
+   "mfa.step-up",
+   "capability:iam.permission.create,COMPANY"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/system/permissions/{code}",
+  "action": "App\\Modules\\IAM\\Http\\Controllers\\PermissionAdminController@show",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "mfa.enrolled",
+   "capability:iam.permission.read,COMPANY"
+  ]
+ },
+ {
+  "method": "PATCH",
+  "uri": "v1/system/permissions/{code}",
+  "action": "App\\Modules\\IAM\\Http\\Controllers\\PermissionAdminController@update",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "mfa.enrolled",
+   "mfa.step-up",
+   "capability:iam.permission.update,COMPANY"
+  ]
+ },
+ {
+  "method": "DELETE",
+  "uri": "v1/system/permissions/{code}",
+  "action": "App\\Modules\\IAM\\Http\\Controllers\\PermissionAdminController@destroy",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "mfa.enrolled",
+   "mfa.step-up",
+   "capability:iam.permission.retire,COMPANY"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/system/permissions/{code}/activate",
+  "action": "App\\Modules\\IAM\\Http\\Controllers\\PermissionAdminController@activate",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "mfa.enrolled",
+   "mfa.step-up",
+   "capability:iam.permission.activate,COMPANY"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/system/permissions/{code}/retire",
+  "action": "App\\Modules\\IAM\\Http\\Controllers\\PermissionAdminController@retire",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "mfa.enrolled",
+   "mfa.step-up",
+   "capability:iam.permission.retire,COMPANY"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/system/registered-resources",
+  "action": "App\\Modules\\IAM\\Http\\Controllers\\RegisteredResourceController@index",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "mfa.enrolled",
+   "capability:iam.page.read,COMPANY"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/tasks/my",
+  "action": "App\\Modules\\Workflow\\Http\\Controllers\\TaskController@my",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "App\\Modules\\Workflow\\Http\\Middleware\\WorkflowPrincipalContext",
+   "capability:workflow.case.read"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/time/attendance",
+  "action": "App\\Modules\\Time\\Http\\Controllers\\AttendanceController@month",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:time.attendance.read"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/time/attendance/closings",
+  "action": "App\\Modules\\Time\\Http\\Controllers\\AttendanceClosingController@close",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:time.attendance.manage"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/time/attendance/closings",
+  "action": "App\\Modules\\Time\\Http\\Controllers\\AttendanceOpsController@closings",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:time.attendance.read"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/time/attendance/closings/{id}/reopen",
+  "action": "App\\Modules\\Time\\Http\\Controllers\\AttendanceClosingController@reopen",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:time.attendance.reopen"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/time/attendance/corrections",
+  "action": "App\\Modules\\Time\\Http\\Controllers\\AttendanceController@correct",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:time.attendance.correct.request",
+   "App\\Modules\\Platform\\Http\\Middleware\\IdempotentCommand"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/time/attendance/devices",
+  "action": "App\\Modules\\Time\\Http\\Controllers\\AttendanceOpsController@devices",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:time.attendance.device.read"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/time/attendance/recalculate",
+  "action": "App\\Modules\\Time\\Http\\Controllers\\AttendanceClosingController@recalculate",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:time.attendance.manage"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/time/attendance/recalculations/{id}",
+  "action": "App\\Modules\\Time\\Http\\Controllers\\AttendanceClosingController@recalculation",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:time.attendance.manage"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/time/attendance/recalculations/{id}/retry",
+  "action": "App\\Modules\\Time\\Http\\Controllers\\AttendanceClosingController@retryRecalculation",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:time.attendance.manage"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/time/attendance/records",
+  "action": "App\\Modules\\Time\\Http\\Controllers\\AttendanceRecordController@index",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:time.attendance.read"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/time/attendance/records/export",
+  "action": "App\\Modules\\Time\\Http\\Controllers\\AttendanceRecordController@export",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:time.attendance.export"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/time/attendance/rules",
+  "action": "App\\Modules\\Time\\Http\\Controllers\\AttendanceOpsController@rules",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:time.attendance.rule.read"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/time/attendance/rules",
+  "action": "App\\Modules\\Time\\Http\\Controllers\\AttendanceOpsController@publishRule",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:time.attendance.rule.manage"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/time/attendance/{employment_id}",
+  "action": "App\\Modules\\Time\\Http\\Controllers\\AttendanceController@days",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:time.attendance.read"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/time/calendars",
+  "action": "App\\Modules\\Time\\Http\\Controllers\\TimeCatalogController@calendar",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:time.calendar.read"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/time/leave/balances",
+  "action": "App\\Modules\\Time\\Http\\Controllers\\LeaveController@balances",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:time.leave.read"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/time/leave/ledger",
+  "action": "App\\Modules\\Time\\Http\\Controllers\\LeaveController@ledger",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:time.leave.ledger.read"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/time/leave/policies",
+  "action": "App\\Modules\\Time\\Http\\Controllers\\LeavePolicyController@store",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:time.leave.policy.manage,COMPANY",
+   "App\\Modules\\Platform\\Http\\Middleware\\IdempotentCommand"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/time/leave/policies",
+  "action": "App\\Modules\\Time\\Http\\Controllers\\TimeCatalogController@leavePolicies",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:time.leave.read"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/time/leave/policies/{id}/retire",
+  "action": "App\\Modules\\Time\\Http\\Controllers\\LeavePolicyController@retire",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:time.leave.policy.manage,COMPANY",
+   "App\\Modules\\Platform\\Http\\Middleware\\IdempotentCommand"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/time/leave/preview",
+  "action": "App\\Modules\\Time\\Http\\Controllers\\LeaveController@preview",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:time.leave.read"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/time/leave/reports/summary",
+  "action": "App\\Modules\\Time\\Http\\Controllers\\LeaveReportController@summary",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:time.leave.read"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/time/leave/requests",
+  "action": "App\\Modules\\Time\\Http\\Controllers\\LeaveController@requests",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:time.leave.read"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/time/leave/requests",
+  "action": "App\\Modules\\Time\\Http\\Controllers\\LeaveController@request",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:time.leave.request"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/time/leave/requests/on-behalf",
+  "action": "App\\Modules\\Time\\Http\\Controllers\\LeaveOnBehalfController@store",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:time.leave.request.on-behalf,COMPANY",
+   "App\\Modules\\Platform\\Http\\Middleware\\IdempotentCommand"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/time/leave/requests/{caseId}/cancel",
+  "action": "App\\Modules\\Time\\Http\\Controllers\\LeaveController@cancel",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:time.leave.request.cancel"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/time/leave/requests/{caseId}/revoke",
+  "action": "App\\Modules\\Time\\Http\\Controllers\\LeaveAdminController@revoke",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:time.leave.admin",
+   "App\\Modules\\Platform\\Http\\Middleware\\IdempotentCommand"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/time/leave/types",
+  "action": "App\\Modules\\Time\\Http\\Controllers\\TimeCatalogController@leaveTypes",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:time.leave.read"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/time/leave/types",
+  "action": "App\\Modules\\Time\\Http\\Controllers\\LeaveTypeController@store",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:time.leave.type.manage,COMPANY",
+   "App\\Modules\\Platform\\Http\\Middleware\\IdempotentCommand"
+  ]
+ },
+ {
+  "method": "PATCH",
+  "uri": "v1/time/leave/types/{id}",
+  "action": "App\\Modules\\Time\\Http\\Controllers\\LeaveTypeController@update",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:time.leave.type.manage,COMPANY",
+   "App\\Modules\\Platform\\Http\\Middleware\\IdempotentCommand"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/time/overtime/policies",
+  "action": "App\\Modules\\Time\\Http\\Controllers\\TimeCatalogController@overtimePolicies",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:time.overtime.read"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/time/overtime/policies",
+  "action": "App\\Modules\\Time\\Http\\Controllers\\TimeCatalogController@storeOvertimePolicy",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:time.overtime.manage,COMPANY",
+   "App\\Modules\\Platform\\Http\\Middleware\\IdempotentCommand"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/time/overtime/policies/{id}/retire",
+  "action": "App\\Modules\\Time\\Http\\Controllers\\TimeCatalogController@retireOvertimePolicy",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:time.overtime.manage,COMPANY",
+   "App\\Modules\\Platform\\Http\\Middleware\\IdempotentCommand"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/time/overtime/records",
+  "action": "App\\Modules\\Time\\Http\\Controllers\\TimeCatalogController@overtimeRecords",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:time.overtime.read"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/time/overtime/requests",
+  "action": "App\\Modules\\Time\\Http\\Controllers\\OvertimeRequestController@index",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:time.overtime.read"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/time/overtime/requests",
+  "action": "App\\Modules\\Time\\Http\\Controllers\\OvertimeRequestController@store",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:time.overtime.request"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/time/overtime/requests/{id}/approve",
+  "action": "App\\Modules\\Time\\Http\\Controllers\\OvertimeRequestController@approve",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:workflow.case.decide"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/time/overtime/requests/{id}/confirm",
+  "action": "App\\Modules\\Time\\Http\\Controllers\\OvertimeRequestController@confirm",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:time.overtime.confirm"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/time/overtime/settlements",
+  "action": "App\\Modules\\Time\\Http\\Controllers\\OvertimeController@settlements",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:time.overtime.read"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/time/overtime/timeoff-balances",
+  "action": "App\\Modules\\Time\\Http\\Controllers\\OvertimeRequestController@timeoffBalances",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:time.timeoff.read"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/time/punches",
+  "action": "App\\Modules\\Time\\Http\\Controllers\\AttendanceRecordController@punches",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:time.punch.read"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/time/punches/import",
+  "action": "App\\Modules\\Time\\Http\\Controllers\\AttendanceController@importPunches",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:time.punch.import",
+   "App\\Modules\\Platform\\Http\\Middleware\\IdempotentCommand"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/time/shift-schedules",
+  "action": "App\\Modules\\Time\\Http\\Controllers\\AttendanceOpsController@schedules",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:time.shift.schedule.read"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/time/shift-schedules",
+  "action": "App\\Modules\\Time\\Http\\Controllers\\AttendanceOpsController@storeSchedule",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:time.shift.schedule.manage",
+   "App\\Modules\\Platform\\Http\\Middleware\\IdempotentCommand"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/time/shifts",
+  "action": "App\\Modules\\Time\\Http\\Controllers\\ShiftAdminController@store",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:time.shift.manage,COMPANY",
+   "App\\Modules\\Platform\\Http\\Middleware\\IdempotentCommand"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/time/shifts",
+  "action": "App\\Modules\\Time\\Http\\Controllers\\TimeCatalogController@shifts",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:time.shift.read"
+  ]
+ },
+ {
+  "method": "PATCH",
+  "uri": "v1/time/shifts/{id}",
+  "action": "App\\Modules\\Time\\Http\\Controllers\\ShiftAdminController@update",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:time.shift.manage,COMPANY",
+   "App\\Modules\\Platform\\Http\\Middleware\\IdempotentCommand"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/time/shifts/{id}/disable",
+  "action": "App\\Modules\\Time\\Http\\Controllers\\ShiftAdminController@disable",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:time.shift.manage,COMPANY",
+   "App\\Modules\\Platform\\Http\\Middleware\\IdempotentCommand"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/training/checkins",
+  "action": "App\\Modules\\Talent\\Http\\Controllers\\TrainingController@checkins",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:training.checkin.manage,COMPANY"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/training/courses",
+  "action": "App\\Modules\\Talent\\Http\\Controllers\\TrainingController@courses",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:training.course.manage,COMPANY"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/training/courses",
+  "action": "App\\Modules\\Talent\\Http\\Controllers\\TrainingController@storeCourse",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:training.course.manage,COMPANY"
+  ]
+ },
+ {
+  "method": "PATCH",
+  "uri": "v1/training/courses/{id}",
+  "action": "App\\Modules\\Talent\\Http\\Controllers\\TrainingController@updateCourse",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:training.course.manage,COMPANY"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/training/enrollments",
+  "action": "App\\Modules\\Talent\\Http\\Controllers\\TrainingController@enrollments",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:training.enrollment.manage"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/training/enrollments",
+  "action": "App\\Modules\\Talent\\Http\\Controllers\\TrainingController@storeEnrollment",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:training.enrollment.manage"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/training/enrollments/{id}/cancel",
+  "action": "App\\Modules\\Talent\\Http\\Controllers\\TrainingController@cancelEnrollment",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:training.enrollment.manage"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/training/enrollments/{id}/complete",
+  "action": "App\\Modules\\Talent\\Http\\Controllers\\TrainingController@completeEnrollment",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:training.completion.manage"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/training/exams",
+  "action": "App\\Modules\\Talent\\Http\\Controllers\\TrainingController@exams",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:training.exam.manage,COMPANY"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/training/exams",
+  "action": "App\\Modules\\Talent\\Http\\Controllers\\TrainingController@storeExam",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:training.exam.manage,COMPANY"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/training/exams/{id}/attempts",
+  "action": "App\\Modules\\Talent\\Http\\Controllers\\TrainingController@submitExamAttempt",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:training.exam.manage,COMPANY"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/training/exams/{id}/publish",
+  "action": "App\\Modules\\Talent\\Http\\Controllers\\TrainingController@publishExam",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:training.exam.manage,COMPANY"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/training/feedback",
+  "action": "App\\Modules\\Talent\\Http\\Controllers\\TrainingController@feedback",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:training.feedback.manage"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/training/feedback",
+  "action": "App\\Modules\\Talent\\Http\\Controllers\\TrainingController@storeFeedback",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:training.feedback.manage"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/training/plans",
+  "action": "App\\Modules\\Talent\\Http\\Controllers\\TrainingController@plans",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:training.plan.manage,COMPANY"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/training/plans",
+  "action": "App\\Modules\\Talent\\Http\\Controllers\\TrainingController@storePlan",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:training.plan.manage,COMPANY"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/training/programs",
+  "action": "App\\Modules\\Talent\\Http\\Controllers\\TrainingController@programs",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:training.program.read"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/training/programs",
+  "action": "App\\Modules\\Talent\\Http\\Controllers\\TrainingController@storeProgram",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:training.program.manage"
+  ]
+ },
+ {
+  "method": "PATCH",
+  "uri": "v1/training/programs/{id}",
+  "action": "App\\Modules\\Talent\\Http\\Controllers\\TrainingController@updateProgram",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:training.program.manage"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/training/records",
+  "action": "App\\Modules\\Talent\\Http\\Controllers\\TrainingController@records",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:training.record.read"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/training/records/export",
+  "action": "App\\Modules\\Talent\\Http\\Controllers\\TrainingController@exportRecords",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:training.record.read"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/training/report",
+  "action": "App\\Modules\\Talent\\Http\\Controllers\\TrainingController@report",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:training.report.read"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/training/reports",
+  "action": "App\\Modules\\Talent\\Http\\Controllers\\TrainingController@reports",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:training.report.read"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/training/sessions",
+  "action": "App\\Modules\\Talent\\Http\\Controllers\\TrainingController@sessions",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:training.session.manage"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/training/sessions",
+  "action": "App\\Modules\\Talent\\Http\\Controllers\\TrainingController@storeSession",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:training.session.manage"
+  ]
+ },
+ {
+  "method": "PATCH",
+  "uri": "v1/training/sessions/{id}",
+  "action": "App\\Modules\\Talent\\Http\\Controllers\\TrainingController@updateSession",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:training.session.manage"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/training/sessions/{id}/checkins",
+  "action": "App\\Modules\\Talent\\Http\\Controllers\\TrainingController@checkins",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:training.checkin.manage,COMPANY"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/training/sessions/{id}/checkins",
+  "action": "App\\Modules\\Talent\\Http\\Controllers\\TrainingController@storeCheckin",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:training.checkin.manage,COMPANY"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/travel/expenses",
+  "action": "App\\Modules\\Time\\Http\\Controllers\\TravelExpenseController@index",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:time.travel.expense"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/travel/expenses",
+  "action": "App\\Modules\\Time\\Http\\Controllers\\TravelExpenseController@store",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "mfa.enrolled",
+   "capability:time.travel.expense.manage,COMPANY"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/travel/policies",
+  "action": "App\\Modules\\Time\\Http\\Controllers\\TravelPolicyController@index",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:time.travel.policy.read,COMPANY"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/travel/policies",
+  "action": "App\\Modules\\Time\\Http\\Controllers\\TravelPolicyController@store",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "mfa.enrolled",
+   "capability:time.travel.policy.manage,COMPANY"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/travel/reports/summary",
+  "action": "App\\Modules\\Time\\Http\\Controllers\\TravelReportController@summary",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:time.travel.read"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/travel/requests",
+  "action": "App\\Modules\\Time\\Http\\Controllers\\TravelController@index",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:time.travel.read"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/travel/requests",
+  "action": "App\\Modules\\Time\\Http\\Controllers\\TravelController@store",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:time.travel.request"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/travel/requests/{id}",
+  "action": "App\\Modules\\Time\\Http\\Controllers\\TravelController@show",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:time.travel.read"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/travel/requests/{id}/approve",
+  "action": "App\\Modules\\Time\\Http\\Controllers\\TravelController@approve",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "mfa.enrolled",
+   "capability:time.travel.approve"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/travel/requests/{id}/cancel",
+  "action": "App\\Modules\\Time\\Http\\Controllers\\TravelController@cancel",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:time.travel.request"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/travel/requests/{id}/change",
+  "action": "App\\Modules\\Time\\Http\\Controllers\\TravelController@change",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "capability:time.travel.request",
+   "App\\Modules\\Platform\\Http\\Middleware\\IdempotentCommand"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/users",
+  "action": "App\\Modules\\IAM\\Http\\Controllers\\UserAdminController@index",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "mfa.enrolled",
+   "capability:iam.user.read,COMPANY"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/users",
+  "action": "App\\Modules\\IAM\\Http\\Controllers\\UserAdminController@store",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "mfa.enrolled",
+   "mfa.step-up",
+   "capability:iam.user.create,COMPANY",
+   "App\\Modules\\Platform\\Http\\Middleware\\IdempotentCommand"
+  ]
+ },
+ {
+  "method": "PATCH",
+  "uri": "v1/users/{id}",
+  "action": "App\\Modules\\IAM\\Http\\Controllers\\UserAdminController@update",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "mfa.enrolled",
+   "mfa.step-up",
+   "capability:iam.user.update,COMPANY",
+   "App\\Modules\\Platform\\Http\\Middleware\\IdempotentCommand"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/users/{id}/bindings",
+  "action": "App\\Modules\\IAM\\Http\\Controllers\\AuthorizationAdminController@bindings",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "mfa.enrolled",
+   "capability:iam.binding.manage,COMPANY"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/users/{id}/bindings",
+  "action": "App\\Modules\\IAM\\Http\\Controllers\\AuthorizationAdminController@retiredBindingWrite",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "mfa.enrolled",
+   "mfa.step-up",
+   "capability:iam.binding.manage,COMPANY"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/users/{id}/disable",
+  "action": "App\\Modules\\IAM\\Http\\Controllers\\UserAdminController@disable",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "mfa.enrolled",
+   "mfa.step-up",
+   "capability:iam.user.disable,COMPANY",
+   "App\\Modules\\Platform\\Http\\Middleware\\IdempotentCommand"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/users/{id}/enable",
+  "action": "App\\Modules\\IAM\\Http\\Controllers\\UserAdminController@enable",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "mfa.enrolled",
+   "mfa.step-up",
+   "capability:iam.user.update,COMPANY",
+   "App\\Modules\\Platform\\Http\\Middleware\\IdempotentCommand"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/users/{id}/permissions-preview",
+  "action": "App\\Modules\\IAM\\Http\\Controllers\\PermissionPreviewController",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "mfa.enrolled",
+   "capability:iam.user.read,COMPANY"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/users/{id}/reset-password",
+  "action": "App\\Modules\\IAM\\Http\\Controllers\\UserAdminController@resetPassword",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "mfa.enrolled",
+   "mfa.step-up",
+   "capability:iam.user.reset-password,COMPANY",
+   "App\\Modules\\Platform\\Http\\Middleware\\IdempotentCommand"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/users/{id}/revoke-sessions",
+  "action": "App\\Modules\\IAM\\Http\\Controllers\\UserAdminController@revokeSessions",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "mfa.enrolled",
+   "mfa.step-up",
+   "capability:iam.user.revoke-session,COMPANY",
+   "App\\Modules\\Platform\\Http\\Middleware\\IdempotentCommand"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/users/{id}/role-bindings",
+  "action": "App\\Modules\\IAM\\Http\\Controllers\\UserAdminController@roleBindings",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "mfa.enrolled",
+   "capability:iam.user.read,COMPANY"
+  ]
+ },
+ {
+  "method": "PUT",
+  "uri": "v1/users/{id}/role-bindings",
+  "action": "App\\Modules\\IAM\\Http\\Controllers\\UserAdminController@replaceRoleBindings",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "mfa.enrolled",
+   "mfa.step-up",
+   "capability:iam.user.assign-roles,COMPANY",
+   "App\\Modules\\Platform\\Http\\Middleware\\IdempotentCommand"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/users/{id}/roles",
+  "action": "App\\Modules\\IAM\\Http\\Controllers\\UserAdminController@retiredRoleWrite",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "mfa.enrolled",
+   "mfa.step-up",
+   "capability:iam.role.manage,COMPANY"
+  ]
+ },
+ {
+  "method": "DELETE",
+  "uri": "v1/users/{id}/roles/{roleCode}",
+  "action": "App\\Modules\\IAM\\Http\\Controllers\\UserAdminController@retiredRoleWrite",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "mfa.enrolled",
+   "mfa.step-up",
+   "capability:iam.role.manage,COMPANY"
+  ]
+ },
+ {
+  "method": "GET|HEAD",
+  "uri": "v1/workflow/templates",
+  "action": "App\\Modules\\Workflow\\Http\\Controllers\\TemplateController@index",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "App\\Modules\\Workflow\\Http\\Middleware\\WorkflowPrincipalContext",
+   "capability:workflow.case.read"
+  ]
+ },
+ {
+  "method": "POST",
+  "uri": "v1/workflow/templates",
+  "action": "App\\Modules\\Workflow\\Http\\Controllers\\TemplateController@store",
+  "middleware": [
+   "api",
+   "auth.session",
+   "csrf.header",
+   "App\\Modules\\Workflow\\Http\\Middleware\\WorkflowPrincipalContext",
+   "capability:workflow.template.manage,COMPANY"
+  ]
+ }
+]

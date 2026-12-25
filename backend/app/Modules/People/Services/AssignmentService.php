@@ -48,7 +48,11 @@ final class AssignmentService
                 throw new ValidationException(['valid_from' => ['Assignment must be within the employment validity window.']]);
             }
 
-            $this->hosts->assertHostValid((int) $input['org_unit_id'], $range);
+            $this->hosts->assertAssignmentHosts(
+                (int) $input['org_unit_id'],
+                isset($input['position_id']) ? (int) $input['position_id'] : null,
+                $range,
+            );
 
             $managerAssignmentId = $input['manager_assignment_id'] ?? null;
 

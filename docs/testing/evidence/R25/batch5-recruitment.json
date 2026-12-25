@@ -1,0 +1,409 @@
+{
+  "generatedAt": "2026-12-25T03:53:32.599Z",
+  "commit": "a485129df7715afc997353bd9119905b1cb14f66",
+  "total": 19,
+  "pass": 19,
+  "fail": 0,
+  "results": [
+    {
+      "id": "R25-R1-REQUISITION-CREATE",
+      "bug": null,
+      "name": "创建招聘需求 201，DB PENDING_APPROVAL，生成审批 Case 与成员",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "rid": 1,
+        "caseId": 15,
+        "db": {
+          "id": "1",
+          "requisition_no": "AI_R25_REQ_20261225035319",
+          "status": "PENDING_APPROVAL",
+          "headcount": "2",
+          "budget_minor": "12000000",
+          "budget_currency": "CNY"
+        },
+        "members": [
+          {
+            "user_id": "1",
+            "role": "REQUESTER"
+          },
+          {
+            "user_id": "2",
+            "role": "APPROVER"
+          }
+        ]
+      }
+    },
+    {
+      "id": "R25-R2-REQUISITION-OPEN-REQUIRES-APPROVAL",
+      "bug": null,
+      "name": "未审批需求开放招聘渠道被拒 409 REQUISITION_NOT_APPROVED，且无 opening 行",
+      "status": "PASS",
+      "detail": {
+        "status": 409,
+        "reason": "REQUISITION_NOT_APPROVED",
+        "openings": "0"
+      }
+    },
+    {
+      "id": "R25-R3-REQUISITION-APPROVE",
+      "bug": null,
+      "name": "HR 审批招聘需求 200 effect APPLIED，DB 状态 APPROVED",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "effect": "APPLIED",
+        "db": "APPROVED"
+      }
+    },
+    {
+      "id": "R25-R4-REQUISITION-OPEN",
+      "bug": null,
+      "name": "已审批需求开放 EXTERNAL 渠道 201，DB OPEN",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "id": 1,
+        "db": {
+          "id": "1",
+          "status": "OPEN",
+          "channel": "EXTERNAL"
+        }
+      }
+    },
+    {
+      "id": "R25-R5-CANDIDATE-CREATE",
+      "bug": null,
+      "name": "创建候选人 201，DB 落库且不创建 IAM 用户；同邮箱重复 409 CANDIDATE_DUPLICATE",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "id": 1,
+        "dup": 409,
+        "dupReason": "CANDIDATE_DUPLICATE",
+        "users": "0",
+        "db": {
+          "id": "1",
+          "display_name": "AI_TEST R25 候选人 20261225035319",
+          "has_email_hash": "1",
+          "status": "NEW"
+        }
+      }
+    },
+    {
+      "id": "R25-R6-APPLICATION",
+      "bug": null,
+      "name": "候选人应聘已审批需求 201，DB 唯一 application",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "id": 1,
+        "db": {
+          "id": "1",
+          "candidate_id": "1",
+          "requisition_id": "1",
+          "stage": "NEW",
+          "status": "ACTIVE"
+        }
+      }
+    },
+    {
+      "id": "R25-R7-INTERVIEW",
+      "bug": null,
+      "name": "创建面试 201 且 DB 保存；无时区偏移 scheduled_at 被 422 拒绝",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "id": 1,
+        "db": {
+          "id": "1",
+          "requisition_id": "1",
+          "scheduled_at": "2027-01-20 02:00:00.000000",
+          "duration_minutes": "60",
+          "interviewer": "AI_TEST R25 面试官",
+          "mode": "VIDEO",
+          "status": "SCHEDULED"
+        },
+        "bad": 422,
+        "badFields": {
+          "scheduled_at": [
+            "The scheduled at field must be an RFC3339 instant with an explicit UTC offset or Z."
+          ]
+        }
+      }
+    },
+    {
+      "id": "R25-R8-EVALUATION-COMMUNICATION",
+      "bug": null,
+      "name": "面试评估 201（rating=5/STRONG_YES/RECORDED）与候选人沟通 201 均落库",
+      "status": "PASS",
+      "detail": {
+        "evalStatus": 201,
+        "evalId": 1,
+        "evalDb": "5|STRONG_YES|RECORDED",
+        "commStatus": 201,
+        "commId": 1,
+        "commDb": {
+          "id": "1",
+          "channel": "EMAIL",
+          "direction": "OUTBOUND",
+          "consent_basis": "APPLICATION"
+        }
+      }
+    },
+    {
+      "id": "R25-R9-OFFER-CREATE",
+      "bug": null,
+      "name": "创建 Offer 201，DB PENDING_APPROVAL 并生成审批 Case",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "offerId": 1,
+        "caseId": 16,
+        "db": {
+          "id": "1",
+          "status": "PENDING_APPROVAL",
+          "base_salary_minor": "1600000",
+          "salary_currency": "CNY",
+          "start_date": "2027-06-01",
+          "case_id": "16"
+        },
+        "members": [
+          {
+            "user_id": "1",
+            "role": "REQUESTER"
+          },
+          {
+            "user_id": "2",
+            "role": "APPROVER"
+          }
+        ]
+      }
+    },
+    {
+      "id": "R25-R10-OFFER-ACCEPT-REQUIRES-APPROVAL",
+      "bug": null,
+      "name": "未审批 Offer 直接接受被拒 409 且不创建员工",
+      "status": "PASS",
+      "detail": {
+        "status": 409,
+        "reason": "INVALID_OFFER_TRANSITION",
+        "offerStatus": "PENDING_APPROVAL"
+      }
+    },
+    {
+      "id": "R25-R11-OFFER-APPROVE",
+      "bug": null,
+      "name": "HR 审批 Offer 200 effect APPLIED，Offer DB APPROVED",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "effect": "APPLIED",
+        "offerStatus": "APPROVED"
+      }
+    },
+    {
+      "id": "R25-R12-OFFER-ACCEPT",
+      "bug": null,
+      "name": "接受已审批 Offer 201，Offer ACCEPTED 且生成唯一入职草稿 Case，未提前创建员工/IAM",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "onboardingCase": 17,
+        "offerStatus": "ACCEPTED",
+        "intents": "1",
+        "preEmployment": "0"
+      }
+    },
+    {
+      "id": "R25-R13-CONVERT-PENDING",
+      "bug": null,
+      "name": "入职生效前 convert 返回 202 PENDING_ONBOARDING，无 Employee/Conversion",
+      "status": "PASS",
+      "detail": {
+        "status": 202,
+        "data": {
+          "conversion_id": null,
+          "candidate_id": 1,
+          "employment_id": null,
+          "person_id": null,
+          "offer_id": 1,
+          "org_unit_id": 1,
+          "employee_no": "AI_R25_HIRE_20261225035319",
+          "status": "PENDING_ONBOARDING",
+          "onboarding_case_id": 17,
+          "onboarding_status": "DRAFT",
+          "converted_at": null,
+          "business_replayed": false
+        },
+        "conversions": "0"
+      }
+    },
+    {
+      "id": "R25-R14-ONBOARDING-APPROVE",
+      "bug": null,
+      "name": "提交审批入职 200 APPLIED，创建员工/任职/条款(Offer 薪资 1,600,000 CNY)与合同草稿；不创建 IAM 用户",
+      "status": "PASS",
+      "detail": {
+        "submit": 200,
+        "approve": 200,
+        "effect": "APPLIED",
+        "empId": 1016,
+        "hireRow": {
+          "id": "1016",
+          "employee_no": "AI_R25_HIRE_20261225035319",
+          "status": "PROBATION",
+          "hire_date": "2027-06-01",
+          "email": "ai_r25_cand_20261225035319@example.test",
+          "base_salary_minor": "1600000",
+          "salary_currency": "CNY",
+          "org_unit_id": "1"
+        },
+        "usersWithEmail": "0",
+        "contracts": "1"
+      }
+    },
+    {
+      "id": "R25-R15-CONVERT-COMPLETED",
+      "bug": null,
+      "name": "入职生效后 convert 201 COMPLETED 绑定同一 employment，候选人 CONVERTED；重复 convert 200 同一 conversion",
+      "status": "PASS",
+      "detail": {
+        "first": 201,
+        "again": 200,
+        "convId": 1,
+        "empId": 1016,
+        "candidateStatus": "CONVERTED",
+        "conversions": "1"
+      }
+    },
+    {
+      "id": "R25-R16-RECRUITMENT-PROJECTIONS",
+      "bug": null,
+      "name": "招聘看板/预算/报表实时反映需求：hired_count=1、accepted_offers=1、vacancy_count=1、committed=1,600,000、budget_variance=10,400,000",
+      "status": "PASS",
+      "detail": {
+        "boardStatus": 200,
+        "boardRow": {
+          "requisition_id": 1,
+          "requisition_no": "AI_R25_REQ_20261225035319",
+          "title": "AI_TEST R25 招聘需求 20261225035319",
+          "status": "APPROVED",
+          "org_unit_id": 1,
+          "headcount": 2,
+          "openings_count": 1,
+          "candidate_count": 1,
+          "interview_count": 1,
+          "offer_count": 1,
+          "accepted_offers": 1,
+          "hired_count": 1,
+          "vacancy_count": 1,
+          "fill_rate_bps": 5000
+        },
+        "budgetStatus": 200,
+        "budgetRow": {
+          "requisition_id": 1,
+          "requisition_no": "AI_R25_REQ_20261225035319",
+          "title": "AI_TEST R25 招聘需求 20261225035319",
+          "status": "APPROVED",
+          "headcount": 2,
+          "budget_minor": 12000000,
+          "budget_currency": "CNY",
+          "committed_offer_minor": 1600000,
+          "budget_variance_minor": 10400000,
+          "filled_headcount": 1,
+          "vacancy_count": 1
+        },
+        "reportStatus": 200,
+        "reportRow": {
+          "requisition_id": 1,
+          "requisition_no": "AI_R25_REQ_20261225035319",
+          "title": "AI_TEST R25 招聘需求 20261225035319",
+          "status": "APPROVED",
+          "headcount": 2,
+          "openings_count": 1,
+          "candidate_count": 1,
+          "interview_count": 1,
+          "offer_count": 1,
+          "accepted_offers": 1,
+          "hired_count": 1,
+          "fill_rate_bps": 5000,
+          "time_to_hire_days": 0
+        }
+      }
+    },
+    {
+      "id": "R25-R17-REQUISITION-EXPORT",
+      "bug": null,
+      "name": "招聘需求导出 200 且包含本轮需求编号",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "bytes": 137,
+        "containsReqNo": true,
+        "contentType": "text/csv; charset=UTF-8"
+      }
+    },
+    {
+      "id": "R25-R18-CANDIDATE-PII-MINIMIZATION",
+      "bug": null,
+      "name": "候选人列表 200 且不回显明文邮箱/手机号",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "keys": [
+          "candidate_id",
+          "display_name",
+          "status",
+          "application_id",
+          "application_stage",
+          "has_email",
+          "has_mobile",
+          "source",
+          "requisition_id",
+          "onboarding_case_id",
+          "conversion_status",
+          "offer_id",
+          "offer_status",
+          "base_salary_minor",
+          "salary_currency",
+          "salary_scheme_code",
+          "offer_start_date",
+          "next_interview_at",
+          "converted_employment_id",
+          "converted_employee_no",
+          "recorded_at"
+        ],
+        "hasRawEmail": false,
+        "hasRawMobile": false
+      }
+    },
+    {
+      "id": "R25-R19-REQUISITION-CLOSE-CONFLICT",
+      "bug": null,
+      "name": "关闭已审批需求 200 且 DB CLOSED；之后新 Offer 被 409 拒绝",
+      "status": "PASS",
+      "detail": {
+        "closeStatus": 200,
+        "reqStatus": "CLOSED",
+        "offerClosed": 409,
+        "offerReason": "REQUISITION_NOT_APPROVED"
+      }
+    }
+  ],
+  "batch": "recruitment",
+  "businessDate": "2026-12-25",
+  "created": {
+    "businessDate": "2026-12-25",
+    "at": "2026-12-25T03:53:19.173Z",
+    "stamp": "20261225035319",
+    "requisitionId": 1,
+    "requisitionCaseId": 15,
+    "openingId": 1,
+    "candidateId": 1,
+    "offerId": 1,
+    "offerCaseId": 16,
+    "onboardingCaseId": 17,
+    "hiredEmploymentId": 1016
+  }
+}

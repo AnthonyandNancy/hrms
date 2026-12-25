@@ -1,0 +1,100 @@
+{
+  "at": "2026-12-25T05:15:30Z",
+  "tool": "direct mcp__playwright__browser_* tools (third pass: UNVERIFIED triage)",
+  "deployment": {
+    "baseUrl": "http://localhost:5180",
+    "commit": "a485129df7715afc997353bd9119905b1cb14f66",
+    "version": "1.0.0"
+  },
+  "actors": ["demo.admin", "demo.hr (used earlier for leave balance)"],
+  "checks": [
+    {
+      "id": "MCP-D17-LEAVE-REPORT-TAB-ABSENT",
+      "path": "/leave",
+      "observed": "管理员 A 可见页签为 请假台账/假期类型/假期规则/假期余额/假期日历，无“假期汇总”；/v1/me/permissions 200、206 能力、含 time.leave.read 不含 time.leave.report.read；后端 /v1/time/leave/reports/summary 200 OK。",
+      "result": "FAIL",
+      "bug": "BUG-0220",
+      "screenshot": "screens/15-leave-no-report-tab.png"
+    },
+    {
+      "id": "MCP-D18-TRAVEL-RESET-STALE",
+      "path": "/travel?tab=reports",
+      "observed": "查询得到“数据截至：2026-12-25 · 来源哈希：4f53cda18c2b”后点击重置：两个日期为空、表格隐藏、显示“请选择统计开始日期与结束日期。”，但旧的截至/来源哈希仍可见并与错误同屏。",
+      "result": "FAIL",
+      "bug": "BUG-0221",
+      "screenshot": "screens/14-travel-reset-stale.png"
+    },
+    {
+      "id": "MCP-D19-LEAVE-ASOF-SELECT-NOT-COMMITTED",
+      "path": "/leave?tab=requests",
+      "observed": "点击业务日期输入打开 2026-12 日历并选择 15 日；输入框值仍为空，未出现带 as_of 的 /v1/time/leave/requests 请求；尝试键盘输入 2026-12-15 后 Enter 也回落为空。",
+      "result": "FAIL",
+      "bug": "BUG-0222"
+    },
+    {
+      "id": "MCP-D20-TRAINING-VIEW-ASOF-NOT-COMMITTED",
+      "path": "/training",
+      "observed": "场次业务日期初始显示 2026-12-25；打开日历选择 15 日后仍为 2026-12-25，未发起新的 /v1/training/sessions 查询。",
+      "result": "FAIL",
+      "bug": "BUG-0222"
+    },
+    {
+      "id": "MCP-D21-LEAVE-FILTERS-AND-ASOF-CONTROL",
+      "path": "/leave?tab=requests",
+      "observed": "demo.hr 选择 DEMO-0002 并查询后，页面显示 4 个状态筛选：全部 0、待审批 0、已通过 0、已驳回 0；[data-testid=leave-request-as-of] 存在且可见，[data-testid=leave-as-of] 可见。原 L02–L05/L10 的 UNVERIFIED 为未选主体/测试时序，不是筛选控件缺失。",
+      "result": "PASS"
+    },
+    {
+      "id": "MCP-D22-REQUISITION-OWNER-PICKER",
+      "path": "/recruitment/requests",
+      "observed": "打开新建招聘需求抽屉并点击需求负责人选择器；远程加载后下拉出现 21 个可见员工选项（只记录数量，不记录姓名），此前 TAL-R-CREATE openedPicker=false 不是控件不可用。",
+      "result": "PASS"
+    },
+    {
+      "id": "MCP-D23-TRAINING-SESSION-FORM-FIELDS",
+      "path": "/training?program=2&tab=sessions",
+      "observed": "打开新建培训场次表单：8 个表单项，含关联计划/课程、开始/结束日期、开始/结束时间、容量、地点；el-time-picker 未把 data-testid=training-session-starts-at/ends-at 透传到可见 input，导致原 TAL-T-SESSION 的 testid 断言 UNVERIFIED；UI 字段本身存在。",
+      "result": "PASS"
+    },
+    {
+      "id": "MCP-D24-OVERTIME-POLICY-FORM-FIELDS",
+      "path": "/overtime?tab=policies",
+      "observed": "打开新建加班规则版本表单：8 个表单项，前两项标签“生效开始/生效结束”存在；el-date-picker 未透传 data-testid=overtime-policy-effective-from/to 到可见节点，原 O09 UNVERIFIED 为自动化定位问题，字段本身存在。",
+      "result": "PASS"
+    },
+    {
+      "id": "MCP-D25-TRAINING-FUTURE-SESSIONS-UNREACHABLE",
+      "path": "/training?program=2&tab=sessions",
+      "observed": "UI 使用 as_of=2026-12-25 查询 program 2 返回 0 条；同 API 用 as_of=2027-01-10 返回 1 条。因 MCP-D20 的日期选择不生效，UI 无法切换到 2027-01-10 查看未来场次及详情，TAL-T-DETAIL unavailable 与 BUG-0222 相关。",
+      "result": "FAIL",
+      "bug": "BUG-0222"
+    },
+    {
+      "id": "MCP-D26-TRAVEL-MISSING-END-VALIDATION",
+      "path": "/travel?tab=reports",
+      "observed": "仅填开始日期 2024-02-29、点击标题关闭日期面板后点查询：显示“请选择统计开始日期与结束日期。”，未发起 /v1/travel/reports/summary 请求；T14 的 TimeoutError 为自动化叠加层/时序问题，本地校验功能存在。",
+      "result": "PASS"
+    },
+    {
+      "id": "MCP-D27-SHIFT-DRAWER-DUPLICATE-ACTIONS",
+      "path": "/attendance?tab=shifts",
+      "observed": "打开新建班次抽屉，可见 4 个按钮：取消、创建班次（submit，attendance-shift-submit）、取消、保存；存在两组取消/提交动作，底部默认“保存”没有对应提交处理器；未点击提交，未写业务数据。",
+      "result": "FAIL",
+      "bug": "BUG-0223",
+      "screenshot": "screens/16-shift-drawer-duplicate-actions.png"
+    }
+  ],
+  "summary": {
+    "total": 11,
+    "pass": 5,
+    "fail": 6,
+    "bugs": {
+      "BUG-0220": 1,
+      "BUG-0221": 1,
+      "BUG-0222": 3,
+      "BUG-0223": 1
+    }
+  },
+  "screenshots": ["screens/13-leave-ledger-pending.png", "screens/14-travel-reset-stale.png", "screens/15-leave-no-report-tab.png", "screens/16-shift-drawer-duplicate-actions.png"],
+  "redaction": "截图右上角账号区已遮盖；假期截图员工姓名显示 [员工]。"
+}

@@ -1,0 +1,14 @@
+{
+  "at": "2026-12-25T04:12:38.530Z",
+  "role": "E",
+  "real": {
+    "http": 403,
+    "code": "FORBIDDEN",
+    "reason": "CAPABILITY_DENIED",
+    "capability": "payroll.payslip.read"
+  },
+  "nonexistent": {
+    "http": 404,
+    "code": "NOT_FOUND"
+  }
+}

@@ -1,0 +1,46 @@
+=== final database state ===
+tables	190
+migrations	137
+migration_batches	1
+users	7
+persons	18
+employments	18
+org_units	8
+assignments	20
+employment_terms	18
+leave_accounts	18
+leave_ledger_entries	18
+stg_leave_openings	12
+payroll_ytd	12
+employment_user_links	7
+employment_user_links_active	7
+iam_ui_permissions	141
+statutory_parameters	9
+statutory_parameters_demo	9
+payroll_runs	0
+cases	0
+employment_archive_periods	0
+notice_publication_intents	0
+report_subscription_executions	0
+company	锦禾人事管理系统|CN|Asia/Shanghai|CNY
+root_org	FACTORYHR-HQ|锦禾人事管理系统总部|COMPANY|INSTALL
+admin	demo.admin|ACTIVE|1
+feature_flags	export_enabled=0,payroll_enabled=0,recruitment_enabled=0,self_service_enabled=0,time_enabled=0
+multi_link_employments	0
+current_gen_active_user_role_dups	0
+historical_role_generations_preserved	1
+payroll_active_slot_col	1
+link_purpose_col	1
+retirement_columns	4
+report_sub_exec_table	1
+latest_migration	2026_12_23_230100_create_report_subscription_executions
+=== DEMO employee leave openings ===
+DEMO-0001	7200
+DEMO-0002	7200
+DEMO-0003	7200
+DEMO-0004	7200
+DEMO-0005	7200
+DEMO-0006	7200
+=== link purposes ===
+IDENTITY	DEMO_SEED	4
+WORKFLOW_APPROVER	DEMO_APPROVER_SEED	3

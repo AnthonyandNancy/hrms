@@ -31,6 +31,8 @@ final class TermsService
      */
     public function append(int $employmentId, array $input, ?int $actorUserId): EmploymentTerms
     {
+        $this->assertNoSalaryWrite($input);
+
         return DB::transaction(function () use ($employmentId, $input, $actorUserId): EmploymentTerms {
             $employment = Employment::query()
                 ->whereKey($employmentId)
@@ -82,6 +84,8 @@ final class TermsService
                 'work_location' => (string) $input['work_location'],
                 'work_schedule' => (string) $input['work_schedule'],
                 'salary_scheme_code' => $input['salary_scheme_code'] ?? null,
+                'base_salary_minor' => $latest?->base_salary_minor,
+                'salary_currency' => $latest?->salary_currency ?? 'CNY',
                 'notice_period_days' => (int) ($input['notice_period_days'] ?? 0),
                 'confidentiality' => (bool) ($input['confidentiality'] ?? false),
                 'non_compete' => (bool) ($input['non_compete'] ?? false),
@@ -117,5 +121,23 @@ final class TermsService
 
             return $terms;
         });
+    }
+
+    /**
+     * @param  array<string, mixed>  $input
+     */
+    private function assertNoSalaryWrite(array $input): void
+    {
+        $fields = [];
+
+        foreach (['base_salary_cents', 'base_salary_minor', 'salary_currency'] as $field) {
+            if (array_key_exists($field, $input) && $input[$field] !== null && $input[$field] !== '') {
+                $fields[$field] = ['Salary is managed by Payroll compensation or the lifecycle salary-change command.'];
+            }
+        }
+
+        if ($fields !== []) {
+            throw new ValidationException($fields);
+        }
     }
 }

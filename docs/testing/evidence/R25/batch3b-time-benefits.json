@@ -1,0 +1,361 @@
+{
+  "generatedAt": "2026-12-25T03:46:06.928Z",
+  "commit": "a485129df7715afc997353bd9119905b1cb14f66",
+  "total": 10,
+  "pass": 8,
+  "fail": 2,
+  "results": [
+    {
+      "id": "R25-A1-ATTENDANCE-RULE",
+      "bug": null,
+      "name": "管理员发布合法考勤规则 201 且 DB 落库；未知配置键 422；HR 无 rule.manage 被拒 403 未落库",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "id": 2,
+        "db": {
+          "id": "2",
+          "version": "AI_R25_RULE_20261225034457",
+          "effective_from": "2026-12-25",
+          "config_json": "{\"count_break\": true, \"late_grace_source\": \"SHIFT\", \"overtime_after_scheduled\": true, \"incomplete_threshold_minutes\": 1}",
+          "checksum": "2efbc62fd63fbd3474dbb0f766ad225771ce84074b1b89c1ff2ff9217bdf18b1"
+        },
+        "bad": 422,
+        "badReason": "RULE_CONFIG_UNKNOWN_KEY",
+        "hr": 403,
+        "hrCapability": "time.attendance.rule.manage"
+      }
+    },
+    {
+      "id": "R25-A2-ATTENDANCE-CLOSING-PRECHECK",
+      "bug": null,
+      "name": "HR 月结 2026-11 应被缺排班/事实的业务前置阻断 409 TIME_FACT_PRECHECK_FAILED 且不写 closure",
+      "status": "PASS",
+      "detail": {
+        "status": 409,
+        "reason": "TIME_FACT_PRECHECK_FAILED",
+        "blockers": [
+          {
+            "code": "NO_ELIGIBLE_TIME_FACTS",
+            "message": "员工 1 在 2026-11 没有任何排班、考勤、请假、加班或出差事实，不能静默生成零工资事实。",
+            "employment_id": 1,
+            "business_date": "2026-11-01",
+            "source_id": null
+          },
+          {
+            "code": "NO_ELIGIBLE_TIME_FACTS",
+            "message": "员工 2 在 2026-11 没有任何排班、考勤、请假、加班或出差事实，不能静默生成零工资事实。",
+            "employment_id": 2,
+            "business_date": "2026-11-01",
+            "source_id": null
+          },
+          {
+            "code": "NO_ELIGIBLE_TIME_FACTS",
+            "message": "员工 3 在 2026-11 没有任何排班、考勤、请假、加班或出差事实，不能静默生成零工资事实。",
+            "employment_id": 3,
+            "business_date": "2026-11-01",
+            "source_id": null
+          }
+        ],
+        "rows": "0"
+      }
+    },
+    {
+      "id": "R25-B1-BENEFIT-PLAN",
+      "bug": null,
+      "name": "创建福利计划 201 且精确费率落库；非法费率格式 422；超过 100% 的费率应 422（若 201 则复现 BUG-0196）",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "id": 1,
+        "db": {
+          "id": "1",
+          "code": "AI_R25_BEN_20261225034457",
+          "employer_rate": "0.100000",
+          "employee_rate": "0.020000",
+          "effective_from": "2027-01-01",
+          "effective_to": "2027-06-30",
+          "version": "1"
+        },
+        "badRate": 422,
+        "badRateReason": "BENEFIT_RATE_SCALE",
+        "over100": 422,
+        "over100Reason": "BENEFIT_RATE_OUT_OF_RANGE",
+        "over100Id": null,
+        "over100Db": null
+      }
+    },
+    {
+      "id": "R25-B2-BENEFIT-ENROLLMENT",
+      "bug": null,
+      "name": "福利登记 201 且 DB 落库；PAYROLL_SPECIALIST 无 benefit.manage 被拒 403；参保区间完全超出方案有效期应被拒（若 201 则复现 BUG-0199）",
+      "status": "PASS",
+      "detail": {
+        "status": 201,
+        "id": 1,
+        "db": {
+          "id": "1",
+          "plan_id": "1",
+          "employment_id": "2",
+          "base_amount_cents": "1000000",
+          "effective_from": "2027-01-01",
+          "effective_to": "2027-06-30",
+          "version": "1"
+        },
+        "outOfRange": 422,
+        "outOfRangeReason": "BENEFIT_ENROLLMENT_OUTSIDE_PLAN",
+        "outOfRangeId": null,
+        "payrollAttempt": 403
+      }
+    },
+    {
+      "id": "R25-B3-BENEFIT-TRANSACTION-REVERSE",
+      "bug": null,
+      "name": "按 1,000,000×10%/2% 生成缴费 201（employee 20,000/employer 100,000）；短原因 422；冲正 201 生成 REVERSAL；重复冲正 409",
+      "status": "PASS",
+      "detail": {
+        "tx": 201,
+        "txId": 1,
+        "txDb": "20000|100000|1000000|RECORD|RECORDED",
+        "revShort": 422,
+        "rev": 201,
+        "revId": 2,
+        "revAgain": 409,
+        "revAgainReason": "BENEFIT_REVERSAL_DUPLICATE",
+        "reason": null
+      }
+    },
+    {
+      "id": "R25-B4-BENEFIT-COVERAGE-VALIDITY",
+      "bug": null,
+      "name": "参保有效期结束后的 2027-09 缴费应被拒 409/422；若 201 RECORDED 则复现 BUG-0187（已立即正式冲正，净额归零）",
+      "status": "PASS",
+      "detail": {
+        "status": 409,
+        "id": null,
+        "reason": "BENEFIT_PERIOD_OUTSIDE_VALIDITY",
+        "db": null,
+        "reversed": false,
+        "revId": null
+      }
+    },
+    {
+      "id": "R25-L1-LEAVE-CREATE",
+      "bug": null,
+      "name": "员工 2 年假 2027-03-08~09 申请 201，Case/Projection/余额预留 RESERVE 一致",
+      "status": "FAIL",
+      "detail": {
+        "status": 201,
+        "caseId": 13,
+        "body": {
+          "caseId": 13,
+          "caseNo": "CASE-20261225-000013",
+          "applicationStatus": "SUBMITTED",
+          "effectStatus": "NONE",
+          "leaveTypeId": 1,
+          "leaveTypeCode": "ANNUAL",
+          "policyVersionId": 1,
+          "requestedMinutes": 960,
+          "actorUserId": 1,
+          "subjectEmploymentId": 2,
+          "projectionId": 1,
+          "replayed": false
+        },
+        "projection": {
+          "id": "1",
+          "employment_id": "2",
+          "leave_type_id": "1",
+          "from_date": "2027-03-08",
+          "to_date": "2027-03-09",
+          "minutes": "960",
+          "state": "SUBMITTED",
+          "case_id": "13"
+        },
+        "caseDb": {
+          "id": "13",
+          "status": "SUBMITTED",
+          "effect_status": "NONE"
+        },
+        "balanceBefore": {
+          "granted": "7200",
+          "reserved": "0",
+          "consumed": "0",
+          "balance": "7200"
+        },
+        "balanceAfter": {
+          "granted": "7200",
+          "reserved": "960",
+          "consumed": "0",
+          "balance": "6240"
+        },
+        "ledgerCount": "2"
+      }
+    },
+    {
+      "id": "R25-L2-LEAVE-VALIDATION",
+      "bug": null,
+      "name": "日期倒置 422、非法假别 422、与待审申请重叠 409 LEAVE_REQUEST_OVERLAP，且无额外 projection",
+      "status": "PASS",
+      "detail": {
+        "badRange": 422,
+        "badType": 422,
+        "badTypeFields": {
+          "leave_type": [
+            "The leave type does not exist in this tenant."
+          ]
+        },
+        "overlap": 409,
+        "overlapReason": "LEAVE_REQUEST_OVERLAP"
+      }
+    },
+    {
+      "id": "R25-L3-LEAVE-APPROVE",
+      "bug": null,
+      "name": "主管审批请假 Case 200 effect APPLIED，projection APPROVED，RESERVE→CONSUME 且余额与申请后一致",
+      "status": "FAIL",
+      "detail": {
+        "status": 200,
+        "effect": "APPLIED",
+        "members": [
+          {
+            "user_id": "1",
+            "role": "REQUESTER"
+          },
+          {
+            "user_id": "3",
+            "role": "APPROVER"
+          }
+        ],
+        "projection": "APPROVED",
+        "balanceBefore": {
+          "granted": "7200",
+          "reserved": "0",
+          "consumed": "0",
+          "balance": "7200"
+        },
+        "balanceAfterRequest": {
+          "granted": "7200",
+          "reserved": "960",
+          "consumed": "0",
+          "balance": "6240"
+        },
+        "balanceAfterApprove": {
+          "granted": "7200",
+          "reserved": "960",
+          "consumed": "960",
+          "balance": "6240"
+        },
+        "ledgerRows": [
+          {
+            "id": "21",
+            "account": "CONSUME",
+            "quantity_minutes": "-960",
+            "source_type": "LEAVE_REQUEST",
+            "source_id": "13",
+            "case_id": "13"
+          },
+          {
+            "id": "20",
+            "account": "RELEASE",
+            "quantity_minutes": "960",
+            "source_type": "LEAVE_REQUEST",
+            "source_id": "13",
+            "case_id": "13"
+          },
+          {
+            "id": "19",
+            "account": "RESERVE",
+            "quantity_minutes": "-960",
+            "source_type": "LEAVE_REQUEST",
+            "source_id": "13",
+            "case_id": "13"
+          },
+          {
+            "id": "2",
+            "account": "GRANT",
+            "quantity_minutes": "7200",
+            "source_type": "DEMO_OPENING",
+            "source_id": "DEMO:ANNUAL:DEMO-0002:2026-01-01",
+            "case_id": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "R25-L4-LEAVE-REVOKE",
+      "bug": null,
+      "name": "HR 管理撤销已批准请假返回明确结果；若成功，projection/ledger/balance 应冲回并保持一致",
+      "status": "PASS",
+      "detail": {
+        "status": 200,
+        "projection": "REVOKED",
+        "balanceBefore": {
+          "granted": "7200",
+          "reserved": "0",
+          "consumed": "0",
+          "balance": "7200"
+        },
+        "balanceAfterRevoke": {
+          "granted": "7200",
+          "reserved": "960",
+          "consumed": "0",
+          "balance": "7200"
+        },
+        "ledger": [
+          {
+            "id": "22",
+            "account": "REVERSE",
+            "quantity_minutes": "960",
+            "source_type": "LEAVE_REVOKE",
+            "source_id": "13",
+            "case_id": "13"
+          },
+          {
+            "id": "21",
+            "account": "CONSUME",
+            "quantity_minutes": "-960",
+            "source_type": "LEAVE_REQUEST",
+            "source_id": "13",
+            "case_id": "13"
+          },
+          {
+            "id": "20",
+            "account": "RELEASE",
+            "quantity_minutes": "960",
+            "source_type": "LEAVE_REQUEST",
+            "source_id": "13",
+            "case_id": "13"
+          },
+          {
+            "id": "19",
+            "account": "RESERVE",
+            "quantity_minutes": "-960",
+            "source_type": "LEAVE_REQUEST",
+            "source_id": "13",
+            "case_id": "13"
+          },
+          {
+            "id": "2",
+            "account": "GRANT",
+            "quantity_minutes": "7200",
+            "source_type": "DEMO_OPENING",
+            "source_id": "DEMO:ANNUAL:DEMO-0002:2026-01-01",
+            "case_id": null
+          }
+        ]
+      }
+    }
+  ],
+  "batch": "time-benefits-resume",
+  "businessDate": "2026-12-25",
+  "created": {
+    "businessDate": "2026-12-25",
+    "at": "2026-12-25T03:44:57.791Z",
+    "stamp": "20261225034457",
+    "attendanceRuleId": 2,
+    "benefitPlanId": 1,
+    "benefitEnrollmentId": 1,
+    "benefitTransactionId": 1,
+    "leaveCaseId": 13
+  }
+}

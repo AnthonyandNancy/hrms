@@ -11,6 +11,7 @@ use App\Modules\IAM\Models\User;
 use App\Modules\IAM\Models\UserRole;
 use App\Shared\Authorization\AnchorRef;
 use App\Shared\Authorization\AnchorType;
+use App\Shared\Authorization\Contracts\AuthorityBindingRepository;
 use App\Shared\Authorization\FieldProfile;
 
 /**
@@ -67,6 +68,45 @@ final class FeatureAccessVersusRowScopeTest extends AuthorizationTestSupport
         ));
     }
 
+    public function test_dynamic_case_declaration_only_grants_its_own_capability(): void
+    {
+        $user = $this->userWithDynamicCaseRole('RECRUITER');
+        $this->otherDynamicCaseRole('HR_SPECIALIST', 'workflow.case.decide');
+
+        $this->cases->assignedApprovalCaseIdsByUser[(int) $user->id] = [900];
+        $this->cases->casesByUser[(int) $user->id] = [900];
+        $this->cases->memberships[900] = ['workflow.case.read', 'workflow.case.decide'];
+        $this->cases->knownCaseIds = [900 => true];
+
+        $principal = $this->actingAsUser($user);
+        $authorizer = app(CapabilityAuthorizer::class);
+
+        $this->assertSame(
+            [],
+            app(AuthorityBindingRepository::class)->effectiveBindings(
+                (int) $user->id,
+                'workflow.case.decide',
+                (int) $user->auth_version,
+                '2026-11-23',
+            ),
+            'A declaration on another role must not append this user\'s read grants for decide.',
+        );
+        $this->assertTrue($authorizer->permits($principal, 'workflow.case.read', '2026-11-23'));
+        $this->assertTrue($authorizer->allows(
+            $principal,
+            'workflow.case.read',
+            new AnchorRef(AnchorType::CASE, 900),
+            '2026-11-23',
+        ));
+        $this->assertFalse($authorizer->permits($principal, 'workflow.case.decide', '2026-11-23'));
+        $this->assertFalse($authorizer->allows(
+            $principal,
+            'workflow.case.decide',
+            new AnchorRef(AnchorType::CASE, 900),
+            '2026-11-23',
+        ));
+    }
+
     private function userWithDynamicCaseRole(string $roleCode): User
     {
         $user = User::factory()->create(['auth_version' => 1]);
@@ -101,5 +141,28 @@ final class FeatureAccessVersusRowScopeTest extends AuthorizationTestSupport
         ]);
 
         return $user;
+    }
+
+    private function otherDynamicCaseRole(string $roleCode, string $capability): void
+    {
+        Role::query()->create([
+            'code' => $roleCode,
+            'name' => 'Synthetic '.$roleCode,
+            'kind' => 'NORMAL',
+            'status' => 'ACTIVE',
+            'version' => 1,
+            'owner' => 1,
+            'purpose' => 'Synthetic unassigned dynamic role.',
+            'expires_at' => null,
+        ]);
+        RoleCapability::query()->create([
+            'role_code' => $roleCode,
+            'capability_code' => $capability,
+            'anchor_type' => 'CASE',
+            'anchor_mode' => 'DYNAMIC',
+            'anchor_key' => 'assigned_case',
+            'anchor_id' => null,
+            'field_profile' => FieldProfile::P1_INTERNAL->value,
+        ]);
     }
 }

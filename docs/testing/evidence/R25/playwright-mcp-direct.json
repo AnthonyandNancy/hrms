@@ -1,0 +1,102 @@
+{
+  "at": "2026-12-25T04:15:00Z",
+  "tool": "direct mcp__playwright__browser_* tools",
+  "deployment": {
+    "baseUrl": "http://localhost:5180",
+    "commit": "a485129df7715afc997353bd9119905b1cb14f66",
+    "version": "1.0.0"
+  },
+  "actor": "demo.admin (credential never written to evidence)",
+  "checks": [
+    {
+      "id": "MCP-D1-LOGIN-PAGE",
+      "path": "/login",
+      "title": "登录 · HRMS",
+      "observed": "登录页渲染账号/密码输入与登录按钮；Console 仅有匿名引导 GET /v1/me 401 的预期网络错误，无脚本异常。",
+      "result": "PASS"
+    },
+    {
+      "id": "MCP-D2-LOGIN-DASHBOARD",
+      "path": "/dashboard",
+      "title": "首页看板 · HRMS",
+      "observed": "真实填写账号密码并点击登录后跳转 /dashboard；显示在职 21、试用期 2、即将到期合同 0、待审批事项 0、7/7 指标可用。",
+      "result": "PASS",
+      "screenshot": "screens/01-dashboard.png"
+    },
+    {
+      "id": "MCP-D3-EMPLOYEE-SEARCH",
+      "path": "/hr/employees",
+      "title": "员工列表 · HRMS",
+      "observed": "初始 20 行；在搜索框输入 AI_R25_ONB_ 并点击查询后为 1 行，编号 AI_R25_ONB_20261225034056。页面提供刷新/新建员工/导入员工/导入历史/导出/查询/重置等操作。",
+      "result": "PASS",
+      "screenshot": "screens/02-employees-search.png"
+    },
+    {
+      "id": "MCP-D4-EMPLOYEE-CREATE-VALIDATION",
+      "path": "/hr/employees",
+      "title": "员工列表 · HRMS",
+      "observed": "点击新建员工打开抽屉，含 18 个可见字段；未填任何字段点击保存时被前端校验拦截，抽屉保持打开并显示“请输入姓/名/员工编号/工资”等 4 条校验提示。未提交业务写入。",
+      "result": "PASS"
+    },
+    {
+      "id": "MCP-D5-PAYROLL-WORKBENCH",
+      "path": "/payroll",
+      "title": "薪资概览 · HRMS",
+      "observed": "显示 1 个 2027-03 常规批次，状态已发布/已关闭，20 人；应发 ¥222,200.00、扣款 ¥36,017.10、实发 ¥186,182.90，与 API/DB 核对一致。",
+      "result": "PASS",
+      "screenshot": "screens/03-payroll.png"
+    },
+    {
+      "id": "MCP-D6-PAYROLL-RUN-DETAIL",
+      "path": "/payroll/runs/3",
+      "title": "薪资批次详情 · HRMS",
+      "observed": "点击打开详情进入批次 #3；显示已发布/已关闭、只读提示、20 人及相同金额；操作区显示创建更正/计薪输入/复核/发放登记/工资条/导出；计薪输入证据 20 条快照。",
+      "result": "PASS",
+      "screenshot": "screens/04-payroll-run.png"
+    },
+    {
+      "id": "MCP-D7-NOTICES",
+      "path": "/notices",
+      "title": "公告列表 · HRMS",
+      "observed": "列表显示 1 条已发布公告（AI_TEST R25 公告），确认进度 0/9，详情/撤回/归档/确认已读操作可见；作者显示为脱敏后的 [actor]。",
+      "result": "PASS",
+      "screenshot": "screens/05-notices.png"
+    },
+    {
+      "id": "MCP-D8-ROLES",
+      "path": "/system/roles",
+      "title": "角色管理 · HRMS",
+      "observed": "显示 14 个角色；SUPER_ADMIN 标记为系统保护，仅查看/授权/更多，不提供编辑/删除；其余角色显示编辑/授权/更多。",
+      "result": "PASS",
+      "screenshot": "screens/06-roles.png"
+    },
+    {
+      "id": "MCP-D9-RECRUITMENT-BOARD",
+      "path": "/recruitment/candidates",
+      "title": "候选人列表 · HRMS",
+      "observed": "流程看板显示共 2 条：新简历 1、已入职 1；页面提示已入职只能通过录用转入职产生。",
+      "result": "PASS",
+      "screenshot": "screens/07-recruitment-board.png"
+    },
+    {
+      "id": "MCP-D10-TRAINING-WORKSPACE",
+      "path": "/training",
+      "title": "培训计划 · HRMS",
+      "observed": "显示 9 个 Tab（计划/课程/场次/报名/签到/考试/反馈/档案/报表）和 1 条培训计划；点击报名 Tab 后地址变为 ?tab=enrollments&program=1 并提示先选择培训场次，页面无异常。",
+      "result": "PASS"
+    },
+    {
+      "id": "MCP-D11-AUDIT-HEALTH",
+      "path": "/system/audit",
+      "title": "日志审计与运维 · HRMS",
+      "observed": "健康状态就绪、版本 1.0.0，数据库/缓存/存储/migrations/installation/administrator/app_key 均正常；审计事件 136 条，当前页 20 条。",
+      "result": "PASS",
+      "screenshot": "screens/08-audit.png"
+    }
+  ],
+  "console": {
+    "expectedAnonymousBootstrap": "登录页 GET /v1/me 401（匿名会话探测，非缺陷）",
+    "unexpectedErrors": 0
+  },
+  "screenshotsRedaction": "截图在写入 evidence/R25/screens 前遮盖右上角账号标识；公告截图在截图前将作者文本替换为 [actor]；工作区不保留未脱敏副本。"
+}

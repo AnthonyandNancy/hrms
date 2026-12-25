@@ -71,17 +71,25 @@ final class TimeRequestScope
      */
     public function activeEmployment(TimeActor $actor, int $employmentId, string $businessDate, ?string $capability = null): EmploymentSnapshot
     {
-        $snapshot = $this->employment($actor, $employmentId, $businessDate, $capability);
+        return $this->assertEmploymentActive(
+            $this->employment($actor, $employmentId, $businessDate, $capability),
+        );
+    }
 
-        if ($snapshot->archived || ! in_array($snapshot->status, ['ACTIVE', 'PROBATION', 'LEAVE'], true)) {
-            throw new ValidationException(
-                ['employment_id' => ['The employment is not active on the requested business date.']],
-                'The employment is not active on the requested business date.',
-                ['reason' => 'EMPLOYMENT_NOT_ACTIVE'],
-            );
-        }
-
-        return $snapshot;
+    /**
+     * Resolve a subject for a write/preview and require it to be active for
+     * the business date. Row scope is resolved first so an out-of-scope
+     * subject still fails with 404 instead of leaking status via 422.
+     */
+    public function activeSubjectEmployment(
+        TimeActor $actor,
+        string $businessDate,
+        ?int $requestedEmploymentId,
+        ?string $capability,
+    ): EmploymentSnapshot {
+        return $this->assertEmploymentActive(
+            $this->subjectEmployment($actor, $businessDate, $requestedEmploymentId, $capability),
+        );
     }
 
     /**
@@ -165,6 +173,19 @@ final class TimeRequestScope
         return $scope !== null
             && $actor->employmentId !== null
             && $scope === [$actor->employmentId];
+    }
+
+    private function assertEmploymentActive(EmploymentSnapshot $snapshot): EmploymentSnapshot
+    {
+        if ($snapshot->archived || ! in_array($snapshot->status, ['ACTIVE', 'PROBATION', 'LEAVE'], true)) {
+            throw new ValidationException(
+                ['employment_id' => ['The employment is not active on the requested business date.']],
+                'The employment is not active on the requested business date.',
+                ['reason' => 'EMPLOYMENT_NOT_ACTIVE'],
+            );
+        }
+
+        return $snapshot;
     }
 
     public function validateDate(?string $value, string $field, bool $required = true): string

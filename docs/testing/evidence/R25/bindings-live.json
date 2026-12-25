@@ -1,0 +1,7699 @@
+{
+ "at": "2026-12-25T02:24:28.004Z",
+ "same": true,
+ "code": "require 'backend/vendor/autoload.php';$out=[];foreach(json_decode(stream_get_contents(STDIN)) as $a){[$c,$m]=array_pad(explode('@',$a),2,'__invoke');if (!class_exists($c)){$out[]=['action'=>$a,'class'=>false];continue;}$ref=new ReflectionClass($c);$ok=$ref->hasMethod($m)&&$ref->getMethod($m)->isPublic();$out[]=['action'=>$a,'public'=>$ok,'magic'=>$ref->hasMethod('__call'),'methods'=>$ok?null:array_map(fn($f)=>$f->getName(),$ref->getMethods(ReflectionMethod::IS_PUBLIC))];}echo json_encode($out);",
+ "cases": [
+  {
+   "id": "BIND-R25-OAS-00001",
+   "api": "GET /v1/access-review",
+   "controller": {
+    "action": "App\\Modules\\IAM\\Http\\Controllers\\AccessReviewController@show",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "iam.audit.read"
+   ],
+   "contract": [
+    "iam.audit.read"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00006",
+   "api": "GET /v1/audit/events",
+   "controller": {
+    "action": "App\\Modules\\IAM\\Http\\Controllers\\AuditQueryController@index",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "iam.audit.read"
+   ],
+   "contract": [
+    "iam.audit.read"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00007",
+   "api": "POST /v1/audit/events/export",
+   "controller": {
+    "action": "App\\Modules\\IAM\\Http\\Controllers\\AuditQueryController@export",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "iam.audit.export"
+   ],
+   "contract": [
+    "iam.audit.export"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00002",
+   "api": "POST /v1/auth/break-glass",
+   "controller": {
+    "action": "App\\Modules\\IAM\\Http\\Controllers\\BreakGlassController@activate",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "iam.session.manage"
+   ],
+   "contract": [
+    "iam.session.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00003",
+   "api": "POST /v1/auth/break-glass/{id}/revoke",
+   "controller": {
+    "action": "App\\Modules\\IAM\\Http\\Controllers\\BreakGlassController@revoke",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "iam.session.manage"
+   ],
+   "contract": [
+    "iam.session.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00036",
+   "api": "GET /v1/auth/csrf",
+   "controller": {
+    "action": "App\\Modules\\IAM\\Http\\Controllers\\AuthController@csrf",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "iam.session.manage"
+   ],
+   "contract": [
+    "iam.session.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00034",
+   "api": "GET /v1/auth/events",
+   "controller": {
+    "action": "App\\Modules\\IAM\\Http\\Controllers\\AuthorizationAdminController@authEvents",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "iam.audit.read"
+   ],
+   "contract": [
+    "iam.audit.read"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00035",
+   "api": "POST /v1/auth/login",
+   "controller": {
+    "action": "App\\Modules\\IAM\\Http\\Controllers\\AuthController@login",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [],
+   "contract": [],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00037",
+   "api": "POST /v1/auth/logout",
+   "controller": {
+    "action": "App\\Modules\\IAM\\Http\\Controllers\\AuthController@logout",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "iam.session.manage"
+   ],
+   "contract": [
+    "iam.session.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00038",
+   "api": "POST /v1/auth/logout-all",
+   "controller": {
+    "action": "App\\Modules\\IAM\\Http\\Controllers\\AuthController@logoutAll",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "iam.session.manage"
+   ],
+   "contract": [
+    "iam.session.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00039",
+   "api": "POST /v1/auth/mfa/challenge",
+   "controller": {
+    "action": "App\\Modules\\IAM\\Http\\Controllers\\MfaController@completeChallenge",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [],
+   "contract": [],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00046",
+   "api": "GET /v1/auth/mfa/status",
+   "controller": {
+    "action": "App\\Modules\\IAM\\Http\\Controllers\\MfaController@status",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "iam.session.manage"
+   ],
+   "contract": [
+    "iam.session.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00040",
+   "api": "POST /v1/auth/mfa/step-up",
+   "controller": {
+    "action": "App\\Modules\\IAM\\Http\\Controllers\\MfaController@stepUp",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "iam.session.manage"
+   ],
+   "contract": [
+    "iam.session.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00041",
+   "api": "POST /v1/auth/mfa/totp/confirm",
+   "controller": {
+    "action": "App\\Modules\\IAM\\Http\\Controllers\\MfaController@confirmTotp",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "iam.session.manage"
+   ],
+   "contract": [
+    "iam.session.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00047",
+   "api": "POST /v1/auth/mfa/totp/disable",
+   "controller": {
+    "action": "App\\Modules\\IAM\\Http\\Controllers\\MfaController@disableTotp",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "iam.session.manage"
+   ],
+   "contract": [
+    "iam.session.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00042",
+   "api": "POST /v1/auth/mfa/totp/enroll",
+   "controller": {
+    "action": "App\\Modules\\IAM\\Http\\Controllers\\MfaController@enrollTotp",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "iam.session.manage"
+   ],
+   "contract": [
+    "iam.session.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00043",
+   "api": "POST /v1/auth/password",
+   "controller": {
+    "action": "App\\Modules\\IAM\\Http\\Controllers\\AuthController@changePassword",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "iam.session.manage"
+   ],
+   "contract": [
+    "iam.session.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00044",
+   "api": "GET /v1/auth/sessions",
+   "controller": {
+    "action": "App\\Modules\\IAM\\Http\\Controllers\\AuthController@sessions",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "iam.session.manage"
+   ],
+   "contract": [
+    "iam.session.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00045",
+   "api": "DELETE /v1/auth/sessions/{id}",
+   "controller": {
+    "action": "App\\Modules\\IAM\\Http\\Controllers\\AuthController@revokeSession",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "iam.session.manage"
+   ],
+   "contract": [
+    "iam.session.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00048",
+   "api": "POST /v1/auth/webauthn/assert/options",
+   "controller": {
+    "action": "App\\Modules\\IAM\\Http\\Controllers\\MfaController@webauthnAssertOptions",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "iam.session.manage"
+   ],
+   "contract": [
+    "iam.session.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00049",
+   "api": "POST /v1/auth/webauthn/register/options",
+   "controller": {
+    "action": "App\\Modules\\IAM\\Http\\Controllers\\MfaController@webauthnRegisterOptions",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "iam.session.manage"
+   ],
+   "contract": [
+    "iam.session.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00050",
+   "api": "GET /v1/benefits/enrollments",
+   "controller": {
+    "action": "App\\Modules\\Payroll\\Http\\Controllers\\BenefitController@enrollments",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "benefit.read"
+   ],
+   "contract": [
+    "benefit.read"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00051",
+   "api": "POST /v1/benefits/enrollments",
+   "controller": {
+    "action": "App\\Modules\\Payroll\\Http\\Controllers\\BenefitController@storeEnrollment",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "benefit.manage"
+   ],
+   "contract": [
+    "benefit.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00054",
+   "api": "GET /v1/benefits/plans",
+   "controller": {
+    "action": "App\\Modules\\Payroll\\Http\\Controllers\\BenefitController@plans",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "benefit.read"
+   ],
+   "contract": [
+    "benefit.read"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00055",
+   "api": "POST /v1/benefits/plans",
+   "controller": {
+    "action": "App\\Modules\\Payroll\\Http\\Controllers\\BenefitController@storePlan",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "benefit.manage"
+   ],
+   "contract": [
+    "benefit.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00053",
+   "api": "GET /v1/benefits/references/enrollments/{id}",
+   "controller": {
+    "action": "App\\Modules\\Payroll\\Http\\Controllers\\BenefitReferenceController@enrollment",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "benefit.read"
+   ],
+   "contract": [
+    "benefit.read"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00052",
+   "api": "GET /v1/benefits/references/plans",
+   "controller": {
+    "action": "App\\Modules\\Payroll\\Http\\Controllers\\BenefitReferenceController@plans",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "benefit.read"
+   ],
+   "contract": [
+    "benefit.read"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00056",
+   "api": "GET /v1/benefits/transactions",
+   "controller": {
+    "action": "App\\Modules\\Payroll\\Http\\Controllers\\BenefitController@transactions",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "benefit.read"
+   ],
+   "contract": [
+    "benefit.read"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00057",
+   "api": "POST /v1/benefits/transactions",
+   "controller": {
+    "action": "App\\Modules\\Payroll\\Http\\Controllers\\BenefitController@storeTransaction",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "benefit.manage"
+   ],
+   "contract": [
+    "benefit.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00058",
+   "api": "POST /v1/benefits/transactions/{id}/reverse",
+   "controller": {
+    "action": "App\\Modules\\Payroll\\Http\\Controllers\\BenefitController@reverseTransaction",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "benefit.manage"
+   ],
+   "contract": [
+    "benefit.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00059",
+   "api": "DELETE /v1/bindings/{id}",
+   "controller": {
+    "action": "App\\Modules\\IAM\\Http\\Controllers\\AuthorizationAdminController@retiredBindingWrite",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "iam.binding.manage"
+   ],
+   "contract": [
+    "iam.binding.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00060",
+   "api": "GET /v1/capabilities",
+   "controller": {
+    "action": "App\\Modules\\IAM\\Http\\Controllers\\AuthorizationAdminController@capabilities",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "iam.permission.read"
+   ],
+   "contract": [
+    "iam.permission.read"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00061",
+   "api": "GET /v1/cases",
+   "controller": {
+    "action": "App\\Modules\\Workflow\\Http\\Controllers\\CaseController@index",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "workflow.case.read"
+   ],
+   "contract": [
+    "workflow.case.read"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00062",
+   "api": "POST /v1/cases",
+   "controller": {
+    "action": "App\\Modules\\Workflow\\Http\\Controllers\\CaseController@store",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "workflow.case.create"
+   ],
+   "contract": [
+    "workflow.case.create"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00063",
+   "api": "POST /v1/cases/{caseId}/decisions",
+   "controller": {
+    "action": "App\\Modules\\Workflow\\Http\\Controllers\\DecisionController@store",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "workflow.case.decide"
+   ],
+   "contract": [
+    "workflow.case.decide"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00064",
+   "api": "GET /v1/cases/{id}",
+   "controller": {
+    "action": "App\\Modules\\Workflow\\Http\\Controllers\\CaseController@show",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "workflow.case.read"
+   ],
+   "contract": [
+    "workflow.case.read"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00065",
+   "api": "POST /v1/cases/{id}/submit",
+   "controller": {
+    "action": "App\\Modules\\Workflow\\Http\\Controllers\\CaseController@submit",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "workflow.case.create"
+   ],
+   "contract": [
+    "workflow.case.create"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00066",
+   "api": "GET /v1/cases/{id}/timeline",
+   "controller": {
+    "action": "App\\Modules\\Workflow\\Http\\Controllers\\CaseController@timeline",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "workflow.case.read"
+   ],
+   "contract": [
+    "workflow.case.read"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00067",
+   "api": "POST /v1/cases/{id}/withdraw",
+   "controller": {
+    "action": "App\\Modules\\Workflow\\Http\\Controllers\\CaseController@withdraw",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "workflow.case.create"
+   ],
+   "contract": [
+    "workflow.case.create"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00068",
+   "api": "GET /v1/contract-templates",
+   "controller": {
+    "action": "App\\Modules\\People\\Http\\Controllers\\ContractLifecycleController@templates",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "people.contract.read"
+   ],
+   "contract": [
+    "people.contract.read"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00069",
+   "api": "POST /v1/contract-templates",
+   "controller": {
+    "action": "App\\Modules\\People\\Http\\Controllers\\ContractLifecycleController@createTemplate",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "people.contract.template.manage"
+   ],
+   "contract": [
+    "people.contract.template.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00070",
+   "api": "POST /v1/contract-templates/{id}/publish",
+   "controller": {
+    "action": "App\\Modules\\People\\Http\\Controllers\\ContractLifecycleController@publishTemplate",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "people.contract.template.manage"
+   ],
+   "contract": [
+    "people.contract.template.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00071",
+   "api": "POST /v1/delegations",
+   "controller": {
+    "action": "App\\Modules\\Workflow\\Http\\Controllers\\DelegationController@store",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "workflow.case.decide"
+   ],
+   "contract": [
+    "workflow.case.decide"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00072",
+   "api": "DELETE /v1/delegations/{id}",
+   "controller": {
+    "action": "App\\Modules\\Workflow\\Http\\Controllers\\DelegationController@destroy",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "workflow.case.decide"
+   ],
+   "contract": [
+    "workflow.case.decide"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00073",
+   "api": "POST /v1/departments",
+   "controller": {
+    "action": "App\\Modules\\Organization\\Http\\Controllers\\DepartmentController@store",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "org.unit.manage"
+   ],
+   "contract": [
+    "org.unit.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00074",
+   "api": "GET /v1/departments",
+   "controller": {
+    "action": "App\\Modules\\Organization\\Http\\Controllers\\DepartmentController@index",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "org.unit.read"
+   ],
+   "contract": [
+    "org.unit.read"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00077",
+   "api": "GET /v1/departments/staffing",
+   "controller": {
+    "action": "App\\Modules\\Organization\\Http\\Controllers\\DepartmentController@staffing",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "org.unit.read"
+   ],
+   "contract": [
+    "org.unit.read"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00075",
+   "api": "PATCH /v1/departments/{id}",
+   "controller": {
+    "action": "App\\Modules\\Organization\\Http\\Controllers\\DepartmentController@update",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "org.unit.manage"
+   ],
+   "contract": [
+    "org.unit.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00078",
+   "api": "GET /v1/departments/{id}/members",
+   "controller": {
+    "action": "App\\Modules\\Organization\\Http\\Controllers\\DepartmentController@members",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "org.unit.read"
+   ],
+   "contract": [
+    "org.unit.read"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00079",
+   "api": "POST /v1/departments/{id}/members",
+   "controller": {
+    "action": "App\\Modules\\Organization\\Http\\Controllers\\DepartmentController@addMember",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "org.unit.manage"
+   ],
+   "contract": [
+    "org.unit.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00076",
+   "api": "DELETE /v1/departments/{id}/members/{employmentId}",
+   "controller": {
+    "action": "App\\Modules\\Organization\\Http\\Controllers\\DepartmentController@removeMember",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "org.unit.manage"
+   ],
+   "contract": [
+    "org.unit.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00080",
+   "api": "DELETE /v1/documents/{document_id}",
+   "controller": {
+    "action": "App\\Modules\\People\\Http\\Controllers\\EmployeeDocumentController@destroy",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "people.employee.manage"
+   ],
+   "contract": [
+    "people.employee.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00081",
+   "api": "GET /v1/documents/{document_id}/content",
+   "controller": {
+    "action": "App\\Modules\\People\\Http\\Controllers\\EmployeeDocumentController@content",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "people.document.download"
+   ],
+   "contract": [
+    "people.document.download"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00082",
+   "api": "GET /v1/documents/{document_id}/download",
+   "controller": {
+    "action": "App\\Modules\\People\\Http\\Controllers\\EmploymentController@downloadDocument",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "people.document.download"
+   ],
+   "contract": [
+    "people.document.download"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00083",
+   "api": "GET /v1/documents/{document_id}/signed-download",
+   "controller": {
+    "action": "App\\Modules\\People\\Http\\Controllers\\EmployeeDocumentController@signedDownload",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "people.document.download"
+   ],
+   "contract": [
+    "people.document.download"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00084",
+   "api": "POST /v1/effects/{id}/retry",
+   "controller": {
+    "action": "App\\Modules\\Workflow\\Http\\Controllers\\EffectController@retry",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "workflow.case.admin"
+   ],
+   "contract": [
+    "workflow.case.admin"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00086",
+   "api": "GET /v1/employee-imports",
+   "controller": {
+    "action": "App\\Modules\\People\\Http\\Controllers\\EmployeeController@imports",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "people.employee.manage"
+   ],
+   "contract": [
+    "people.employee.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00085",
+   "api": "GET /v1/employees",
+   "controller": {
+    "action": "App\\Modules\\People\\Http\\Controllers\\EmployeeController@index",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "people.employee.read"
+   ],
+   "contract": [
+    "people.employee.read"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00087",
+   "api": "GET /v1/employees/export",
+   "controller": {
+    "action": "App\\Modules\\People\\Http\\Controllers\\EmployeeController@export",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "people.employee.export"
+   ],
+   "contract": [
+    "people.employee.export"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00088",
+   "api": "POST /v1/employees/onboard",
+   "controller": {
+    "action": "App\\Modules\\People\\Http\\Controllers\\EmployeeController@onboard",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "people.employee.manage",
+    "lifecycle.onboarding.manage"
+   ],
+   "contract": [
+    "people.employee.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00089",
+   "api": "GET /v1/employees/{employmentId}/certificates",
+   "controller": {
+    "action": "App\\Modules\\People\\Http\\Controllers\\EmployeeProfileController@index",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "people.employee.read"
+   ],
+   "contract": [
+    "people.employee.read"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00090",
+   "api": "POST /v1/employees/{employmentId}/certificates",
+   "controller": {
+    "action": "App\\Modules\\People\\Http\\Controllers\\EmployeeProfileController@store",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "people.employee.manage"
+   ],
+   "contract": [
+    "people.employee.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00092",
+   "api": "PATCH /v1/employees/{employmentId}/certificates/{id}",
+   "controller": {
+    "action": "App\\Modules\\People\\Http\\Controllers\\EmployeeProfileController@update",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "people.employee.manage"
+   ],
+   "contract": [
+    "people.employee.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00091",
+   "api": "DELETE /v1/employees/{employmentId}/certificates/{id}",
+   "controller": {
+    "action": "App\\Modules\\People\\Http\\Controllers\\EmployeeProfileController@retire",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "people.employee.manage"
+   ],
+   "contract": [
+    "people.employee.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00093",
+   "api": "GET /v1/employees/{employmentId}/change_requests",
+   "controller": {
+    "action": "App\\Modules\\People\\Http\\Controllers\\EmployeeProfileController@index",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "people.employee.read"
+   ],
+   "contract": [
+    "people.employee.read"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00094",
+   "api": "POST /v1/employees/{employmentId}/change_requests",
+   "controller": {
+    "action": "App\\Modules\\People\\Http\\Controllers\\EmployeeProfileController@store",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "people.employee.manage"
+   ],
+   "contract": [
+    "people.employee.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00095",
+   "api": "PATCH /v1/employees/{employmentId}/change_requests/{id}",
+   "controller": {
+    "action": "App\\Modules\\People\\Http\\Controllers\\EmployeeProfileController@update",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "people.employee.manage"
+   ],
+   "contract": [
+    "people.employee.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00096",
+   "api": "POST /v1/employees/{employmentId}/change_requests/{id}/submit",
+   "controller": {
+    "action": "App\\Modules\\People\\Http\\Controllers\\EmployeeProfileController@submit",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "people.employee.manage"
+   ],
+   "contract": [
+    "people.employee.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00097",
+   "api": "GET /v1/employees/{employmentId}/contacts",
+   "controller": {
+    "action": "App\\Modules\\People\\Http\\Controllers\\EmployeeProfileController@index",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "people.employee.read"
+   ],
+   "contract": [
+    "people.employee.read"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00098",
+   "api": "POST /v1/employees/{employmentId}/contacts",
+   "controller": {
+    "action": "App\\Modules\\People\\Http\\Controllers\\EmployeeProfileController@store",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "people.employee.manage"
+   ],
+   "contract": [
+    "people.employee.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00100",
+   "api": "PATCH /v1/employees/{employmentId}/contacts/{id}",
+   "controller": {
+    "action": "App\\Modules\\People\\Http\\Controllers\\EmployeeProfileController@update",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "people.employee.manage"
+   ],
+   "contract": [
+    "people.employee.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00099",
+   "api": "DELETE /v1/employees/{employmentId}/contacts/{id}",
+   "controller": {
+    "action": "App\\Modules\\People\\Http\\Controllers\\EmployeeProfileController@retire",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "people.employee.manage"
+   ],
+   "contract": [
+    "people.employee.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00101",
+   "api": "GET /v1/employees/{employmentId}/education",
+   "controller": {
+    "action": "App\\Modules\\People\\Http\\Controllers\\EmployeeProfileController@index",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "people.employee.read"
+   ],
+   "contract": [
+    "people.employee.read"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00102",
+   "api": "POST /v1/employees/{employmentId}/education",
+   "controller": {
+    "action": "App\\Modules\\People\\Http\\Controllers\\EmployeeProfileController@store",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "people.employee.manage"
+   ],
+   "contract": [
+    "people.employee.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00104",
+   "api": "PATCH /v1/employees/{employmentId}/education/{id}",
+   "controller": {
+    "action": "App\\Modules\\People\\Http\\Controllers\\EmployeeProfileController@update",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "people.employee.manage"
+   ],
+   "contract": [
+    "people.employee.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00103",
+   "api": "DELETE /v1/employees/{employmentId}/education/{id}",
+   "controller": {
+    "action": "App\\Modules\\People\\Http\\Controllers\\EmployeeProfileController@retire",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "people.employee.manage"
+   ],
+   "contract": [
+    "people.employee.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00105",
+   "api": "GET /v1/employees/{employmentId}/experiences",
+   "controller": {
+    "action": "App\\Modules\\People\\Http\\Controllers\\EmployeeProfileController@index",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "people.employee.read"
+   ],
+   "contract": [
+    "people.employee.read"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00106",
+   "api": "POST /v1/employees/{employmentId}/experiences",
+   "controller": {
+    "action": "App\\Modules\\People\\Http\\Controllers\\EmployeeProfileController@store",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "people.employee.manage"
+   ],
+   "contract": [
+    "people.employee.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00108",
+   "api": "PATCH /v1/employees/{employmentId}/experiences/{id}",
+   "controller": {
+    "action": "App\\Modules\\People\\Http\\Controllers\\EmployeeProfileController@update",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "people.employee.manage"
+   ],
+   "contract": [
+    "people.employee.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00107",
+   "api": "DELETE /v1/employees/{employmentId}/experiences/{id}",
+   "controller": {
+    "action": "App\\Modules\\People\\Http\\Controllers\\EmployeeProfileController@retire",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "people.employee.manage"
+   ],
+   "contract": [
+    "people.employee.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00109",
+   "api": "GET /v1/employees/{employment_id}",
+   "controller": {
+    "action": "App\\Modules\\People\\Http\\Controllers\\EmployeeController@show",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "people.employee.read"
+   ],
+   "contract": [
+    "people.employee.read"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00110",
+   "api": "DELETE /v1/employees/{employment_id}",
+   "controller": {
+    "action": "App\\Modules\\People\\Http\\Controllers\\EmployeeController@archive",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "people.employee.archive"
+   ],
+   "contract": [
+    "people.employee.archive"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00112",
+   "api": "GET /v1/employees/{employment_id}/onboarding-checklist",
+   "controller": {
+    "action": "App\\Modules\\Lifecycle\\Http\\Controllers\\LifecycleController@onboardingChecklist",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "lifecycle.case.read"
+   ],
+   "contract": [
+    "lifecycle.case.read"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00111",
+   "api": "POST /v1/employees/{employment_id}/restore",
+   "controller": {
+    "action": "App\\Modules\\People\\Http\\Controllers\\EmployeeController@restore",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "people.employee.restore"
+   ],
+   "contract": [
+    "people.employee.restore"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00113",
+   "api": "DELETE /v1/employment-contracts/{id}",
+   "controller": {
+    "action": "App\\Modules\\People\\Http\\Controllers\\ContractLifecycleController@destroy",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "people.contract.delete"
+   ],
+   "contract": [
+    "people.contract.delete"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00118",
+   "api": "POST /v1/employment-contracts/{id}/activate",
+   "controller": {
+    "action": "App\\Modules\\People\\Http\\Controllers\\ContractLifecycleController@activate",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "people.contract.manage"
+   ],
+   "contract": [
+    "people.contract.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00115",
+   "api": "GET /v1/employment-contracts/{id}/amendments",
+   "controller": {
+    "action": "App\\Modules\\People\\Http\\Controllers\\ContractLifecycleController@amendments",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "people.contract.read"
+   ],
+   "contract": [
+    "people.contract.read"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00116",
+   "api": "POST /v1/employment-contracts/{id}/amendments",
+   "controller": {
+    "action": "App\\Modules\\People\\Http\\Controllers\\ContractLifecycleController@amend",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "people.contract.amend"
+   ],
+   "contract": [
+    "people.contract.amend"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00114",
+   "api": "POST /v1/employment-contracts/{id}/restore",
+   "controller": {
+    "action": "App\\Modules\\People\\Http\\Controllers\\ContractLifecycleController@restore",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "people.contract.restore"
+   ],
+   "contract": [
+    "people.contract.restore"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00117",
+   "api": "POST /v1/employment-contracts/{id}/terminate",
+   "controller": {
+    "action": "App\\Modules\\People\\Http\\Controllers\\ContractLifecycleController@terminate",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "people.contract.terminate"
+   ],
+   "contract": [
+    "people.contract.terminate"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00120",
+   "api": "POST /v1/employments",
+   "controller": {
+    "action": "App\\Modules\\People\\Http\\Controllers\\EmploymentController@store",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "people.employee.manage"
+   ],
+   "contract": [
+    "people.employee.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00122",
+   "api": "GET /v1/employments/contracts",
+   "controller": {
+    "action": "App\\Modules\\People\\Http\\Controllers\\ContractLifecycleController@contracts",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "people.contract.read"
+   ],
+   "contract": [
+    "people.contract.read"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00123",
+   "api": "GET /v1/employments/contracts/expiring",
+   "controller": {
+    "action": "App\\Modules\\People\\Http\\Controllers\\EmploymentContractController@expiring",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "people.contract.read"
+   ],
+   "contract": [
+    "people.contract.read"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00121",
+   "api": "GET /v1/employments/contracts/export",
+   "controller": {
+    "action": "App\\Modules\\People\\Http\\Controllers\\ContractLifecycleController@exportContracts",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "people.contract.export"
+   ],
+   "contract": [
+    "people.contract.export"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00119",
+   "api": "GET /v1/employments/{employmentId}/contract-versions",
+   "controller": {
+    "action": "App\\Modules\\People\\Http\\Controllers\\EmploymentContractController@versions",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "people.contract.read"
+   ],
+   "contract": [
+    "people.contract.read"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00124",
+   "api": "GET /v1/employments/{employmentId}/contracts",
+   "controller": {
+    "action": "App\\Modules\\People\\Http\\Controllers\\EmploymentContractController@index",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "people.contract.read"
+   ],
+   "contract": [
+    "people.contract.read"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00125",
+   "api": "POST /v1/employments/{employmentId}/contracts",
+   "controller": {
+    "action": "App\\Modules\\People\\Http\\Controllers\\EmploymentContractController@store",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "people.contract.manage"
+   ],
+   "contract": [
+    "people.contract.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00126",
+   "api": "GET /v1/employments/{employmentId}/contracts/{id}",
+   "controller": {
+    "action": "App\\Modules\\People\\Http\\Controllers\\EmploymentContractController@show",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "people.contract.read"
+   ],
+   "contract": [
+    "people.contract.read"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00127",
+   "api": "POST /v1/employments/{employment_id}/assignments",
+   "controller": {
+    "action": "App\\Modules\\People\\Http\\Controllers\\EmploymentController@storeAssignment",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "people.assignment.manage"
+   ],
+   "contract": [
+    "people.assignment.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00128",
+   "api": "GET /v1/employments/{employment_id}/document-files",
+   "controller": {
+    "action": "App\\Modules\\People\\Http\\Controllers\\EmployeeDocumentController@index",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "people.document.read"
+   ],
+   "contract": [
+    "people.document.read"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00129",
+   "api": "POST /v1/employments/{employment_id}/document-files",
+   "controller": {
+    "action": "App\\Modules\\People\\Http\\Controllers\\EmployeeDocumentController@store",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "people.document.read"
+   ],
+   "contract": [
+    "people.document.read"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00130",
+   "api": "POST /v1/employments/{employment_id}/documents",
+   "controller": {
+    "action": "App\\Modules\\People\\Http\\Controllers\\EmploymentController@storeDocument",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "people.contract.manage"
+   ],
+   "contract": [
+    "people.contract.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00131",
+   "api": "POST /v1/employments/{employment_id}/terms",
+   "controller": {
+    "action": "App\\Modules\\People\\Http\\Controllers\\EmploymentController@storeTerms",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "people.contract.manage"
+   ],
+   "contract": [
+    "people.contract.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00132",
+   "api": "GET /v1/employments/{employment_id}/timeline",
+   "controller": {
+    "action": "App\\Modules\\People\\Http\\Controllers\\EmployeeController@timeline",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "people.employee.read"
+   ],
+   "contract": [
+    "people.employee.read"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00133",
+   "api": "POST /v1/employments/{employment_id}/transfer",
+   "controller": {
+    "action": "App\\Modules\\People\\Http\\Controllers\\EmploymentController@transfer",
+    "public": false,
+    "magic": false,
+    "methods": [
+     "__construct",
+     "store",
+     "storeAssignment",
+     "storeTerms",
+     "storeDocument",
+     "downloadDocument"
+    ]
+   },
+   "caps": [
+    "people.employee.manage"
+   ],
+   "contract": [
+    "people.employee.manage"
+   ],
+   "status": "FAIL"
+  },
+  {
+   "id": "BIND-R25-OAS-00134",
+   "api": "GET /v1/engagement/notice-templates",
+   "controller": {
+    "action": "App\\Modules\\Engagement\\Http\\Controllers\\NoticeGovernanceController@templates",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "engagement.notice.read"
+   ],
+   "contract": [
+    "engagement.notice.read"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00135",
+   "api": "POST /v1/engagement/notice-templates",
+   "controller": {
+    "action": "App\\Modules\\Engagement\\Http\\Controllers\\NoticeGovernanceController@storeTemplate",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "engagement.notice.manage"
+   ],
+   "contract": [
+    "engagement.notice.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00136",
+   "api": "GET /v1/engagement/notices",
+   "controller": {
+    "action": "App\\Modules\\Engagement\\Http\\Controllers\\NoticeController@index",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "engagement.notice.read"
+   ],
+   "contract": [
+    "engagement.notice.read"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00137",
+   "api": "POST /v1/engagement/notices",
+   "controller": {
+    "action": "App\\Modules\\Engagement\\Http\\Controllers\\NoticeController@store",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "engagement.notice.manage"
+   ],
+   "contract": [
+    "engagement.notice.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00138",
+   "api": "GET /v1/engagement/notices/archive",
+   "controller": {
+    "action": "App\\Modules\\Engagement\\Http\\Controllers\\NoticeGovernanceController@archiveIndex",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "engagement.notice.manage"
+   ],
+   "contract": [
+    "engagement.notice.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00026",
+   "api": "POST /v1/engagement/notices/audience-preview",
+   "controller": {
+    "action": "App\\Modules\\Engagement\\Http\\Controllers\\NoticeController@previewAudience",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "engagement.notice.manage"
+   ],
+   "contract": [
+    "engagement.notice.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00139",
+   "api": "GET /v1/engagement/notices/{notice}",
+   "controller": {
+    "action": "App\\Modules\\Engagement\\Http\\Controllers\\NoticeController@show",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "engagement.notice.read"
+   ],
+   "contract": [
+    "engagement.notice.read"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00140",
+   "api": "PATCH /v1/engagement/notices/{notice}",
+   "controller": {
+    "action": "App\\Modules\\Engagement\\Http\\Controllers\\NoticeController@update",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "engagement.notice.manage"
+   ],
+   "contract": [
+    "engagement.notice.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00141",
+   "api": "DELETE /v1/engagement/notices/{notice}",
+   "controller": {
+    "action": "App\\Modules\\Engagement\\Http\\Controllers\\NoticeGovernanceController@trash",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "engagement.notice.manage"
+   ],
+   "contract": [
+    "engagement.notice.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00144",
+   "api": "POST /v1/engagement/notices/{notice}/acknowledge",
+   "controller": {
+    "action": "App\\Modules\\Engagement\\Http\\Controllers\\NoticeController@acknowledge",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "engagement.notice.read"
+   ],
+   "contract": [
+    "engagement.notice.read"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00145",
+   "api": "POST /v1/engagement/notices/{notice}/archive",
+   "controller": {
+    "action": "App\\Modules\\Engagement\\Http\\Controllers\\NoticeGovernanceController@archive",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "engagement.notice.manage"
+   ],
+   "contract": [
+    "engagement.notice.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00146",
+   "api": "GET /v1/engagement/notices/{notice}/audience",
+   "controller": {
+    "action": "App\\Modules\\Engagement\\Http\\Controllers\\NoticeGovernanceController@audience",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "engagement.notice.manage"
+   ],
+   "contract": [
+    "engagement.notice.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00147",
+   "api": "POST /v1/engagement/notices/{notice}/decision",
+   "controller": {
+    "action": "App\\Modules\\Engagement\\Http\\Controllers\\NoticeGovernanceController@decision",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "engagement.notice.publish"
+   ],
+   "contract": [
+    "engagement.notice.publish"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00148",
+   "api": "POST /v1/engagement/notices/{notice}/publish",
+   "controller": {
+    "action": "App\\Modules\\Engagement\\Http\\Controllers\\NoticeGovernanceController@publish",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "engagement.notice.publish"
+   ],
+   "contract": [
+    "engagement.notice.publish"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00151",
+   "api": "GET /v1/engagement/notices/{notice}/reads",
+   "controller": {
+    "action": "App\\Modules\\Engagement\\Http\\Controllers\\NoticeGovernanceController@reads",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "engagement.notice.read"
+   ],
+   "contract": [
+    "engagement.notice.read"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00152",
+   "api": "GET /v1/engagement/notices/{notice}/reads/export",
+   "controller": {
+    "action": "App\\Modules\\Engagement\\Http\\Controllers\\NoticeGovernanceController@exportReads",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "engagement.notice.export"
+   ],
+   "contract": [
+    "engagement.notice.export"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00025",
+   "api": "POST /v1/engagement/notices/{notice}/remind",
+   "controller": {
+    "action": "App\\Modules\\Engagement\\Http\\Controllers\\NoticeGovernanceController@remind",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "engagement.notice.manage"
+   ],
+   "contract": [
+    "engagement.notice.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00154",
+   "api": "POST /v1/engagement/notices/{notice}/restore",
+   "controller": {
+    "action": "App\\Modules\\Engagement\\Http\\Controllers\\NoticeGovernanceController@restore",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "engagement.notice.manage"
+   ],
+   "contract": [
+    "engagement.notice.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00153",
+   "api": "POST /v1/engagement/notices/{notice}/restore-trash",
+   "controller": {
+    "action": "App\\Modules\\Engagement\\Http\\Controllers\\NoticeGovernanceController@restoreTrash",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "engagement.notice.manage"
+   ],
+   "contract": [
+    "engagement.notice.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00155",
+   "api": "POST /v1/engagement/notices/{notice}/retract",
+   "controller": {
+    "action": "App\\Modules\\Engagement\\Http\\Controllers\\NoticeController@retract",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "engagement.notice.publish"
+   ],
+   "contract": [
+    "engagement.notice.publish"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00143",
+   "api": "POST /v1/engagement/notices/{notice}/revisions",
+   "controller": {
+    "action": "App\\Modules\\Engagement\\Http\\Controllers\\NoticeGovernanceController@createRevision",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "engagement.notice.manage"
+   ],
+   "contract": [
+    "engagement.notice.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00142",
+   "api": "GET /v1/engagement/notices/{notice}/revisions",
+   "controller": {
+    "action": "App\\Modules\\Engagement\\Http\\Controllers\\NoticeGovernanceController@revisions",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "engagement.notice.read"
+   ],
+   "contract": [
+    "engagement.notice.read"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00149",
+   "api": "POST /v1/engagement/notices/{notice}/schedule",
+   "controller": {
+    "action": "App\\Modules\\Engagement\\Http\\Controllers\\NoticeGovernanceController@schedule",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "engagement.notice.publish"
+   ],
+   "contract": [
+    "engagement.notice.publish"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00150",
+   "api": "POST /v1/engagement/notices/{notice}/schedule/cancel",
+   "controller": {
+    "action": "App\\Modules\\Engagement\\Http\\Controllers\\NoticeGovernanceController@cancelSchedule",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "engagement.notice.publish"
+   ],
+   "contract": [
+    "engagement.notice.publish"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00156",
+   "api": "POST /v1/engagement/notices/{notice}/submit",
+   "controller": {
+    "action": "App\\Modules\\Engagement\\Http\\Controllers\\NoticeGovernanceController@submit",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "engagement.notice.manage"
+   ],
+   "contract": [
+    "engagement.notice.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00157",
+   "api": "GET /v1/engagement/notifications",
+   "controller": {
+    "action": "App\\Modules\\Engagement\\Http\\Controllers\\NotificationController@index",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "notification.read"
+   ],
+   "contract": [
+    "notification.read"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00158",
+   "api": "POST /v1/engagement/notifications/{notification}/read",
+   "controller": {
+    "action": "App\\Modules\\Engagement\\Http\\Controllers\\NotificationController@markRead",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "notification.read"
+   ],
+   "contract": [
+    "notification.read"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00169",
+   "api": "GET /v1/health",
+   "controller": {
+    "action": "App\\Modules\\Platform\\Http\\Controllers\\HealthController",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [],
+   "contract": [],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00170",
+   "api": "GET /v1/health/live",
+   "controller": {
+    "action": "App\\Modules\\Platform\\Http\\Controllers\\LivenessController",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [],
+   "contract": [],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00171",
+   "api": "GET /v1/health/ready",
+   "controller": {
+    "action": "App\\Modules\\Platform\\Http\\Controllers\\ReadinessController",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [],
+   "contract": [],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00161",
+   "api": "GET /v1/imports/jobs",
+   "controller": {
+    "action": "App\\Modules\\Platform\\Imports\\Http\\Controllers\\ImportController@index",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "platform.import.job.manage"
+   ],
+   "contract": [
+    "platform.import.job.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00162",
+   "api": "POST /v1/imports/jobs",
+   "controller": {
+    "action": "App\\Modules\\Platform\\Imports\\Http\\Controllers\\ImportController@upload",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "platform.import.job.manage"
+   ],
+   "contract": [
+    "platform.import.job.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00163",
+   "api": "GET /v1/imports/jobs/{id}",
+   "controller": {
+    "action": "App\\Modules\\Platform\\Imports\\Http\\Controllers\\ImportController@show",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "platform.import.job.manage"
+   ],
+   "contract": [
+    "platform.import.job.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00165",
+   "api": "POST /v1/imports/jobs/{id}/commit",
+   "controller": {
+    "action": "App\\Modules\\Platform\\Imports\\Http\\Controllers\\ImportController@commit",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "platform.import.job.manage"
+   ],
+   "contract": [
+    "platform.import.job.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00166",
+   "api": "GET /v1/imports/jobs/{id}/errors",
+   "controller": {
+    "action": "App\\Modules\\Platform\\Imports\\Http\\Controllers\\ImportController@errors",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "platform.import.job.manage"
+   ],
+   "contract": [
+    "platform.import.job.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00167",
+   "api": "GET /v1/imports/jobs/{id}/errors.csv",
+   "controller": {
+    "action": "App\\Modules\\Platform\\Imports\\Http\\Controllers\\ImportController@downloadErrors",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "platform.import.job.manage"
+   ],
+   "contract": [
+    "platform.import.job.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00168",
+   "api": "POST /v1/imports/jobs/{id}/retry-failed",
+   "controller": {
+    "action": "App\\Modules\\Platform\\Imports\\Http\\Controllers\\ImportController@retryFailed",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "platform.import.job.manage"
+   ],
+   "contract": [
+    "platform.import.job.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00164",
+   "api": "POST /v1/imports/jobs/{id}/validate",
+   "controller": {
+    "action": "App\\Modules\\Platform\\Imports\\Http\\Controllers\\ImportController@validate",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "platform.import.job.manage"
+   ],
+   "contract": [
+    "platform.import.job.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00159",
+   "api": "GET /v1/imports/types",
+   "controller": {
+    "action": "App\\Modules\\Platform\\Imports\\Http\\Controllers\\ImportController@types",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "platform.import.job.manage"
+   ],
+   "contract": [
+    "platform.import.job.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00160",
+   "api": "GET /v1/imports/types/{type}/template",
+   "controller": {
+    "action": "App\\Modules\\Platform\\Imports\\Http\\Controllers\\ImportController@template",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "platform.import.job.manage"
+   ],
+   "contract": [
+    "platform.import.job.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00172",
+   "api": "GET /v1/leave/balances/{employment_id}",
+   "controller": {
+    "action": "App\\Modules\\Time\\Http\\Controllers\\LeaveController@balances",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "time.leave.read"
+   ],
+   "contract": [
+    "time.leave.read"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00173",
+   "api": "GET /v1/leave/ledger/{employment_id}",
+   "controller": {
+    "action": "App\\Modules\\Time\\Http\\Controllers\\LeaveController@ledger",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "time.leave.ledger.read"
+   ],
+   "contract": [
+    "time.leave.ledger.read"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00174",
+   "api": "POST /v1/leave/requests",
+   "controller": {
+    "action": "App\\Modules\\Time\\Http\\Controllers\\LeaveController@retiredAlias",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "time.leave.request"
+   ],
+   "contract": [
+    "time.leave.request"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00175",
+   "api": "POST /v1/leave/requests/{caseId}/cancel",
+   "controller": {
+    "action": "App\\Modules\\Time\\Http\\Controllers\\LeaveController@retiredAlias",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "time.leave.request.cancel"
+   ],
+   "contract": [
+    "time.leave.request.cancel"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00176",
+   "api": "GET /v1/lifecycle/cases",
+   "controller": {
+    "action": "App\\Modules\\Lifecycle\\Http\\Controllers\\LifecycleController@cases",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "lifecycle.case.read"
+   ],
+   "contract": [
+    "lifecycle.case.read"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00177",
+   "api": "GET /v1/lifecycle/cases/{caseId}",
+   "controller": {
+    "action": "App\\Modules\\Lifecycle\\Http\\Controllers\\LifecycleController@showCase",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "lifecycle.case.read"
+   ],
+   "contract": [
+    "lifecycle.case.read"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00178",
+   "api": "POST /v1/lifecycle/contract-renewals",
+   "controller": {
+    "action": "App\\Modules\\Lifecycle\\Http\\Controllers\\LifecycleController@contractRenewal",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "lifecycle.contract.manage"
+   ],
+   "contract": [
+    "lifecycle.contract.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00179",
+   "api": "POST /v1/lifecycle/offboardings",
+   "controller": {
+    "action": "App\\Modules\\Lifecycle\\Http\\Controllers\\LifecycleController@offboarding",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "lifecycle.offboard.manage"
+   ],
+   "contract": [
+    "lifecycle.offboard.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00180",
+   "api": "POST /v1/lifecycle/onboarding",
+   "controller": {
+    "action": "App\\Modules\\Lifecycle\\Http\\Controllers\\LifecycleController@onboarding",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "lifecycle.onboarding.manage"
+   ],
+   "contract": [
+    "lifecycle.onboarding.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00181",
+   "api": "POST /v1/lifecycle/probation-confirmations",
+   "controller": {
+    "action": "App\\Modules\\Lifecycle\\Http\\Controllers\\LifecycleController@probationConfirmation",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "lifecycle.probation.manage"
+   ],
+   "contract": [
+    "lifecycle.probation.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00182",
+   "api": "POST /v1/lifecycle/rehires",
+   "controller": {
+    "action": "App\\Modules\\Lifecycle\\Http\\Controllers\\LifecycleController@rehire",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "lifecycle.rehire.manage"
+   ],
+   "contract": [
+    "lifecycle.rehire.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00183",
+   "api": "POST /v1/lifecycle/salary-changes",
+   "controller": {
+    "action": "App\\Modules\\Lifecycle\\Http\\Controllers\\LifecycleController@salaryChange",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "lifecycle.terms.manage"
+   ],
+   "contract": [
+    "lifecycle.terms.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00184",
+   "api": "GET /v1/lifecycle/secondments",
+   "controller": {
+    "action": "App\\Modules\\Lifecycle\\Http\\Controllers\\SecondmentController@index",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "lifecycle.secondment.manage"
+   ],
+   "contract": [
+    "lifecycle.secondment.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00185",
+   "api": "POST /v1/lifecycle/secondments",
+   "controller": {
+    "action": "App\\Modules\\Lifecycle\\Http\\Controllers\\SecondmentController@store",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "lifecycle.secondment.manage"
+   ],
+   "contract": [
+    "lifecycle.secondment.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00186",
+   "api": "POST /v1/lifecycle/transfers",
+   "controller": {
+    "action": "App\\Modules\\Lifecycle\\Http\\Controllers\\LifecycleController@transfer",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "lifecycle.transfer.manage"
+   ],
+   "contract": [
+    "lifecycle.transfer.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00187",
+   "api": "GET /v1/me",
+   "controller": {
+    "action": "App\\Modules\\IAM\\Http\\Controllers\\MeController@show",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "iam.session.manage"
+   ],
+   "contract": [
+    "iam.session.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00188",
+   "api": "GET /v1/me/capabilities",
+   "controller": {
+    "action": "App\\Modules\\IAM\\Http\\Controllers\\MeController@capabilities",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "iam.session.manage"
+   ],
+   "contract": [
+    "iam.session.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00189",
+   "api": "GET /v1/me/permissions",
+   "controller": {
+    "action": "App\\Modules\\IAM\\Http\\Controllers\\MeController@permissions",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "iam.session.manage"
+   ],
+   "contract": [
+    "iam.session.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00190",
+   "api": "GET /v1/me/workspace",
+   "controller": {
+    "action": "App\\Modules\\IAM\\Http\\Controllers\\WorkspaceController@show",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "iam.session.manage"
+   ],
+   "contract": [
+    "iam.session.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00191",
+   "api": "GET /v1/meta",
+   "controller": {
+    "action": "App\\Modules\\Platform\\Http\\Controllers\\MetaController",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [],
+   "contract": [],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00192",
+   "api": "GET /v1/notification-templates",
+   "controller": {
+    "action": "App\\Modules\\Platform\\Http\\Controllers\\NotificationAdminController@templates",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "notification.template.manage"
+   ],
+   "contract": [
+    "notification.template.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00193",
+   "api": "POST /v1/notification-templates",
+   "controller": {
+    "action": "App\\Modules\\Platform\\Http\\Controllers\\NotificationAdminController@storeTemplate",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "notification.template.manage"
+   ],
+   "contract": [
+    "notification.template.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00194",
+   "api": "GET /v1/notifications/deliveries",
+   "controller": {
+    "action": "App\\Modules\\Platform\\Http\\Controllers\\NotificationAdminController@deliveries",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "notification.delivery.manage"
+   ],
+   "contract": [
+    "notification.delivery.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00195",
+   "api": "POST /v1/notifications/deliveries/{id}/retry",
+   "controller": {
+    "action": "App\\Modules\\Platform\\Http\\Controllers\\NotificationAdminController@retry",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "notification.delivery.manage"
+   ],
+   "contract": [
+    "notification.delivery.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00196",
+   "api": "POST /v1/notifications/dispatch",
+   "controller": {
+    "action": "App\\Modules\\Platform\\Http\\Controllers\\NotificationAdminController@dispatch",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "notification.delivery.manage"
+   ],
+   "contract": [
+    "notification.delivery.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00197",
+   "api": "PATCH /v1/onboarding-tasks/{id}",
+   "controller": {
+    "action": "App\\Modules\\Lifecycle\\Http\\Controllers\\LifecycleController@updateChecklistTask",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "lifecycle.checklist.manage"
+   ],
+   "contract": [
+    "lifecycle.checklist.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00198",
+   "api": "POST /v1/org-units",
+   "controller": {
+    "action": "App\\Modules\\Organization\\Http\\Controllers\\OrgUnitController@store",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "org.unit.manage"
+   ],
+   "contract": [
+    "org.unit.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00199",
+   "api": "GET /v1/org-units/export",
+   "controller": {
+    "action": "App\\Modules\\Organization\\Http\\Controllers\\OrgUnitController@exportTree",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "org.unit.export",
+    "org.tree.read",
+    "org.unit.read"
+   ],
+   "contract": [
+    "org.unit.export"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00200",
+   "api": "GET /v1/org-units/tree",
+   "controller": {
+    "action": "App\\Modules\\Organization\\Http\\Controllers\\OrgUnitController@tree",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "org.tree.read",
+    "org.unit.read"
+   ],
+   "contract": [
+    "org.tree.read",
+    "org.unit.read"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00201",
+   "api": "GET /v1/org-units/{id}/impact",
+   "controller": {
+    "action": "App\\Modules\\Organization\\Http\\Controllers\\OrgUnitController@impact",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "org.unit.manage"
+   ],
+   "contract": [
+    "org.unit.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00202",
+   "api": "POST /v1/org-units/{id}/move",
+   "controller": {
+    "action": "App\\Modules\\Organization\\Http\\Controllers\\OrgUnitController@move",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "org.unit.manage"
+   ],
+   "contract": [
+    "org.unit.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00203",
+   "api": "POST /v1/overtime/records/{recordId}/settlements",
+   "controller": {
+    "action": "App\\Modules\\Time\\Http\\Controllers\\OvertimeController@settle",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "time.overtime.settle"
+   ],
+   "contract": [
+    "time.overtime.settle"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00321",
+   "api": "GET /v1/pages/catalog",
+   "controller": {
+    "action": "App\\Modules\\IAM\\Http\\Controllers\\PageAdminController@catalog",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "iam.page.read"
+   ],
+   "contract": [
+    "iam.page.read"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00204",
+   "api": "GET /v1/payroll/adjustments",
+   "controller": {
+    "action": "App\\Modules\\Payroll\\Http\\Controllers\\CompensationController@adjustments",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "payroll.compensation.read"
+   ],
+   "contract": [
+    "payroll.compensation.read"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00205",
+   "api": "POST /v1/payroll/adjustments",
+   "controller": {
+    "action": "App\\Modules\\Payroll\\Http\\Controllers\\CompensationController@storeAdjustment",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "payroll.salary-adjustment.manage"
+   ],
+   "contract": [
+    "payroll.salary-adjustment.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00206",
+   "api": "GET /v1/payroll/employee-plans",
+   "controller": {
+    "action": "App\\Modules\\Payroll\\Http\\Controllers\\CompensationController@plans",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "payroll.compensation.read"
+   ],
+   "contract": [
+    "payroll.compensation.read"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00207",
+   "api": "POST /v1/payroll/employee-plans",
+   "controller": {
+    "action": "App\\Modules\\Payroll\\Http\\Controllers\\CompensationController@storePlan",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "payroll.compensation.manage"
+   ],
+   "contract": [
+    "payroll.compensation.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00208",
+   "api": "GET /v1/payroll/items",
+   "controller": {
+    "action": "App\\Modules\\Payroll\\Http\\Controllers\\PayrollCatalogController@items",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "payroll.run.read"
+   ],
+   "contract": [
+    "payroll.run.read"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00209",
+   "api": "POST /v1/payroll/items",
+   "controller": {
+    "action": "App\\Modules\\Payroll\\Http\\Controllers\\PayrollCatalogController@storeItem",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "payroll.configuration.manage"
+   ],
+   "contract": [
+    "payroll.configuration.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00018",
+   "api": "POST /v1/payroll/items/{id}/retire",
+   "controller": {
+    "action": "App\\Modules\\Payroll\\Http\\Controllers\\PayrollCatalogController@retire",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "payroll.configuration.manage"
+   ],
+   "contract": [
+    "payroll.configuration.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00017",
+   "api": "POST /v1/payroll/items/{id}/versions",
+   "controller": {
+    "action": "App\\Modules\\Payroll\\Http\\Controllers\\PayrollCatalogController@storeVersion",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "payroll.configuration.manage"
+   ],
+   "contract": [
+    "payroll.configuration.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00210",
+   "api": "GET /v1/payroll/management/payslips",
+   "controller": {
+    "action": "App\\Modules\\Payroll\\Http\\Controllers\\PayrollPayslipController@management",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "payroll.payslip.read"
+   ],
+   "contract": [
+    "payroll.payslip.read"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00211",
+   "api": "GET /v1/payroll/management/payslips/export",
+   "controller": {
+    "action": "App\\Modules\\Payroll\\Http\\Controllers\\PayrollPayslipController@managementExport",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "payroll.export"
+   ],
+   "contract": [
+    "payroll.export"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00212",
+   "api": "GET /v1/payroll/management/payslips/{id}",
+   "controller": {
+    "action": "App\\Modules\\Payroll\\Http\\Controllers\\PayrollPayslipController@managementShow",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "payroll.payslip.read"
+   ],
+   "contract": [
+    "payroll.payslip.read"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00213",
+   "api": "GET /v1/payroll/payslips",
+   "controller": {
+    "action": "App\\Modules\\Payroll\\Http\\Controllers\\PayrollPayslipController@mine",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "payroll.payslip.read.self"
+   ],
+   "contract": [
+    "payroll.payslip.read.self"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00214",
+   "api": "GET /v1/payroll/payslips/{id}",
+   "controller": {
+    "action": "App\\Modules\\Payroll\\Http\\Controllers\\PayrollPayslipController@show",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "payroll.payslip.read.self"
+   ],
+   "contract": [
+    "payroll.payslip.read.self"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00033",
+   "api": "GET /v1/payroll/reports/summary",
+   "controller": {
+    "action": "App\\Modules\\Payroll\\Http\\Controllers\\PayrollReportController@summary",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "payroll.report.read"
+   ],
+   "contract": [
+    "payroll.report.read"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00215",
+   "api": "GET /v1/payroll/rules",
+   "controller": {
+    "action": "App\\Modules\\Payroll\\Http\\Controllers\\PayrollCatalogController@rules",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "payroll.run.read"
+   ],
+   "contract": [
+    "payroll.run.read"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00217",
+   "api": "POST /v1/payroll/rules/{id}/publish",
+   "controller": {
+    "action": "App\\Modules\\Payroll\\Http\\Controllers\\PayrollCatalogController@publishRule",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "payroll.configuration.publish"
+   ],
+   "contract": [
+    "payroll.configuration.publish"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00218",
+   "api": "POST /v1/payroll/rules/{id}/retire",
+   "controller": {
+    "action": "App\\Modules\\Payroll\\Http\\Controllers\\PayrollCatalogController@retireRule",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "payroll.configuration.manage"
+   ],
+   "contract": [
+    "payroll.configuration.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00219",
+   "api": "GET /v1/payroll/runs",
+   "controller": {
+    "action": "App\\Modules\\Payroll\\Http\\Controllers\\PayrollRunController@index",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "payroll.run.read"
+   ],
+   "contract": [
+    "payroll.run.read"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00220",
+   "api": "POST /v1/payroll/runs",
+   "controller": {
+    "action": "App\\Modules\\Payroll\\Http\\Controllers\\PayrollRunController@store",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "payroll.run.prepare"
+   ],
+   "contract": [
+    "payroll.run.prepare"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00221",
+   "api": "GET /v1/payroll/runs/{id}",
+   "controller": {
+    "action": "App\\Modules\\Payroll\\Http\\Controllers\\PayrollRunController@show",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "payroll.run.read"
+   ],
+   "contract": [
+    "payroll.run.read"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00223",
+   "api": "POST /v1/payroll/runs/{id}/approve",
+   "controller": {
+    "action": "App\\Modules\\Payroll\\Http\\Controllers\\PayrollRunController@approve",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "payroll.run.approve"
+   ],
+   "contract": [
+    "payroll.run.approve"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00224",
+   "api": "POST /v1/payroll/runs/{id}/calculate",
+   "controller": {
+    "action": "App\\Modules\\Payroll\\Http\\Controllers\\PayrollRunController@calculate",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "payroll.run.prepare"
+   ],
+   "contract": [
+    "payroll.run.prepare"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00225",
+   "api": "POST /v1/payroll/runs/{id}/cancel",
+   "controller": {
+    "action": "App\\Modules\\Payroll\\Http\\Controllers\\PayrollRunController@cancel",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "payroll.run.prepare"
+   ],
+   "contract": [
+    "payroll.run.prepare"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00226",
+   "api": "POST /v1/payroll/runs/{id}/close",
+   "controller": {
+    "action": "App\\Modules\\Payroll\\Http\\Controllers\\PayrollRunController@close",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "payroll.run.close"
+   ],
+   "contract": [
+    "payroll.run.close"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00227",
+   "api": "POST /v1/payroll/runs/{id}/corrections",
+   "controller": {
+    "action": "App\\Modules\\Payroll\\Http\\Controllers\\PayrollRunController@correction",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "payroll.run.correct"
+   ],
+   "contract": [
+    "payroll.run.correct"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00229",
+   "api": "POST /v1/payroll/runs/{id}/corrections/void",
+   "controller": {
+    "action": "App\\Modules\\Payroll\\Http\\Controllers\\PayrollRunController@voidCorrection",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "payroll.run.correct"
+   ],
+   "contract": [
+    "payroll.run.correct"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00228",
+   "api": "GET /v1/payroll/runs/{id}/employees",
+   "controller": {
+    "action": "App\\Modules\\Payroll\\Http\\Controllers\\PayrollRunController@employees",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "payroll.run.read"
+   ],
+   "contract": [
+    "payroll.run.read"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00230",
+   "api": "GET /v1/payroll/runs/{id}/exports/bank",
+   "controller": {
+    "action": "App\\Modules\\Payroll\\Http\\Controllers\\PayrollRunController@exportBank",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "payroll.export"
+   ],
+   "contract": [
+    "payroll.export"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00231",
+   "api": "GET /v1/payroll/runs/{id}/exports/tax",
+   "controller": {
+    "action": "App\\Modules\\Payroll\\Http\\Controllers\\PayrollRunController@exportTax",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "payroll.export"
+   ],
+   "contract": [
+    "payroll.export"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00232",
+   "api": "GET /v1/payroll/runs/{id}/inputs",
+   "controller": {
+    "action": "App\\Modules\\Payroll\\Http\\Controllers\\PayrollRunController@inputs",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "payroll.run.read"
+   ],
+   "contract": [
+    "payroll.run.read"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00233",
+   "api": "POST /v1/payroll/runs/{id}/lock-inputs",
+   "controller": {
+    "action": "App\\Modules\\Payroll\\Http\\Controllers\\PayrollRunController@lockInputs",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "payroll.run.prepare"
+   ],
+   "contract": [
+    "payroll.run.prepare"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00234",
+   "api": "POST /v1/payroll/runs/{id}/mark-paid",
+   "controller": {
+    "action": "App\\Modules\\Payroll\\Http\\Controllers\\PayrollRunController@markPaid",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "payroll.run.close"
+   ],
+   "contract": [
+    "payroll.run.close"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00222",
+   "api": "POST /v1/payroll/runs/{id}/members",
+   "controller": {
+    "action": "App\\Modules\\Payroll\\Http\\Controllers\\PayrollRunController@assignMember",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "payroll.run.prepare"
+   ],
+   "contract": [
+    "payroll.run.prepare"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00235",
+   "api": "POST /v1/payroll/runs/{id}/publish",
+   "controller": {
+    "action": "App\\Modules\\Payroll\\Http\\Controllers\\PayrollRunController@publish",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "payroll.run.publish"
+   ],
+   "contract": [
+    "payroll.run.publish"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00236",
+   "api": "GET /v1/payroll/runs/{id}/reconciliation",
+   "controller": {
+    "action": "App\\Modules\\Payroll\\Http\\Controllers\\PayrollRunController@reconciliation",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "payroll.run.read"
+   ],
+   "contract": [
+    "payroll.run.read"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00237",
+   "api": "POST /v1/payroll/runs/{id}/reopen",
+   "controller": {
+    "action": "App\\Modules\\Payroll\\Http\\Controllers\\PayrollRunController@reopen",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "payroll.run.reopen"
+   ],
+   "contract": [
+    "payroll.run.reopen"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00238",
+   "api": "POST /v1/payroll/runs/{id}/review",
+   "controller": {
+    "action": "App\\Modules\\Payroll\\Http\\Controllers\\PayrollRunController@review",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "payroll.run.review"
+   ],
+   "contract": [
+    "payroll.run.review"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00216",
+   "api": "POST /v1/payroll/scheme-items/{id}/rules",
+   "controller": {
+    "action": "App\\Modules\\Payroll\\Http\\Controllers\\PayrollCatalogController@storeRule",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "payroll.configuration.manage"
+   ],
+   "contract": [
+    "payroll.configuration.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00239",
+   "api": "GET /v1/payroll/schemes",
+   "controller": {
+    "action": "App\\Modules\\Payroll\\Http\\Controllers\\PayrollCatalogController@schemes",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "payroll.run.read"
+   ],
+   "contract": [
+    "payroll.run.read"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00240",
+   "api": "POST /v1/payroll/schemes",
+   "controller": {
+    "action": "App\\Modules\\Payroll\\Http\\Controllers\\PayrollCatalogController@storeScheme",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "payroll.configuration.manage"
+   ],
+   "contract": [
+    "payroll.configuration.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00241",
+   "api": "GET /v1/payroll/statutory-parameters",
+   "controller": {
+    "action": "App\\Modules\\Payroll\\Http\\Controllers\\PayrollStatutoryParameterController@index",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "payroll.parameters.read"
+   ],
+   "contract": [
+    "payroll.parameters.read"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00242",
+   "api": "POST /v1/payroll/statutory-parameters",
+   "controller": {
+    "action": "App\\Modules\\Payroll\\Http\\Controllers\\PayrollStatutoryParameterController@store",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "payroll.parameters.manage"
+   ],
+   "contract": [
+    "payroll.parameters.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00247",
+   "api": "GET /v1/performance/bonus-mappings",
+   "controller": {
+    "action": "App\\Modules\\Talent\\Http\\Controllers\\PerformanceController@bonusMappings",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "performance.report.read"
+   ],
+   "contract": [
+    "performance.report.read"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00248",
+   "api": "POST /v1/performance/bonus-mappings",
+   "controller": {
+    "action": "App\\Modules\\Talent\\Http\\Controllers\\PerformanceController@storeBonusMapping",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "performance.result.publish"
+   ],
+   "contract": [
+    "performance.result.publish"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00249",
+   "api": "POST /v1/performance/bonus-mappings/{id}/approve",
+   "controller": {
+    "action": "App\\Modules\\Talent\\Http\\Controllers\\PerformanceController@approveBonusMapping",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "performance.result.publish"
+   ],
+   "contract": [
+    "performance.result.publish"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00243",
+   "api": "GET /v1/performance/calibration",
+   "controller": {
+    "action": "App\\Modules\\Talent\\Http\\Controllers\\PerformanceCycleController@calibrations",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "performance.calibration.manage"
+   ],
+   "contract": [
+    "performance.calibration.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00244",
+   "api": "GET /v1/performance/cycles",
+   "controller": {
+    "action": "App\\Modules\\Talent\\Http\\Controllers\\PerformanceController@cycles",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "performance.cycle.read"
+   ],
+   "contract": [
+    "performance.cycle.read"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00245",
+   "api": "POST /v1/performance/cycles",
+   "controller": {
+    "action": "App\\Modules\\Talent\\Http\\Controllers\\PerformanceController@storeCycle",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "performance.cycle.manage"
+   ],
+   "contract": [
+    "performance.cycle.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00246",
+   "api": "POST /v1/performance/cycles/{id}/publish",
+   "controller": {
+    "action": "App\\Modules\\Talent\\Http\\Controllers\\PerformanceCycleController@publishCycle",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "performance.result.publish"
+   ],
+   "contract": [
+    "performance.result.publish"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00250",
+   "api": "GET /v1/performance/feedback",
+   "controller": {
+    "action": "App\\Modules\\Talent\\Http\\Controllers\\PerformanceCycleController@feedback",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "performance.feedback.manage"
+   ],
+   "contract": [
+    "performance.feedback.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00251",
+   "api": "POST /v1/performance/feedback",
+   "controller": {
+    "action": "App\\Modules\\Talent\\Http\\Controllers\\PerformanceCycleController@storeFeedback",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "performance.feedback.manage"
+   ],
+   "contract": [
+    "performance.feedback.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00252",
+   "api": "GET /v1/performance/goals",
+   "controller": {
+    "action": "App\\Modules\\Talent\\Http\\Controllers\\PerformanceCycleController@goals",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "performance.goal.manage"
+   ],
+   "contract": [
+    "performance.goal.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00253",
+   "api": "POST /v1/performance/goals",
+   "controller": {
+    "action": "App\\Modules\\Talent\\Http\\Controllers\\PerformanceCycleController@storeGoal",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "performance.goal.manage"
+   ],
+   "contract": [
+    "performance.goal.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00254",
+   "api": "GET /v1/performance/indicators",
+   "controller": {
+    "action": "App\\Modules\\Talent\\Http\\Controllers\\PerformanceCycleController@indicators",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "performance.indicator.manage"
+   ],
+   "contract": [
+    "performance.indicator.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00255",
+   "api": "POST /v1/performance/indicators",
+   "controller": {
+    "action": "App\\Modules\\Talent\\Http\\Controllers\\PerformanceCycleController@storeIndicator",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "performance.indicator.manage"
+   ],
+   "contract": [
+    "performance.indicator.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00256",
+   "api": "GET /v1/performance/reports",
+   "controller": {
+    "action": "App\\Modules\\Talent\\Http\\Controllers\\PerformanceCycleController@reports",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "performance.report.read"
+   ],
+   "contract": [
+    "performance.report.read"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00257",
+   "api": "GET /v1/performance/results",
+   "controller": {
+    "action": "App\\Modules\\Talent\\Http\\Controllers\\PerformanceCycleController@results",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "performance.result.publish"
+   ],
+   "contract": [
+    "performance.result.publish"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00258",
+   "api": "GET /v1/performance/reviews",
+   "controller": {
+    "action": "App\\Modules\\Talent\\Http\\Controllers\\PerformanceController@reviews",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "performance.review.manage"
+   ],
+   "contract": [
+    "performance.review.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00259",
+   "api": "POST /v1/performance/reviews",
+   "controller": {
+    "action": "App\\Modules\\Talent\\Http\\Controllers\\PerformanceController@storeReview",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "performance.review.manage"
+   ],
+   "contract": [
+    "performance.review.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00260",
+   "api": "POST /v1/performance/reviews/{id}/appeals",
+   "controller": {
+    "action": "App\\Modules\\Talent\\Http\\Controllers\\PerformanceController@storeAppeal",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "performance.appeal.manage"
+   ],
+   "contract": [
+    "performance.appeal.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00261",
+   "api": "POST /v1/performance/reviews/{id}/calibration",
+   "controller": {
+    "action": "App\\Modules\\Talent\\Http\\Controllers\\PerformanceCycleController@storeCalibration",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "performance.calibration.manage"
+   ],
+   "contract": [
+    "performance.calibration.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00262",
+   "api": "POST /v1/performance/reviews/{id}/submit",
+   "controller": {
+    "action": "App\\Modules\\Talent\\Http\\Controllers\\PerformanceController@submitReview",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "performance.review.submit"
+   ],
+   "contract": [
+    "performance.review.submit"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00263",
+   "api": "GET /v1/performance/templates",
+   "controller": {
+    "action": "App\\Modules\\Talent\\Http\\Controllers\\PerformanceTemplateController@index",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "performance.cycle.read"
+   ],
+   "contract": [
+    "performance.cycle.read"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00264",
+   "api": "POST /v1/performance/templates",
+   "controller": {
+    "action": "App\\Modules\\Talent\\Http\\Controllers\\PerformanceTemplateController@store",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "performance.cycle.manage"
+   ],
+   "contract": [
+    "performance.cycle.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00265",
+   "api": "POST /v1/persons",
+   "controller": {
+    "action": "App\\Modules\\People\\Http\\Controllers\\PersonController@store",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "people.employee.manage"
+   ],
+   "contract": [
+    "people.employee.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00266",
+   "api": "GET /v1/platform/features",
+   "controller": {
+    "action": "App\\Modules\\Platform\\Http\\Controllers\\FeatureFlagController@index",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "platform.feature.manage"
+   ],
+   "contract": [
+    "platform.feature.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00267",
+   "api": "PUT /v1/platform/features/{flag}",
+   "controller": {
+    "action": "App\\Modules\\Platform\\Http\\Controllers\\FeatureFlagController@update",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "platform.feature.manage"
+   ],
+   "contract": [
+    "platform.feature.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00268",
+   "api": "GET /v1/positions",
+   "controller": {
+    "action": "App\\Modules\\Organization\\Http\\Controllers\\PositionController@index",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "org.position.read"
+   ],
+   "contract": [
+    "org.position.read"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00269",
+   "api": "POST /v1/positions",
+   "controller": {
+    "action": "App\\Modules\\Organization\\Http\\Controllers\\PositionController@store",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "org.position.manage"
+   ],
+   "contract": [
+    "org.position.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00270",
+   "api": "GET /v1/positions/export",
+   "controller": {
+    "action": "App\\Modules\\Organization\\Http\\Controllers\\PositionController@export",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "org.position.export"
+   ],
+   "contract": [
+    "org.position.export"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00271",
+   "api": "GET /v1/positions/grades",
+   "controller": {
+    "action": "App\\Modules\\Organization\\Http\\Controllers\\PositionCatalogController@grades",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "org.position.grade.manage"
+   ],
+   "contract": [
+    "org.position.grade.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00272",
+   "api": "POST /v1/positions/grades",
+   "controller": {
+    "action": "App\\Modules\\Organization\\Http\\Controllers\\PositionCatalogController@storeGrade",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "org.position.grade.manage"
+   ],
+   "contract": [
+    "org.position.grade.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00273",
+   "api": "GET /v1/positions/{id}",
+   "controller": {
+    "action": "App\\Modules\\Organization\\Http\\Controllers\\PositionController@show",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "org.position.read"
+   ],
+   "contract": [
+    "org.position.read"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00274",
+   "api": "PATCH /v1/positions/{id}",
+   "controller": {
+    "action": "App\\Modules\\Organization\\Http\\Controllers\\PositionController@update",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "org.position.manage"
+   ],
+   "contract": [
+    "org.position.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00275",
+   "api": "GET /v1/positions/{id}/requirements",
+   "controller": {
+    "action": "App\\Modules\\Organization\\Http\\Controllers\\PositionCatalogController@requirements",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "org.position.qualification.manage"
+   ],
+   "contract": [
+    "org.position.qualification.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00276",
+   "api": "POST /v1/positions/{id}/requirements",
+   "controller": {
+    "action": "App\\Modules\\Organization\\Http\\Controllers\\PositionCatalogController@storeRequirements",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "org.position.qualification.manage"
+   ],
+   "contract": [
+    "org.position.qualification.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00277",
+   "api": "GET /v1/positions/{id}/staff",
+   "controller": {
+    "action": "App\\Modules\\Organization\\Http\\Controllers\\PositionCatalogController@staff",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "org.position.staff.read"
+   ],
+   "contract": [
+    "org.position.staff.read"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00278",
+   "api": "GET /v1/recruitment/board",
+   "controller": {
+    "action": "App\\Modules\\Talent\\Http\\Controllers\\RecruitmentFunnelController@board",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "recruitment.requisition.read"
+   ],
+   "contract": [
+    "recruitment.requisition.read"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00279",
+   "api": "GET /v1/recruitment/budget",
+   "controller": {
+    "action": "App\\Modules\\Talent\\Http\\Controllers\\RecruitmentFunnelController@budget",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "recruitment.requisition.read"
+   ],
+   "contract": [
+    "recruitment.requisition.read"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00289",
+   "api": "GET /v1/recruitment/candidates",
+   "controller": {
+    "action": "App\\Modules\\Talent\\Http\\Controllers\\RecruitmentFunnelController@candidates",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "recruitment.candidate.read"
+   ],
+   "contract": [
+    "recruitment.candidate.read"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00290",
+   "api": "POST /v1/recruitment/candidates",
+   "controller": {
+    "action": "App\\Modules\\Talent\\Http\\Controllers\\RecruitmentController@storeCandidate",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "recruitment.candidate.manage"
+   ],
+   "contract": [
+    "recruitment.candidate.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00281",
+   "api": "POST /v1/recruitment/candidates/imports",
+   "controller": {
+    "action": "App\\Modules\\Talent\\Http\\Controllers\\RecruitmentFunnelController@importCandidates",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "recruitment.candidate.import"
+   ],
+   "contract": [
+    "recruitment.candidate.import"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00019",
+   "api": "GET /v1/recruitment/candidates/{id}/applications",
+   "controller": {
+    "action": "App\\Modules\\Talent\\Http\\Controllers\\RecruitmentController@applications",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "recruitment.candidate.read"
+   ],
+   "contract": [
+    "recruitment.candidate.read"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00020",
+   "api": "POST /v1/recruitment/candidates/{id}/applications",
+   "controller": {
+    "action": "App\\Modules\\Talent\\Http\\Controllers\\RecruitmentController@storeApplication",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "recruitment.candidate.manage"
+   ],
+   "contract": [
+    "recruitment.candidate.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00284",
+   "api": "GET /v1/recruitment/candidates/{id}/communications",
+   "controller": {
+    "action": "App\\Modules\\Talent\\Http\\Controllers\\RecruitmentFunnelController@communications",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "recruitment.communication.manage"
+   ],
+   "contract": [
+    "recruitment.communication.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00285",
+   "api": "POST /v1/recruitment/candidates/{id}/communications",
+   "controller": {
+    "action": "App\\Modules\\Talent\\Http\\Controllers\\RecruitmentFunnelController@storeCommunication",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "recruitment.communication.manage"
+   ],
+   "contract": [
+    "recruitment.communication.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00288",
+   "api": "POST /v1/recruitment/candidates/{id}/convert",
+   "controller": {
+    "action": "App\\Modules\\Talent\\Http\\Controllers\\RecruitmentFunnelController@convert",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "recruitment.candidate.convert"
+   ],
+   "contract": [
+    "recruitment.candidate.convert"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00282",
+   "api": "GET /v1/recruitment/candidates/{id}/evaluations",
+   "controller": {
+    "action": "App\\Modules\\Talent\\Http\\Controllers\\RecruitmentFunnelController@evaluations",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "recruitment.evaluation.manage"
+   ],
+   "contract": [
+    "recruitment.evaluation.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00283",
+   "api": "POST /v1/recruitment/candidates/{id}/evaluations",
+   "controller": {
+    "action": "App\\Modules\\Talent\\Http\\Controllers\\RecruitmentFunnelController@storeEvaluation",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "recruitment.evaluation.manage"
+   ],
+   "contract": [
+    "recruitment.evaluation.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00292",
+   "api": "GET /v1/recruitment/candidates/{id}/interviews",
+   "controller": {
+    "action": "App\\Modules\\Talent\\Http\\Controllers\\RecruitmentController@interviews",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "recruitment.interview.manage"
+   ],
+   "contract": [
+    "recruitment.interview.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00293",
+   "api": "POST /v1/recruitment/candidates/{id}/interviews",
+   "controller": {
+    "action": "App\\Modules\\Talent\\Http\\Controllers\\RecruitmentController@storeInterview",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "recruitment.interview.manage"
+   ],
+   "contract": [
+    "recruitment.interview.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00291",
+   "api": "PATCH /v1/recruitment/candidates/{id}/stage",
+   "controller": {
+    "action": "App\\Modules\\Talent\\Http\\Controllers\\RecruitmentController@moveCandidateStage",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "recruitment.candidate.manage"
+   ],
+   "contract": [
+    "recruitment.candidate.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00286",
+   "api": "GET /v1/recruitment/candidates/{id}/talent-pool",
+   "controller": {
+    "action": "App\\Modules\\Talent\\Http\\Controllers\\RecruitmentFunnelController@talentPool",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "recruitment.talent-pool.manage"
+   ],
+   "contract": [
+    "recruitment.talent-pool.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00287",
+   "api": "POST /v1/recruitment/candidates/{id}/talent-pool",
+   "controller": {
+    "action": "App\\Modules\\Talent\\Http\\Controllers\\RecruitmentFunnelController@storeTalentPoolTag",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "recruitment.talent-pool.manage"
+   ],
+   "contract": [
+    "recruitment.talent-pool.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00294",
+   "api": "GET /v1/recruitment/offers",
+   "controller": {
+    "action": "App\\Modules\\Talent\\Http\\Controllers\\RecruitmentController@offers",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "recruitment.offer.manage"
+   ],
+   "contract": [
+    "recruitment.offer.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00295",
+   "api": "POST /v1/recruitment/offers",
+   "controller": {
+    "action": "App\\Modules\\Talent\\Http\\Controllers\\RecruitmentController@storeOffer",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "recruitment.offer.manage"
+   ],
+   "contract": [
+    "recruitment.offer.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00296",
+   "api": "POST /v1/recruitment/offers/{id}/accept",
+   "controller": {
+    "action": "App\\Modules\\Talent\\Http\\Controllers\\RecruitmentController@acceptOffer",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "recruitment.offer.accept"
+   ],
+   "contract": [
+    "recruitment.offer.accept"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00280",
+   "api": "GET /v1/recruitment/reports",
+   "controller": {
+    "action": "App\\Modules\\Talent\\Http\\Controllers\\RecruitmentFunnelController@reports",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "recruitment.requisition.read"
+   ],
+   "contract": [
+    "recruitment.requisition.read"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00298",
+   "api": "GET /v1/recruitment/requisitions",
+   "controller": {
+    "action": "App\\Modules\\Talent\\Http\\Controllers\\RecruitmentController@requisitions",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "recruitment.requisition.read"
+   ],
+   "contract": [
+    "recruitment.requisition.read"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00299",
+   "api": "POST /v1/recruitment/requisitions",
+   "controller": {
+    "action": "App\\Modules\\Talent\\Http\\Controllers\\RecruitmentController@storeRequisition",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "recruitment.requisition.manage"
+   ],
+   "contract": [
+    "recruitment.requisition.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00297",
+   "api": "GET /v1/recruitment/requisitions/export",
+   "controller": {
+    "action": "App\\Modules\\Talent\\Http\\Controllers\\RecruitmentController@exportRequisitions",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "recruitment.requisition.export",
+    "recruitment.requisition.read"
+   ],
+   "contract": [
+    "recruitment.requisition.export"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00300",
+   "api": "PATCH /v1/recruitment/requisitions/{id}",
+   "controller": {
+    "action": "App\\Modules\\Talent\\Http\\Controllers\\RecruitmentController@updateRequisition",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "recruitment.requisition.manage"
+   ],
+   "contract": [
+    "recruitment.requisition.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00301",
+   "api": "POST /v1/recruitment/requisitions/{id}/close",
+   "controller": {
+    "action": "App\\Modules\\Talent\\Http\\Controllers\\RecruitmentController@closeRequisition",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "recruitment.requisition.manage"
+   ],
+   "contract": [
+    "recruitment.requisition.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00302",
+   "api": "GET /v1/recruitment/requisitions/{id}/openings",
+   "controller": {
+    "action": "App\\Modules\\Talent\\Http\\Controllers\\RecruitmentOpeningController@index",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "recruitment.requisition.read"
+   ],
+   "contract": [
+    "recruitment.requisition.read"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00303",
+   "api": "POST /v1/recruitment/requisitions/{id}/openings",
+   "controller": {
+    "action": "App\\Modules\\Talent\\Http\\Controllers\\RecruitmentOpeningController@store",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "recruitment.requisition.manage"
+   ],
+   "contract": [
+    "recruitment.requisition.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00304",
+   "api": "GET /v1/reporting/dashboard",
+   "controller": {
+    "action": "App\\Modules\\Reporting\\Http\\Controllers\\DashboardController@show",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "reporting.dashboard.read"
+   ],
+   "contract": [
+    "reporting.dashboard.read"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00305",
+   "api": "GET /v1/reporting/dashboard/metrics/{metric}",
+   "controller": {
+    "action": "App\\Modules\\Reporting\\Http\\Controllers\\DashboardController@metric",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "reporting.dashboard.read"
+   ],
+   "contract": [
+    "reporting.dashboard.read"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00306",
+   "api": "GET /v1/reporting/definitions",
+   "controller": {
+    "action": "App\\Modules\\Reporting\\Http\\Controllers\\ReportingController@definitions",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "reporting.report.read"
+   ],
+   "contract": [
+    "reporting.report.read"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00307",
+   "api": "POST /v1/reporting/definitions",
+   "controller": {
+    "action": "App\\Modules\\Reporting\\Http\\Controllers\\ReportingController@createDefinition",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "reporting.definition.manage"
+   ],
+   "contract": [
+    "reporting.definition.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00309",
+   "api": "GET /v1/reporting/exports",
+   "controller": {
+    "action": "App\\Modules\\Reporting\\Http\\Controllers\\ReportingController@exports",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "reporting.export.read"
+   ],
+   "contract": [
+    "reporting.export.read"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00308",
+   "api": "POST /v1/reporting/exports",
+   "controller": {
+    "action": "App\\Modules\\Reporting\\Http\\Controllers\\ReportingController@createExport",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "reporting.export"
+   ],
+   "contract": [
+    "reporting.export"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00310",
+   "api": "GET /v1/reporting/exports/{jobId}/download",
+   "controller": {
+    "action": "App\\Modules\\Reporting\\Http\\Controllers\\ReportingController@download",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "reporting.export"
+   ],
+   "contract": [
+    "reporting.export"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00311",
+   "api": "POST /v1/reporting/run",
+   "controller": {
+    "action": "App\\Modules\\Reporting\\Http\\Controllers\\ReportingController@run",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "reporting.report.read"
+   ],
+   "contract": [
+    "reporting.report.read"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00312",
+   "api": "GET /v1/reporting/subscription-executions/{executionId}",
+   "controller": {
+    "action": "App\\Modules\\Reporting\\Http\\Controllers\\ReportSubscriptionController@execution",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "reporting.report.read"
+   ],
+   "contract": [
+    "reporting.report.read"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00313",
+   "api": "GET /v1/reporting/subscriptions",
+   "controller": {
+    "action": "App\\Modules\\Reporting\\Http\\Controllers\\ReportSubscriptionController@index",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "reporting.subscription.manage"
+   ],
+   "contract": [
+    "reporting.subscription.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00314",
+   "api": "POST /v1/reporting/subscriptions",
+   "controller": {
+    "action": "App\\Modules\\Reporting\\Http\\Controllers\\ReportSubscriptionController@store",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "reporting.subscription.manage"
+   ],
+   "contract": [
+    "reporting.subscription.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00315",
+   "api": "PATCH /v1/reporting/subscriptions/{subscriptionId}",
+   "controller": {
+    "action": "App\\Modules\\Reporting\\Http\\Controllers\\ReportSubscriptionController@update",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "reporting.subscription.manage"
+   ],
+   "contract": [
+    "reporting.subscription.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00316",
+   "api": "DELETE /v1/reporting/subscriptions/{subscriptionId}",
+   "controller": {
+    "action": "App\\Modules\\Reporting\\Http\\Controllers\\ReportSubscriptionController@destroy",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "reporting.subscription.manage"
+   ],
+   "contract": [
+    "reporting.subscription.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00319",
+   "api": "GET /v1/roles",
+   "controller": {
+    "action": "App\\Modules\\IAM\\Http\\Controllers\\AuthorizationAdminController@roles",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "iam.role.read"
+   ],
+   "contract": [
+    "iam.role.read"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00320",
+   "api": "POST /v1/roles",
+   "controller": {
+    "action": "App\\Modules\\IAM\\Http\\Controllers\\RoleAdminController@store",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "iam.role.create"
+   ],
+   "contract": [
+    "iam.role.create"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00328",
+   "api": "GET /v1/roles/{id}",
+   "controller": {
+    "action": "App\\Modules\\IAM\\Http\\Controllers\\RoleAdminController@show",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "iam.role.read"
+   ],
+   "contract": [
+    "iam.role.read"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00329",
+   "api": "PATCH /v1/roles/{id}",
+   "controller": {
+    "action": "App\\Modules\\IAM\\Http\\Controllers\\RoleAdminController@update",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "iam.role.update"
+   ],
+   "contract": [
+    "iam.role.update"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00330",
+   "api": "DELETE /v1/roles/{id}",
+   "controller": {
+    "action": "App\\Modules\\IAM\\Http\\Controllers\\RoleAdminController@destroy",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "iam.role.delete"
+   ],
+   "contract": [
+    "iam.role.delete"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00332",
+   "api": "POST /v1/roles/{id}/activate",
+   "controller": {
+    "action": "App\\Modules\\IAM\\Http\\Controllers\\RoleAdminController@activate",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "iam.role.update"
+   ],
+   "contract": [
+    "iam.role.update"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00326",
+   "api": "GET /v1/roles/{id}/authorization",
+   "controller": {
+    "action": "App\\Modules\\IAM\\Http\\Controllers\\RoleAuthorizationController@show",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "iam.role.read"
+   ],
+   "contract": [
+    "iam.role.read"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00327",
+   "api": "PUT /v1/roles/{id}/authorization",
+   "controller": {
+    "action": "App\\Modules\\IAM\\Http\\Controllers\\RoleAuthorizationController@update",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "iam.role.authorize"
+   ],
+   "contract": [
+    "iam.role.authorize"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00325",
+   "api": "PUT /v1/roles/{id}/capabilities",
+   "controller": {
+    "action": "App\\Modules\\IAM\\Http\\Controllers\\RoleAdminController@capabilities",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "iam.role.manage"
+   ],
+   "contract": [
+    "iam.role.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00333",
+   "api": "POST /v1/roles/{id}/copy",
+   "controller": {
+    "action": "App\\Modules\\IAM\\Http\\Controllers\\RoleAdminController@copy",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "iam.role.copy"
+   ],
+   "contract": [
+    "iam.role.copy"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00331",
+   "api": "POST /v1/roles/{id}/disable",
+   "controller": {
+    "action": "App\\Modules\\IAM\\Http\\Controllers\\RoleAdminController@disable",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "iam.role.update"
+   ],
+   "contract": [
+    "iam.role.update"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00322",
+   "api": "GET /v1/roles/{id}/disable-preview",
+   "controller": {
+    "action": "App\\Modules\\IAM\\Http\\Controllers\\RoleAdminController@disablePreview",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "iam.role.read"
+   ],
+   "contract": [
+    "iam.role.read"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00318",
+   "api": "POST /v1/roles/{id}/member-changes",
+   "controller": {
+    "action": "App\\Modules\\IAM\\Http\\Controllers\\RoleAdminController@memberChanges",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "iam.user.assign-roles"
+   ],
+   "contract": [
+    "iam.user.assign-roles"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00317",
+   "api": "GET /v1/roles/{id}/members",
+   "controller": {
+    "action": "App\\Modules\\IAM\\Http\\Controllers\\RoleAdminController@members",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "iam.role.read",
+    "iam.user.read"
+   ],
+   "contract": [
+    "iam.role.read"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00323",
+   "api": "GET /v1/roles/{id}/pages",
+   "controller": {
+    "action": "App\\Modules\\IAM\\Http\\Controllers\\RolePageController@index",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "iam.role.read"
+   ],
+   "contract": [
+    "iam.role.read"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00324",
+   "api": "PUT /v1/roles/{id}/pages",
+   "controller": {
+    "action": "App\\Modules\\IAM\\Http\\Controllers\\RolePageController@update",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "iam.role.manage"
+   ],
+   "contract": [
+    "iam.role.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00353",
+   "api": "POST /v1/system/authorization/preview-change",
+   "controller": {
+    "action": "App\\Modules\\IAM\\Http\\Controllers\\AuthorizationPreviewController@preview",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "iam.permission.read"
+   ],
+   "contract": [
+    "iam.permission.read"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00334",
+   "api": "POST /v1/system/calendars/publish",
+   "controller": {
+    "action": "App\\Modules\\Time\\Http\\Controllers\\CalendarAdminController@publish",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "time.calendar.manage"
+   ],
+   "contract": [
+    "time.calendar.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00004",
+   "api": "GET /v1/system/company-profile",
+   "controller": {
+    "action": "App\\Modules\\Organization\\Http\\Controllers\\CompanyProfileController@show",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "system.settings.manage"
+   ],
+   "contract": [
+    "system.settings.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00005",
+   "api": "PATCH /v1/system/company-profile",
+   "controller": {
+    "action": "App\\Modules\\Organization\\Http\\Controllers\\CompanyProfileController@save",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "system.settings.manage"
+   ],
+   "contract": [
+    "system.settings.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00335",
+   "api": "GET /v1/system/data-scopes",
+   "controller": {
+    "action": "App\\Modules\\IAM\\Http\\Controllers\\DataScopeAdminController@index",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "iam.scope.manage"
+   ],
+   "contract": [
+    "iam.scope.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00336",
+   "api": "PUT /v1/system/data-scopes/{id}",
+   "controller": {
+    "action": "App\\Modules\\IAM\\Http\\Controllers\\DataScopeAdminController@update",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "iam.scope.manage"
+   ],
+   "contract": [
+    "iam.scope.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00337",
+   "api": "GET /v1/system/dictionaries",
+   "controller": {
+    "action": "App\\Modules\\Platform\\Http\\Controllers\\DictionaryAdminController@dictionaries",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "system.dictionary.manage"
+   ],
+   "contract": [
+    "system.dictionary.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00338",
+   "api": "POST /v1/system/dictionaries",
+   "controller": {
+    "action": "App\\Modules\\Platform\\Http\\Controllers\\DictionaryAdminController@storeDictionary",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "system.dictionary.manage"
+   ],
+   "contract": [
+    "system.dictionary.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00339",
+   "api": "PATCH /v1/system/dictionaries/{id}",
+   "controller": {
+    "action": "App\\Modules\\Platform\\Http\\Controllers\\DictionaryAdminController@updateDictionary",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "system.dictionary.manage"
+   ],
+   "contract": [
+    "system.dictionary.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00340",
+   "api": "GET /v1/system/field-policies",
+   "controller": {
+    "action": "App\\Modules\\IAM\\Http\\Controllers\\FieldPolicyAdminController@index",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "iam.field.manage"
+   ],
+   "contract": [
+    "iam.field.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00341",
+   "api": "PUT /v1/system/field-policies/{field_key}",
+   "controller": {
+    "action": "App\\Modules\\IAM\\Http\\Controllers\\FieldPolicyAdminController@update",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "iam.field.manage"
+   ],
+   "contract": [
+    "iam.field.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00363",
+   "api": "GET /v1/system/menus",
+   "controller": {
+    "action": "App\\Modules\\IAM\\Http\\Controllers\\MenuAdminController@index",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "iam.menu.manage"
+   ],
+   "contract": [
+    "iam.menu.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00364",
+   "api": "POST /v1/system/menus",
+   "controller": {
+    "action": "App\\Modules\\IAM\\Http\\Controllers\\MenuAdminController@store",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "iam.menu.manage"
+   ],
+   "contract": [
+    "iam.menu.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00365",
+   "api": "PATCH /v1/system/menus/{page_code}",
+   "controller": {
+    "action": "App\\Modules\\IAM\\Http\\Controllers\\MenuAdminController@update",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "iam.menu.manage"
+   ],
+   "contract": [
+    "iam.menu.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00366",
+   "api": "DELETE /v1/system/menus/{page_code}",
+   "controller": {
+    "action": "App\\Modules\\IAM\\Http\\Controllers\\MenuAdminController@destroy",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "iam.menu.manage"
+   ],
+   "contract": [
+    "iam.menu.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00354",
+   "api": "GET /v1/system/pages",
+   "controller": {
+    "action": "App\\Modules\\IAM\\Http\\Controllers\\PageAdminController@index",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "iam.page.read"
+   ],
+   "contract": [
+    "iam.page.read"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00355",
+   "api": "POST /v1/system/pages",
+   "controller": {
+    "action": "App\\Modules\\IAM\\Http\\Controllers\\PageAdminController@store",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "iam.page.create"
+   ],
+   "contract": [
+    "iam.page.create"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00356",
+   "api": "POST /v1/system/pages/sync",
+   "controller": {
+    "action": "App\\Modules\\IAM\\Http\\Controllers\\PageAdminController@sync",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "iam.page.sync"
+   ],
+   "contract": [
+    "iam.page.sync"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00357",
+   "api": "GET /v1/system/pages/{pageCode}",
+   "controller": {
+    "action": "App\\Modules\\IAM\\Http\\Controllers\\PageAdminController@show",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "iam.page.read"
+   ],
+   "contract": [
+    "iam.page.read"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00358",
+   "api": "PATCH /v1/system/pages/{pageCode}",
+   "controller": {
+    "action": "App\\Modules\\IAM\\Http\\Controllers\\PageAdminController@update",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "iam.page.update"
+   ],
+   "contract": [
+    "iam.page.update"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00359",
+   "api": "DELETE /v1/system/pages/{pageCode}",
+   "controller": {
+    "action": "App\\Modules\\IAM\\Http\\Controllers\\PageAdminController@destroy",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "iam.page.delete"
+   ],
+   "contract": [
+    "iam.page.delete"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00361",
+   "api": "POST /v1/system/pages/{pageCode}/disable",
+   "controller": {
+    "action": "App\\Modules\\IAM\\Http\\Controllers\\PageAdminController@disable",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "iam.page.disable"
+   ],
+   "contract": [
+    "iam.page.disable"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00351",
+   "api": "GET /v1/system/pages/{pageCode}/permissions",
+   "controller": {
+    "action": "App\\Modules\\IAM\\Http\\Controllers\\PermissionAdminController@pagePermissions",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "iam.permission.read"
+   ],
+   "contract": [
+    "iam.permission.read"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00352",
+   "api": "PUT /v1/system/pages/{pageCode}/permissions",
+   "controller": {
+    "action": "App\\Modules\\IAM\\Http\\Controllers\\PermissionAdminController@replacePagePermissions",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "iam.page.bind-permission"
+   ],
+   "contract": [
+    "iam.page.bind-permission"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00360",
+   "api": "POST /v1/system/pages/{pageCode}/publish",
+   "controller": {
+    "action": "App\\Modules\\IAM\\Http\\Controllers\\PageAdminController@publish",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "iam.page.publish"
+   ],
+   "contract": [
+    "iam.page.publish"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00349",
+   "api": "GET /v1/system/pages/{pageCode}/ui-permissions",
+   "controller": {
+    "action": "App\\Modules\\IAM\\Http\\Controllers\\PermissionAdminController@pageUiPermissions",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "iam.permission.read"
+   ],
+   "contract": [
+    "iam.permission.read"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00350",
+   "api": "PUT /v1/system/pages/{pageCode}/ui-permissions",
+   "controller": {
+    "action": "App\\Modules\\IAM\\Http\\Controllers\\PermissionAdminController@replacePageUiPermissions",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "iam.permission.read",
+    "iam.page.bind-permission"
+   ],
+   "contract": [
+    "iam.page.bind-permission"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00367",
+   "api": "GET /v1/system/parameters",
+   "controller": {
+    "action": "App\\Modules\\Platform\\Http\\Controllers\\DictionaryAdminController@parameters",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "system.parameter.manage"
+   ],
+   "contract": [
+    "system.parameter.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00368",
+   "api": "PUT /v1/system/parameters",
+   "controller": {
+    "action": "App\\Modules\\Platform\\Http\\Controllers\\DictionaryAdminController@updateParameter",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "system.parameter.manage"
+   ],
+   "contract": [
+    "system.parameter.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00342",
+   "api": "GET /v1/system/permissions",
+   "controller": {
+    "action": "App\\Modules\\IAM\\Http\\Controllers\\PermissionAdminController@index",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "iam.permission.read"
+   ],
+   "contract": [
+    "iam.permission.read"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00343",
+   "api": "POST /v1/system/permissions",
+   "controller": {
+    "action": "App\\Modules\\IAM\\Http\\Controllers\\PermissionAdminController@store",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "iam.permission.create"
+   ],
+   "contract": [
+    "iam.permission.create"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00344",
+   "api": "GET /v1/system/permissions/{code}",
+   "controller": {
+    "action": "App\\Modules\\IAM\\Http\\Controllers\\PermissionAdminController@show",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "iam.permission.read"
+   ],
+   "contract": [
+    "iam.permission.read"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00345",
+   "api": "PATCH /v1/system/permissions/{code}",
+   "controller": {
+    "action": "App\\Modules\\IAM\\Http\\Controllers\\PermissionAdminController@update",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "iam.permission.update"
+   ],
+   "contract": [
+    "iam.permission.update"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00346",
+   "api": "DELETE /v1/system/permissions/{code}",
+   "controller": {
+    "action": "App\\Modules\\IAM\\Http\\Controllers\\PermissionAdminController@destroy",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "iam.permission.retire"
+   ],
+   "contract": [
+    "iam.permission.retire"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00348",
+   "api": "POST /v1/system/permissions/{code}/activate",
+   "controller": {
+    "action": "App\\Modules\\IAM\\Http\\Controllers\\PermissionAdminController@activate",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "iam.permission.activate"
+   ],
+   "contract": [
+    "iam.permission.activate"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00347",
+   "api": "POST /v1/system/permissions/{code}/retire",
+   "controller": {
+    "action": "App\\Modules\\IAM\\Http\\Controllers\\PermissionAdminController@retire",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "iam.permission.retire"
+   ],
+   "contract": [
+    "iam.permission.retire"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00362",
+   "api": "GET /v1/system/registered-resources",
+   "controller": {
+    "action": "App\\Modules\\IAM\\Http\\Controllers\\RegisteredResourceController@index",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "iam.page.read"
+   ],
+   "contract": [
+    "iam.page.read"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00369",
+   "api": "GET /v1/tasks/my",
+   "controller": {
+    "action": "App\\Modules\\Workflow\\Http\\Controllers\\TaskController@my",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "workflow.case.read"
+   ],
+   "contract": [
+    "workflow.case.read"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00370",
+   "api": "GET /v1/time/attendance",
+   "controller": {
+    "action": "App\\Modules\\Time\\Http\\Controllers\\AttendanceController@month",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "time.attendance.read"
+   ],
+   "contract": [
+    "time.attendance.read"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00372",
+   "api": "POST /v1/time/attendance/closings",
+   "controller": {
+    "action": "App\\Modules\\Time\\Http\\Controllers\\AttendanceClosingController@close",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "time.attendance.manage"
+   ],
+   "contract": [
+    "time.attendance.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00371",
+   "api": "GET /v1/time/attendance/closings",
+   "controller": {
+    "action": "App\\Modules\\Time\\Http\\Controllers\\AttendanceOpsController@closings",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "time.attendance.read"
+   ],
+   "contract": [
+    "time.attendance.read"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00373",
+   "api": "POST /v1/time/attendance/closings/{id}/reopen",
+   "controller": {
+    "action": "App\\Modules\\Time\\Http\\Controllers\\AttendanceClosingController@reopen",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "time.attendance.reopen"
+   ],
+   "contract": [
+    "time.attendance.reopen"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00374",
+   "api": "POST /v1/time/attendance/corrections",
+   "controller": {
+    "action": "App\\Modules\\Time\\Http\\Controllers\\AttendanceController@correct",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "time.attendance.correct.request"
+   ],
+   "contract": [
+    "time.attendance.correct.request"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00375",
+   "api": "GET /v1/time/attendance/devices",
+   "controller": {
+    "action": "App\\Modules\\Time\\Http\\Controllers\\AttendanceOpsController@devices",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "time.attendance.device.read"
+   ],
+   "contract": [
+    "time.attendance.device.read"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00376",
+   "api": "POST /v1/time/attendance/recalculate",
+   "controller": {
+    "action": "App\\Modules\\Time\\Http\\Controllers\\AttendanceClosingController@recalculate",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "time.attendance.manage"
+   ],
+   "contract": [
+    "time.attendance.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00377",
+   "api": "GET /v1/time/attendance/recalculations/{id}",
+   "controller": {
+    "action": "App\\Modules\\Time\\Http\\Controllers\\AttendanceClosingController@recalculation",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "time.attendance.manage"
+   ],
+   "contract": [
+    "time.attendance.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00378",
+   "api": "POST /v1/time/attendance/recalculations/{id}/retry",
+   "controller": {
+    "action": "App\\Modules\\Time\\Http\\Controllers\\AttendanceClosingController@retryRecalculation",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "time.attendance.manage"
+   ],
+   "contract": [
+    "time.attendance.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00027",
+   "api": "GET /v1/time/attendance/records",
+   "controller": {
+    "action": "App\\Modules\\Time\\Http\\Controllers\\AttendanceRecordController@index",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "time.attendance.read"
+   ],
+   "contract": [
+    "time.attendance.read"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00029",
+   "api": "GET /v1/time/attendance/records/export",
+   "controller": {
+    "action": "App\\Modules\\Time\\Http\\Controllers\\AttendanceRecordController@export",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "time.attendance.export"
+   ],
+   "contract": [
+    "time.attendance.export"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00379",
+   "api": "GET /v1/time/attendance/rules",
+   "controller": {
+    "action": "App\\Modules\\Time\\Http\\Controllers\\AttendanceOpsController@rules",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "time.attendance.rule.read"
+   ],
+   "contract": [
+    "time.attendance.rule.read"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00380",
+   "api": "POST /v1/time/attendance/rules",
+   "controller": {
+    "action": "App\\Modules\\Time\\Http\\Controllers\\AttendanceOpsController@publishRule",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "time.attendance.rule.manage"
+   ],
+   "contract": [
+    "time.attendance.rule.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00381",
+   "api": "GET /v1/time/attendance/{employment_id}",
+   "controller": {
+    "action": "App\\Modules\\Time\\Http\\Controllers\\AttendanceController@days",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "time.attendance.read"
+   ],
+   "contract": [
+    "time.attendance.read"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00382",
+   "api": "GET /v1/time/calendars",
+   "controller": {
+    "action": "App\\Modules\\Time\\Http\\Controllers\\TimeCatalogController@calendar",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "time.calendar.read"
+   ],
+   "contract": [
+    "time.calendar.read"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00383",
+   "api": "GET /v1/time/leave/balances",
+   "controller": {
+    "action": "App\\Modules\\Time\\Http\\Controllers\\LeaveController@balances",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "time.leave.read"
+   ],
+   "contract": [
+    "time.leave.read"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00384",
+   "api": "GET /v1/time/leave/ledger",
+   "controller": {
+    "action": "App\\Modules\\Time\\Http\\Controllers\\LeaveController@ledger",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "time.leave.ledger.read"
+   ],
+   "contract": [
+    "time.leave.ledger.read"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00385",
+   "api": "POST /v1/time/leave/policies",
+   "controller": {
+    "action": "App\\Modules\\Time\\Http\\Controllers\\LeavePolicyController@store",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "time.leave.policy.manage"
+   ],
+   "contract": [
+    "time.leave.policy.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00386",
+   "api": "GET /v1/time/leave/policies",
+   "controller": {
+    "action": "App\\Modules\\Time\\Http\\Controllers\\TimeCatalogController@leavePolicies",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "time.leave.read"
+   ],
+   "contract": [
+    "time.leave.read"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00011",
+   "api": "POST /v1/time/leave/policies/{id}/retire",
+   "controller": {
+    "action": "App\\Modules\\Time\\Http\\Controllers\\LeavePolicyController@retire",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "time.leave.policy.manage"
+   ],
+   "contract": [
+    "time.leave.policy.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00387",
+   "api": "POST /v1/time/leave/preview",
+   "controller": {
+    "action": "App\\Modules\\Time\\Http\\Controllers\\LeaveController@preview",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "time.leave.read"
+   ],
+   "contract": [
+    "time.leave.read"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00030",
+   "api": "GET /v1/time/leave/reports/summary",
+   "controller": {
+    "action": "App\\Modules\\Time\\Http\\Controllers\\LeaveReportController@summary",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "time.leave.read"
+   ],
+   "contract": [
+    "time.leave.read"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00388",
+   "api": "GET /v1/time/leave/requests",
+   "controller": {
+    "action": "App\\Modules\\Time\\Http\\Controllers\\LeaveController@requests",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "time.leave.read"
+   ],
+   "contract": [
+    "time.leave.read"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00389",
+   "api": "POST /v1/time/leave/requests",
+   "controller": {
+    "action": "App\\Modules\\Time\\Http\\Controllers\\LeaveController@request",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "time.leave.request"
+   ],
+   "contract": [
+    "time.leave.request"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00012",
+   "api": "POST /v1/time/leave/requests/on-behalf",
+   "controller": {
+    "action": "App\\Modules\\Time\\Http\\Controllers\\LeaveOnBehalfController@store",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "time.leave.request.on-behalf"
+   ],
+   "contract": [
+    "time.leave.request.on-behalf"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00390",
+   "api": "POST /v1/time/leave/requests/{caseId}/cancel",
+   "controller": {
+    "action": "App\\Modules\\Time\\Http\\Controllers\\LeaveController@cancel",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "time.leave.request.cancel"
+   ],
+   "contract": [
+    "time.leave.request.cancel"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00013",
+   "api": "POST /v1/time/leave/requests/{caseId}/revoke",
+   "controller": {
+    "action": "App\\Modules\\Time\\Http\\Controllers\\LeaveAdminController@revoke",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "time.leave.admin"
+   ],
+   "contract": [
+    "time.leave.admin"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00392",
+   "api": "GET /v1/time/leave/types",
+   "controller": {
+    "action": "App\\Modules\\Time\\Http\\Controllers\\TimeCatalogController@leaveTypes",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "time.leave.read"
+   ],
+   "contract": [
+    "time.leave.read"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00391",
+   "api": "POST /v1/time/leave/types",
+   "controller": {
+    "action": "App\\Modules\\Time\\Http\\Controllers\\LeaveTypeController@store",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "time.leave.type.manage"
+   ],
+   "contract": [
+    "time.leave.type.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00010",
+   "api": "PATCH /v1/time/leave/types/{id}",
+   "controller": {
+    "action": "App\\Modules\\Time\\Http\\Controllers\\LeaveTypeController@update",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "time.leave.type.manage"
+   ],
+   "contract": [
+    "time.leave.type.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00394",
+   "api": "GET /v1/time/overtime/policies",
+   "controller": {
+    "action": "App\\Modules\\Time\\Http\\Controllers\\TimeCatalogController@overtimePolicies",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "time.overtime.read"
+   ],
+   "contract": [
+    "time.overtime.read"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00393",
+   "api": "POST /v1/time/overtime/policies",
+   "controller": {
+    "action": "App\\Modules\\Time\\Http\\Controllers\\TimeCatalogController@storeOvertimePolicy",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "time.overtime.manage"
+   ],
+   "contract": [
+    "time.overtime.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00014",
+   "api": "POST /v1/time/overtime/policies/{id}/retire",
+   "controller": {
+    "action": "App\\Modules\\Time\\Http\\Controllers\\TimeCatalogController@retireOvertimePolicy",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "time.overtime.manage"
+   ],
+   "contract": [
+    "time.overtime.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00395",
+   "api": "GET /v1/time/overtime/records",
+   "controller": {
+    "action": "App\\Modules\\Time\\Http\\Controllers\\TimeCatalogController@overtimeRecords",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "time.overtime.read"
+   ],
+   "contract": [
+    "time.overtime.read"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00396",
+   "api": "GET /v1/time/overtime/requests",
+   "controller": {
+    "action": "App\\Modules\\Time\\Http\\Controllers\\OvertimeRequestController@index",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "time.overtime.read"
+   ],
+   "contract": [
+    "time.overtime.read"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00397",
+   "api": "POST /v1/time/overtime/requests",
+   "controller": {
+    "action": "App\\Modules\\Time\\Http\\Controllers\\OvertimeRequestController@store",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "time.overtime.request"
+   ],
+   "contract": [
+    "time.overtime.request"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00399",
+   "api": "POST /v1/time/overtime/requests/{id}/approve",
+   "controller": {
+    "action": "App\\Modules\\Time\\Http\\Controllers\\OvertimeRequestController@approve",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "workflow.case.decide"
+   ],
+   "contract": [
+    "workflow.case.decide"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00398",
+   "api": "POST /v1/time/overtime/requests/{id}/confirm",
+   "controller": {
+    "action": "App\\Modules\\Time\\Http\\Controllers\\OvertimeRequestController@confirm",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "time.overtime.confirm"
+   ],
+   "contract": [
+    "time.overtime.confirm"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00031",
+   "api": "GET /v1/time/overtime/settlements",
+   "controller": {
+    "action": "App\\Modules\\Time\\Http\\Controllers\\OvertimeController@settlements",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "time.overtime.read"
+   ],
+   "contract": [
+    "time.overtime.read"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00400",
+   "api": "GET /v1/time/overtime/timeoff-balances",
+   "controller": {
+    "action": "App\\Modules\\Time\\Http\\Controllers\\OvertimeRequestController@timeoffBalances",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "time.timeoff.read"
+   ],
+   "contract": [
+    "time.timeoff.read"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00028",
+   "api": "GET /v1/time/punches",
+   "controller": {
+    "action": "App\\Modules\\Time\\Http\\Controllers\\AttendanceRecordController@punches",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "time.punch.read"
+   ],
+   "contract": [
+    "time.punch.read"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00401",
+   "api": "POST /v1/time/punches/import",
+   "controller": {
+    "action": "App\\Modules\\Time\\Http\\Controllers\\AttendanceController@importPunches",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "time.punch.import"
+   ],
+   "contract": [
+    "time.punch.import"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00402",
+   "api": "GET /v1/time/shift-schedules",
+   "controller": {
+    "action": "App\\Modules\\Time\\Http\\Controllers\\AttendanceOpsController@schedules",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "time.shift.schedule.read"
+   ],
+   "contract": [
+    "time.shift.schedule.read"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00403",
+   "api": "POST /v1/time/shift-schedules",
+   "controller": {
+    "action": "App\\Modules\\Time\\Http\\Controllers\\AttendanceOpsController@storeSchedule",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "time.shift.schedule.manage"
+   ],
+   "contract": [
+    "time.shift.schedule.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00404",
+   "api": "POST /v1/time/shifts",
+   "controller": {
+    "action": "App\\Modules\\Time\\Http\\Controllers\\ShiftAdminController@store",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "time.shift.manage"
+   ],
+   "contract": [
+    "time.shift.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00405",
+   "api": "GET /v1/time/shifts",
+   "controller": {
+    "action": "App\\Modules\\Time\\Http\\Controllers\\TimeCatalogController@shifts",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "time.shift.read"
+   ],
+   "contract": [
+    "time.shift.read"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00008",
+   "api": "PATCH /v1/time/shifts/{id}",
+   "controller": {
+    "action": "App\\Modules\\Time\\Http\\Controllers\\ShiftAdminController@update",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "time.shift.manage"
+   ],
+   "contract": [
+    "time.shift.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00009",
+   "api": "POST /v1/time/shifts/{id}/disable",
+   "controller": {
+    "action": "App\\Modules\\Time\\Http\\Controllers\\ShiftAdminController@disable",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "time.shift.manage"
+   ],
+   "contract": [
+    "time.shift.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00406",
+   "api": "GET /v1/training/checkins",
+   "controller": {
+    "action": "App\\Modules\\Talent\\Http\\Controllers\\TrainingController@checkins",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "training.checkin.manage"
+   ],
+   "contract": [
+    "training.checkin.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00407",
+   "api": "GET /v1/training/courses",
+   "controller": {
+    "action": "App\\Modules\\Talent\\Http\\Controllers\\TrainingController@courses",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "training.course.manage"
+   ],
+   "contract": [
+    "training.course.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00408",
+   "api": "POST /v1/training/courses",
+   "controller": {
+    "action": "App\\Modules\\Talent\\Http\\Controllers\\TrainingController@storeCourse",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "training.course.manage"
+   ],
+   "contract": [
+    "training.course.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00022",
+   "api": "PATCH /v1/training/courses/{id}",
+   "controller": {
+    "action": "App\\Modules\\Talent\\Http\\Controllers\\TrainingController@updateCourse",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "training.course.manage"
+   ],
+   "contract": [
+    "training.course.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00409",
+   "api": "GET /v1/training/enrollments",
+   "controller": {
+    "action": "App\\Modules\\Talent\\Http\\Controllers\\TrainingController@enrollments",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "training.enrollment.manage"
+   ],
+   "contract": [
+    "training.enrollment.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00410",
+   "api": "POST /v1/training/enrollments",
+   "controller": {
+    "action": "App\\Modules\\Talent\\Http\\Controllers\\TrainingController@storeEnrollment",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "training.enrollment.manage"
+   ],
+   "contract": [
+    "training.enrollment.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00024",
+   "api": "POST /v1/training/enrollments/{id}/cancel",
+   "controller": {
+    "action": "App\\Modules\\Talent\\Http\\Controllers\\TrainingController@cancelEnrollment",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "training.enrollment.manage"
+   ],
+   "contract": [
+    "training.enrollment.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00411",
+   "api": "POST /v1/training/enrollments/{id}/complete",
+   "controller": {
+    "action": "App\\Modules\\Talent\\Http\\Controllers\\TrainingController@completeEnrollment",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "training.completion.manage"
+   ],
+   "contract": [
+    "training.completion.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00412",
+   "api": "GET /v1/training/exams",
+   "controller": {
+    "action": "App\\Modules\\Talent\\Http\\Controllers\\TrainingController@exams",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "training.exam.manage"
+   ],
+   "contract": [
+    "training.exam.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00413",
+   "api": "POST /v1/training/exams",
+   "controller": {
+    "action": "App\\Modules\\Talent\\Http\\Controllers\\TrainingController@storeExam",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "training.exam.manage"
+   ],
+   "contract": [
+    "training.exam.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00415",
+   "api": "POST /v1/training/exams/{id}/attempts",
+   "controller": {
+    "action": "App\\Modules\\Talent\\Http\\Controllers\\TrainingController@submitExamAttempt",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "training.exam.manage"
+   ],
+   "contract": [
+    "training.exam.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00414",
+   "api": "POST /v1/training/exams/{id}/publish",
+   "controller": {
+    "action": "App\\Modules\\Talent\\Http\\Controllers\\TrainingController@publishExam",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "training.exam.manage"
+   ],
+   "contract": [
+    "training.exam.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00416",
+   "api": "GET /v1/training/feedback",
+   "controller": {
+    "action": "App\\Modules\\Talent\\Http\\Controllers\\TrainingController@feedback",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "training.feedback.manage"
+   ],
+   "contract": [
+    "training.feedback.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00417",
+   "api": "POST /v1/training/feedback",
+   "controller": {
+    "action": "App\\Modules\\Talent\\Http\\Controllers\\TrainingController@storeFeedback",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "training.feedback.manage"
+   ],
+   "contract": [
+    "training.feedback.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00418",
+   "api": "GET /v1/training/plans",
+   "controller": {
+    "action": "App\\Modules\\Talent\\Http\\Controllers\\TrainingController@plans",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "training.plan.manage"
+   ],
+   "contract": [
+    "training.plan.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00419",
+   "api": "POST /v1/training/plans",
+   "controller": {
+    "action": "App\\Modules\\Talent\\Http\\Controllers\\TrainingController@storePlan",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "training.plan.manage"
+   ],
+   "contract": [
+    "training.plan.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00420",
+   "api": "GET /v1/training/programs",
+   "controller": {
+    "action": "App\\Modules\\Talent\\Http\\Controllers\\TrainingController@programs",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "training.program.read"
+   ],
+   "contract": [
+    "training.program.read"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00421",
+   "api": "POST /v1/training/programs",
+   "controller": {
+    "action": "App\\Modules\\Talent\\Http\\Controllers\\TrainingController@storeProgram",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "training.program.manage"
+   ],
+   "contract": [
+    "training.program.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00021",
+   "api": "PATCH /v1/training/programs/{id}",
+   "controller": {
+    "action": "App\\Modules\\Talent\\Http\\Controllers\\TrainingController@updateProgram",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "training.program.manage"
+   ],
+   "contract": [
+    "training.program.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00422",
+   "api": "GET /v1/training/records",
+   "controller": {
+    "action": "App\\Modules\\Talent\\Http\\Controllers\\TrainingController@records",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "training.record.read"
+   ],
+   "contract": [
+    "training.record.read"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00423",
+   "api": "GET /v1/training/records/export",
+   "controller": {
+    "action": "App\\Modules\\Talent\\Http\\Controllers\\TrainingController@exportRecords",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "training.record.read"
+   ],
+   "contract": [
+    "training.record.read"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00424",
+   "api": "GET /v1/training/report",
+   "controller": {
+    "action": "App\\Modules\\Talent\\Http\\Controllers\\TrainingController@report",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "training.report.read"
+   ],
+   "contract": [
+    "training.report.read"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00425",
+   "api": "GET /v1/training/reports",
+   "controller": {
+    "action": "App\\Modules\\Talent\\Http\\Controllers\\TrainingController@reports",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "training.report.read"
+   ],
+   "contract": [
+    "training.report.read"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00426",
+   "api": "GET /v1/training/sessions",
+   "controller": {
+    "action": "App\\Modules\\Talent\\Http\\Controllers\\TrainingController@sessions",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "training.session.manage"
+   ],
+   "contract": [
+    "training.session.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00427",
+   "api": "POST /v1/training/sessions",
+   "controller": {
+    "action": "App\\Modules\\Talent\\Http\\Controllers\\TrainingController@storeSession",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "training.session.manage"
+   ],
+   "contract": [
+    "training.session.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00023",
+   "api": "PATCH /v1/training/sessions/{id}",
+   "controller": {
+    "action": "App\\Modules\\Talent\\Http\\Controllers\\TrainingController@updateSession",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "training.session.manage"
+   ],
+   "contract": [
+    "training.session.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00428",
+   "api": "GET /v1/training/sessions/{id}/checkins",
+   "controller": {
+    "action": "App\\Modules\\Talent\\Http\\Controllers\\TrainingController@checkins",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "training.checkin.manage"
+   ],
+   "contract": [
+    "training.checkin.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00429",
+   "api": "POST /v1/training/sessions/{id}/checkins",
+   "controller": {
+    "action": "App\\Modules\\Talent\\Http\\Controllers\\TrainingController@storeCheckin",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "training.checkin.manage"
+   ],
+   "contract": [
+    "training.checkin.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00430",
+   "api": "GET /v1/travel/expenses",
+   "controller": {
+    "action": "App\\Modules\\Time\\Http\\Controllers\\TravelExpenseController@index",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "time.travel.expense"
+   ],
+   "contract": [
+    "time.travel.expense"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00431",
+   "api": "POST /v1/travel/expenses",
+   "controller": {
+    "action": "App\\Modules\\Time\\Http\\Controllers\\TravelExpenseController@store",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "time.travel.expense.manage"
+   ],
+   "contract": [
+    "time.travel.expense.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00432",
+   "api": "GET /v1/travel/policies",
+   "controller": {
+    "action": "App\\Modules\\Time\\Http\\Controllers\\TravelPolicyController@index",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "time.travel.policy.read"
+   ],
+   "contract": [
+    "time.travel.policy.read"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00433",
+   "api": "POST /v1/travel/policies",
+   "controller": {
+    "action": "App\\Modules\\Time\\Http\\Controllers\\TravelPolicyController@store",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "time.travel.policy.manage"
+   ],
+   "contract": [
+    "time.travel.policy.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00032",
+   "api": "GET /v1/travel/reports/summary",
+   "controller": {
+    "action": "App\\Modules\\Time\\Http\\Controllers\\TravelReportController@summary",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "time.travel.read"
+   ],
+   "contract": [
+    "time.travel.read"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00434",
+   "api": "GET /v1/travel/requests",
+   "controller": {
+    "action": "App\\Modules\\Time\\Http\\Controllers\\TravelController@index",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "time.travel.read"
+   ],
+   "contract": [
+    "time.travel.read"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00435",
+   "api": "POST /v1/travel/requests",
+   "controller": {
+    "action": "App\\Modules\\Time\\Http\\Controllers\\TravelController@store",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "time.travel.request"
+   ],
+   "contract": [
+    "time.travel.request"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00015",
+   "api": "GET /v1/travel/requests/{id}",
+   "controller": {
+    "action": "App\\Modules\\Time\\Http\\Controllers\\TravelController@show",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "time.travel.read"
+   ],
+   "contract": [
+    "time.travel.read"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00436",
+   "api": "POST /v1/travel/requests/{id}/approve",
+   "controller": {
+    "action": "App\\Modules\\Time\\Http\\Controllers\\TravelController@approve",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "time.travel.approve"
+   ],
+   "contract": [
+    "time.travel.approve"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00437",
+   "api": "POST /v1/travel/requests/{id}/cancel",
+   "controller": {
+    "action": "App\\Modules\\Time\\Http\\Controllers\\TravelController@cancel",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "time.travel.request"
+   ],
+   "contract": [
+    "time.travel.request"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00016",
+   "api": "POST /v1/travel/requests/{id}/change",
+   "controller": {
+    "action": "App\\Modules\\Time\\Http\\Controllers\\TravelController@change",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "time.travel.request"
+   ],
+   "contract": [
+    "time.travel.request"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00438",
+   "api": "GET /v1/users",
+   "controller": {
+    "action": "App\\Modules\\IAM\\Http\\Controllers\\UserAdminController@index",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "iam.user.read"
+   ],
+   "contract": [
+    "iam.user.read"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00439",
+   "api": "POST /v1/users",
+   "controller": {
+    "action": "App\\Modules\\IAM\\Http\\Controllers\\UserAdminController@store",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "iam.user.create"
+   ],
+   "contract": [
+    "iam.user.create"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00440",
+   "api": "PATCH /v1/users/{id}",
+   "controller": {
+    "action": "App\\Modules\\IAM\\Http\\Controllers\\UserAdminController@update",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "iam.user.update"
+   ],
+   "contract": [
+    "iam.user.update"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00447",
+   "api": "GET /v1/users/{id}/bindings",
+   "controller": {
+    "action": "App\\Modules\\IAM\\Http\\Controllers\\AuthorizationAdminController@bindings",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "iam.binding.manage"
+   ],
+   "contract": [
+    "iam.binding.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00448",
+   "api": "POST /v1/users/{id}/bindings",
+   "controller": {
+    "action": "App\\Modules\\IAM\\Http\\Controllers\\AuthorizationAdminController@retiredBindingWrite",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "iam.binding.manage"
+   ],
+   "contract": [
+    "iam.binding.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00441",
+   "api": "POST /v1/users/{id}/disable",
+   "controller": {
+    "action": "App\\Modules\\IAM\\Http\\Controllers\\UserAdminController@disable",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "iam.user.disable"
+   ],
+   "contract": [
+    "iam.user.disable"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00442",
+   "api": "POST /v1/users/{id}/enable",
+   "controller": {
+    "action": "App\\Modules\\IAM\\Http\\Controllers\\UserAdminController@enable",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "iam.user.update"
+   ],
+   "contract": [
+    "iam.user.update"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00450",
+   "api": "GET /v1/users/{id}/permissions-preview",
+   "controller": {
+    "action": "App\\Modules\\IAM\\Http\\Controllers\\PermissionPreviewController",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "iam.user.read"
+   ],
+   "contract": [
+    "iam.user.read"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00443",
+   "api": "POST /v1/users/{id}/reset-password",
+   "controller": {
+    "action": "App\\Modules\\IAM\\Http\\Controllers\\UserAdminController@resetPassword",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "iam.user.reset-password"
+   ],
+   "contract": [
+    "iam.user.reset-password"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00444",
+   "api": "POST /v1/users/{id}/revoke-sessions",
+   "controller": {
+    "action": "App\\Modules\\IAM\\Http\\Controllers\\UserAdminController@revokeSessions",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "iam.user.revoke-session"
+   ],
+   "contract": [
+    "iam.user.revoke-session"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00445",
+   "api": "GET /v1/users/{id}/role-bindings",
+   "controller": {
+    "action": "App\\Modules\\IAM\\Http\\Controllers\\UserAdminController@roleBindings",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "iam.user.read"
+   ],
+   "contract": [
+    "iam.user.read"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00446",
+   "api": "PUT /v1/users/{id}/role-bindings",
+   "controller": {
+    "action": "App\\Modules\\IAM\\Http\\Controllers\\UserAdminController@replaceRoleBindings",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "iam.user.assign-roles"
+   ],
+   "contract": [
+    "iam.user.assign-roles"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00449",
+   "api": "POST /v1/users/{id}/roles",
+   "controller": {
+    "action": "App\\Modules\\IAM\\Http\\Controllers\\UserAdminController@retiredRoleWrite",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "iam.role.manage"
+   ],
+   "contract": [
+    "iam.role.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00451",
+   "api": "DELETE /v1/users/{id}/roles/{roleCode}",
+   "controller": {
+    "action": "App\\Modules\\IAM\\Http\\Controllers\\UserAdminController@retiredRoleWrite",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "iam.role.manage"
+   ],
+   "contract": [
+    "iam.role.manage"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00452",
+   "api": "GET /v1/workflow/templates",
+   "controller": {
+    "action": "App\\Modules\\Workflow\\Http\\Controllers\\TemplateController@index",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "workflow.case.read"
+   ],
+   "contract": [
+    "workflow.case.read"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "BIND-R25-OAS-00453",
+   "api": "POST /v1/workflow/templates",
+   "controller": {
+    "action": "App\\Modules\\Workflow\\Http\\Controllers\\TemplateController@store",
+    "public": true,
+    "magic": false,
+    "methods": null
+   },
+   "caps": [
+    "workflow.template.manage"
+   ],
+   "contract": [
+    "workflow.template.manage"
+   ],
+   "status": "PASS"
+  }
+ ]
+}

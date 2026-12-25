@@ -183,6 +183,68 @@ final class AllowedActionResolverTest extends TestCase
         }
     }
 
+    #[DataProvider('voidCorrectionProjectionMatrix')]
+    public function test_void_correction_projection_matches_the_correction_guard(
+        string $runType,
+        string $correctionStatus,
+        string $status,
+        bool $expected,
+    ): void {
+        $state = [
+            ...$this->payrollState($status),
+            'run_type' => $runType,
+            'correction_status' => $correctionStatus,
+        ];
+
+        $actions = $this->payrollActions($state);
+        $message = $runType.' '.$correctionStatus.' '.$status.' void-correction projection must be '.($expected ? 'present' : 'absent');
+
+        if ($expected) {
+            $this->assertContains('payroll.run.detail.void-correction', $actions, $message);
+        } else {
+            $this->assertNotContains('payroll.run.detail.void-correction', $actions, $message);
+        }
+    }
+
+    /** @return iterable<string, array{string, string, string, bool}> */
+    public static function voidCorrectionProjectionMatrix(): iterable
+    {
+        $prePublish = ['DRAFT', 'INPUT_LOCKED', 'CALCULATED', 'CALCULATED_WITH_BLOCKERS', 'REVIEWED', 'APPROVED'];
+        $postPublish = ['PUBLISHED', 'PAID', 'CLOSED', 'CANCELLED'];
+
+        foreach (PayrollRunStatus::cases() as $status) {
+            yield 'REGULAR '.$status->value => ['REGULAR', 'OPEN', $status->value, false];
+        }
+
+        foreach ($prePublish as $status) {
+            yield 'CORRECTION OPEN '.$status => ['CORRECTION', 'OPEN', $status, true];
+        }
+
+        foreach ($postPublish as $status) {
+            yield 'CORRECTION OPEN '.$status => ['CORRECTION', 'OPEN', $status, false];
+        }
+
+        foreach (PayrollRunStatus::cases() as $status) {
+            yield 'CORRECTION VOID '.$status->value => ['CORRECTION', 'VOID', $status->value, false];
+        }
+
+        foreach (['OFF_CYCLE', 'BONUS'] as $runType) {
+            foreach (PayrollRunStatus::cases() as $status) {
+                yield $runType.' '.$status->value => [$runType, 'OPEN', $status->value, false];
+            }
+        }
+    }
+
+    public function test_void_correction_fails_closed_when_the_run_type_fact_is_missing(): void
+    {
+        $actions = $this->payrollActions([
+            ...$this->payrollState('DRAFT'),
+            'correction_status' => 'OPEN',
+        ]);
+
+        $this->assertNotContains('payroll.run.detail.void-correction', $actions);
+    }
+
     /** @return array<string, int|string|null> */
     private function payrollState(string $status): array
     {

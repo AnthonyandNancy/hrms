@@ -1,0 +1,8 @@
+
+> factoryhr@1.0.0 typecheck D:\code\ai\factoryHR\.worktrees\main-deploy-a485129d-20261224T060607Z
+> node scripts/frontend-workspace.mjs typecheck
+
+
+> @hrms/frontend@0.1.0 typecheck D:\code\ai\factoryHR\.worktrees\main-deploy-a485129d-20261224T060607Z\frontend
+> vue-tsc -b
+

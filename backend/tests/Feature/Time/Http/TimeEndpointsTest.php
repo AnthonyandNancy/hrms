@@ -623,6 +623,138 @@ final class TimeEndpointsTest extends TimeHttpTestCase
         $this->getJson('/v1/leave/balances/88?as_of=2026-11-23')->assertNotFound();
     }
 
+    public function test_leave_balances_map_effective_usage_while_ledger_summary_keeps_cumulative_totals(): void
+    {
+        $type = $this->leaveType();
+        $this->leaveAccount($type);
+        $ledger = app(LeaveLedgerService::class);
+        $ledger->grant(1, (int) $type->id, 4800, '2026-01-01', 'ACCRUAL', '2026', 'Opening');
+        $ledger->reserve(1, (int) $type->id, 960, '2026-11-23', 'LEAVE_REQUEST', 'case-701', 'Future leave', caseId: 701);
+        $ledger->consume(1, (int) $type->id, 960, '2026-12-01', 'LEAVE_REQUEST', 'case-701', 'Approved future leave', caseId: 701);
+        $ledger->reverse(
+            employmentId: 1,
+            leaveTypeId: (int) $type->id,
+            minutes: 960,
+            businessDate: '2026-11-23',
+            sourceType: 'LEAVE_REVOKE',
+            sourceId: 'case-701',
+            reason: 'Revoked future leave',
+            targetAccount: 'CONSUME',
+            caseId: 701,
+        );
+
+        $this->actAsHttp(TimeTestFixtures::actor());
+
+        $this->getJson('/v1/time/leave/balances?as_of=2026-11-23')
+            ->assertOk()
+            ->assertJsonPath('data.0.leaveTypeCode', 'ANNUAL')
+            ->assertJsonPath('data.0.granted', 10)
+            ->assertJsonPath('data.0.used', 0)
+            ->assertJsonPath('data.0.pending', 0)
+            ->assertJsonPath('data.0.available', 10)
+            ->assertJsonPath('data.0.grantedMinutes', 4800)
+            ->assertJsonPath('data.0.consumedMinutes', 0)
+            ->assertJsonPath('data.0.reservedMinutes', 0)
+            ->assertJsonPath('data.0.availableMinutes', 4800)
+            ->assertJsonPath('data.0.balanceMinutes', 4800);
+
+        $this->getJson('/v1/time/leave/ledger?leave_type=ANNUAL&as_of=2026-11-23')
+            ->assertOk()
+            ->assertJsonPath('data.summary.reserved', 960)
+            ->assertJsonPath('data.summary.consumed', 0)
+            ->assertJsonPath('data.summary.released', 0)
+            ->assertJsonPath('data.summary.reversed', 960)
+            ->assertJsonPath('data.summary.pending', 0)
+            ->assertJsonPath('data.summary.effective_consumed', 0)
+            ->assertJsonPath('data.summary.balance', 4800);
+
+        $this->getJson('/v1/time/leave/balances?as_of=2026-12-01')
+            ->assertOk()
+            ->assertJsonPath('data.0.used', 0)
+            ->assertJsonPath('data.0.pending', 0)
+            ->assertJsonPath('data.0.available', 10)
+            ->assertJsonPath('data.0.consumedMinutes', 0)
+            ->assertJsonPath('data.0.reservedMinutes', 0)
+            ->assertJsonPath('data.0.balanceMinutes', 4800);
+
+        $this->getJson('/v1/time/leave/ledger?leave_type=ANNUAL&as_of=2026-12-01')
+            ->assertOk()
+            ->assertJsonPath('data.summary.reserved', 960)
+            ->assertJsonPath('data.summary.consumed', 960)
+            ->assertJsonPath('data.summary.released', 960)
+            ->assertJsonPath('data.summary.reversed', 960)
+            ->assertJsonPath('data.summary.pending', 0)
+            ->assertJsonPath('data.summary.effective_consumed', 0)
+            ->assertJsonPath('data.summary.balance', 4800);
+    }
+
+    public function test_leave_balances_map_effective_usage_and_pending_for_hour_accounts(): void
+    {
+        $type = $this->leaveType([
+            'code' => 'COMP_TIME',
+            'name' => 'Compensatory time',
+            'is_statutory' => false,
+            'is_annual' => false,
+            'unit' => 'HOUR',
+            'annual_entitlement_days' => null,
+        ]);
+        $this->leaveAccount($type);
+        $ledger = app(LeaveLedgerService::class);
+        $ledger->grant(1, (int) $type->id, 600, '2026-01-01', 'ACCRUAL', '2026', 'Opening');
+
+        $ledger->reserve(1, (int) $type->id, 120, '2026-11-23', 'LEAVE_REQUEST', 'case-801', 'Future comp time', caseId: 801);
+        $ledger->consume(1, (int) $type->id, 120, '2026-12-01', 'LEAVE_REQUEST', 'case-801', 'Approved comp time', caseId: 801);
+        $ledger->reverse(
+            employmentId: 1,
+            leaveTypeId: (int) $type->id,
+            minutes: 120,
+            businessDate: '2026-11-23',
+            sourceType: 'LEAVE_REVOKE',
+            sourceId: 'case-801',
+            reason: 'Revoked comp time',
+            targetAccount: 'CONSUME',
+            caseId: 801,
+        );
+
+        $ledger->reserve(1, (int) $type->id, 90, '2026-11-23', 'LEAVE_REQUEST', 'case-802', 'Pending comp time', caseId: 802);
+
+        $this->actAsHttp(TimeTestFixtures::actor());
+
+        $this->getJson('/v1/time/leave/balances?as_of=2026-11-23')
+            ->assertOk()
+            ->assertJsonPath('data.0.leaveTypeCode', 'COMP_TIME')
+            ->assertJsonPath('data.0.unit', 'HOUR')
+            ->assertJsonPath('data.0.granted', 10)
+            ->assertJsonPath('data.0.used', 0)
+            ->assertJsonPath('data.0.pending', 1.5)
+            ->assertJsonPath('data.0.available', 8.5)
+            ->assertJsonPath('data.0.grantedMinutes', 600)
+            ->assertJsonPath('data.0.consumedMinutes', 0)
+            ->assertJsonPath('data.0.reservedMinutes', 90)
+            ->assertJsonPath('data.0.availableMinutes', 510)
+            ->assertJsonPath('data.0.balanceMinutes', 510);
+
+        $this->getJson('/v1/time/leave/ledger?leave_type=COMP_TIME&as_of=2026-11-23')
+            ->assertOk()
+            ->assertJsonPath('data.summary.reserved', 210)
+            ->assertJsonPath('data.summary.consumed', 0)
+            ->assertJsonPath('data.summary.released', 0)
+            ->assertJsonPath('data.summary.reversed', 120)
+            ->assertJsonPath('data.summary.pending', 90)
+            ->assertJsonPath('data.summary.effective_consumed', 0)
+            ->assertJsonPath('data.summary.balance', 510);
+
+        $this->getJson('/v1/time/leave/ledger?leave_type=COMP_TIME&as_of=2026-12-01')
+            ->assertOk()
+            ->assertJsonPath('data.summary.reserved', 210)
+            ->assertJsonPath('data.summary.consumed', 120)
+            ->assertJsonPath('data.summary.released', 120)
+            ->assertJsonPath('data.summary.reversed', 120)
+            ->assertJsonPath('data.summary.pending', 90)
+            ->assertJsonPath('data.summary.effective_consumed', 0)
+            ->assertJsonPath('data.summary.balance', 510);
+    }
+
     private function ensureLeavePolicy(int $leaveTypeId): void
     {
         app(LeavePolicyService::class)->append([

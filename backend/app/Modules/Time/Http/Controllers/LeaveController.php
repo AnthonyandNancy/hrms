@@ -180,7 +180,7 @@ final class LeaveController
             'employment_id' => ['sometimes', 'nullable', 'integer', 'min:1'],
         ]);
 
-        $employmentId = $this->scope->subjectEmployment(
+        $employmentId = $this->scope->activeSubjectEmployment(
             $actor,
             (string) $data['startDate'],
             isset($data['employment_id']) ? (int) $data['employment_id'] : null,
@@ -229,7 +229,7 @@ final class LeaveController
             'employment_id' => ['sometimes', 'nullable', 'integer', 'min:1'],
         ]);
 
-        $employmentId = $this->scope->subjectEmployment(
+        $employmentId = $this->scope->activeSubjectEmployment(
             $actor,
             (string) $data['startDate'],
             isset($data['employment_id']) ? (int) $data['employment_id'] : null,
@@ -478,14 +478,14 @@ final class LeaveController
             // Display values use the account unit. Canonical minute fields are
             // exposed separately below for calculations and reconciliation.
             'granted' => $display((int) $balance['granted']),
-            'used' => $display((int) $balance['consumed']),
+            'used' => $display((int) $balance['effective_consumed']),
             'pending' => $display((int) $balance['pending']),
             'available' => $display((int) $balance['available']),
             'asOf' => (string) $balance['as_of'],
             'standardDayMinutes' => $standardDayMinutes,
             'grantedMinutes' => abs((int) $balance['granted']),
-            'consumedMinutes' => abs((int) $balance['consumed']),
-            'reservedMinutes' => abs((int) $balance['reserved']),
+            'consumedMinutes' => abs((int) $balance['effective_consumed']),
+            'reservedMinutes' => abs((int) $balance['pending']),
             'availableMinutes' => (int) $balance['available'],
             'balanceMinutes' => (int) $balance['balance_minutes'],
             'balanceDays' => $balance['balance_days'],

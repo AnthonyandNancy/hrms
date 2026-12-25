@@ -1,0 +1,1885 @@
+[
+  {
+    "name": "login",
+    "pageKey": "login",
+    "path": "/login",
+    "kind": "base",
+    "title": "登录",
+    "componentKey": "base/LoginView",
+    "component": "frontend/src/views/LoginView.vue",
+    "loader": {
+      "file": "frontend/src/router/pageComponents.ts",
+      "line": 21,
+      "column": 3
+    },
+    "module": "base",
+    "source": {
+      "file": "frontend/src/router/registry.ts",
+      "line": 60,
+      "column": 3
+    },
+    "menu": null,
+    "fallbackGroup": null,
+    "requiredRead": "public",
+    "requiredApis": [
+      "POST /v1/auth/login"
+    ],
+    "actionSource": "[]",
+    "shell": false,
+    "entries": [
+      [
+        "frontend/src/composables/useApiFeedback.ts",
+        129,
+        14
+      ],
+      [
+        "frontend/src/layouts/AppShell.vue",
+        473,
+        9
+      ],
+      [
+        "frontend/src/layouts/AppShell.vue",
+        337,
+        11
+      ],
+      [
+        "frontend/src/layouts/AppShell.vue",
+        339,
+        11
+      ],
+      [
+        "frontend/src/modules/platform/pages/AccountSecurityPage.vue",
+        125,
+        8
+      ],
+      [
+        "frontend/src/modules/platform/pages/SystemUsersPage.vue",
+        325,
+        11
+      ],
+      [
+        "frontend/src/views/LoginView.vue",
+        91,
+        13
+      ]
+    ],
+    "controlSites": 22
+  },
+  {
+    "name": "workspace",
+    "pageKey": "workspace",
+    "path": "/workspace",
+    "kind": "base",
+    "title": "工作台",
+    "componentKey": "base/WorkspaceView",
+    "component": "frontend/src/views/WorkspaceView.vue",
+    "loader": {
+      "file": "frontend/src/router/pageComponents.ts",
+      "line": 22,
+      "column": 3
+    },
+    "module": "base",
+    "source": {
+      "file": "frontend/src/router/registry.ts",
+      "line": 78,
+      "column": 3
+    },
+    "menu": null,
+    "fallbackGroup": null,
+    "requiredRead": "iam.session.manage",
+    "requiredApis": [
+      "GET /v1/me/workspace"
+    ],
+    "actionSource": "[]",
+    "shell": true,
+    "entries": [],
+    "controlSites": 55
+  },
+  {
+    "name": "forbidden",
+    "pageKey": "forbidden",
+    "path": "/forbidden",
+    "kind": "base",
+    "title": "无权访问",
+    "componentKey": "base/ForbiddenView",
+    "component": "frontend/src/views/ForbiddenView.vue",
+    "loader": {
+      "file": "frontend/src/router/pageComponents.ts",
+      "line": 23,
+      "column": 3
+    },
+    "module": "base",
+    "source": {
+      "file": "frontend/src/router/registry.ts",
+      "line": 96,
+      "column": 3
+    },
+    "menu": null,
+    "fallbackGroup": null,
+    "requiredRead": "public",
+    "requiredApis": [
+      "GET /v1/me/permissions"
+    ],
+    "actionSource": "[]",
+    "shell": true,
+    "entries": [
+      [
+        "frontend/src/composables/useApiFeedback.ts",
+        135,
+        12
+      ]
+    ],
+    "controlSites": 41
+  },
+  {
+    "name": "not-found",
+    "pageKey": "not-found",
+    "path": "/not-found",
+    "kind": "base",
+    "title": "页面不存在",
+    "componentKey": "base/NotFoundView",
+    "component": "frontend/src/views/NotFoundView.vue",
+    "loader": {
+      "file": "frontend/src/router/pageComponents.ts",
+      "line": 24,
+      "column": 3
+    },
+    "module": "base",
+    "source": {
+      "file": "frontend/src/router/registry.ts",
+      "line": 114,
+      "column": 3
+    },
+    "menu": null,
+    "fallbackGroup": null,
+    "requiredRead": "public",
+    "requiredApis": [
+      "GET /v1/me/permissions"
+    ],
+    "actionSource": "[]",
+    "shell": false,
+    "entries": [],
+    "controlSites": 4
+  },
+  {
+    "name": "dashboard",
+    "pageKey": "dashboard",
+    "path": "/dashboard",
+    "kind": "workspace",
+    "title": "首页看板",
+    "componentKey": "dashboard/index",
+    "component": "frontend/src/modules/reporting/pages/DashboardPage.vue",
+    "loader": {
+      "file": "frontend/src/modules/reporting/pages/index.ts",
+      "line": 9,
+      "column": 3
+    },
+    "module": "reporting",
+    "source": {
+      "file": "frontend/src/router/registry.ts",
+      "line": 134,
+      "column": 3
+    },
+    "menu": {
+      "group": "仪表盘",
+      "label": "首页看板",
+      "order": 1,
+      "icon": "DataAnalysis"
+    },
+    "fallbackGroup": "dashboard",
+    "requiredRead": "reporting.dashboard.read",
+    "requiredApis": [
+      "GET /v1/reporting/dashboard"
+    ],
+    "actionSource": "[]",
+    "shell": true,
+    "entries": [],
+    "controlSites": 75
+  },
+  {
+    "name": "reports",
+    "pageKey": "reports",
+    "path": "/reports",
+    "kind": "workspace",
+    "title": "报表目录",
+    "componentKey": "reports/index",
+    "component": "frontend/src/modules/reporting/pages/ReportsPage.vue",
+    "loader": {
+      "file": "frontend/src/modules/reporting/pages/index.ts",
+      "line": 10,
+      "column": 3
+    },
+    "module": "reporting",
+    "source": {
+      "file": "frontend/src/router/registry.ts",
+      "line": 135,
+      "column": 3
+    },
+    "menu": {
+      "group": "报表中心",
+      "label": "报表目录",
+      "order": 7,
+      "icon": "Document"
+    },
+    "fallbackGroup": "reports",
+    "requiredRead": "reporting.report.read",
+    "requiredApis": [
+      "GET /v1/reporting/definitions",
+      "POST /v1/reporting/exports",
+      "POST /v1/reporting/run",
+      "GET /v1/reporting/subscription-executions/{executionId}"
+    ],
+    "actionSource": "actionsForPage('reports')",
+    "shell": true,
+    "entries": [],
+    "controlSites": 94
+  },
+  {
+    "name": "hr-employees",
+    "pageKey": "hr-employees",
+    "path": "/hr/employees",
+    "kind": "workspace",
+    "title": "员工列表",
+    "componentKey": "hr/employees/index",
+    "component": "frontend/src/modules/people/pages/EmployeeListPage.vue",
+    "loader": {
+      "file": "frontend/src/modules/people/pages/index.ts",
+      "line": 2,
+      "column": 3
+    },
+    "module": "people",
+    "source": {
+      "file": "frontend/src/router/registry.ts",
+      "line": 136,
+      "column": 3
+    },
+    "menu": {
+      "group": "员工档案",
+      "label": "员工列表",
+      "order": 16,
+      "icon": "User"
+    },
+    "fallbackGroup": "people",
+    "requiredRead": "people.employee.read",
+    "requiredApis": [
+      "GET /v1/employees",
+      "POST /v1/employments",
+      "POST /v1/employments/{employmentId}/contracts",
+      "GET /v1/imports/jobs",
+      "POST /v1/imports/jobs",
+      "POST /v1/employees/onboard"
+    ],
+    "actionSource": "actionsForPage('hr-employees')",
+    "shell": true,
+    "entries": [
+      [
+        "frontend/src/modules/people/employees/pages/EmployeeDetailPage.vue",
+        192,
+        8
+      ]
+    ],
+    "controlSites": 230
+  },
+  {
+    "name": "employee-detail",
+    "pageKey": "employee-detail",
+    "path": "/hr/employees/:id",
+    "kind": "detail",
+    "title": "员工档案详情",
+    "detailOf": "hr-employees",
+    "componentKey": "hr/employees/by-id",
+    "component": "frontend/src/modules/people/pages/EmployeeDetailPage.vue",
+    "loader": {
+      "file": "frontend/src/modules/people/pages/index.ts",
+      "line": 3,
+      "column": 3
+    },
+    "module": "people",
+    "source": {
+      "file": "frontend/src/router/registry.ts",
+      "line": 137,
+      "column": 3
+    },
+    "menu": null,
+    "fallbackGroup": null,
+    "requiredRead": "people.employee.read",
+    "requiredApis": [
+      "GET /v1/employees",
+      "POST /v1/employments/{employment_id}/assignments",
+      "DELETE /v1/employees/{employment_id}",
+      "POST /v1/employees/{employment_id}/restore",
+      "GET /v1/employees/{employment_id}",
+      "POST /v1/employees/{employmentId}/change_requests/{id}/submit",
+      "DELETE /v1/employees/{employmentId}/education/{id}",
+      "DELETE /v1/employees/{employmentId}/experiences/{id}",
+      "DELETE /v1/employees/{employmentId}/contacts/{id}",
+      "DELETE /v1/employees/{employmentId}/certificates/{id}",
+      "DELETE /v1/documents/{document_id}",
+      "POST /v1/employments/{employment_id}/document-files",
+      "PATCH /v1/employees/{employmentId}/certificates/{id}",
+      "PATCH /v1/employees/{employmentId}/change_requests/{id}",
+      "PATCH /v1/employees/{employmentId}/contacts/{id}",
+      "PATCH /v1/employees/{employmentId}/education/{id}",
+      "PATCH /v1/employees/{employmentId}/experiences/{id}",
+      "POST /v1/employees/{employmentId}/certificates",
+      "POST /v1/employees/{employmentId}/change_requests",
+      "POST /v1/employees/{employmentId}/contacts",
+      "POST /v1/employees/{employmentId}/education",
+      "POST /v1/employees/{employmentId}/experiences"
+    ],
+    "actionSource": "actionsForPage('employee-detail')",
+    "shell": true,
+    "entries": [
+      [
+        "frontend/src/modules/people/departments/components/DepartmentMembersPanel.vue",
+        218,
+        15
+      ],
+      [
+        "frontend/src/modules/people/employees/pages/EmployeeListPage.vue",
+        189,
+        8
+      ],
+      [
+        "frontend/src/modules/people/lifecycle/pages/MovementDetailPage.vue",
+        494,
+        8
+      ]
+    ],
+    "controlSites": 249
+  },
+  {
+    "name": "hr-departments",
+    "pageKey": "hr-departments",
+    "path": "/hr/departments",
+    "kind": "workspace",
+    "title": "组织架构树",
+    "componentKey": "hr/departments/index",
+    "component": "frontend/src/modules/people/pages/DepartmentTreePage.vue",
+    "loader": {
+      "file": "frontend/src/modules/people/pages/index.ts",
+      "line": 4,
+      "column": 3
+    },
+    "module": "people",
+    "source": {
+      "file": "frontend/src/router/registry.ts",
+      "line": 138,
+      "column": 3
+    },
+    "menu": {
+      "group": "部门管理",
+      "label": "组织架构树",
+      "order": 27,
+      "icon": "Share"
+    },
+    "fallbackGroup": "organization",
+    "requiredRead": "org.unit.read",
+    "requiredApis": [
+      "GET /v1/org-units/tree",
+      "POST /v1/departments",
+      "PATCH /v1/departments/{id}",
+      "DELETE /v1/departments/{id}/members/{employmentId}",
+      "POST /v1/departments/{id}/members",
+      "GET /v1/org-units/export"
+    ],
+    "actionSource": "actionsForPage('hr-departments')",
+    "shell": true,
+    "entries": [],
+    "controlSites": 176
+  },
+  {
+    "name": "hr-positions",
+    "pageKey": "hr-positions",
+    "path": "/hr/positions",
+    "kind": "workspace",
+    "title": "岗位目录",
+    "componentKey": "hr/positions/index",
+    "component": "frontend/src/modules/people/pages/PositionCatalogPage.vue",
+    "loader": {
+      "file": "frontend/src/modules/people/pages/index.ts",
+      "line": 5,
+      "column": 3
+    },
+    "module": "people",
+    "source": {
+      "file": "frontend/src/router/registry.ts",
+      "line": 139,
+      "column": 3
+    },
+    "menu": {
+      "group": "岗位管理",
+      "label": "岗位目录",
+      "order": 33,
+      "icon": "Briefcase"
+    },
+    "fallbackGroup": "organization",
+    "requiredRead": "org.position.read",
+    "requiredApis": [
+      "GET /v1/positions",
+      "POST /v1/positions",
+      "PATCH /v1/positions/{id}",
+      "POST /v1/positions/grades",
+      "POST /v1/positions/{id}/requirements",
+      "GET /v1/positions/export"
+    ],
+    "actionSource": "actionsForPage('hr-positions')",
+    "shell": true,
+    "entries": [],
+    "controlSites": 233
+  },
+  {
+    "name": "hr-movements",
+    "pageKey": "hr-movements",
+    "path": "/hr/movements",
+    "kind": "workspace",
+    "title": "异动列表",
+    "componentKey": "hr/movements/index",
+    "component": "frontend/src/modules/people/pages/MovementListPage.vue",
+    "loader": {
+      "file": "frontend/src/modules/people/pages/index.ts",
+      "line": 6,
+      "column": 3
+    },
+    "module": "people",
+    "source": {
+      "file": "frontend/src/router/registry.ts",
+      "line": 140,
+      "column": 3
+    },
+    "menu": {
+      "group": "员工档案",
+      "label": "异动列表",
+      "order": 39,
+      "icon": "User"
+    },
+    "fallbackGroup": "people",
+    "requiredRead": "lifecycle.case.read",
+    "requiredApis": [
+      "GET /v1/cases",
+      "PATCH /v1/onboarding-tasks/{id}",
+      "POST /v1/lifecycle/onboarding",
+      "POST /v1/lifecycle/probation-confirmations",
+      "POST /v1/lifecycle/transfers",
+      "POST /v1/lifecycle/salary-changes",
+      "POST /v1/lifecycle/offboardings",
+      "POST /v1/lifecycle/secondments"
+    ],
+    "actionSource": "actionsForPage('hr-movements')",
+    "shell": true,
+    "entries": [
+      [
+        "frontend/src/modules/people/lifecycle/pages/MovementDetailPage.vue",
+        488,
+        8
+      ],
+      [
+        "frontend/src/modules/people/lifecycle/pages/MovementWorkspacePage.vue",
+        207,
+        8
+      ]
+    ],
+    "controlSites": 177
+  },
+  {
+    "name": "hr-movements-by-id",
+    "pageKey": "hr-movements-by-id",
+    "path": "/hr/movements/:id",
+    "kind": "detail",
+    "title": "异动审批详情",
+    "detailOf": "hr-movements",
+    "componentKey": "hr/movements/by-id",
+    "component": "frontend/src/modules/people/pages/MovementDetailPage.vue",
+    "loader": {
+      "file": "frontend/src/modules/people/pages/index.ts",
+      "line": 7,
+      "column": 3
+    },
+    "module": "people",
+    "source": {
+      "file": "frontend/src/router/registry.ts",
+      "line": 141,
+      "column": 3
+    },
+    "menu": null,
+    "fallbackGroup": null,
+    "requiredRead": "lifecycle.case.read",
+    "requiredApis": [
+      "GET /v1/cases",
+      "GET /v1/lifecycle/cases/{caseId}"
+    ],
+    "actionSource": "[]",
+    "shell": true,
+    "entries": [
+      [
+        "frontend/src/modules/people/employees/pages/EmployeeListPage.vue",
+        389,
+        11
+      ],
+      [
+        "frontend/src/modules/people/lifecycle/pages/MovementWorkspacePage.vue",
+        332,
+        10
+      ],
+      [
+        "frontend/src/modules/people/lifecycle/pages/MovementWorkspacePage.vue",
+        336,
+        8
+      ]
+    ],
+    "controlSites": 59
+  },
+  {
+    "name": "hr-contracts",
+    "pageKey": "hr-contracts",
+    "path": "/hr/contracts",
+    "kind": "workspace",
+    "title": "合同台账",
+    "componentKey": "hr/contracts/index",
+    "component": "frontend/src/modules/people/pages/ContractLedgerPage.vue",
+    "loader": {
+      "file": "frontend/src/modules/people/pages/index.ts",
+      "line": 8,
+      "column": 3
+    },
+    "module": "people",
+    "source": {
+      "file": "frontend/src/router/registry.ts",
+      "line": 142,
+      "column": 3
+    },
+    "menu": {
+      "group": "劳动合同",
+      "label": "合同台账",
+      "order": 48,
+      "icon": "Files"
+    },
+    "fallbackGroup": "contracts",
+    "requiredRead": "people.contract.read",
+    "requiredApis": [
+      "GET /v1/employments/contracts/expiring",
+      "POST /v1/employments/{employmentId}/contracts",
+      "GET /v1/employments/{employmentId}/contracts",
+      "POST /v1/contract-templates",
+      "POST /v1/contract-templates/{id}/publish",
+      "GET /v1/employments/contracts/export"
+    ],
+    "actionSource": "actionsForPage('hr-contracts')",
+    "shell": true,
+    "entries": [
+      [
+        "frontend/src/modules/people/contracts/pages/ContractDetailPage.vue",
+        212,
+        8
+      ]
+    ],
+    "controlSites": 168
+  },
+  {
+    "name": "hr-contracts-by-id",
+    "pageKey": "hr-contracts-by-id",
+    "path": "/hr/contracts/:id",
+    "kind": "detail",
+    "title": "合同台账详情",
+    "detailOf": "hr-contracts",
+    "componentKey": "hr/contracts/by-id",
+    "component": "frontend/src/modules/people/pages/ContractDetailPage.vue",
+    "loader": {
+      "file": "frontend/src/modules/people/pages/index.ts",
+      "line": 9,
+      "column": 3
+    },
+    "module": "people",
+    "source": {
+      "file": "frontend/src/router/registry.ts",
+      "line": 143,
+      "column": 3
+    },
+    "menu": null,
+    "fallbackGroup": null,
+    "requiredRead": "people.contract.read",
+    "requiredApis": [
+      "GET /v1/employments/contracts/expiring",
+      "GET /v1/employments/{employmentId}/contracts/{id}",
+      "POST /v1/employment-contracts/{id}/amendments",
+      "POST /v1/employment-contracts/{id}/terminate",
+      "POST /v1/employment-contracts/{id}/activate"
+    ],
+    "actionSource": "actionsForPage('hr-contracts-by-id')",
+    "shell": true,
+    "entries": [
+      [
+        "frontend/src/modules/people/contracts/pages/ContractWorkspacePage.vue",
+        348,
+        12
+      ],
+      [
+        "frontend/src/modules/people/contracts/pages/ContractWorkspacePage.vue",
+        407,
+        8
+      ]
+    ],
+    "controlSites": 137
+  },
+  {
+    "name": "attendance",
+    "pageKey": "attendance",
+    "path": "/attendance",
+    "kind": "workspace",
+    "title": "员工考勤",
+    "componentKey": "attendance/index",
+    "component": "frontend/src/modules/time/attendance/pages/AttendanceWorkspacePage.vue",
+    "loader": {
+      "file": "frontend/src/modules/time/workspaces/index.ts",
+      "line": 9,
+      "column": 3
+    },
+    "module": "time",
+    "source": {
+      "file": "frontend/src/router/registry.ts",
+      "line": 144,
+      "column": 3
+    },
+    "menu": {
+      "group": "考勤打卡",
+      "label": "员工考勤",
+      "order": 55,
+      "icon": "Clock"
+    },
+    "fallbackGroup": "attendance",
+    "requiredRead": "time.attendance.read",
+    "requiredApis": [
+      "GET /v1/time/attendance",
+      "GET /v1/time/attendance/records",
+      "GET /v1/time/punches",
+      "GET /v1/time/attendance/records/export",
+      "POST /v1/time/shifts",
+      "PATCH /v1/time/shifts/{id}",
+      "POST /v1/time/shifts/{id}/disable",
+      "POST /v1/time/attendance/rules",
+      "POST /v1/time/shift-schedules",
+      "POST /v1/time/attendance/closings",
+      "POST /v1/time/attendance/closings/{id}/reopen",
+      "POST /v1/time/attendance/recalculate",
+      "GET /v1/time/attendance/recalculations/{id}",
+      "POST /v1/time/attendance/recalculations/{id}/retry",
+      "POST /v1/time/attendance/corrections"
+    ],
+    "actionSource": "actionsForPage('attendance')",
+    "shell": true,
+    "entries": [
+      [
+        "frontend/src/modules/time/attendance/pages/AttendanceWorkspacePage.vue",
+        253,
+        8
+      ]
+    ],
+    "controlSites": 231
+  },
+  {
+    "name": "leave",
+    "pageKey": "leave",
+    "path": "/leave",
+    "kind": "workspace",
+    "title": "请假管理",
+    "componentKey": "leave/index",
+    "component": "frontend/src/modules/time/leave/pages/LeaveWorkspacePage.vue",
+    "loader": {
+      "file": "frontend/src/modules/time/workspaces/index.ts",
+      "line": 10,
+      "column": 3
+    },
+    "module": "time",
+    "source": {
+      "file": "frontend/src/router/registry.ts",
+      "line": 145,
+      "column": 3
+    },
+    "menu": {
+      "group": "请假管理",
+      "label": "请假管理",
+      "order": 65,
+      "icon": "Calendar"
+    },
+    "fallbackGroup": "leave",
+    "requiredRead": "time.leave.read",
+    "requiredApis": [
+      "GET /v1/time/leave/requests",
+      "GET /v1/time/leave/balances",
+      "GET /v1/time/leave/types",
+      "POST /v1/time/leave/types",
+      "PATCH /v1/time/leave/types/{id}",
+      "GET /v1/time/leave/policies",
+      "POST /v1/time/leave/policies",
+      "POST /v1/time/leave/policies/{id}/retire",
+      "POST /v1/time/leave/requests",
+      "POST /v1/time/leave/requests/on-behalf",
+      "POST /v1/time/leave/requests/{caseId}/cancel",
+      "POST /v1/time/leave/requests/{caseId}/revoke",
+      "GET /v1/time/leave/reports/summary"
+    ],
+    "actionSource": "actionsForPage('leave')",
+    "shell": true,
+    "entries": [],
+    "controlSites": 255
+  },
+  {
+    "name": "overtime",
+    "pageKey": "overtime",
+    "path": "/overtime",
+    "kind": "workspace",
+    "title": "加班管理",
+    "componentKey": "overtime/index",
+    "component": "frontend/src/modules/time/overtime/pages/OvertimeWorkspacePage.vue",
+    "loader": {
+      "file": "frontend/src/modules/time/workspaces/index.ts",
+      "line": 11,
+      "column": 3
+    },
+    "module": "time",
+    "source": {
+      "file": "frontend/src/router/registry.ts",
+      "line": 146,
+      "column": 3
+    },
+    "menu": {
+      "group": "加班管理",
+      "label": "加班管理",
+      "order": 73,
+      "icon": "Timer"
+    },
+    "fallbackGroup": "overtime",
+    "requiredRead": "time.overtime.read",
+    "requiredApis": [
+      "GET /v1/time/overtime/records",
+      "GET /v1/time/overtime/policies",
+      "POST /v1/time/overtime/policies",
+      "POST /v1/time/overtime/policies/{id}/retire",
+      "GET /v1/time/overtime/requests",
+      "POST /v1/time/overtime/requests",
+      "POST /v1/time/overtime/requests/{id}/confirm",
+      "POST /v1/time/overtime/requests/{id}/approve",
+      "GET /v1/time/overtime/timeoff-balances",
+      "GET /v1/time/overtime/settlements",
+      "POST /v1/overtime/records/{recordId}/settlements"
+    ],
+    "actionSource": "actionsForPage('overtime')",
+    "shell": true,
+    "entries": [],
+    "controlSites": 162
+  },
+  {
+    "name": "travel",
+    "pageKey": "travel",
+    "path": "/travel",
+    "kind": "workspace",
+    "title": "出差管理",
+    "componentKey": "travel/index",
+    "component": "frontend/src/modules/time/travel/pages/TravelWorkspacePage.vue",
+    "loader": {
+      "file": "frontend/src/modules/time/workspaces/index.ts",
+      "line": 12,
+      "column": 3
+    },
+    "module": "time",
+    "source": {
+      "file": "frontend/src/router/registry.ts",
+      "line": 147,
+      "column": 3
+    },
+    "menu": {
+      "group": "出差管理",
+      "label": "出差管理",
+      "order": 79,
+      "icon": "Van"
+    },
+    "fallbackGroup": "travel",
+    "requiredRead": "time.travel.read",
+    "requiredApis": [
+      "GET /v1/travel/requests",
+      "GET /v1/travel/requests/{id}",
+      "POST /v1/travel/requests",
+      "POST /v1/travel/requests/{id}/change",
+      "POST /v1/travel/requests/{id}/approve",
+      "POST /v1/travel/requests/{id}/cancel",
+      "GET /v1/travel/policies",
+      "POST /v1/travel/policies",
+      "GET /v1/travel/expenses",
+      "POST /v1/travel/expenses",
+      "GET /v1/travel/reports/summary"
+    ],
+    "actionSource": "actionsForPage('travel')",
+    "shell": true,
+    "entries": [],
+    "controlSites": 200
+  },
+  {
+    "name": "payroll",
+    "pageKey": "payroll",
+    "path": "/payroll",
+    "kind": "workspace",
+    "title": "薪资概览",
+    "componentKey": "payroll/workspace",
+    "component": "frontend/src/modules/payroll/pages/PayrollWorkspacePage.vue",
+    "loader": {
+      "file": "frontend/src/modules/payroll/pages/index.ts",
+      "line": 9,
+      "column": 3
+    },
+    "module": "payroll",
+    "source": {
+      "file": "frontend/src/router/registry.ts",
+      "line": 148,
+      "column": 3
+    },
+    "menu": {
+      "group": "薪资管理",
+      "label": "薪资概览",
+      "order": 86,
+      "icon": "Money"
+    },
+    "fallbackGroup": "payroll",
+    "requiredRead": "payroll.run.read",
+    "requiredApis": [
+      "GET /v1/payroll/runs",
+      "GET /v1/payroll/runs/{id}",
+      "GET /v1/payroll/runs/{id}/employees",
+      "POST /v1/payroll/runs",
+      "POST /v1/payroll/runs/{id}/review",
+      "POST /v1/payroll/runs/{id}/publish",
+      "GET /v1/payroll/runs/{id}/exports/bank",
+      "POST /v1/payroll/items/{id}/versions",
+      "POST /v1/payroll/items/{id}/retire",
+      "GET /v1/payroll/reports/summary",
+      "GET /v1/payroll/payslips",
+      "GET /v1/payroll/management/payslips",
+      "GET /v1/payroll/management/payslips/{id}",
+      "GET /v1/payroll/management/payslips/export",
+      "POST /v1/payroll/employee-plans",
+      "POST /v1/payroll/items",
+      "POST /v1/payroll/schemes",
+      "GET /v1/payroll/rules",
+      "POST /v1/payroll/scheme-items/{id}/rules",
+      "POST /v1/payroll/rules/{id}/publish",
+      "POST /v1/payroll/rules/{id}/retire"
+    ],
+    "actionSource": "actionsForPage('payroll')",
+    "shell": true,
+    "entries": [
+      [
+        "frontend/src/modules/payroll/pages/PayrollRunDetailPage.vue",
+        387,
+        8
+      ],
+      [
+        "frontend/src/modules/reporting/components/DashboardSections.vue",
+        232,
+        9
+      ]
+    ],
+    "controlSites": 283
+  },
+  {
+    "name": "payroll-run-detail",
+    "pageKey": "payroll-run-detail",
+    "path": "/payroll/runs/:id",
+    "kind": "detail",
+    "title": "薪资批次详情",
+    "detailOf": "payroll",
+    "componentKey": "payroll/runs/by-id",
+    "component": "frontend/src/modules/payroll/pages/PayrollRunDetailPage.vue",
+    "loader": {
+      "file": "frontend/src/modules/payroll/pages/index.ts",
+      "line": 10,
+      "column": 3
+    },
+    "module": "payroll",
+    "source": {
+      "file": "frontend/src/router/registry.ts",
+      "line": 149,
+      "column": 3
+    },
+    "menu": null,
+    "fallbackGroup": null,
+    "requiredRead": "payroll.run.read",
+    "requiredApis": [
+      "GET /v1/payroll/runs/{id}",
+      "GET /v1/payroll/runs/{id}/employees",
+      "GET /v1/payroll/runs/{id}/exports/bank",
+      "GET /v1/payroll/runs/{id}/exports/tax",
+      "POST /v1/payroll/runs/{id}/lock-inputs",
+      "POST /v1/payroll/runs/{id}/calculate",
+      "POST /v1/payroll/runs/{id}/review",
+      "POST /v1/payroll/runs/{id}/approve",
+      "POST /v1/payroll/runs/{id}/publish",
+      "POST /v1/payroll/runs/{id}/cancel",
+      "POST /v1/payroll/runs/{id}/reopen",
+      "POST /v1/payroll/runs/{id}/corrections",
+      "POST /v1/payroll/runs/{id}/corrections/void",
+      "POST /v1/payroll/runs/{id}/mark-paid",
+      "POST /v1/payroll/runs/{id}/close",
+      "POST /v1/payroll/runs/{id}/members"
+    ],
+    "actionSource": "actionsForPage('payroll-run-detail')",
+    "shell": true,
+    "entries": [
+      [
+        "frontend/src/modules/payroll/components/PayrollBatchesPanel.vue",
+        182,
+        8
+      ],
+      [
+        "frontend/src/modules/payroll/components/PayrollPayslipsPanel.vue",
+        169,
+        8
+      ]
+    ],
+    "controlSites": 138
+  },
+  {
+    "name": "performance",
+    "pageKey": "performance",
+    "path": "/performance",
+    "kind": "workspace",
+    "title": "绩效周期",
+    "componentKey": "performance/index",
+    "component": "frontend/src/modules/talent/performance/pages/PerformanceWorkspacePage.vue",
+    "loader": {
+      "file": "frontend/src/modules/talent/pages/index.ts",
+      "line": 2,
+      "column": 3
+    },
+    "module": "talent",
+    "source": {
+      "file": "frontend/src/router/registry.ts",
+      "line": 150,
+      "column": 3
+    },
+    "menu": {
+      "group": "绩效考核",
+      "label": "绩效周期",
+      "order": 98,
+      "icon": "TrendCharts"
+    },
+    "fallbackGroup": "performance",
+    "requiredRead": "performance.cycle.read",
+    "requiredApis": [
+      "GET /v1/performance/cycles",
+      "POST /v1/performance/cycles",
+      "POST /v1/performance/cycles/{id}/publish",
+      "POST /v1/performance/reviews/{id}/appeals",
+      "GET /v1/performance/bonus-mappings",
+      "POST /v1/performance/bonus-mappings",
+      "POST /v1/performance/bonus-mappings/{id}/approve"
+    ],
+    "actionSource": "actionsForPage('performance')",
+    "shell": true,
+    "entries": [
+      [
+        "frontend/src/modules/talent/performance/pages/PerformanceCycleDetailPage.vue",
+        490,
+        8
+      ]
+    ],
+    "controlSites": 108
+  },
+  {
+    "name": "performance-cycle-detail",
+    "pageKey": "performance-cycle-detail",
+    "path": "/performance/cycles/:id",
+    "kind": "detail",
+    "title": "绩效周期详情",
+    "detailOf": "performance",
+    "componentKey": "performance/cycles/by-id",
+    "component": "frontend/src/modules/talent/performance/pages/PerformanceCycleDetailPage.vue",
+    "loader": {
+      "file": "frontend/src/modules/talent/pages/index.ts",
+      "line": 3,
+      "column": 3
+    },
+    "module": "talent",
+    "source": {
+      "file": "frontend/src/router/registry.ts",
+      "line": 151,
+      "column": 3
+    },
+    "menu": null,
+    "fallbackGroup": null,
+    "requiredRead": "performance.cycle.read",
+    "requiredApis": [
+      "GET /v1/performance/cycles",
+      "POST /v1/performance/reviews",
+      "POST /v1/performance/reviews/{id}/calibration",
+      "POST /v1/performance/reviews/{id}/submit"
+    ],
+    "actionSource": "actionsForPage('performance-cycle-detail')",
+    "shell": true,
+    "entries": [
+      [
+        "frontend/src/modules/talent/performance/pages/PerformanceWorkspacePage.vue",
+        356,
+        19
+      ]
+    ],
+    "controlSites": 158
+  },
+  {
+    "name": "recruitment-requests",
+    "pageKey": "recruitment-requests",
+    "path": "/recruitment/requests",
+    "kind": "workspace",
+    "title": "招聘需求列表",
+    "componentKey": "recruitment/requests/index",
+    "component": "frontend/src/modules/talent/pages/RequisitionListPage.vue",
+    "loader": {
+      "file": "frontend/src/modules/talent/pages/index.ts",
+      "line": 4,
+      "column": 3
+    },
+    "module": "talent",
+    "source": {
+      "file": "frontend/src/router/registry.ts",
+      "line": 152,
+      "column": 3
+    },
+    "menu": {
+      "group": "招聘需求",
+      "label": "招聘需求列表",
+      "order": 108,
+      "icon": "Search"
+    },
+    "fallbackGroup": "recruitment",
+    "requiredRead": "recruitment.requisition.read",
+    "requiredApis": [
+      "GET /v1/recruitment/requisitions",
+      "POST /v1/recruitment/requisitions",
+      "PATCH /v1/recruitment/requisitions/{id}",
+      "POST /v1/recruitment/requisitions/{id}/close",
+      "GET /v1/recruitment/board",
+      "GET /v1/recruitment/budget",
+      "GET /v1/recruitment/reports",
+      "POST /v1/recruitment/requisitions/{id}/openings",
+      "GET /v1/recruitment/requisitions/export"
+    ],
+    "actionSource": "actionsForPage('recruitment-requests')",
+    "shell": true,
+    "entries": [],
+    "controlSites": 149
+  },
+  {
+    "name": "recruitment-candidates",
+    "pageKey": "recruitment-candidates",
+    "path": "/recruitment/candidates",
+    "kind": "workspace",
+    "title": "候选人列表",
+    "componentKey": "recruitment/candidates/index",
+    "component": "frontend/src/modules/talent/pages/CandidateListPage.vue",
+    "loader": {
+      "file": "frontend/src/modules/talent/pages/index.ts",
+      "line": 5,
+      "column": 3
+    },
+    "module": "talent",
+    "source": {
+      "file": "frontend/src/router/registry.ts",
+      "line": 153,
+      "column": 3
+    },
+    "menu": {
+      "group": "候选人",
+      "label": "候选人列表",
+      "order": 115,
+      "icon": "UserFilled"
+    },
+    "fallbackGroup": "candidates",
+    "requiredRead": "recruitment.candidate.read",
+    "requiredApis": [
+      "GET /v1/recruitment/candidates",
+      "PATCH /v1/recruitment/candidates/{id}/stage",
+      "POST /v1/recruitment/candidates/imports",
+      "POST /v1/recruitment/offers",
+      "POST /v1/recruitment/offers/{id}/accept",
+      "POST /v1/recruitment/candidates/{id}/convert",
+      "POST /v1/recruitment/candidates/{id}/talent-pool",
+      "POST /v1/recruitment/candidates/{id}/applications"
+    ],
+    "actionSource": "actionsForPage('recruitment-candidates')",
+    "shell": true,
+    "entries": [],
+    "controlSites": 162
+  },
+  {
+    "name": "recruitment-candidates-by-id",
+    "pageKey": "recruitment-candidates-by-id",
+    "path": "/recruitment/candidates/:id",
+    "kind": "detail",
+    "title": "候选人详情",
+    "detailOf": "recruitment-candidates",
+    "componentKey": "recruitment/candidates/by-id",
+    "component": "frontend/src/modules/talent/pages/CandidateDetailPage.vue",
+    "loader": {
+      "file": "frontend/src/modules/talent/pages/index.ts",
+      "line": 6,
+      "column": 3
+    },
+    "module": "talent",
+    "source": {
+      "file": "frontend/src/router/registry.ts",
+      "line": 154,
+      "column": 3
+    },
+    "menu": null,
+    "fallbackGroup": null,
+    "requiredRead": "recruitment.candidate.read",
+    "requiredApis": [
+      "GET /v1/recruitment/candidates",
+      "GET /v1/recruitment/candidates/{id}/applications",
+      "POST /v1/recruitment/candidates/{id}/communications",
+      "POST /v1/recruitment/candidates/{id}/evaluations",
+      "POST /v1/recruitment/candidates/{id}/interviews"
+    ],
+    "actionSource": "actionsForPage('recruitment-candidates-by-id')",
+    "shell": true,
+    "entries": [
+      [
+        "frontend/src/modules/talent/recruiting/components/CandidatePipeline.vue",
+        88,
+        13
+      ],
+      [
+        "frontend/src/modules/talent/recruiting/pages/CandidateWorkspacePage.vue",
+        413,
+        15
+      ]
+    ],
+    "controlSites": 221
+  },
+  {
+    "name": "training",
+    "pageKey": "training",
+    "path": "/training",
+    "kind": "workspace",
+    "title": "培训计划",
+    "componentKey": "training/index",
+    "component": "frontend/src/modules/talent/training/pages/TrainingWorkspacePage.vue",
+    "loader": {
+      "file": "frontend/src/modules/talent/pages/index.ts",
+      "line": 7,
+      "column": 3
+    },
+    "module": "talent",
+    "source": {
+      "file": "frontend/src/router/registry.ts",
+      "line": 155,
+      "column": 3
+    },
+    "menu": {
+      "group": "培训管理",
+      "label": "培训计划",
+      "order": 125,
+      "icon": "Reading"
+    },
+    "fallbackGroup": "training",
+    "requiredRead": "training.program.read",
+    "requiredApis": [
+      "GET /v1/training/programs",
+      "POST /v1/training/programs",
+      "PATCH /v1/training/programs/{id}",
+      "PATCH /v1/training/courses/{id}",
+      "PATCH /v1/training/sessions/{id}",
+      "POST /v1/training/enrollments/{id}/cancel",
+      "POST /v1/training/exams/{id}/attempts",
+      "POST /v1/training/plans",
+      "POST /v1/training/courses",
+      "POST /v1/training/sessions",
+      "POST /v1/training/enrollments",
+      "POST /v1/training/enrollments/{id}/complete",
+      "POST /v1/training/sessions/{id}/checkins",
+      "POST /v1/training/exams",
+      "POST /v1/training/exams/{id}/publish",
+      "POST /v1/training/feedback"
+    ],
+    "actionSource": "actionsForPage('training')",
+    "shell": true,
+    "entries": [
+      [
+        "frontend/src/modules/talent/training/components/SessionOperationDrawer.vue",
+        47,
+        8
+      ],
+      [
+        "frontend/src/modules/talent/training/pages/TrainingWorkspacePage.vue",
+        187,
+        8
+      ]
+    ],
+    "controlSites": 350
+  },
+  {
+    "name": "notices",
+    "pageKey": "notices",
+    "path": "/notices",
+    "kind": "workspace",
+    "title": "公告列表",
+    "componentKey": "notices/index",
+    "component": "frontend/src/modules/reporting/pages/NoticesPage.vue",
+    "loader": {
+      "file": "frontend/src/modules/reporting/pages/index.ts",
+      "line": 11,
+      "column": 3
+    },
+    "module": "reporting",
+    "source": {
+      "file": "frontend/src/router/registry.ts",
+      "line": 156,
+      "column": 4
+    },
+    "menu": {
+      "group": "公告通知",
+      "label": "公告列表",
+      "order": 134,
+      "icon": "Bell"
+    },
+    "fallbackGroup": "engagement",
+    "requiredRead": "engagement.notice.read",
+    "requiredApis": [
+      "GET /v1/engagement/notices",
+      "POST /v1/engagement/notices",
+      "PATCH /v1/engagement/notices/{notice}",
+      "DELETE /v1/engagement/notices/{notice}",
+      "POST /v1/engagement/notices/{notice}/restore-trash",
+      "GET /v1/engagement/notices/{notice}/revisions",
+      "POST /v1/engagement/notices/{notice}/revisions",
+      "POST /v1/engagement/notices/{notice}/archive",
+      "POST /v1/engagement/notices/{notice}/restore",
+      "POST /v1/engagement/notices/audience-preview",
+      "POST /v1/engagement/notices/{notice}/submit",
+      "POST /v1/engagement/notices/{notice}/decision",
+      "POST /v1/engagement/notices/{notice}/publish",
+      "POST /v1/engagement/notices/{notice}/schedule",
+      "POST /v1/engagement/notices/{notice}/schedule/cancel",
+      "POST /v1/engagement/notices/{notice}/retract",
+      "GET /v1/engagement/notices/{notice}/reads",
+      "POST /v1/engagement/notice-templates",
+      "POST /v1/engagement/notices/{notice}/remind",
+      "POST /v1/engagement/notices/{notice}/acknowledge"
+    ],
+    "actionSource": "actionsForPage('notices')",
+    "shell": true,
+    "entries": [
+      [
+        "frontend/src/layouts/AppShell.vue",
+        438,
+        9
+      ],
+      [
+        "frontend/src/modules/platform/pages/NotificationsPage.vue",
+        411,
+        11
+      ],
+      [
+        "frontend/src/modules/reporting/components/DashboardSections.vue",
+        133,
+        9
+      ]
+    ],
+    "controlSites": 222
+  },
+  {
+    "name": "account",
+    "pageKey": "account",
+    "path": "/account",
+    "kind": "governance",
+    "title": "登录与账号安全",
+    "componentKey": "account",
+    "component": "frontend/src/modules/platform/pages/AccountSecurityPage.vue",
+    "loader": {
+      "file": "frontend/src/modules/platform/pages/index.ts",
+      "line": 5,
+      "column": 3
+    },
+    "module": "platform",
+    "source": {
+      "file": "frontend/src/router/registry.ts",
+      "line": 157,
+      "column": 3
+    },
+    "menu": {
+      "group": "系统管理",
+      "label": "登录与账号安全",
+      "order": 101,
+      "icon": "Lock"
+    },
+    "fallbackGroup": "system",
+    "requiredRead": "iam.session.manage",
+    "requiredApis": [
+      "GET /v1/me",
+      "GET /v1/auth/mfa/status",
+      "GET /v1/auth/sessions",
+      "POST /v1/auth/password",
+      "POST /v1/auth/logout-all",
+      "DELETE /v1/auth/sessions/{id}",
+      "POST /v1/auth/mfa/totp/enroll",
+      "POST /v1/auth/mfa/totp/confirm",
+      "POST /v1/auth/mfa/totp/disable"
+    ],
+    "actionSource": "actionsForPage('account')",
+    "shell": true,
+    "entries": [],
+    "controlSites": 103
+  },
+  {
+    "name": "system-users",
+    "pageKey": "system-users",
+    "path": "/system/users",
+    "kind": "governance",
+    "title": "用户管理",
+    "componentKey": "system/system-users",
+    "component": "frontend/src/modules/platform/pages/SystemUsersPage.vue",
+    "loader": {
+      "file": "frontend/src/modules/platform/pages/index.ts",
+      "line": 6,
+      "column": 3
+    },
+    "module": "platform",
+    "source": {
+      "file": "frontend/src/router/registry.ts",
+      "line": 158,
+      "column": 3
+    },
+    "menu": {
+      "group": "系统管理",
+      "label": "用户管理",
+      "order": 102,
+      "icon": "Lock"
+    },
+    "fallbackGroup": "system",
+    "requiredRead": "iam.user.read",
+    "requiredApis": [
+      "GET /v1/me/permissions",
+      "POST /v1/users",
+      "PATCH /v1/users/{id}",
+      "POST /v1/users/{id}/disable",
+      "POST /v1/users/{id}/enable",
+      "POST /v1/users/{id}/reset-password",
+      "POST /v1/users/{id}/revoke-sessions",
+      "GET /v1/users/{id}/role-bindings",
+      "PUT /v1/users/{id}/role-bindings",
+      "GET /v1/users/{id}/bindings",
+      "GET /v1/users/{id}/permissions-preview",
+      "GET /v1/users"
+    ],
+    "actionSource": "actionsForPage('system-users')",
+    "shell": true,
+    "entries": [],
+    "controlSites": 175
+  },
+  {
+    "name": "system-roles",
+    "pageKey": "system-roles",
+    "path": "/system/roles",
+    "kind": "governance",
+    "title": "角色管理",
+    "componentKey": "system/system-roles",
+    "component": "frontend/src/modules/platform/pages/SystemRolesPage.vue",
+    "loader": {
+      "file": "frontend/src/modules/platform/pages/index.ts",
+      "line": 7,
+      "column": 3
+    },
+    "module": "platform",
+    "source": {
+      "file": "frontend/src/router/registry.ts",
+      "line": 159,
+      "column": 3
+    },
+    "menu": {
+      "group": "系统管理",
+      "label": "角色管理",
+      "order": 103,
+      "icon": "Lock"
+    },
+    "fallbackGroup": "system",
+    "requiredRead": "iam.role.read",
+    "requiredApis": [
+      "GET /v1/me/permissions",
+      "GET /v1/roles",
+      "GET /v1/roles/{id}",
+      "GET /v1/roles/{id}/members",
+      "POST /v1/roles/{id}/member-changes",
+      "GET /v1/roles/{id}/disable-preview",
+      "POST /v1/roles/{id}/disable",
+      "POST /v1/roles/{id}/activate",
+      "GET /v1/roles/{id}/pages",
+      "GET /v1/capabilities",
+      "POST /v1/roles",
+      "POST /v1/roles/{id}/copy",
+      "PUT /v1/roles/{id}/authorization",
+      "PATCH /v1/roles/{id}",
+      "DELETE /v1/roles/{id}"
+    ],
+    "actionSource": "actionsForPage('system-roles')",
+    "shell": true,
+    "entries": [],
+    "controlSites": 247
+  },
+  {
+    "name": "system-pages",
+    "pageKey": "system-pages",
+    "path": "/system/pages",
+    "kind": "governance",
+    "title": "页面管理",
+    "componentKey": "system/system-pages",
+    "component": "frontend/src/modules/platform/pages/SystemPagePermissionWorkspace.vue",
+    "loader": {
+      "file": "frontend/src/modules/platform/pages/index.ts",
+      "line": 8,
+      "column": 3
+    },
+    "module": "platform",
+    "source": {
+      "file": "frontend/src/router/registry.ts",
+      "line": 160,
+      "column": 3
+    },
+    "menu": {
+      "group": "系统管理",
+      "label": "页面管理",
+      "order": 104,
+      "icon": "Lock"
+    },
+    "fallbackGroup": "system",
+    "requiredRead": "iam.page.read",
+    "requiredApis": [
+      "GET /v1/system/pages",
+      "GET /v1/system/pages/{pageCode}",
+      "GET /v1/system/registered-resources",
+      "POST /v1/system/pages",
+      "PATCH /v1/system/pages/{pageCode}",
+      "POST /v1/system/pages/{pageCode}/publish",
+      "POST /v1/system/pages/{pageCode}/disable",
+      "DELETE /v1/system/pages/{pageCode}",
+      "POST /v1/system/pages/sync",
+      "GET /v1/system/pages/{pageCode}/permissions",
+      "PUT /v1/system/pages/{pageCode}/permissions",
+      "GET /v1/system/pages/{pageCode}/ui-permissions",
+      "PUT /v1/system/pages/{pageCode}/ui-permissions"
+    ],
+    "actionSource": "actionsForPage('system-pages')",
+    "shell": true,
+    "entries": [
+      [
+        "frontend/src/modules/platform/pages/SystemPageUiPermissionsView.vue",
+        306,
+        8
+      ]
+    ],
+    "controlSites": 254
+  },
+  {
+    "name": "system-permissions",
+    "pageKey": "system-permissions",
+    "path": "/system/permissions",
+    "kind": "governance",
+    "title": "权限管理",
+    "componentKey": "system/system-permissions",
+    "component": "frontend/src/modules/platform/pages/SystemPermissionWorkspaceEntry.vue",
+    "loader": {
+      "file": "frontend/src/modules/platform/pages/index.ts",
+      "line": 9,
+      "column": 3
+    },
+    "module": "platform",
+    "source": {
+      "file": "frontend/src/router/registry.ts",
+      "line": 161,
+      "column": 3
+    },
+    "menu": {
+      "group": "系统管理",
+      "label": "权限管理",
+      "order": 105,
+      "icon": "Lock"
+    },
+    "fallbackGroup": "system",
+    "requiredRead": "iam.permission.read",
+    "requiredApis": [
+      "GET /v1/system/permissions",
+      "POST /v1/system/permissions",
+      "GET /v1/system/permissions/{code}",
+      "PATCH /v1/system/permissions/{code}",
+      "POST /v1/system/permissions/{code}/retire",
+      "POST /v1/system/permissions/{code}/activate",
+      "GET /v1/system/pages/{pageCode}/permissions",
+      "PUT /v1/system/pages/{pageCode}/permissions",
+      "DELETE /v1/system/permissions/{code}"
+    ],
+    "actionSource": "actionsForPage('system-permissions')",
+    "shell": true,
+    "entries": [],
+    "controlSites": 255
+  },
+  {
+    "name": "workflow",
+    "pageKey": "workflow",
+    "path": "/workflow",
+    "kind": "governance",
+    "title": "审批流程中心",
+    "componentKey": "workflow",
+    "component": "frontend/src/modules/platform/pages/WorkflowCenterPage.vue",
+    "loader": {
+      "file": "frontend/src/modules/platform/pages/index.ts",
+      "line": 10,
+      "column": 3
+    },
+    "module": "platform",
+    "source": {
+      "file": "frontend/src/router/registry.ts",
+      "line": 162,
+      "column": 3
+    },
+    "menu": {
+      "group": "系统管理",
+      "label": "审批流程中心",
+      "order": 108,
+      "icon": "Lock"
+    },
+    "fallbackGroup": "system",
+    "requiredRead": "workflow.case.read",
+    "requiredApis": [
+      "GET /v1/me/permissions",
+      "GET /v1/cases",
+      "GET /v1/tasks/my",
+      "GET /v1/workflow/templates",
+      "POST /v1/workflow/templates",
+      "POST /v1/cases/{caseId}/decisions",
+      "POST /v1/cases/{id}/withdraw",
+      "POST /v1/effects/{id}/retry"
+    ],
+    "actionSource": "actionsForPage('workflow')",
+    "shell": true,
+    "entries": [
+      [
+        "frontend/src/modules/platform/workflow/pages/WorkflowCaseDetailPage.vue",
+        438,
+        7
+      ],
+      [
+        "frontend/src/modules/reporting/components/DashboardSections.vue",
+        171,
+        9
+      ]
+    ],
+    "controlSites": 109
+  },
+  {
+    "name": "workflow-case-detail",
+    "pageKey": "workflow-case-detail",
+    "path": "/workflow/cases/:id",
+    "kind": "detail",
+    "title": "审批事项详情",
+    "detailOf": "workflow",
+    "componentKey": "workflow/cases/by-id",
+    "component": "frontend/src/modules/platform/workflow/pages/WorkflowCaseDetailPage.vue",
+    "loader": {
+      "file": "frontend/src/modules/platform/pages/index.ts",
+      "line": 11,
+      "column": 3
+    },
+    "module": "platform",
+    "source": {
+      "file": "frontend/src/router/registry.ts",
+      "line": 163,
+      "column": 3
+    },
+    "menu": null,
+    "fallbackGroup": null,
+    "requiredRead": "workflow.case.read",
+    "requiredApis": [
+      "GET /v1/cases/{id}",
+      "GET /v1/cases/{id}/timeline"
+    ],
+    "actionSource": "[]",
+    "shell": true,
+    "entries": [
+      [
+        "frontend/src/modules/people/employees/components/EmployeeChangeList.vue",
+        557,
+        19
+      ],
+      [
+        "frontend/src/modules/platform/pages/WorkflowCenterPage.vue",
+        471,
+        17
+      ]
+    ],
+    "controlSites": 95
+  },
+  {
+    "name": "benefits",
+    "pageKey": "benefits",
+    "path": "/benefits",
+    "kind": "governance",
+    "title": "社保公积金与福利",
+    "componentKey": "benefits",
+    "component": "frontend/src/modules/platform/pages/BenefitsPage.vue",
+    "loader": {
+      "file": "frontend/src/modules/platform/pages/index.ts",
+      "line": 12,
+      "column": 3
+    },
+    "module": "platform",
+    "source": {
+      "file": "frontend/src/router/registry.ts",
+      "line": 164,
+      "column": 3
+    },
+    "menu": {
+      "group": "系统管理",
+      "label": "社保公积金与福利",
+      "order": 110,
+      "icon": "Lock"
+    },
+    "fallbackGroup": "payroll",
+    "requiredRead": "benefit.read",
+    "requiredApis": [
+      "GET /v1/benefits/plans",
+      "GET /v1/benefits/enrollments",
+      "GET /v1/benefits/transactions",
+      "POST /v1/benefits/plans",
+      "POST /v1/benefits/enrollments",
+      "POST /v1/benefits/transactions",
+      "POST /v1/benefits/transactions/{id}/reverse",
+      "GET /v1/benefits/references/plans",
+      "GET /v1/benefits/references/enrollments/{id}",
+      "POST /v1/payroll/statutory-parameters"
+    ],
+    "actionSource": "actionsForPage('benefits')",
+    "shell": true,
+    "entries": [
+      [
+        "frontend/src/modules/payroll/pages/PayrollWorkspacePage.vue",
+        71,
+        8
+      ]
+    ],
+    "controlSites": 197
+  },
+  {
+    "name": "system-settings",
+    "pageKey": "system-settings",
+    "path": "/system/settings",
+    "kind": "governance",
+    "title": "公司设置",
+    "componentKey": "system/system-settings",
+    "component": "frontend/src/modules/platform/pages/SystemSettingsPage.vue",
+    "loader": {
+      "file": "frontend/src/modules/platform/pages/index.ts",
+      "line": 13,
+      "column": 3
+    },
+    "module": "platform",
+    "source": {
+      "file": "frontend/src/router/registry.ts",
+      "line": 165,
+      "column": 3
+    },
+    "menu": {
+      "group": "系统管理",
+      "label": "公司设置",
+      "order": 112,
+      "icon": "Lock"
+    },
+    "fallbackGroup": "system",
+    "requiredRead": "platform.settings.read",
+    "requiredApis": [
+      "GET /v1/system/company-profile",
+      "PATCH /v1/system/company-profile",
+      "GET /v1/platform/features",
+      "PUT /v1/platform/features/{flag}",
+      "GET /v1/system/dictionaries",
+      "PATCH /v1/system/dictionaries/{id}",
+      "GET /v1/system/parameters",
+      "PUT /v1/system/parameters",
+      "GET /v1/time/calendars",
+      "POST /v1/system/calendars/publish",
+      "GET /v1/employments/{employment_id}/document-files"
+    ],
+    "actionSource": "actionsForPage('system-settings')",
+    "shell": true,
+    "entries": [],
+    "controlSites": 156
+  },
+  {
+    "name": "notifications",
+    "pageKey": "notifications",
+    "path": "/notifications",
+    "kind": "governance",
+    "title": "消息与通知中心",
+    "componentKey": "notifications",
+    "component": "frontend/src/modules/platform/pages/NotificationsPage.vue",
+    "loader": {
+      "file": "frontend/src/modules/platform/pages/index.ts",
+      "line": 14,
+      "column": 3
+    },
+    "module": "platform",
+    "source": {
+      "file": "frontend/src/router/registry.ts",
+      "line": 166,
+      "column": 3
+    },
+    "menu": {
+      "group": "系统管理",
+      "label": "消息与通知中心",
+      "order": 113,
+      "icon": "Lock"
+    },
+    "fallbackGroup": "engagement",
+    "requiredRead": "notification.read",
+    "requiredApis": [
+      "GET /v1/me/permissions",
+      "GET /v1/engagement/notifications",
+      "POST /v1/notifications/deliveries/{id}/retry",
+      "POST /v1/engagement/notifications/{notification}/read"
+    ],
+    "actionSource": "actionsForPage('notifications')",
+    "shell": true,
+    "entries": [],
+    "controlSites": 68
+  },
+  {
+    "name": "system-audit",
+    "pageKey": "system-audit",
+    "path": "/system/audit",
+    "kind": "governance",
+    "title": "日志审计与运维",
+    "componentKey": "system/system-audit",
+    "component": "frontend/src/modules/platform/pages/SystemAuditPage.vue",
+    "loader": {
+      "file": "frontend/src/modules/platform/pages/index.ts",
+      "line": 15,
+      "column": 3
+    },
+    "module": "platform",
+    "source": {
+      "file": "frontend/src/router/registry.ts",
+      "line": 167,
+      "column": 3
+    },
+    "menu": {
+      "group": "系统管理",
+      "label": "日志审计与运维",
+      "order": 114,
+      "icon": "Lock"
+    },
+    "fallbackGroup": "system",
+    "requiredRead": "iam.audit.read",
+    "requiredApis": [
+      "GET /v1/audit/events",
+      "POST /v1/audit/events/export",
+      "GET /v1/health/ready",
+      "GET /v1/imports/jobs",
+      "POST /v1/imports/jobs",
+      "POST /v1/imports/jobs/{id}/validate",
+      "POST /v1/imports/jobs/{id}/commit",
+      "POST /v1/imports/jobs/{id}/retry-failed"
+    ],
+    "actionSource": "actionsForPage('system-audit')",
+    "shell": true,
+    "entries": [
+      [
+        "frontend/src/modules/people/employees/components/EmployeeImportDrawer.vue",
+        163,
+        11
+      ],
+      [
+        "frontend/src/modules/platform/pages/SystemAuditPage.vue",
+        457,
+        15
+      ]
+    ],
+    "controlSites": 157
+  },
+  {
+    "name": "home",
+    "pageKey": "UNKNOWN",
+    "path": "/",
+    "kind": "landing",
+    "module": "UNKNOWN",
+    "source": {
+      "file": "frontend/src/router/index.ts",
+      "line": 64,
+      "column": 7
+    },
+    "menu": null,
+    "shell": true,
+    "entries": [
+      [
+        "frontend/src/components/ResourcePage.vue",
+        192,
+        8
+      ],
+      [
+        "frontend/src/modules/people/employees/pages/EmployeeListPage.vue",
+        414,
+        9
+      ],
+      [
+        "frontend/src/views/ForbiddenView.vue",
+        32,
+        9
+      ],
+      [
+        "frontend/src/views/NotFoundView.vue",
+        13,
+        7
+      ]
+    ],
+    "controlSites": 39
+  },
+  {
+    "name": "system-page-ui-permissions",
+    "pageKey": "system-pages",
+    "path": "/system/pages/:pageCode/permissions",
+    "kind": "child",
+    "component": "frontend/src/modules/platform/pages/SystemPageUiPermissionsView.vue",
+    "module": "platform",
+    "source": {
+      "file": "frontend/src/router/index.ts",
+      "line": 66,
+      "column": 38
+    },
+    "menu": null,
+    "shell": true,
+    "uiPermission": {
+      "permissionKey": "platform.page-ui-permissions",
+      "operation": "read"
+    },
+    "entries": [
+      [
+        "frontend/src/modules/platform/pages/SystemPagePermissionWorkspace.vue",
+        27,
+        8
+      ]
+    ],
+    "controlSites": 96
+  },
+  {
+    "name": "not-found-catchall",
+    "pageKey": "UNKNOWN",
+    "path": "/:pathMatch(.*)*",
+    "kind": "redirect",
+    "module": "UNKNOWN",
+    "source": {
+      "file": "frontend/src/router/index.ts",
+      "line": 87,
+      "column": 3
+    },
+    "menu": null,
+    "shell": false,
+    "redirect": "/not-found",
+    "entries": [],
+    "controlSites": 0
+  }
+]

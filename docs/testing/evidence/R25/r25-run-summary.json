@@ -1,0 +1,288 @@
+{
+  "generatedAt": "2026-12-25T06:11:49.148Z",
+  "deployment": {
+    "commit": "a485129df7715afc997353bd9119905b1cb14f66",
+    "version": "1.0.0",
+    "build": "2026-12-24T06:06:07Z"
+  },
+  "ui": {
+    "sources": [
+      "mcp.jsonl",
+      "nav.jsonl",
+      "menus.jsonl",
+      "people.jsonl",
+      "settled.jsonl",
+      "talent.jsonl",
+      "time.jsonl",
+      "page-sweep.jsonl",
+      "talent-retest.jsonl",
+      "time-retest.jsonl"
+    ],
+    "baseRows": 1056,
+    "talentRetest": 68,
+    "timeRetest": 92,
+    "total": 1216,
+    "PASS": 1148,
+    "UNVERIFIED": 68,
+    "directMcp": {
+      "files": [
+        "playwright-mcp-direct.json",
+        "playwright-mcp-direct-2.json",
+        "playwright-mcp-direct-3.json",
+        "playwright-mcp-direct-4.json"
+      ],
+      "checks": 28,
+      "screenshots": 18,
+      "pass": 20,
+      "fail": 8
+    },
+    "unverifiedTriage": {
+      "original": 45,
+      "resolvedPass": 17,
+      "closedExpected": 11,
+      "closedHarness": 3,
+      "closedDirectProbe": 4,
+      "mappedToDefects": 9,
+      "blocked": 1,
+      "blockedIds": [
+        "EMP-A-PAST"
+      ],
+      "note": "原 45 条 UNVERIFIED 已逐条归类；1 条历史日期夹具受限保留 UNVERIFIED，其余关闭或映射到 BUG-0220/0221/0222/0223。新增复跑中的 UNVERIFIED 亦已归类。"
+    }
+  },
+  "api": {
+    "anonymous": {
+      "total": 451,
+      "http": {
+        "200": 4,
+        "401": 446,
+        "404": 1
+      },
+      "effectivePass": 451,
+      "note": "1 条 404 为非法路径形状，已用合法 26 位 ID 重测 401"
+    },
+    "roleGuardMatrix": {
+      "identities": 13,
+      "guardedRoutesPerIdentity": 447,
+      "total": 5811,
+      "raw": {
+        "PASS": 5189,
+        "SKIPPED": 605,
+        "FAIL": 17
+      },
+      "effective": {
+        "PASS": 5199,
+        "SKIPPED": 605,
+        "FAIL": 7
+      },
+      "skipped": 605,
+      "failReasons": "effective FAIL 7 = Q/R payroll runs 2 + Q/R overtime settle 2 + RECRUITER delegation/approval gate 3；均为 BUG-0217 表现"
+    },
+    "payslipRetest": {
+      "evidence": "payslip-matrix-retest.json",
+      "payslipId": 20,
+      "result": {
+        "E": 403,
+        "H": 403,
+        "M": 403,
+        "P": 200,
+        "Q": 200,
+        "R": 200
+      },
+      "note": "403=CAPABILITY_DENIED; 200=P/Q/R legitimately hold payroll.payslip.read"
+    }
+  },
+  "dedicated": {
+    "files": 24,
+    "cases": 197,
+    "pass": 187,
+    "fail": 10,
+    "newBatch11": {
+      "file": "batch11-historical-regressions.json",
+      "cases": 7,
+      "pass": 3,
+      "fail": 4,
+      "note": "BUG-0168 fixed, BUG-0195 fixed, BUG-0215 partial; BUG-0029/0208/0172/0176 still reproduce"
+    },
+    "newBatch12": {
+      "file": "batch12-historical-runtime.json",
+      "cases": 1,
+      "pass": 1,
+      "fail": 0,
+      "note": "BUG-0209 fixed: synthetic AUDITOR user 13 has no iam.audit.export; export no-key/with-key both 403 CAPABILITY_DENIED; user 13 disabled and sessions revoked"
+    },
+    "newBatch13": {
+      "file": "batch13-historical-benefit.json",
+      "cases": 1,
+      "pass": 1,
+      "fail": 0,
+      "note": "BUG-0184 fixed: v1/v2 same employment+plan+month, second registration 409 BENEFIT_PERIOD_DUPLICATE; first transaction reversed; enrollment versions remain"
+    },
+    "newBatch14": {
+      "file": "batch14-historical-eligibility.json",
+      "cases": 1,
+      "pass": 1,
+      "fail": 0,
+      "note": "BUG-0186 runtime class EmploymentAssigneeEligibility; nonexistent/disabled false, active users true; no business writes"
+    },
+    "newBatch15": {
+      "file": "batch15-historical-manager.json",
+      "cases": 1,
+      "pass": 1,
+      "fail": 0,
+      "note": "BUG-0013 fixed: employee create drawer exposes manager field; no-manager on-behalf returns 422 LEAVE_MANAGER_REQUIRED with zero writes"
+    }
+  },
+  "gate": {
+    "phpunitLegacy": {
+      "tests": 8,
+      "failures": 2,
+      "defect": "BUG-0219"
+    }
+  },
+  "defects": [
+    {
+      "id": "BUG-0216",
+      "severity": "P2",
+      "status": "OPEN"
+    },
+    {
+      "id": "BUG-0217",
+      "severity": "P1",
+      "status": "OPEN"
+    },
+    {
+      "id": "BUG-0218",
+      "severity": "P2",
+      "status": "OPEN"
+    },
+    {
+      "id": "BUG-0219",
+      "severity": "P2",
+      "status": "OPEN"
+    },
+    {
+      "id": "BUG-0220",
+      "severity": "P3",
+      "status": "OPEN"
+    },
+    {
+      "id": "BUG-0221",
+      "severity": "P3",
+      "status": "OPEN"
+    },
+    {
+      "id": "BUG-0222",
+      "severity": "P2",
+      "status": "OPEN"
+    },
+    {
+      "id": "BUG-0223",
+      "severity": "P3",
+      "status": "OPEN"
+    },
+    {
+      "id": "BUG-0029",
+      "severity": "P2",
+      "status": "OPEN_REPRODUCED"
+    },
+    {
+      "id": "BUG-0171",
+      "severity": "P2",
+      "status": "OPEN_REPRODUCED"
+    },
+    {
+      "id": "BUG-0172",
+      "severity": "P2",
+      "status": "OPEN_REPRODUCED"
+    },
+    {
+      "id": "BUG-0192",
+      "severity": "P2",
+      "status": "OPEN_REPRODUCED"
+    },
+    {
+      "id": "BUG-0197",
+      "severity": "P2",
+      "status": "OPEN_REPRODUCED"
+    },
+    {
+      "id": "BUG-0176",
+      "severity": "P3",
+      "status": "OPEN_REPRODUCED"
+    },
+    {
+      "id": "BUG-0185",
+      "severity": "P3",
+      "status": "OPEN_REPRODUCED"
+    },
+    {
+      "id": "BUG-0208",
+      "severity": "P3",
+      "status": "OPEN_REPRODUCED"
+    },
+    {
+      "id": "BUG-0213",
+      "severity": "P3",
+      "status": "OPEN_REPRODUCED"
+    }
+  ],
+  "executionTotals": {
+    "total": 7703,
+    "pass": 7005,
+    "fail": 25,
+    "skipped": 605,
+    "unverified": 68,
+    "breakdown": {
+      "uiRows": 1216,
+      "directMcpChecks": 28,
+      "apiAnonymous": 451,
+      "apiRoleGuards": 5811,
+      "dedicatedBusinessCases": 197
+    },
+    "note": "R25累计可计数执行 7,703；含 4 轮直接 MCP、24 个专用 batch/历史探针文件；原始 UNVERIFIED 68 条保留并已有 triage。"
+  },
+  "historicalRegressions": {
+    "total": 29,
+    "fixed": 18,
+    "partial": 2,
+    "stillReproducing": 9,
+    "fixedIds": [
+      "BUG-0013",
+      "BUG-0165",
+      "BUG-0166",
+      "BUG-0167",
+      "BUG-0168",
+      "BUG-0169",
+      "BUG-0170",
+      "BUG-0184",
+      "BUG-0186",
+      "BUG-0187",
+      "BUG-0189",
+      "BUG-0190",
+      "BUG-0191",
+      "BUG-0194",
+      "BUG-0195",
+      "BUG-0196",
+      "BUG-0199",
+      "BUG-0209"
+    ],
+    "partialIds": [
+      "BUG-0183",
+      "BUG-0215"
+    ],
+    "stillIds": [
+      "BUG-0029",
+      "BUG-0171",
+      "BUG-0172",
+      "BUG-0176",
+      "BUG-0185",
+      "BUG-0192",
+      "BUG-0197",
+      "BUG-0208",
+      "BUG-0213"
+    ],
+    "notRetested": 23,
+    "note": "R25 Round5 batch15：BUG-0013 已修复（表单主管字段 + 422 LEAVE_MANAGER_REQUIRED 零写入）；历史 52 项中已回归 29 项（18 通过、2 部分、9 仍复现），其余 23 项不视为已修复。"
+  }
+}

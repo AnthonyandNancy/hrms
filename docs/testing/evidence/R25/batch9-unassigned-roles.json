@@ -1,0 +1,383 @@
+{
+  "generatedAt": "2026-12-25T04:22:41.420Z",
+  "commit": "a485129df7715afc997353bd9119905b1cb14f66",
+  "total": 7,
+  "pass": 0,
+  "fail": 7,
+  "results": [
+    {
+      "id": "R25-ROLE9-ATTENDANCE_SPECIALIST",
+      "bug": null,
+      "name": "ATTENDANCE_SPECIALIST 能力/页面投影成功；447 守卫路由矩阵无意外放行或 5xx（如 FAIL 列出实际路由）",
+      "status": "FAIL",
+      "detail": {
+        "uid": 12,
+        "bind": 200,
+        "login": 200,
+        "capabilityCount": 39,
+        "pageCount": 10,
+        "pages": [
+          "dashboard",
+          "reports",
+          "workspace",
+          "attendance",
+          "leave",
+          "overtime",
+          "travel",
+          "account",
+          "system-settings",
+          "notifications"
+        ],
+        "counts": {
+          "PASS": 400,
+          "FAIL": 1,
+          "SKIPPED": 46
+        },
+        "failures": [
+          {
+            "api": "GET /v1/payroll/management/payslips/{id}",
+            "allowedByCapability": false,
+            "action": "probe_get",
+            "observed": {
+              "http": 404,
+              "code": "NOT_FOUND",
+              "requestId": "01MANPRMSQHT97PFPW7PQERGN9",
+              "ms": 36,
+              "arrayLen": 0
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "R25-ROLE9-AUDITOR",
+      "bug": null,
+      "name": "AUDITOR 能力/页面投影成功；447 守卫路由矩阵无意外放行或 5xx（如 FAIL 列出实际路由）",
+      "status": "FAIL",
+      "detail": {
+        "uid": 13,
+        "bind": 200,
+        "login": 200,
+        "capabilityCount": 8,
+        "pageCount": 8,
+        "pages": [
+          "dashboard",
+          "reports",
+          "workspace",
+          "account",
+          "system-pages",
+          "workflow",
+          "notifications",
+          "system-audit"
+        ],
+        "counts": {
+          "PASS": 429,
+          "FAIL": 1,
+          "SKIPPED": 17
+        },
+        "failures": [
+          {
+            "api": "GET /v1/payroll/management/payslips/{id}",
+            "allowedByCapability": false,
+            "action": "probe_get",
+            "observed": {
+              "http": 404,
+              "code": "NOT_FOUND",
+              "requestId": "01MANPS9JBYCHKGFQ6H3GVMREZ",
+              "ms": 23,
+              "arrayLen": 0
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "R25-ROLE9-BENEFITS_ADMIN",
+      "bug": null,
+      "name": "BENEFITS_ADMIN 能力/页面投影成功；447 守卫路由矩阵无意外放行或 5xx（如 FAIL 列出实际路由）",
+      "status": "FAIL",
+      "detail": {
+        "uid": 14,
+        "bind": 200,
+        "login": 200,
+        "capabilityCount": 10,
+        "pageCount": 5,
+        "pages": [
+          "reports",
+          "workspace",
+          "account",
+          "benefits",
+          "notifications"
+        ],
+        "counts": {
+          "PASS": 422,
+          "FAIL": 1,
+          "SKIPPED": 24
+        },
+        "failures": [
+          {
+            "api": "GET /v1/payroll/management/payslips/{id}",
+            "allowedByCapability": false,
+            "action": "probe_get",
+            "observed": {
+              "http": 404,
+              "code": "NOT_FOUND",
+              "requestId": "01MANPVPPBVMR71DS7PPR449S8",
+              "ms": 19,
+              "arrayLen": 0
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "R25-ROLE9-HR_SPECIALIST",
+      "bug": null,
+      "name": "HR_SPECIALIST 能力/页面投影成功；447 守卫路由矩阵无意外放行或 5xx（如 FAIL 列出实际路由）",
+      "status": "FAIL",
+      "detail": {
+        "uid": 15,
+        "bind": 200,
+        "login": 200,
+        "capabilityCount": 61,
+        "pageCount": 18,
+        "pages": [
+          "dashboard",
+          "employee-detail",
+          "reports",
+          "hr-contracts-by-id",
+          "hr-movements-by-id",
+          "hr-employees",
+          "hr-departments",
+          "hr-positions",
+          "workspace",
+          "hr-movements",
+          "hr-contracts",
+          "attendance"
+        ],
+        "counts": {
+          "PASS": 357,
+          "FAIL": 1,
+          "SKIPPED": 89
+        },
+        "failures": [
+          {
+            "api": "GET /v1/payroll/management/payslips/{id}",
+            "allowedByCapability": false,
+            "action": "probe_get",
+            "observed": {
+              "http": 404,
+              "code": "NOT_FOUND",
+              "requestId": "01MANPW84DJNE8XP5FCYW7ATRC",
+              "ms": 26,
+              "arrayLen": 0
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "R25-ROLE9-ONBOARDING_CLERK",
+      "bug": null,
+      "name": "ONBOARDING_CLERK 能力/页面投影成功；447 守卫路由矩阵无意外放行或 5xx（如 FAIL 列出实际路由）",
+      "status": "FAIL",
+      "detail": {
+        "uid": 16,
+        "bind": 200,
+        "login": 200,
+        "capabilityCount": 8,
+        "pageCount": 6,
+        "pages": [
+          "employee-detail",
+          "hr-employees",
+          "workflow-case-detail",
+          "workspace",
+          "account",
+          "workflow"
+        ],
+        "counts": {
+          "PASS": 412,
+          "FAIL": 1,
+          "SKIPPED": 34
+        },
+        "failures": [
+          {
+            "api": "GET /v1/payroll/management/payslips/{id}",
+            "allowedByCapability": false,
+            "action": "probe_get",
+            "observed": {
+              "http": 404,
+              "code": "NOT_FOUND",
+              "requestId": "01MANPWQKSAKB4YMSEGR7JRQXA",
+              "ms": 23,
+              "arrayLen": 0
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "R25-ROLE9-RECRUITER",
+      "bug": null,
+      "name": "RECRUITER 能力/页面投影成功；447 守卫路由矩阵无意外放行或 5xx（如 FAIL 列出实际路由）",
+      "status": "FAIL",
+      "detail": {
+        "uid": 17,
+        "bind": 200,
+        "login": 200,
+        "capabilityCount": 29,
+        "pageCount": 10,
+        "pages": [
+          "dashboard",
+          "reports",
+          "recruitment-candidates-by-id",
+          "workflow-case-detail",
+          "workspace",
+          "account",
+          "recruitment-requests",
+          "workflow",
+          "notifications",
+          "recruitment-candidates"
+        ],
+        "counts": {
+          "PASS": 400,
+          "FAIL": 4,
+          "SKIPPED": 43
+        },
+        "failures": [
+          {
+            "api": "POST /v1/delegations",
+            "allowedByCapability": false,
+            "action": "probe_denied_write",
+            "observed": {
+              "http": 422,
+              "code": "VALIDATION_FAILED",
+              "requestId": "01MANPYWNBW6ET31TBSFPVD453",
+              "ms": 35,
+              "arrayLen": null
+            }
+          },
+          {
+            "api": "DELETE /v1/delegations/{id}",
+            "allowedByCapability": false,
+            "action": "probe_denied_write",
+            "observed": {
+              "http": 422,
+              "code": "VALIDATION_FAILED",
+              "requestId": "01MANPYWPFKRCFFEV3RR3JTZVV",
+              "ms": 36,
+              "arrayLen": null
+            }
+          },
+          {
+            "api": "POST /v1/time/overtime/requests/{id}/approve",
+            "allowedByCapability": false,
+            "action": "probe_denied_write",
+            "observed": {
+              "http": 422,
+              "code": "VALIDATION_FAILED",
+              "requestId": "01MANPYXZBH4WH9S8ZZ7NP4MP7",
+              "ms": 94,
+              "arrayLen": null
+            }
+          },
+          {
+            "api": "GET /v1/payroll/management/payslips/{id}",
+            "allowedByCapability": false,
+            "action": "probe_get",
+            "observed": {
+              "http": 404,
+              "code": "NOT_FOUND",
+              "requestId": "01MANPZ3EFK8ZEZANEXEB4KYNQ",
+              "ms": 20,
+              "arrayLen": 0
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "R25-ROLE9-TRAINING_ADMIN",
+      "bug": null,
+      "name": "TRAINING_ADMIN 能力/页面投影成功；447 守卫路由矩阵无意外放行或 5xx（如 FAIL 列出实际路由）",
+      "status": "FAIL",
+      "detail": {
+        "uid": 18,
+        "bind": 200,
+        "login": 200,
+        "capabilityCount": 18,
+        "pageCount": 5,
+        "pages": [
+          "reports",
+          "workspace",
+          "account",
+          "notifications",
+          "training"
+        ],
+        "counts": {
+          "PASS": 414,
+          "FAIL": 1,
+          "SKIPPED": 32
+        },
+        "failures": [
+          {
+            "api": "GET /v1/payroll/management/payslips/{id}",
+            "allowedByCapability": false,
+            "action": "probe_get",
+            "observed": {
+              "http": 404,
+              "code": "NOT_FOUND",
+              "requestId": "01MANPZJM31DCSVY0WZ1AE050J",
+              "ms": 32,
+              "arrayLen": 0
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "batch": "unassigned-role-guard-matrix",
+  "businessDate": "2026-12-25",
+  "created": {
+    "at": "2026-12-25T04:18:34.216Z",
+    "stamp": "20261225041834",
+    "users": [
+      {
+        "id": 12,
+        "username": "ai_r25_attendance_s_20261225041834",
+        "roleCode": "ATTENDANCE_SPECIALIST"
+      },
+      {
+        "id": 13,
+        "username": "ai_r25_auditor_20261225041834",
+        "roleCode": "AUDITOR"
+      },
+      {
+        "id": 14,
+        "username": "ai_r25_benefits_adm_20261225041834",
+        "roleCode": "BENEFITS_ADMIN"
+      },
+      {
+        "id": 15,
+        "username": "ai_r25_hr_specialis_20261225041834",
+        "roleCode": "HR_SPECIALIST"
+      },
+      {
+        "id": 16,
+        "username": "ai_r25_onboarding_c_20261225041834",
+        "roleCode": "ONBOARDING_CLERK"
+      },
+      {
+        "id": 17,
+        "username": "ai_r25_recruiter_20261225041834",
+        "roleCode": "RECRUITER"
+      },
+      {
+        "id": 18,
+        "username": "ai_r25_training_adm_20261225041834",
+        "roleCode": "TRAINING_ADMIN"
+      }
+    ]
+  },
+  "rows": 3129
+}

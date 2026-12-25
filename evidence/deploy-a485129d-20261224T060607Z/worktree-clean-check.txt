@@ -1,0 +1,10 @@
+release_tag=main-a485129d-20261224T060607Z-cn-deploy
+git_sha=a485129df7715afc997353bd9119905b1cb14f66
+build_time=2026-12-24T06:06:07Z
+worktree=.worktrees/main-deploy-a485129d-20261224T060607Z
+worktree_head=a485129df7715afc997353bd9119905b1cb14f66
+tracked_diff_count=0
+main_branch=main
+main_head=a485129df7715afc997353bd9119905b1cb14f66
+main_origin_main=a485129df7715afc997353bd9119905b1cb14f66
+main_worktree_status_count=1

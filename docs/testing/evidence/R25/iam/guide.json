@@ -1,0 +1,114 @@
+{
+  "schema": 1,
+  "execution": "STATIC_ONLY / NOT RUN",
+  "regenerate": "Node 22+ : node docs/testing/evidence/R25/iam/generate.mjs",
+  "assumptions": "单公司、单角色、首次成功发布、正常有效会话和角色、模板未改、时窗有效、根组织可解析。仅静态测试预期，不读取服务或环境，不作实际授权决策，不证明 HTTP、渲染、查询、写入或审计结果。",
+  "lookup": [
+    "catalog.sources 解析 ref = 别名:1 起始行号。roles[].code 连接 matrix[role]；pageRefs/uiRefs 是模板声明行。grants[] 保留授权原始 anchor、mode、profile、行号。",
+    "catalog.pages[].code → matrix.entry/menu；pages[].group → matrix.groups[组] 可见页；detailOf 找列表。requiredApis[] → catalog.apis[].api → matrix.api[方法 空格 路径]。页面关联不是所有请求同时执行，也不是 API 许可。",
+    "catalog.actions[].page:key → matrix.projectedActions；action.api → matrix.api；action.cap → matrix.capability。serviceActions 无独立页面，以 api 连接矩阵。catalog.ui[].id = permission_key:operation_key → matrix.uiPairs，值为预设行或 null；仅按 page 关联 UI 对，不假设 UI 对与动作一一对应。",
+    "catalog.apis[].contractCaps 为 OpenAPI；guards[] 含代码路由的全部能力及显式范围，各 code → matrix.capability[code] → roles[].grants[].code → 具体范围和模板档位。null 未声明，* 对应 COMPANY 通配声明。catalog.capabilities[].allowedAnchors/max 是该能力代码允许的锚点及档位上限，不是实际对象或字段。matrix.scopes[锚点] 是原始授权反向索引，空数组表示无直接声明。",
+    "summary.cells 为各规范化关系的行数，pageApiLinks 和 serviceActions 按 api 联接推得，不是额外请求。summary.totals 与 perRole 统计预期状态，不是测试通过数。suites 列静态筛选的测试及隔离前提。"
+  ],
+  "decisions": [
+    {
+      "dimension": "模板",
+      "expected": "代码 15 个模板；文档 14 不作为全量枚举。EMPLOYEE 只作历史账号安全模板，不随首装创建，无业务自助；SUPER_ADMIN 唯一受保护通配，SYSTEM_ADMIN 是普通显式模板。已存在普通角色不整体重置，系统权限页及缺失 UI 预设有补齐逻辑。",
+      "refs": [
+        "policy:42-46",
+        "policy:75-81",
+        "policy:118-121",
+        "templates:66-528",
+        "templates:530-550",
+        "install:103-104",
+        "seed:73-190"
+      ]
+    },
+    {
+      "dimension": "发布与有效期",
+      "expected": "首发页面和 UI 候选按 ACTIVE 计算。后续发布状态、父链、角色版本、停用、会话、UTC 日期 [valid_from,valid_to)、多角色和直接授权需另验。",
+      "refs": [
+        "sync:417-431",
+        "sync:633-646",
+        "materialize:29-87",
+        "utc:19-23",
+        "active:20-56",
+        "projection:207-278",
+        "projection:302-382"
+      ]
+    },
+    {
+      "dimension": "入口",
+      "expected": "BASE_ROUTE 是登录/终态路由，不表示已授予角色；已登录通常跳过登录。UI_OWNER 或 UI_PARENT 为业务操作带入页面或列表入口，不增加后端能力；否则显式页面加读取能力为 PAGE_READ；NO_PAGE、NO_READ 不进入。systemPageUiPermissionsChild 为 /system/pages/:pageCode/permissions 子路由，沿用 system-pages 且要求 platform.page-ui-permissions:read。",
+      "refs": [
+        "assignments:321-422",
+        "assignments:83-237",
+        "owners:361-393",
+        "tree:43-56",
+        "projection:491-532",
+        "projection:568-619",
+        "router:65-81",
+        "router:109-147"
+      ]
+    },
+    {
+      "dimension": "菜单",
+      "expected": "VISIBLE=可见候选；HIDDEN=无可见菜单或不可进入。详情及 base 不独立显示。页面管理与权限管理同时可见则后者标 MERGED，仅显示一个页面与权限入口。目录独立入口、实时 parent、menu_visible、排序及改名不可从模板断言。",
+      "refs": [
+        "sync:1164-1191",
+        "publication:97-109",
+        "projection:626-678",
+        "projection:718-740",
+        "tree:46-47"
+      ]
+    },
+    {
+      "dimension": "页面动作与 UI",
+      "expected": "CANDIDATE=页面入口和动作能力均有；NO_PAGE=无入口；NO_GRANT=缺动作能力。不等价于按钮显示或 API 成功。UI 对单独判断；还受对象 allowed_actions、消费端、发布状态和自定义业务对影响。",
+      "refs": [
+        "projection:108-144",
+        "projection:446-488",
+        "actionState:79-127",
+        "session:75-89",
+        "uiPolicy:34-43",
+        "tree:35-39"
+      ]
+    },
+    {
+      "dimension": "API",
+      "expected": "NON_ROLE_FLOW=健康/元数据或认证流程，不承诺匿名成功。NO_GRANT=缺模板能力；SCOPE_NOT_MATCHED=显式路由锚点与模板不匹配；RETIRED_410=满足前置条件后按退役契约；CONDITIONAL=具备路由声明前提，不代表成功。CONTRACT_ONLY_ 前缀表示同一方法和路径有多个声明，按契约匹配且保留 declarations，实际绑定未判定。responses 仅契约列举。",
+      "refs": [
+        "routes:106-119",
+        "guard:53-118",
+        "publication:377-426",
+        "owners:285-359",
+        "routes:1143-1151",
+        "routes:1223-1231"
+      ]
+    },
+    {
+      "dimension": "锚点及字段",
+      "expected": "FEATURE 仅表示功能层，多个路由 guard 取交集。会话权限是本账号 SELF。ORG_UNIT=指定组织，ORG_SUBTREE=指定根及后代；首装组织根需动态解析。MANAGED=当日管理关系，CASE/薪资批次须具体待办/分能力成员关系，声明可以没有匹配行。COMPANY 为单公司；通配也要考虑业务约束。字段按同一行适用绑定、字段策略与代码上限判断；导出和分离职责独立。",
+      "refs": [
+        "policy:23-36",
+        "policy:104-142",
+        "policy:155-165",
+        "scope:35-55",
+        "seed:239-276",
+        "cases:92-173",
+        "runs:43-124",
+        "authorizer:243-286",
+        "authorizer:436-477",
+        "authorizer:859-915"
+      ]
+    }
+  ],
+  "limits": [
+    "未计算具体对象、ID、动态数据行或个人信息；不模拟控制器或领域服务。未判断 MFA/二次确认、幂等、业务状态、审批职责、导入领域再授权等实际条件。",
+    "只处理当前代码的字面量清单、路由分组及 profileResource 枚举，不执行 PHP/TS 或读取现有部署。动态生成的目录入口、管理员自定义项、运行时发布及历史迁移数据不计入 124 个编译 UI 对。"
+  ],
+  "next": [
+    "获批后先按 suites 隔离执行纯单元和清单套件，再用独立内存夹具检验菜单隐藏与深链、页面与 UI 选择分离、无待办与有待办、同范围不同档位、UTC 开始与结束日。",
+    "补测 EMPLOYEE 账号安全、SUPER_ADMIN 与 SYSTEM_ADMIN 区分、两个有效角色的并集与按行档位、角色调整后的新投影；真实系统证据须另行授权并独立登记。"
+  ]
+}

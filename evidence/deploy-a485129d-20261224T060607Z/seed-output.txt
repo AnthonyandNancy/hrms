@@ -1,0 +1,108 @@
+===== iam:seed-demo =====
+ Container factoryhr-bootstrap-run-e36b49f80113 Creating 
+ Container factoryhr-bootstrap-run-e36b49f80113 Created 
+Demo users are idempotent and contain synthetic data only.
+iam:seed-demo_exit=0
+===== people:seed-demo =====
+ Container factoryhr-bootstrap-run-1f3db001c017 Creating 
+ Container factoryhr-bootstrap-run-1f3db001c017 Created 
+Demo people seeded with concurrency, secondment and future transfer.
+people:seed-demo_exit=0
+===== talent:seed-demo =====
+ Container factoryhr-bootstrap-run-3edef89e3950 Creating 
+ Container factoryhr-bootstrap-run-3edef89e3950 Created 
+Talent demo reference data is seeded.
+talent:seed-demo_exit=0
+===== time:seed-demo =====
+ Container factoryhr-bootstrap-run-f8f0f75385a1 Creating 
+ Container factoryhr-bootstrap-run-f8f0f75385a1 Created 
+time:seed-demo complete: employees=6 missing=0 annual_type=1
+time:seed-demo_exit=0
+===== people:seed-demo-approvers (initial) =====
+ Container factoryhr-bootstrap-run-423e8280482c Creating 
+ Container factoryhr-bootstrap-run-423e8280482c Created 
+people:seed-demo-approvers complete: user=3 linked=0 already=1 skipped=0
+people:seed-demo-approvers (initial)_exit=0
+===== demo:seed --live --json =====
+ Container factoryhr-bootstrap-run-47088c7eff70 Creating 
+ Container factoryhr-bootstrap-run-47088c7eff70 Created 
+{
+    "dataset": "demo",
+    "mode": "LIVE",
+    "created": true,
+    "domains": {
+        "organizations": {
+            "run_id": 1,
+            "status": "APPLIED",
+            "mode": "LIVE",
+            "rows_read": 8,
+            "rows_created": 4,
+            "rows_updated": 3,
+            "rows_skipped": 1
+        },
+        "people": {
+            "run_id": 2,
+            "status": "APPLIED",
+            "mode": "LIVE",
+            "rows_read": 12,
+            "rows_created": 12,
+            "rows_updated": 0,
+            "rows_skipped": 0
+        },
+        "assignments": {
+            "run_id": 3,
+            "status": "APPLIED",
+            "mode": "LIVE",
+            "rows_read": 12,
+            "rows_created": 12,
+            "rows_updated": 0,
+            "rows_skipped": 0
+        },
+        "terms": {
+            "run_id": 4,
+            "status": "APPLIED",
+            "mode": "LIVE",
+            "rows_read": 12,
+            "rows_created": 12,
+            "rows_updated": 0,
+            "rows_skipped": 0
+        },
+        "leave_openings": {
+            "run_id": 5,
+            "status": "APPLIED",
+            "mode": "LIVE",
+            "rows_read": 12,
+            "rows_created": 12,
+            "rows_updated": 0,
+            "rows_skipped": 0
+        },
+        "payroll_ytd": {
+            "run_id": 6,
+            "status": "APPLIED",
+            "mode": "LIVE",
+            "rows_read": 12,
+            "rows_created": 12,
+            "rows_updated": 0,
+            "rows_skipped": 0
+        }
+    },
+    "deferred": []
+}
+PASS: demo:seed dataset=demo mode=LIVE domains=6
+demo:seed --live --json_exit=0
+===== people:seed-demo-approvers (post-import) =====
+ Container factoryhr-bootstrap-run-241a626b8390 Creating 
+ Container factoryhr-bootstrap-run-241a626b8390 Created 
+people:seed-demo-approvers complete: user=3 linked=3 already=1 skipped=0
+people:seed-demo-approvers (post-import)_exit=0
+===== time:seed-demo (post-import, idempotent) =====
+ Container factoryhr-bootstrap-run-71dd400adb39 Creating 
+ Container factoryhr-bootstrap-run-71dd400adb39 Created 
+time:seed-demo complete: employees=0 missing=0 annual_type=1
+time:seed-demo (post-import, idempotent)_exit=0
+===== payroll:seed-parameters DEMO 2026 =====
+ Container factoryhr-bootstrap-run-7c02c7e13fec Creating 
+ Container factoryhr-bootstrap-run-7c02c7e13fec Created 
+Seeded DEMO statutory parameters. These are synthetic values, not legal advice, and must not be used for real payroll.
+payroll:seed-parameters DEMO 2026_exit=0
+all_seed_exit=0

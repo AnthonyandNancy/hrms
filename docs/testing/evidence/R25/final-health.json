@@ -1,0 +1,81 @@
+{
+  "at": "2026-12-25T04:30:31.377Z",
+  "/v1/meta": {
+    "http": 200,
+    "body": {
+      "code": "OK",
+      "message": "OK",
+      "data": {
+        "version": "1.0.0",
+        "environment": "local",
+        "server_time": "2026-12-25T04:30:31Z",
+        "supported_timezones": [
+          "UTC",
+          "Asia/Shanghai",
+          "Asia/Singapore",
+          "Asia/Hong_Kong",
+          "Asia/Tokyo"
+        ],
+        "api_version": "v1",
+        "commit": "a485129df7715afc997353bd9119905b1cb14f66",
+        "build_time": "2026-12-24T06:06:07Z",
+        "spa_build_sha": "a485129df7715afc997353bd9119905b1cb14f66"
+      },
+      "request_id": "01MANQDZ0KBKZ2276X7WYZ7KVA"
+    }
+  },
+  "/v1/health": {
+    "http": 200,
+    "body": {
+      "code": "OK",
+      "message": "OK",
+      "data": {
+        "status": "ok",
+        "version": "1.0.0",
+        "checks": {
+          "db": true,
+          "cache": true,
+          "storage": true
+        },
+        "time": "2026-12-25T04:30:31Z"
+      },
+      "request_id": "01MANQDZ15128K3MZFRXB5CB4V"
+    }
+  },
+  "/v1/health/live": {
+    "http": 200,
+    "body": {
+      "code": "OK",
+      "message": "OK",
+      "data": {
+        "status": "ok",
+        "version": "1.0.0",
+        "time": "2026-12-25T04:30:31Z"
+      },
+      "request_id": "01MANQDZ3T19PNZ5KEB19NG12M"
+    }
+  },
+  "/v1/health/ready": {
+    "http": 200,
+    "body": {
+      "code": "OK",
+      "message": "OK",
+      "data": {
+        "status": "ready",
+        "version": "1.0.0",
+        "checks": {
+          "db": true,
+          "cache": true,
+          "storage": true,
+          "migrations": true,
+          "installation": true,
+          "administrator": true,
+          "app_key": true
+        },
+        "workflow_assignees": "configured",
+        "time": "2026-12-25T04:30:31Z"
+      },
+      "request_id": "01MANQDZ482A2W03YHQNFWKKM7"
+    }
+  }
+}

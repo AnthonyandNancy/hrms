@@ -1,0 +1,14 @@
+tables	189
+migrations	135
+migration_batches	1
+users	8
+persons	19
+employments	18
+org_units	9
+assignments	23
+employment_terms	19
+employment_user_links	7
+payroll_runs	0
+cases	10
+employment_archive_periods	0
+notice_publication_intents	0

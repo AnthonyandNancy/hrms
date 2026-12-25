@@ -1,0 +1,3008 @@
+{
+ "at": "2026-12-25T02:33:53.278Z",
+ "rolePages": [
+  {
+   "role_code": "ATTENDANCE_SPECIALIST",
+   "page_code": "account"
+  },
+  {
+   "role_code": "ATTENDANCE_SPECIALIST",
+   "page_code": "attendance"
+  },
+  {
+   "role_code": "ATTENDANCE_SPECIALIST",
+   "page_code": "dashboard"
+  },
+  {
+   "role_code": "ATTENDANCE_SPECIALIST",
+   "page_code": "leave"
+  },
+  {
+   "role_code": "ATTENDANCE_SPECIALIST",
+   "page_code": "notices"
+  },
+  {
+   "role_code": "ATTENDANCE_SPECIALIST",
+   "page_code": "notifications"
+  },
+  {
+   "role_code": "ATTENDANCE_SPECIALIST",
+   "page_code": "overtime"
+  },
+  {
+   "role_code": "ATTENDANCE_SPECIALIST",
+   "page_code": "reports"
+  },
+  {
+   "role_code": "ATTENDANCE_SPECIALIST",
+   "page_code": "system-settings"
+  },
+  {
+   "role_code": "ATTENDANCE_SPECIALIST",
+   "page_code": "travel"
+  },
+  {
+   "role_code": "ATTENDANCE_SPECIALIST",
+   "page_code": "workspace"
+  },
+  {
+   "role_code": "AUDITOR",
+   "page_code": "account"
+  },
+  {
+   "role_code": "AUDITOR",
+   "page_code": "dashboard"
+  },
+  {
+   "role_code": "AUDITOR",
+   "page_code": "notices"
+  },
+  {
+   "role_code": "AUDITOR",
+   "page_code": "notifications"
+  },
+  {
+   "role_code": "AUDITOR",
+   "page_code": "reports"
+  },
+  {
+   "role_code": "AUDITOR",
+   "page_code": "system-audit"
+  },
+  {
+   "role_code": "AUDITOR",
+   "page_code": "system-pages"
+  },
+  {
+   "role_code": "AUDITOR",
+   "page_code": "workflow"
+  },
+  {
+   "role_code": "AUDITOR",
+   "page_code": "workflow-case-detail"
+  },
+  {
+   "role_code": "AUDITOR",
+   "page_code": "workspace"
+  },
+  {
+   "role_code": "BENEFITS_ADMIN",
+   "page_code": "account"
+  },
+  {
+   "role_code": "BENEFITS_ADMIN",
+   "page_code": "benefits"
+  },
+  {
+   "role_code": "BENEFITS_ADMIN",
+   "page_code": "dashboard"
+  },
+  {
+   "role_code": "BENEFITS_ADMIN",
+   "page_code": "notifications"
+  },
+  {
+   "role_code": "BENEFITS_ADMIN",
+   "page_code": "reports"
+  },
+  {
+   "role_code": "BENEFITS_ADMIN",
+   "page_code": "workspace"
+  },
+  {
+   "role_code": "HR_ADMIN",
+   "page_code": "account"
+  },
+  {
+   "role_code": "HR_ADMIN",
+   "page_code": "attendance"
+  },
+  {
+   "role_code": "HR_ADMIN",
+   "page_code": "benefits"
+  },
+  {
+   "role_code": "HR_ADMIN",
+   "page_code": "dashboard"
+  },
+  {
+   "role_code": "HR_ADMIN",
+   "page_code": "employee-detail"
+  },
+  {
+   "role_code": "HR_ADMIN",
+   "page_code": "hr-contracts"
+  },
+  {
+   "role_code": "HR_ADMIN",
+   "page_code": "hr-contracts-by-id"
+  },
+  {
+   "role_code": "HR_ADMIN",
+   "page_code": "hr-departments"
+  },
+  {
+   "role_code": "HR_ADMIN",
+   "page_code": "hr-employees"
+  },
+  {
+   "role_code": "HR_ADMIN",
+   "page_code": "hr-movements"
+  },
+  {
+   "role_code": "HR_ADMIN",
+   "page_code": "hr-movements-by-id"
+  },
+  {
+   "role_code": "HR_ADMIN",
+   "page_code": "hr-positions"
+  },
+  {
+   "role_code": "HR_ADMIN",
+   "page_code": "leave"
+  },
+  {
+   "role_code": "HR_ADMIN",
+   "page_code": "notices"
+  },
+  {
+   "role_code": "HR_ADMIN",
+   "page_code": "notifications"
+  },
+  {
+   "role_code": "HR_ADMIN",
+   "page_code": "overtime"
+  },
+  {
+   "role_code": "HR_ADMIN",
+   "page_code": "performance"
+  },
+  {
+   "role_code": "HR_ADMIN",
+   "page_code": "performance-cycle-detail"
+  },
+  {
+   "role_code": "HR_ADMIN",
+   "page_code": "recruitment-candidates"
+  },
+  {
+   "role_code": "HR_ADMIN",
+   "page_code": "recruitment-candidates-by-id"
+  },
+  {
+   "role_code": "HR_ADMIN",
+   "page_code": "recruitment-requests"
+  },
+  {
+   "role_code": "HR_ADMIN",
+   "page_code": "reports"
+  },
+  {
+   "role_code": "HR_ADMIN",
+   "page_code": "system-settings"
+  },
+  {
+   "role_code": "HR_ADMIN",
+   "page_code": "training"
+  },
+  {
+   "role_code": "HR_ADMIN",
+   "page_code": "travel"
+  },
+  {
+   "role_code": "HR_ADMIN",
+   "page_code": "workflow"
+  },
+  {
+   "role_code": "HR_ADMIN",
+   "page_code": "workflow-case-detail"
+  },
+  {
+   "role_code": "HR_ADMIN",
+   "page_code": "workspace"
+  },
+  {
+   "role_code": "HR_SPECIALIST",
+   "page_code": "account"
+  },
+  {
+   "role_code": "HR_SPECIALIST",
+   "page_code": "attendance"
+  },
+  {
+   "role_code": "HR_SPECIALIST",
+   "page_code": "dashboard"
+  },
+  {
+   "role_code": "HR_SPECIALIST",
+   "page_code": "employee-detail"
+  },
+  {
+   "role_code": "HR_SPECIALIST",
+   "page_code": "hr-contracts"
+  },
+  {
+   "role_code": "HR_SPECIALIST",
+   "page_code": "hr-contracts-by-id"
+  },
+  {
+   "role_code": "HR_SPECIALIST",
+   "page_code": "hr-departments"
+  },
+  {
+   "role_code": "HR_SPECIALIST",
+   "page_code": "hr-employees"
+  },
+  {
+   "role_code": "HR_SPECIALIST",
+   "page_code": "hr-movements"
+  },
+  {
+   "role_code": "HR_SPECIALIST",
+   "page_code": "hr-movements-by-id"
+  },
+  {
+   "role_code": "HR_SPECIALIST",
+   "page_code": "hr-positions"
+  },
+  {
+   "role_code": "HR_SPECIALIST",
+   "page_code": "leave"
+  },
+  {
+   "role_code": "HR_SPECIALIST",
+   "page_code": "notices"
+  },
+  {
+   "role_code": "HR_SPECIALIST",
+   "page_code": "notifications"
+  },
+  {
+   "role_code": "HR_SPECIALIST",
+   "page_code": "overtime"
+  },
+  {
+   "role_code": "HR_SPECIALIST",
+   "page_code": "reports"
+  },
+  {
+   "role_code": "HR_SPECIALIST",
+   "page_code": "system-settings"
+  },
+  {
+   "role_code": "HR_SPECIALIST",
+   "page_code": "travel"
+  },
+  {
+   "role_code": "HR_SPECIALIST",
+   "page_code": "workspace"
+  },
+  {
+   "role_code": "LINE_MANAGER",
+   "page_code": "account"
+  },
+  {
+   "role_code": "LINE_MANAGER",
+   "page_code": "attendance"
+  },
+  {
+   "role_code": "LINE_MANAGER",
+   "page_code": "dashboard"
+  },
+  {
+   "role_code": "LINE_MANAGER",
+   "page_code": "employee-detail"
+  },
+  {
+   "role_code": "LINE_MANAGER",
+   "page_code": "hr-employees"
+  },
+  {
+   "role_code": "LINE_MANAGER",
+   "page_code": "leave"
+  },
+  {
+   "role_code": "LINE_MANAGER",
+   "page_code": "notices"
+  },
+  {
+   "role_code": "LINE_MANAGER",
+   "page_code": "notifications"
+  },
+  {
+   "role_code": "LINE_MANAGER",
+   "page_code": "overtime"
+  },
+  {
+   "role_code": "LINE_MANAGER",
+   "page_code": "performance"
+  },
+  {
+   "role_code": "LINE_MANAGER",
+   "page_code": "performance-cycle-detail"
+  },
+  {
+   "role_code": "LINE_MANAGER",
+   "page_code": "reports"
+  },
+  {
+   "role_code": "LINE_MANAGER",
+   "page_code": "training"
+  },
+  {
+   "role_code": "LINE_MANAGER",
+   "page_code": "travel"
+  },
+  {
+   "role_code": "LINE_MANAGER",
+   "page_code": "workflow"
+  },
+  {
+   "role_code": "LINE_MANAGER",
+   "page_code": "workflow-case-detail"
+  },
+  {
+   "role_code": "LINE_MANAGER",
+   "page_code": "workspace"
+  },
+  {
+   "role_code": "ONBOARDING_CLERK",
+   "page_code": "account"
+  },
+  {
+   "role_code": "ONBOARDING_CLERK",
+   "page_code": "employee-detail"
+  },
+  {
+   "role_code": "ONBOARDING_CLERK",
+   "page_code": "hr-employees"
+  },
+  {
+   "role_code": "ONBOARDING_CLERK",
+   "page_code": "workflow"
+  },
+  {
+   "role_code": "ONBOARDING_CLERK",
+   "page_code": "workflow-case-detail"
+  },
+  {
+   "role_code": "ONBOARDING_CLERK",
+   "page_code": "workspace"
+  },
+  {
+   "role_code": "PAYROLL_APPROVER",
+   "page_code": "account"
+  },
+  {
+   "role_code": "PAYROLL_APPROVER",
+   "page_code": "dashboard"
+  },
+  {
+   "role_code": "PAYROLL_APPROVER",
+   "page_code": "notifications"
+  },
+  {
+   "role_code": "PAYROLL_APPROVER",
+   "page_code": "payroll"
+  },
+  {
+   "role_code": "PAYROLL_APPROVER",
+   "page_code": "payroll-run-detail"
+  },
+  {
+   "role_code": "PAYROLL_APPROVER",
+   "page_code": "reports"
+  },
+  {
+   "role_code": "PAYROLL_APPROVER",
+   "page_code": "workspace"
+  },
+  {
+   "role_code": "PAYROLL_SPECIALIST",
+   "page_code": "account"
+  },
+  {
+   "role_code": "PAYROLL_SPECIALIST",
+   "page_code": "benefits"
+  },
+  {
+   "role_code": "PAYROLL_SPECIALIST",
+   "page_code": "dashboard"
+  },
+  {
+   "role_code": "PAYROLL_SPECIALIST",
+   "page_code": "notifications"
+  },
+  {
+   "role_code": "PAYROLL_SPECIALIST",
+   "page_code": "payroll"
+  },
+  {
+   "role_code": "PAYROLL_SPECIALIST",
+   "page_code": "payroll-run-detail"
+  },
+  {
+   "role_code": "PAYROLL_SPECIALIST",
+   "page_code": "reports"
+  },
+  {
+   "role_code": "PAYROLL_SPECIALIST",
+   "page_code": "workspace"
+  },
+  {
+   "role_code": "RECRUITER",
+   "page_code": "account"
+  },
+  {
+   "role_code": "RECRUITER",
+   "page_code": "dashboard"
+  },
+  {
+   "role_code": "RECRUITER",
+   "page_code": "notices"
+  },
+  {
+   "role_code": "RECRUITER",
+   "page_code": "notifications"
+  },
+  {
+   "role_code": "RECRUITER",
+   "page_code": "recruitment-candidates"
+  },
+  {
+   "role_code": "RECRUITER",
+   "page_code": "recruitment-candidates-by-id"
+  },
+  {
+   "role_code": "RECRUITER",
+   "page_code": "recruitment-requests"
+  },
+  {
+   "role_code": "RECRUITER",
+   "page_code": "reports"
+  },
+  {
+   "role_code": "RECRUITER",
+   "page_code": "workflow"
+  },
+  {
+   "role_code": "RECRUITER",
+   "page_code": "workflow-case-detail"
+  },
+  {
+   "role_code": "RECRUITER",
+   "page_code": "workspace"
+  },
+  {
+   "role_code": "REPORT_VIEWER",
+   "page_code": "account"
+  },
+  {
+   "role_code": "REPORT_VIEWER",
+   "page_code": "dashboard"
+  },
+  {
+   "role_code": "REPORT_VIEWER",
+   "page_code": "notifications"
+  },
+  {
+   "role_code": "REPORT_VIEWER",
+   "page_code": "reports"
+  },
+  {
+   "role_code": "REPORT_VIEWER",
+   "page_code": "workspace"
+  },
+  {
+   "role_code": "SUPER_ADMIN",
+   "page_code": "account"
+  },
+  {
+   "role_code": "SUPER_ADMIN",
+   "page_code": "attendance"
+  },
+  {
+   "role_code": "SUPER_ADMIN",
+   "page_code": "benefits"
+  },
+  {
+   "role_code": "SUPER_ADMIN",
+   "page_code": "dashboard"
+  },
+  {
+   "role_code": "SUPER_ADMIN",
+   "page_code": "employee-detail"
+  },
+  {
+   "role_code": "SUPER_ADMIN",
+   "page_code": "forbidden"
+  },
+  {
+   "role_code": "SUPER_ADMIN",
+   "page_code": "hr-contracts"
+  },
+  {
+   "role_code": "SUPER_ADMIN",
+   "page_code": "hr-contracts-by-id"
+  },
+  {
+   "role_code": "SUPER_ADMIN",
+   "page_code": "hr-departments"
+  },
+  {
+   "role_code": "SUPER_ADMIN",
+   "page_code": "hr-employees"
+  },
+  {
+   "role_code": "SUPER_ADMIN",
+   "page_code": "hr-movements"
+  },
+  {
+   "role_code": "SUPER_ADMIN",
+   "page_code": "hr-movements-by-id"
+  },
+  {
+   "role_code": "SUPER_ADMIN",
+   "page_code": "hr-positions"
+  },
+  {
+   "role_code": "SUPER_ADMIN",
+   "page_code": "leave"
+  },
+  {
+   "role_code": "SUPER_ADMIN",
+   "page_code": "login"
+  },
+  {
+   "role_code": "SUPER_ADMIN",
+   "page_code": "not-found"
+  },
+  {
+   "role_code": "SUPER_ADMIN",
+   "page_code": "notices"
+  },
+  {
+   "role_code": "SUPER_ADMIN",
+   "page_code": "notifications"
+  },
+  {
+   "role_code": "SUPER_ADMIN",
+   "page_code": "overtime"
+  },
+  {
+   "role_code": "SUPER_ADMIN",
+   "page_code": "payroll"
+  },
+  {
+   "role_code": "SUPER_ADMIN",
+   "page_code": "payroll-run-detail"
+  },
+  {
+   "role_code": "SUPER_ADMIN",
+   "page_code": "performance"
+  },
+  {
+   "role_code": "SUPER_ADMIN",
+   "page_code": "performance-cycle-detail"
+  },
+  {
+   "role_code": "SUPER_ADMIN",
+   "page_code": "recruitment-candidates"
+  },
+  {
+   "role_code": "SUPER_ADMIN",
+   "page_code": "recruitment-candidates-by-id"
+  },
+  {
+   "role_code": "SUPER_ADMIN",
+   "page_code": "recruitment-requests"
+  },
+  {
+   "role_code": "SUPER_ADMIN",
+   "page_code": "reports"
+  },
+  {
+   "role_code": "SUPER_ADMIN",
+   "page_code": "system-audit"
+  },
+  {
+   "role_code": "SUPER_ADMIN",
+   "page_code": "system-pages"
+  },
+  {
+   "role_code": "SUPER_ADMIN",
+   "page_code": "system-permissions"
+  },
+  {
+   "role_code": "SUPER_ADMIN",
+   "page_code": "system-roles"
+  },
+  {
+   "role_code": "SUPER_ADMIN",
+   "page_code": "system-settings"
+  },
+  {
+   "role_code": "SUPER_ADMIN",
+   "page_code": "system-users"
+  },
+  {
+   "role_code": "SUPER_ADMIN",
+   "page_code": "training"
+  },
+  {
+   "role_code": "SUPER_ADMIN",
+   "page_code": "travel"
+  },
+  {
+   "role_code": "SUPER_ADMIN",
+   "page_code": "workflow"
+  },
+  {
+   "role_code": "SUPER_ADMIN",
+   "page_code": "workflow-case-detail"
+  },
+  {
+   "role_code": "SUPER_ADMIN",
+   "page_code": "workspace"
+  },
+  {
+   "role_code": "SYSTEM_ADMIN",
+   "page_code": "account"
+  },
+  {
+   "role_code": "SYSTEM_ADMIN",
+   "page_code": "system-audit"
+  },
+  {
+   "role_code": "SYSTEM_ADMIN",
+   "page_code": "system-pages"
+  },
+  {
+   "role_code": "SYSTEM_ADMIN",
+   "page_code": "system-permissions"
+  },
+  {
+   "role_code": "SYSTEM_ADMIN",
+   "page_code": "system-roles"
+  },
+  {
+   "role_code": "SYSTEM_ADMIN",
+   "page_code": "system-settings"
+  },
+  {
+   "role_code": "SYSTEM_ADMIN",
+   "page_code": "system-users"
+  },
+  {
+   "role_code": "SYSTEM_ADMIN",
+   "page_code": "workspace"
+  },
+  {
+   "role_code": "TRAINING_ADMIN",
+   "page_code": "account"
+  },
+  {
+   "role_code": "TRAINING_ADMIN",
+   "page_code": "dashboard"
+  },
+  {
+   "role_code": "TRAINING_ADMIN",
+   "page_code": "notices"
+  },
+  {
+   "role_code": "TRAINING_ADMIN",
+   "page_code": "notifications"
+  },
+  {
+   "role_code": "TRAINING_ADMIN",
+   "page_code": "reports"
+  },
+  {
+   "role_code": "TRAINING_ADMIN",
+   "page_code": "training"
+  },
+  {
+   "role_code": "TRAINING_ADMIN",
+   "page_code": "workspace"
+  }
+ ],
+ "pages": [
+  {
+   "page_code": "account",
+   "parent_code": "menu-group-848b1b96e1e8429b",
+   "detail_of": null
+  },
+  {
+   "page_code": "attendance",
+   "parent_code": "menu-group-f4ba5f5964570996",
+   "detail_of": null
+  },
+  {
+   "page_code": "benefits",
+   "parent_code": "menu-group-848b1b96e1e8429b",
+   "detail_of": null
+  },
+  {
+   "page_code": "dashboard",
+   "parent_code": "menu-group-0853bf3c01440ea8",
+   "detail_of": null
+  },
+  {
+   "page_code": "employee-detail",
+   "parent_code": null,
+   "detail_of": "hr-employees"
+  },
+  {
+   "page_code": "forbidden",
+   "parent_code": null,
+   "detail_of": null
+  },
+  {
+   "page_code": "hr-contracts",
+   "parent_code": "menu-group-a88316fab089cc26",
+   "detail_of": null
+  },
+  {
+   "page_code": "hr-contracts-by-id",
+   "parent_code": null,
+   "detail_of": "hr-contracts"
+  },
+  {
+   "page_code": "hr-departments",
+   "parent_code": "menu-group-5635374f91ba9726",
+   "detail_of": null
+  },
+  {
+   "page_code": "hr-employees",
+   "parent_code": "menu-group-f60282c6d68918d5",
+   "detail_of": null
+  },
+  {
+   "page_code": "hr-movements",
+   "parent_code": "menu-group-f60282c6d68918d5",
+   "detail_of": null
+  },
+  {
+   "page_code": "hr-movements-by-id",
+   "parent_code": null,
+   "detail_of": "hr-movements"
+  },
+  {
+   "page_code": "hr-positions",
+   "parent_code": "menu-group-71fbda0312128420",
+   "detail_of": null
+  },
+  {
+   "page_code": "leave",
+   "parent_code": "menu-group-0fd48c54661913df",
+   "detail_of": null
+  },
+  {
+   "page_code": "login",
+   "parent_code": null,
+   "detail_of": null
+  },
+  {
+   "page_code": "menu-group-0853bf3c01440ea8",
+   "parent_code": null,
+   "detail_of": null
+  },
+  {
+   "page_code": "menu-group-0bda9371ce1a6ec6",
+   "parent_code": null,
+   "detail_of": null
+  },
+  {
+   "page_code": "menu-group-0fd48c54661913df",
+   "parent_code": null,
+   "detail_of": null
+  },
+  {
+   "page_code": "menu-group-5635374f91ba9726",
+   "parent_code": null,
+   "detail_of": null
+  },
+  {
+   "page_code": "menu-group-71fbda0312128420",
+   "parent_code": null,
+   "detail_of": null
+  },
+  {
+   "page_code": "menu-group-81921395adbe0a05",
+   "parent_code": null,
+   "detail_of": null
+  },
+  {
+   "page_code": "menu-group-81a6855ccf0025ef",
+   "parent_code": null,
+   "detail_of": null
+  },
+  {
+   "page_code": "menu-group-848b1b96e1e8429b",
+   "parent_code": null,
+   "detail_of": null
+  },
+  {
+   "page_code": "menu-group-a88316fab089cc26",
+   "parent_code": null,
+   "detail_of": null
+  },
+  {
+   "page_code": "menu-group-a9a72d3eb2261a6a",
+   "parent_code": null,
+   "detail_of": null
+  },
+  {
+   "page_code": "menu-group-c43daa1f17a2e7af",
+   "parent_code": null,
+   "detail_of": null
+  },
+  {
+   "page_code": "menu-group-cf89a18a21ce0b27",
+   "parent_code": null,
+   "detail_of": null
+  },
+  {
+   "page_code": "menu-group-e8e3a9f93f1f3cd8",
+   "parent_code": null,
+   "detail_of": null
+  },
+  {
+   "page_code": "menu-group-ea62aaa5589f6e5d",
+   "parent_code": null,
+   "detail_of": null
+  },
+  {
+   "page_code": "menu-group-f4ba5f5964570996",
+   "parent_code": null,
+   "detail_of": null
+  },
+  {
+   "page_code": "menu-group-f60282c6d68918d5",
+   "parent_code": null,
+   "detail_of": null
+  },
+  {
+   "page_code": "menu-group-f6c1ea9591de8b37",
+   "parent_code": null,
+   "detail_of": null
+  },
+  {
+   "page_code": "not-found",
+   "parent_code": null,
+   "detail_of": null
+  },
+  {
+   "page_code": "notices",
+   "parent_code": "menu-group-f6c1ea9591de8b37",
+   "detail_of": null
+  },
+  {
+   "page_code": "notifications",
+   "parent_code": "menu-group-848b1b96e1e8429b",
+   "detail_of": null
+  },
+  {
+   "page_code": "overtime",
+   "parent_code": "menu-group-cf89a18a21ce0b27",
+   "detail_of": null
+  },
+  {
+   "page_code": "payroll",
+   "parent_code": "menu-group-81a6855ccf0025ef",
+   "detail_of": null
+  },
+  {
+   "page_code": "payroll-run-detail",
+   "parent_code": null,
+   "detail_of": "payroll"
+  },
+  {
+   "page_code": "performance",
+   "parent_code": "menu-group-c43daa1f17a2e7af",
+   "detail_of": null
+  },
+  {
+   "page_code": "performance-cycle-detail",
+   "parent_code": null,
+   "detail_of": "performance"
+  },
+  {
+   "page_code": "recruitment-candidates",
+   "parent_code": "menu-group-ea62aaa5589f6e5d",
+   "detail_of": null
+  },
+  {
+   "page_code": "recruitment-candidates-by-id",
+   "parent_code": null,
+   "detail_of": "recruitment-candidates"
+  },
+  {
+   "page_code": "recruitment-requests",
+   "parent_code": "menu-group-e8e3a9f93f1f3cd8",
+   "detail_of": null
+  },
+  {
+   "page_code": "reports",
+   "parent_code": "menu-group-81921395adbe0a05",
+   "detail_of": null
+  },
+  {
+   "page_code": "system-audit",
+   "parent_code": "menu-group-848b1b96e1e8429b",
+   "detail_of": null
+  },
+  {
+   "page_code": "system-pages",
+   "parent_code": "menu-group-848b1b96e1e8429b",
+   "detail_of": null
+  },
+  {
+   "page_code": "system-permissions",
+   "parent_code": "menu-group-848b1b96e1e8429b",
+   "detail_of": null
+  },
+  {
+   "page_code": "system-roles",
+   "parent_code": "menu-group-848b1b96e1e8429b",
+   "detail_of": null
+  },
+  {
+   "page_code": "system-settings",
+   "parent_code": "menu-group-848b1b96e1e8429b",
+   "detail_of": null
+  },
+  {
+   "page_code": "system-users",
+   "parent_code": "menu-group-848b1b96e1e8429b",
+   "detail_of": null
+  },
+  {
+   "page_code": "training",
+   "parent_code": "menu-group-a9a72d3eb2261a6a",
+   "detail_of": null
+  },
+  {
+   "page_code": "travel",
+   "parent_code": "menu-group-0bda9371ce1a6ec6",
+   "detail_of": null
+  },
+  {
+   "page_code": "workflow",
+   "parent_code": "menu-group-848b1b96e1e8429b",
+   "detail_of": null
+  },
+  {
+   "page_code": "workflow-case-detail",
+   "parent_code": null,
+   "detail_of": "workflow"
+  },
+  {
+   "page_code": "workspace",
+   "parent_code": null,
+   "detail_of": null
+  }
+ ],
+ "bindings": [
+  {
+   "actor": "A",
+   "capability_code": "*",
+   "anchor_type": "COMPANY",
+   "field_profile": "P3_RESTRICTED",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "A",
+   "capability_code": "*",
+   "anchor_type": "COMPANY",
+   "field_profile": "P3_RESTRICTED",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "A",
+   "capability_code": "iam.audit.export",
+   "anchor_type": "COMPANY",
+   "field_profile": "P2_SENSITIVE",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "A",
+   "capability_code": "iam.audit.read",
+   "anchor_type": "COMPANY",
+   "field_profile": "P2_SENSITIVE",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "A",
+   "capability_code": "iam.binding.manage",
+   "anchor_type": "COMPANY",
+   "field_profile": "P1_INTERNAL",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "A",
+   "capability_code": "iam.field.manage",
+   "anchor_type": "COMPANY",
+   "field_profile": "P2_SENSITIVE",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "A",
+   "capability_code": "iam.menu.manage",
+   "anchor_type": "COMPANY",
+   "field_profile": "P1_INTERNAL",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "A",
+   "capability_code": "iam.page.bind-permission",
+   "anchor_type": "COMPANY",
+   "field_profile": "P1_INTERNAL",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "A",
+   "capability_code": "iam.page.create",
+   "anchor_type": "COMPANY",
+   "field_profile": "P1_INTERNAL",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "A",
+   "capability_code": "iam.page.delete",
+   "anchor_type": "COMPANY",
+   "field_profile": "P1_INTERNAL",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "A",
+   "capability_code": "iam.page.disable",
+   "anchor_type": "COMPANY",
+   "field_profile": "P1_INTERNAL",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "A",
+   "capability_code": "iam.page.publish",
+   "anchor_type": "COMPANY",
+   "field_profile": "P1_INTERNAL",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "A",
+   "capability_code": "iam.page.read",
+   "anchor_type": "COMPANY",
+   "field_profile": "P1_INTERNAL",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "A",
+   "capability_code": "iam.page.sync",
+   "anchor_type": "COMPANY",
+   "field_profile": "P1_INTERNAL",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "A",
+   "capability_code": "iam.page.update",
+   "anchor_type": "COMPANY",
+   "field_profile": "P1_INTERNAL",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "A",
+   "capability_code": "iam.permission.activate",
+   "anchor_type": "COMPANY",
+   "field_profile": "P1_INTERNAL",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "A",
+   "capability_code": "iam.permission.create",
+   "anchor_type": "COMPANY",
+   "field_profile": "P1_INTERNAL",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "A",
+   "capability_code": "iam.permission.read",
+   "anchor_type": "COMPANY",
+   "field_profile": "P1_INTERNAL",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "A",
+   "capability_code": "iam.permission.retire",
+   "anchor_type": "COMPANY",
+   "field_profile": "P1_INTERNAL",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "A",
+   "capability_code": "iam.permission.update",
+   "anchor_type": "COMPANY",
+   "field_profile": "P1_INTERNAL",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "A",
+   "capability_code": "iam.role.assign-users",
+   "anchor_type": "COMPANY",
+   "field_profile": "P2_SENSITIVE",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "A",
+   "capability_code": "iam.role.authorize",
+   "anchor_type": "COMPANY",
+   "field_profile": "P2_SENSITIVE",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "A",
+   "capability_code": "iam.role.copy",
+   "anchor_type": "COMPANY",
+   "field_profile": "P1_INTERNAL",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "A",
+   "capability_code": "iam.role.create",
+   "anchor_type": "COMPANY",
+   "field_profile": "P1_INTERNAL",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "A",
+   "capability_code": "iam.role.delete",
+   "anchor_type": "COMPANY",
+   "field_profile": "P1_INTERNAL",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "A",
+   "capability_code": "iam.role.manage",
+   "anchor_type": "COMPANY",
+   "field_profile": "P1_INTERNAL",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "A",
+   "capability_code": "iam.role.read",
+   "anchor_type": "COMPANY",
+   "field_profile": "P1_INTERNAL",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "A",
+   "capability_code": "iam.role.update",
+   "anchor_type": "COMPANY",
+   "field_profile": "P1_INTERNAL",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "A",
+   "capability_code": "iam.scope.manage",
+   "anchor_type": "COMPANY",
+   "field_profile": "P2_SENSITIVE",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "A",
+   "capability_code": "iam.session.manage",
+   "anchor_type": "SELF",
+   "field_profile": "P0_PUBLIC",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "A",
+   "capability_code": "iam.user.assign-roles",
+   "anchor_type": "COMPANY",
+   "field_profile": "P2_SENSITIVE",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "A",
+   "capability_code": "iam.user.create",
+   "anchor_type": "COMPANY",
+   "field_profile": "P1_INTERNAL",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "A",
+   "capability_code": "iam.user.disable",
+   "anchor_type": "COMPANY",
+   "field_profile": "P1_INTERNAL",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "A",
+   "capability_code": "iam.user.manage",
+   "anchor_type": "COMPANY",
+   "field_profile": "P1_INTERNAL",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "A",
+   "capability_code": "iam.user.read",
+   "anchor_type": "COMPANY",
+   "field_profile": "P1_INTERNAL",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "A",
+   "capability_code": "iam.user.reset-password",
+   "anchor_type": "COMPANY",
+   "field_profile": "P1_INTERNAL",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "A",
+   "capability_code": "iam.user.revoke-session",
+   "anchor_type": "COMPANY",
+   "field_profile": "P1_INTERNAL",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "A",
+   "capability_code": "iam.user.update",
+   "anchor_type": "COMPANY",
+   "field_profile": "P1_INTERNAL",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "A",
+   "capability_code": "platform.feature.manage",
+   "anchor_type": "COMPANY",
+   "field_profile": "P1_INTERNAL",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "A",
+   "capability_code": "platform.import.job.manage",
+   "anchor_type": "COMPANY",
+   "field_profile": "P2_SENSITIVE",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "A",
+   "capability_code": "platform.settings.read",
+   "anchor_type": "COMPANY",
+   "field_profile": "P1_INTERNAL",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "A",
+   "capability_code": "system.dictionary.manage",
+   "anchor_type": "COMPANY",
+   "field_profile": "P1_INTERNAL",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "A",
+   "capability_code": "system.parameter.manage",
+   "anchor_type": "COMPANY",
+   "field_profile": "P2_SENSITIVE",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "A",
+   "capability_code": "system.settings.manage",
+   "anchor_type": "COMPANY",
+   "field_profile": "P2_SENSITIVE",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "A",
+   "capability_code": "time.calendar.manage",
+   "anchor_type": "COMPANY",
+   "field_profile": "P1_INTERNAL",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "H",
+   "capability_code": "benefit.import",
+   "anchor_type": "COMPANY",
+   "field_profile": "P2_SENSITIVE",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "H",
+   "capability_code": "benefit.manage",
+   "anchor_type": "COMPANY",
+   "field_profile": "P2_SENSITIVE",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "H",
+   "capability_code": "benefit.read",
+   "anchor_type": "COMPANY",
+   "field_profile": "P2_SENSITIVE",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "H",
+   "capability_code": "engagement.notice.export",
+   "anchor_type": "COMPANY",
+   "field_profile": "P1_INTERNAL",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "H",
+   "capability_code": "engagement.notice.manage",
+   "anchor_type": "COMPANY",
+   "field_profile": "P1_INTERNAL",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "H",
+   "capability_code": "engagement.notice.publish",
+   "anchor_type": "COMPANY",
+   "field_profile": "P1_INTERNAL",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "H",
+   "capability_code": "engagement.notice.read",
+   "anchor_type": "COMPANY",
+   "field_profile": "P1_INTERNAL",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "H",
+   "capability_code": "iam.field.manage",
+   "anchor_type": "COMPANY",
+   "field_profile": "P2_SENSITIVE",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "H",
+   "capability_code": "iam.menu.manage",
+   "anchor_type": "COMPANY",
+   "field_profile": "P1_INTERNAL",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "H",
+   "capability_code": "iam.permission.read",
+   "anchor_type": "COMPANY",
+   "field_profile": "P1_INTERNAL",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "H",
+   "capability_code": "iam.scope.manage",
+   "anchor_type": "COMPANY",
+   "field_profile": "P2_SENSITIVE",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "H",
+   "capability_code": "iam.session.manage",
+   "anchor_type": "SELF",
+   "field_profile": "P0_PUBLIC",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "H",
+   "capability_code": "iam.user.assign-roles",
+   "anchor_type": "COMPANY",
+   "field_profile": "P2_SENSITIVE",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "H",
+   "capability_code": "iam.user.create",
+   "anchor_type": "COMPANY",
+   "field_profile": "P1_INTERNAL",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "H",
+   "capability_code": "iam.user.disable",
+   "anchor_type": "COMPANY",
+   "field_profile": "P1_INTERNAL",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "H",
+   "capability_code": "iam.user.manage",
+   "anchor_type": "COMPANY",
+   "field_profile": "P1_INTERNAL",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "H",
+   "capability_code": "iam.user.read",
+   "anchor_type": "COMPANY",
+   "field_profile": "P1_INTERNAL",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "H",
+   "capability_code": "iam.user.reset-password",
+   "anchor_type": "COMPANY",
+   "field_profile": "P1_INTERNAL",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "H",
+   "capability_code": "iam.user.revoke-session",
+   "anchor_type": "COMPANY",
+   "field_profile": "P1_INTERNAL",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "H",
+   "capability_code": "iam.user.update",
+   "anchor_type": "COMPANY",
+   "field_profile": "P1_INTERNAL",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "H",
+   "capability_code": "lifecycle.case.read",
+   "anchor_type": "COMPANY",
+   "field_profile": "P1_INTERNAL",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "H",
+   "capability_code": "lifecycle.checklist.manage",
+   "anchor_type": "COMPANY",
+   "field_profile": "P1_INTERNAL",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "H",
+   "capability_code": "lifecycle.contract.manage",
+   "anchor_type": "COMPANY",
+   "field_profile": "P2_SENSITIVE",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "H",
+   "capability_code": "lifecycle.offboard.manage",
+   "anchor_type": "COMPANY",
+   "field_profile": "P2_SENSITIVE",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "H",
+   "capability_code": "lifecycle.onboarding.manage",
+   "anchor_type": "COMPANY",
+   "field_profile": "P2_SENSITIVE",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "H",
+   "capability_code": "lifecycle.probation.manage",
+   "anchor_type": "COMPANY",
+   "field_profile": "P2_SENSITIVE",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "H",
+   "capability_code": "lifecycle.rehire.manage",
+   "anchor_type": "COMPANY",
+   "field_profile": "P2_SENSITIVE",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "H",
+   "capability_code": "lifecycle.secondment.manage",
+   "anchor_type": "COMPANY",
+   "field_profile": "P2_SENSITIVE",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "H",
+   "capability_code": "lifecycle.terms.manage",
+   "anchor_type": "COMPANY",
+   "field_profile": "P3_RESTRICTED",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "H",
+   "capability_code": "lifecycle.transfer.manage",
+   "anchor_type": "COMPANY",
+   "field_profile": "P2_SENSITIVE",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "H",
+   "capability_code": "notification.delivery.manage",
+   "anchor_type": "COMPANY",
+   "field_profile": "P1_INTERNAL",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "H",
+   "capability_code": "notification.read",
+   "anchor_type": "COMPANY",
+   "field_profile": "P1_INTERNAL",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "H",
+   "capability_code": "notification.template.manage",
+   "anchor_type": "COMPANY",
+   "field_profile": "P1_INTERNAL",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "H",
+   "capability_code": "org.position.export",
+   "anchor_type": "COMPANY",
+   "field_profile": "P1_INTERNAL",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "H",
+   "capability_code": "org.position.grade.manage",
+   "anchor_type": "COMPANY",
+   "field_profile": "P1_INTERNAL",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "H",
+   "capability_code": "org.position.import",
+   "anchor_type": "COMPANY",
+   "field_profile": "P1_INTERNAL",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "H",
+   "capability_code": "org.position.manage",
+   "anchor_type": "COMPANY",
+   "field_profile": "P1_INTERNAL",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "H",
+   "capability_code": "org.position.qualification.manage",
+   "anchor_type": "COMPANY",
+   "field_profile": "P1_INTERNAL",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "H",
+   "capability_code": "org.position.read",
+   "anchor_type": "COMPANY",
+   "field_profile": "P1_INTERNAL",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "H",
+   "capability_code": "org.position.staff.read",
+   "anchor_type": "COMPANY",
+   "field_profile": "P1_INTERNAL",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "H",
+   "capability_code": "org.tree.read",
+   "anchor_type": "COMPANY",
+   "field_profile": "P0_PUBLIC",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "H",
+   "capability_code": "org.unit.export",
+   "anchor_type": "COMPANY",
+   "field_profile": "P1_INTERNAL",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "H",
+   "capability_code": "org.unit.import",
+   "anchor_type": "COMPANY",
+   "field_profile": "P1_INTERNAL",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "H",
+   "capability_code": "org.unit.manage",
+   "anchor_type": "COMPANY",
+   "field_profile": "P1_INTERNAL",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "H",
+   "capability_code": "org.unit.read",
+   "anchor_type": "COMPANY",
+   "field_profile": "P1_INTERNAL",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "H",
+   "capability_code": "people.assignment.manage",
+   "anchor_type": "COMPANY",
+   "field_profile": "P1_INTERNAL",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "H",
+   "capability_code": "people.contract.amend",
+   "anchor_type": "COMPANY",
+   "field_profile": "P2_SENSITIVE",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "H",
+   "capability_code": "people.contract.delete",
+   "anchor_type": "COMPANY",
+   "field_profile": "P2_SENSITIVE",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "H",
+   "capability_code": "people.contract.export",
+   "anchor_type": "COMPANY",
+   "field_profile": "P2_SENSITIVE",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "H",
+   "capability_code": "people.contract.import",
+   "anchor_type": "COMPANY",
+   "field_profile": "P2_SENSITIVE",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "H",
+   "capability_code": "people.contract.manage",
+   "anchor_type": "COMPANY",
+   "field_profile": "P2_SENSITIVE",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "H",
+   "capability_code": "people.contract.read",
+   "anchor_type": "COMPANY",
+   "field_profile": "P2_SENSITIVE",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "H",
+   "capability_code": "people.contract.restore",
+   "anchor_type": "COMPANY",
+   "field_profile": "P2_SENSITIVE",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "H",
+   "capability_code": "people.contract.template.manage",
+   "anchor_type": "COMPANY",
+   "field_profile": "P1_INTERNAL",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "H",
+   "capability_code": "people.contract.terminate",
+   "anchor_type": "COMPANY",
+   "field_profile": "P2_SENSITIVE",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "H",
+   "capability_code": "people.document.download",
+   "anchor_type": "COMPANY",
+   "field_profile": "P2_SENSITIVE",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "H",
+   "capability_code": "people.document.read",
+   "anchor_type": "COMPANY",
+   "field_profile": "P2_SENSITIVE",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "H",
+   "capability_code": "people.employee.archive",
+   "anchor_type": "COMPANY",
+   "field_profile": "P2_SENSITIVE",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "H",
+   "capability_code": "people.employee.export",
+   "anchor_type": "COMPANY",
+   "field_profile": "P2_SENSITIVE",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "H",
+   "capability_code": "people.employee.import",
+   "anchor_type": "COMPANY",
+   "field_profile": "P2_SENSITIVE",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "H",
+   "capability_code": "people.employee.manage",
+   "anchor_type": "COMPANY",
+   "field_profile": "P2_SENSITIVE",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "H",
+   "capability_code": "people.employee.read",
+   "anchor_type": "COMPANY",
+   "field_profile": "P2_SENSITIVE",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "H",
+   "capability_code": "people.employee.restore",
+   "anchor_type": "COMPANY",
+   "field_profile": "P2_SENSITIVE",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "H",
+   "capability_code": "performance.appeal.manage",
+   "anchor_type": "COMPANY",
+   "field_profile": "P2_SENSITIVE",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "H",
+   "capability_code": "performance.calibration.manage",
+   "anchor_type": "COMPANY",
+   "field_profile": "P2_SENSITIVE",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "H",
+   "capability_code": "performance.cycle.manage",
+   "anchor_type": "COMPANY",
+   "field_profile": "P1_INTERNAL",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "H",
+   "capability_code": "performance.cycle.read",
+   "anchor_type": "COMPANY",
+   "field_profile": "P1_INTERNAL",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "H",
+   "capability_code": "performance.feedback.manage",
+   "anchor_type": "COMPANY",
+   "field_profile": "P2_SENSITIVE",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "H",
+   "capability_code": "performance.goal.manage",
+   "anchor_type": "COMPANY",
+   "field_profile": "P2_SENSITIVE",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "H",
+   "capability_code": "performance.indicator.manage",
+   "anchor_type": "COMPANY",
+   "field_profile": "P1_INTERNAL",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "H",
+   "capability_code": "performance.report.read",
+   "anchor_type": "COMPANY",
+   "field_profile": "P1_INTERNAL",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "H",
+   "capability_code": "performance.result.publish",
+   "anchor_type": "COMPANY",
+   "field_profile": "P2_SENSITIVE",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "H",
+   "capability_code": "performance.review.manage",
+   "anchor_type": "COMPANY",
+   "field_profile": "P2_SENSITIVE",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "H",
+   "capability_code": "performance.review.submit",
+   "anchor_type": "COMPANY",
+   "field_profile": "P2_SENSITIVE",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "H",
+   "capability_code": "platform.import.job.manage",
+   "anchor_type": "COMPANY",
+   "field_profile": "P2_SENSITIVE",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "H",
+   "capability_code": "platform.settings.read",
+   "anchor_type": "COMPANY",
+   "field_profile": "P1_INTERNAL",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "H",
+   "capability_code": "recruitment.board.read",
+   "anchor_type": "COMPANY",
+   "field_profile": "P1_INTERNAL",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "H",
+   "capability_code": "recruitment.budget.read",
+   "anchor_type": "COMPANY",
+   "field_profile": "P1_INTERNAL",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "H",
+   "capability_code": "recruitment.candidate.convert",
+   "anchor_type": "COMPANY",
+   "field_profile": "P2_SENSITIVE",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "H",
+   "capability_code": "recruitment.candidate.import",
+   "anchor_type": "COMPANY",
+   "field_profile": "P2_SENSITIVE",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "H",
+   "capability_code": "recruitment.candidate.manage",
+   "anchor_type": "COMPANY",
+   "field_profile": "P2_SENSITIVE",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "H",
+   "capability_code": "recruitment.candidate.read",
+   "anchor_type": "COMPANY",
+   "field_profile": "P2_SENSITIVE",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "H",
+   "capability_code": "recruitment.interview.manage",
+   "anchor_type": "COMPANY",
+   "field_profile": "P1_INTERNAL",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "H",
+   "capability_code": "recruitment.offer.accept",
+   "anchor_type": "COMPANY",
+   "field_profile": "P3_RESTRICTED",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "H",
+   "capability_code": "recruitment.offer.manage",
+   "anchor_type": "COMPANY",
+   "field_profile": "P3_RESTRICTED",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "H",
+   "capability_code": "recruitment.requisition.export",
+   "anchor_type": "COMPANY",
+   "field_profile": "P1_INTERNAL",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "H",
+   "capability_code": "recruitment.requisition.manage",
+   "anchor_type": "COMPANY",
+   "field_profile": "P2_SENSITIVE",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "H",
+   "capability_code": "recruitment.requisition.read",
+   "anchor_type": "COMPANY",
+   "field_profile": "P1_INTERNAL",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "H",
+   "capability_code": "recruitment.talent-pool.manage",
+   "anchor_type": "COMPANY",
+   "field_profile": "P2_SENSITIVE",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "H",
+   "capability_code": "reporting.dashboard.read",
+   "anchor_type": "COMPANY",
+   "field_profile": "P1_INTERNAL",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "H",
+   "capability_code": "reporting.definition.manage",
+   "anchor_type": "COMPANY",
+   "field_profile": "P1_INTERNAL",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "H",
+   "capability_code": "reporting.export",
+   "anchor_type": "COMPANY",
+   "field_profile": "P2_SENSITIVE",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "H",
+   "capability_code": "reporting.export.read",
+   "anchor_type": "COMPANY",
+   "field_profile": "P1_INTERNAL",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "H",
+   "capability_code": "reporting.report.read",
+   "anchor_type": "COMPANY",
+   "field_profile": "P2_SENSITIVE",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "H",
+   "capability_code": "reporting.subscription.manage",
+   "anchor_type": "COMPANY",
+   "field_profile": "P1_INTERNAL",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "H",
+   "capability_code": "system.settings.manage",
+   "anchor_type": "COMPANY",
+   "field_profile": "P2_SENSITIVE",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "H",
+   "capability_code": "time.attendance.correct.request",
+   "anchor_type": "COMPANY",
+   "field_profile": "P1_INTERNAL",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "H",
+   "capability_code": "time.attendance.export",
+   "anchor_type": "COMPANY",
+   "field_profile": "P2_SENSITIVE",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "H",
+   "capability_code": "time.attendance.import",
+   "anchor_type": "COMPANY",
+   "field_profile": "P1_INTERNAL",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "H",
+   "capability_code": "time.attendance.manage",
+   "anchor_type": "COMPANY",
+   "field_profile": "P1_INTERNAL",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "H",
+   "capability_code": "time.attendance.read",
+   "anchor_type": "COMPANY",
+   "field_profile": "P1_INTERNAL",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "H",
+   "capability_code": "time.attendance.rule.read",
+   "anchor_type": "COMPANY",
+   "field_profile": "P1_INTERNAL",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "H",
+   "capability_code": "time.calendar.manage",
+   "anchor_type": "COMPANY",
+   "field_profile": "P1_INTERNAL",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "H",
+   "capability_code": "time.calendar.read",
+   "anchor_type": "COMPANY",
+   "field_profile": "P1_INTERNAL",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "H",
+   "capability_code": "time.leave.admin",
+   "anchor_type": "COMPANY",
+   "field_profile": "P2_SENSITIVE",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "H",
+   "capability_code": "time.leave.import",
+   "anchor_type": "COMPANY",
+   "field_profile": "P2_SENSITIVE",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "H",
+   "capability_code": "time.leave.ledger.read",
+   "anchor_type": "COMPANY",
+   "field_profile": "P1_INTERNAL",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "H",
+   "capability_code": "time.leave.policy.manage",
+   "anchor_type": "COMPANY",
+   "field_profile": "P2_SENSITIVE",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "H",
+   "capability_code": "time.leave.policy.read",
+   "anchor_type": "COMPANY",
+   "field_profile": "P1_INTERNAL",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "H",
+   "capability_code": "time.leave.read",
+   "anchor_type": "COMPANY",
+   "field_profile": "P1_INTERNAL",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "H",
+   "capability_code": "time.leave.request.on-behalf",
+   "anchor_type": "COMPANY",
+   "field_profile": "P1_INTERNAL",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "H",
+   "capability_code": "time.leave.type.manage",
+   "anchor_type": "COMPANY",
+   "field_profile": "P1_INTERNAL",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "H",
+   "capability_code": "time.overtime.confirm",
+   "anchor_type": "COMPANY",
+   "field_profile": "P1_INTERNAL",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "H",
+   "capability_code": "time.overtime.manage",
+   "anchor_type": "COMPANY",
+   "field_profile": "P1_INTERNAL",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "H",
+   "capability_code": "time.overtime.read",
+   "anchor_type": "COMPANY",
+   "field_profile": "P1_INTERNAL",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "H",
+   "capability_code": "time.overtime.request",
+   "anchor_type": "COMPANY",
+   "field_profile": "P0_PUBLIC",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "H",
+   "capability_code": "time.punch.import",
+   "anchor_type": "COMPANY",
+   "field_profile": "P1_INTERNAL",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "H",
+   "capability_code": "time.shift.read",
+   "anchor_type": "COMPANY",
+   "field_profile": "P1_INTERNAL",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "H",
+   "capability_code": "time.timeoff.read",
+   "anchor_type": "COMPANY",
+   "field_profile": "P1_INTERNAL",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "H",
+   "capability_code": "time.travel.approve",
+   "anchor_type": "COMPANY",
+   "field_profile": "P1_INTERNAL",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "H",
+   "capability_code": "time.travel.expense",
+   "anchor_type": "COMPANY",
+   "field_profile": "P2_SENSITIVE",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "H",
+   "capability_code": "time.travel.expense.manage",
+   "anchor_type": "COMPANY",
+   "field_profile": "P2_SENSITIVE",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "H",
+   "capability_code": "time.travel.policy.manage",
+   "anchor_type": "COMPANY",
+   "field_profile": "P1_INTERNAL",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "H",
+   "capability_code": "time.travel.policy.read",
+   "anchor_type": "COMPANY",
+   "field_profile": "P1_INTERNAL",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "H",
+   "capability_code": "time.travel.read",
+   "anchor_type": "COMPANY",
+   "field_profile": "P1_INTERNAL",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "H",
+   "capability_code": "time.travel.request",
+   "anchor_type": "COMPANY",
+   "field_profile": "P0_PUBLIC",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "H",
+   "capability_code": "training.completion.manage",
+   "anchor_type": "COMPANY",
+   "field_profile": "P1_INTERNAL",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "H",
+   "capability_code": "training.enrollment.manage",
+   "anchor_type": "COMPANY",
+   "field_profile": "P1_INTERNAL",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "H",
+   "capability_code": "training.plan.manage",
+   "anchor_type": "COMPANY",
+   "field_profile": "P1_INTERNAL",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "H",
+   "capability_code": "training.program.manage",
+   "anchor_type": "COMPANY",
+   "field_profile": "P1_INTERNAL",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "H",
+   "capability_code": "training.program.read",
+   "anchor_type": "COMPANY",
+   "field_profile": "P1_INTERNAL",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "H",
+   "capability_code": "training.record.read",
+   "anchor_type": "COMPANY",
+   "field_profile": "P1_INTERNAL",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "H",
+   "capability_code": "training.report.read",
+   "anchor_type": "COMPANY",
+   "field_profile": "P1_INTERNAL",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "H",
+   "capability_code": "training.session.manage",
+   "anchor_type": "COMPANY",
+   "field_profile": "P1_INTERNAL",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "H",
+   "capability_code": "workflow.case.create",
+   "anchor_type": "COMPANY",
+   "field_profile": "P1_INTERNAL",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "H",
+   "capability_code": "workflow.case.decide",
+   "anchor_type": "CASE",
+   "field_profile": "P1_INTERNAL",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "H",
+   "capability_code": "workflow.case.read",
+   "anchor_type": "COMPANY",
+   "field_profile": "P1_INTERNAL",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "H",
+   "capability_code": "workflow.template.manage",
+   "anchor_type": "COMPANY",
+   "field_profile": "P1_INTERNAL",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "M",
+   "capability_code": "engagement.notice.read",
+   "anchor_type": "MANAGED",
+   "field_profile": "P1_INTERNAL",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "M",
+   "capability_code": "iam.session.manage",
+   "anchor_type": "SELF",
+   "field_profile": "P0_PUBLIC",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "M",
+   "capability_code": "lifecycle.case.read",
+   "anchor_type": "MANAGED",
+   "field_profile": "P1_INTERNAL",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "M",
+   "capability_code": "lifecycle.probation.manage",
+   "anchor_type": "MANAGED",
+   "field_profile": "P2_SENSITIVE",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "M",
+   "capability_code": "lifecycle.transfer.manage",
+   "anchor_type": "MANAGED",
+   "field_profile": "P2_SENSITIVE",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "M",
+   "capability_code": "notification.read",
+   "anchor_type": "MANAGED",
+   "field_profile": "P1_INTERNAL",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "M",
+   "capability_code": "org.position.staff.read",
+   "anchor_type": "MANAGED",
+   "field_profile": "P1_INTERNAL",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "M",
+   "capability_code": "org.tree.read",
+   "anchor_type": "MANAGED",
+   "field_profile": "P0_PUBLIC",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "M",
+   "capability_code": "people.employee.read",
+   "anchor_type": "MANAGED",
+   "field_profile": "P1_INTERNAL",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "M",
+   "capability_code": "performance.cycle.read",
+   "anchor_type": "MANAGED",
+   "field_profile": "P1_INTERNAL",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "M",
+   "capability_code": "performance.feedback.manage",
+   "anchor_type": "MANAGED",
+   "field_profile": "P2_SENSITIVE",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "M",
+   "capability_code": "performance.goal.manage",
+   "anchor_type": "MANAGED",
+   "field_profile": "P2_SENSITIVE",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "M",
+   "capability_code": "performance.review.manage",
+   "anchor_type": "MANAGED",
+   "field_profile": "P2_SENSITIVE",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "M",
+   "capability_code": "performance.review.submit",
+   "anchor_type": "MANAGED",
+   "field_profile": "P2_SENSITIVE",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "M",
+   "capability_code": "recruitment.evaluation.manage",
+   "anchor_type": "MANAGED",
+   "field_profile": "P2_SENSITIVE",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "M",
+   "capability_code": "reporting.dashboard.read",
+   "anchor_type": "MANAGED",
+   "field_profile": "P1_INTERNAL",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "M",
+   "capability_code": "reporting.report.read",
+   "anchor_type": "MANAGED",
+   "field_profile": "P2_SENSITIVE",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "M",
+   "capability_code": "time.attendance.correct.request",
+   "anchor_type": "MANAGED",
+   "field_profile": "P1_INTERNAL",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "M",
+   "capability_code": "time.attendance.read",
+   "anchor_type": "MANAGED",
+   "field_profile": "P1_INTERNAL",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "M",
+   "capability_code": "time.leave.ledger.read",
+   "anchor_type": "MANAGED",
+   "field_profile": "P1_INTERNAL",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "M",
+   "capability_code": "time.leave.read",
+   "anchor_type": "MANAGED",
+   "field_profile": "P1_INTERNAL",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "M",
+   "capability_code": "time.overtime.confirm",
+   "anchor_type": "MANAGED",
+   "field_profile": "P1_INTERNAL",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "M",
+   "capability_code": "time.overtime.read",
+   "anchor_type": "MANAGED",
+   "field_profile": "P1_INTERNAL",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "M",
+   "capability_code": "time.overtime.request",
+   "anchor_type": "MANAGED",
+   "field_profile": "P0_PUBLIC",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "M",
+   "capability_code": "time.shift.schedule.read",
+   "anchor_type": "MANAGED",
+   "field_profile": "P1_INTERNAL",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "M",
+   "capability_code": "time.timeoff.read",
+   "anchor_type": "MANAGED",
+   "field_profile": "P1_INTERNAL",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "M",
+   "capability_code": "time.travel.approve",
+   "anchor_type": "MANAGED",
+   "field_profile": "P1_INTERNAL",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "M",
+   "capability_code": "time.travel.expense",
+   "anchor_type": "MANAGED",
+   "field_profile": "P2_SENSITIVE",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "M",
+   "capability_code": "time.travel.read",
+   "anchor_type": "MANAGED",
+   "field_profile": "P1_INTERNAL",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "M",
+   "capability_code": "time.travel.request",
+   "anchor_type": "MANAGED",
+   "field_profile": "P0_PUBLIC",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "M",
+   "capability_code": "training.feedback.manage",
+   "anchor_type": "MANAGED",
+   "field_profile": "P1_INTERNAL",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "M",
+   "capability_code": "training.report.read",
+   "anchor_type": "MANAGED",
+   "field_profile": "P1_INTERNAL",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "M",
+   "capability_code": "workflow.case.decide",
+   "anchor_type": "MANAGED",
+   "field_profile": "P1_INTERNAL",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "M",
+   "capability_code": "workflow.case.read",
+   "anchor_type": "MANAGED",
+   "field_profile": "P1_INTERNAL",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "P",
+   "capability_code": "benefit.import",
+   "anchor_type": "COMPANY",
+   "field_profile": "P2_SENSITIVE",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "P",
+   "capability_code": "iam.session.manage",
+   "anchor_type": "SELF",
+   "field_profile": "P0_PUBLIC",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "P",
+   "capability_code": "notification.read",
+   "anchor_type": "COMPANY",
+   "field_profile": "P1_INTERNAL",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "P",
+   "capability_code": "payroll.compensation.import",
+   "anchor_type": "COMPANY",
+   "field_profile": "P3_RESTRICTED",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "P",
+   "capability_code": "payroll.compensation.manage",
+   "anchor_type": "COMPANY",
+   "field_profile": "P2_SENSITIVE",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "P",
+   "capability_code": "payroll.compensation.read",
+   "anchor_type": "COMPANY",
+   "field_profile": "P2_SENSITIVE",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "P",
+   "capability_code": "payroll.configuration.manage",
+   "anchor_type": "COMPANY",
+   "field_profile": "P2_SENSITIVE",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "P",
+   "capability_code": "payroll.parameters.read",
+   "anchor_type": "COMPANY",
+   "field_profile": "P2_SENSITIVE",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "P",
+   "capability_code": "people.contract.read",
+   "anchor_type": "COMPANY",
+   "field_profile": "P2_SENSITIVE",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "P",
+   "capability_code": "people.employee.read",
+   "anchor_type": "COMPANY",
+   "field_profile": "P1_INTERNAL",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "P",
+   "capability_code": "platform.import.job.manage",
+   "anchor_type": "COMPANY",
+   "field_profile": "P2_SENSITIVE",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "P",
+   "capability_code": "reporting.dashboard.read",
+   "anchor_type": "COMPANY",
+   "field_profile": "P1_INTERNAL",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "P",
+   "capability_code": "reporting.report.read",
+   "anchor_type": "COMPANY",
+   "field_profile": "P2_SENSITIVE",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "P",
+   "capability_code": "time.overtime.read",
+   "anchor_type": "COMPANY",
+   "field_profile": "P1_INTERNAL",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "P",
+   "capability_code": "time.timeoff.read",
+   "anchor_type": "COMPANY",
+   "field_profile": "P1_INTERNAL",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "Q",
+   "capability_code": "iam.session.manage",
+   "anchor_type": "SELF",
+   "field_profile": "P0_PUBLIC",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "Q",
+   "capability_code": "notification.read",
+   "anchor_type": "COMPANY",
+   "field_profile": "P1_INTERNAL",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "Q",
+   "capability_code": "payroll.compensation.read",
+   "anchor_type": "COMPANY",
+   "field_profile": "P2_SENSITIVE",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "Q",
+   "capability_code": "payroll.configuration.publish",
+   "anchor_type": "COMPANY",
+   "field_profile": "P2_SENSITIVE",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "Q",
+   "capability_code": "payroll.parameters.read",
+   "anchor_type": "COMPANY",
+   "field_profile": "P2_SENSITIVE",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "Q",
+   "capability_code": "payroll.salary-adjustment.manage",
+   "anchor_type": "COMPANY",
+   "field_profile": "P2_SENSITIVE",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "Q",
+   "capability_code": "people.employee.read",
+   "anchor_type": "COMPANY",
+   "field_profile": "P1_INTERNAL",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "Q",
+   "capability_code": "reporting.dashboard.read",
+   "anchor_type": "COMPANY",
+   "field_profile": "P1_INTERNAL",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "Q",
+   "capability_code": "reporting.report.read",
+   "anchor_type": "COMPANY",
+   "field_profile": "P2_SENSITIVE",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "R",
+   "capability_code": "iam.session.manage",
+   "anchor_type": "SELF",
+   "field_profile": "P0_PUBLIC",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "R",
+   "capability_code": "notification.read",
+   "anchor_type": "COMPANY",
+   "field_profile": "P1_INTERNAL",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "R",
+   "capability_code": "payroll.compensation.read",
+   "anchor_type": "COMPANY",
+   "field_profile": "P2_SENSITIVE",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "R",
+   "capability_code": "payroll.configuration.publish",
+   "anchor_type": "COMPANY",
+   "field_profile": "P2_SENSITIVE",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "R",
+   "capability_code": "payroll.parameters.read",
+   "anchor_type": "COMPANY",
+   "field_profile": "P2_SENSITIVE",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "R",
+   "capability_code": "payroll.salary-adjustment.manage",
+   "anchor_type": "COMPANY",
+   "field_profile": "P2_SENSITIVE",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "R",
+   "capability_code": "people.employee.read",
+   "anchor_type": "COMPANY",
+   "field_profile": "P1_INTERNAL",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "R",
+   "capability_code": "reporting.dashboard.read",
+   "anchor_type": "COMPANY",
+   "field_profile": "P1_INTERNAL",
+   "valid_from_date": null,
+   "valid_to_date": null
+  },
+  {
+   "actor": "R",
+   "capability_code": "reporting.report.read",
+   "anchor_type": "COMPANY",
+   "field_profile": "P2_SENSITIVE",
+   "valid_from_date": null,
+   "valid_to_date": null
+  }
+ ]
+}

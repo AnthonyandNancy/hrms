@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Payroll;
 
+use App\Modules\Payroll\Enums\PayrollRunStatus;
 use App\Modules\Payroll\Models\PayrollRun;
 use App\Modules\Payroll\Services\ApprovalService;
 use App\Modules\Payroll\Services\CalculationService;
@@ -60,6 +61,34 @@ final class PayrollHttpLifecycleTest extends PayrollTestCase
         $this->actAs(13);
         $publish = $this->postJson('/v1/payroll/runs/'.$runId.'/publish', [], $this->headers())->assertOk();
         $this->assertSame('PUBLISHED', $publish->json('data.status'));
+    }
+
+    public function test_direct_void_of_closed_regular_run_conflicts_and_leaves_it_unchanged(): void
+    {
+        $base = $this->seedPayrollBase();
+        $run = $this->closedRun($base, '2026-10');
+        $this->registerRunMembership($run, 10, 11, 12, 13);
+        $this->actAs(10);
+
+        $detail = $this->getJson('/v1/payroll/runs/'.(int) $run->id)->assertOk();
+        $this->assertNotContains(
+            'payroll.run.detail.void-correction',
+            (array) $detail->json('data.allowed_actions'),
+        );
+
+        $before = $run->refresh()->getRawOriginal();
+
+        $this->postJson('/v1/payroll/runs/'.(int) $run->id.'/corrections/void', [
+            'reason' => 'Synthetic attempt to void a closed regular run.',
+        ], ['Idempotency-Key' => 'regular-void-conflict-'.$run->id])
+            ->assertStatus(409)
+            ->assertJsonPath('code', 'CONFLICT')
+            ->assertJsonPath('data.reason', 'NOT_CORRECTION_RUN');
+
+        $after = $run->refresh();
+        $this->assertSame($before, $after->getRawOriginal(), 'A rejected void must not change run state, version or timestamps.');
+        $this->assertSame(PayrollRunStatus::CLOSED, $after->status);
+        $this->assertSame((int) $before['snapshot_version'], (int) $after->snapshot_version);
     }
 
     public function test_run_member_can_be_preassigned_over_http_and_is_projected_as_an_allowed_action(): void
@@ -198,5 +227,17 @@ final class PayrollHttpLifecycleTest extends PayrollTestCase
         $approval->approve((int) $run->id, 12);
 
         return $approval->publish((int) $run->id, 13);
+    }
+
+    /**
+     * @param  array{scheme: \App\Modules\Payroll\Models\PayrollScheme, employment_id: int}  $base
+     */
+    private function closedRun(array $base, string $period): PayrollRun
+    {
+        $run = $this->publishedRun($base, $period);
+        $approval = app(ApprovalService::class);
+        $approval->markPaid((int) $run->id, 13, 'DEMO-BANK');
+
+        return $approval->close((int) $run->id, 13);
     }
 }

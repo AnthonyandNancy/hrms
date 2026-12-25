@@ -1,0 +1,268 @@
+{
+  "at": "2026-12-25T04:25:26.149Z",
+  "cleanup": {
+    "method": "official API only; no DML/DDL",
+    "disabledSyntheticUsers": "users id 8-18 all DISABLED; active users returned to 7 seeded identities",
+    "featureFlags": "all five restored to enabled=0",
+    "customRoles": "2 custom R25 roles deleted; roles count 14",
+    "delegation": "delegation 1 revoked active=0; row remains by design/soft state",
+    "activeSyntheticSessions": 0,
+    "finalSmoke": {
+      "roles": 14,
+      "users": 18,
+      "activeUsers": 7,
+      "openCases": 0,
+      "featureFlagsAllZero": true,
+      "customRoles": 0
+    }
+  },
+  "residual": {
+    "reason": "Published payroll, training/performance facts, notices, cases, audit and append-only histories cannot be deleted through supported APIs; no DML was used.",
+    "counts": {
+      "users": {
+        "total": "18",
+        "active": "7",
+        "disabled": "11"
+      },
+      "syntheticUsers": [
+        {
+          "id": "8",
+          "status": "DISABLED",
+          "username": "ai_r25_off_20261225034124"
+        },
+        {
+          "id": "9",
+          "status": "DISABLED",
+          "username": "ai_r25_user_20261225035750"
+        },
+        {
+          "id": "10",
+          "status": "DISABLED",
+          "username": "ai_r25_scope_20261225035942"
+        },
+        {
+          "id": "11",
+          "status": "DISABLED",
+          "username": "ai_r25_iam_20261225040333"
+        },
+        {
+          "id": "12",
+          "status": "DISABLED",
+          "username": "ai_r25_attendance_s_20261225041834"
+        },
+        {
+          "id": "13",
+          "status": "DISABLED",
+          "username": "ai_r25_auditor_20261225041834"
+        },
+        {
+          "id": "14",
+          "status": "DISABLED",
+          "username": "ai_r25_benefits_adm_20261225041834"
+        },
+        {
+          "id": "15",
+          "status": "DISABLED",
+          "username": "ai_r25_hr_specialis_20261225041834"
+        },
+        {
+          "id": "16",
+          "status": "DISABLED",
+          "username": "ai_r25_onboarding_c_20261225041834"
+        },
+        {
+          "id": "17",
+          "status": "DISABLED",
+          "username": "ai_r25_recruiter_20261225041834"
+        },
+        {
+          "id": "18",
+          "status": "DISABLED",
+          "username": "ai_r25_training_adm_20261225041834"
+        }
+      ],
+      "roles": {
+        "n": "14"
+      },
+      "syntheticRoles": [],
+      "departments": [
+        {
+          "id": "108",
+          "code": "AI_R25_DEPT_20261225033911"
+        }
+      ],
+      "positions": [
+        {
+          "id": "1",
+          "code": "AI_R25_POS_20261225033911",
+          "org_unit_id": "108",
+          "status": "ACTIVE"
+        },
+        {
+          "id": "2",
+          "code": "AI_R25_POS_20261225033911_NOORG",
+          "org_unit_id": "999999",
+          "status": "ACTIVE"
+        }
+      ],
+      "employments": [
+        {
+          "id": "1013",
+          "employee_no": "AI_R25_EMP_20261225033911",
+          "status": "PROBATION",
+          "hire_date": "2026-12-25"
+        },
+        {
+          "id": "1014",
+          "employee_no": "AI_R25_ONB_20261225034056",
+          "status": "TERMINATED",
+          "hire_date": "2026-12-25"
+        },
+        {
+          "id": "1015",
+          "employee_no": "AI_R25_REH_20261225034208",
+          "status": "PROBATION",
+          "hire_date": "2027-08-01"
+        },
+        {
+          "id": "1016",
+          "employee_no": "AI_R25_HIRE_20261225035319",
+          "status": "PROBATION",
+          "hire_date": "2027-06-01"
+        },
+        {
+          "id": "1017",
+          "employee_no": "AI_R25_IMP_20261225040333",
+          "status": "ACTIVE",
+          "hire_date": "2026-12-25"
+        }
+      ],
+      "persons": [
+        {
+          "id": "19",
+          "legal_name": "AI_TEST_R25人员_20261225033911"
+        },
+        {
+          "id": "20",
+          "legal_name": "AI_TEST_R25入职人员_20261225034056"
+        },
+        {
+          "id": "21",
+          "legal_name": "AI_TEST R25 候选人 20261225035319"
+        },
+        {
+          "id": "22",
+          "legal_name": "AI_TEST导入员工_0333"
+        }
+      ],
+      "payrollRuns": [
+        {
+          "id": "1",
+          "period": "2027-01",
+          "status": "CANCELLED",
+          "prepared_by": "6"
+        },
+        {
+          "id": "2",
+          "period": "2027-02",
+          "status": "CANCELLED",
+          "prepared_by": "5"
+        },
+        {
+          "id": "3",
+          "period": "2027-03",
+          "status": "CLOSED",
+          "prepared_by": "5"
+        }
+      ],
+      "payslips": {
+        "n": "39"
+      },
+      "trainingSessions": [
+        {
+          "id": "1",
+          "status": "SCHEDULED"
+        },
+        {
+          "id": "2",
+          "status": "COMPLETED"
+        },
+        {
+          "id": "3",
+          "status": "SCHEDULED"
+        },
+        {
+          "id": "4",
+          "status": "SCHEDULED"
+        }
+      ],
+      "performanceCycles": [
+        {
+          "id": "1",
+          "status": "PUBLISHED"
+        }
+      ],
+      "notices": [
+        {
+          "id": "1",
+          "status": "PUBLISHED",
+          "revision_no": "1"
+        },
+        {
+          "id": "2",
+          "status": "RETRACTED",
+          "revision_no": "1"
+        },
+        {
+          "id": "3",
+          "status": "DRAFT",
+          "revision_no": "2"
+        },
+        {
+          "id": "4",
+          "status": "RETRACTED",
+          "revision_no": "1"
+        },
+        {
+          "id": "5",
+          "status": "DRAFT",
+          "revision_no": "1"
+        }
+      ],
+      "delegations": [
+        {
+          "id": "1",
+          "principal_user_id": "17",
+          "proxy_user_id": "2",
+          "active": "0",
+          "revoked_at": "2026-12-25 04:24:00"
+        }
+      ],
+      "featureFlags": [
+        {
+          "flag": "payroll_enabled",
+          "enabled": "0"
+        },
+        {
+          "flag": "time_enabled",
+          "enabled": "0"
+        },
+        {
+          "flag": "self_service_enabled",
+          "enabled": "0"
+        },
+        {
+          "flag": "recruitment_enabled",
+          "enabled": "0"
+        },
+        {
+          "flag": "export_enabled",
+          "enabled": "0"
+        }
+      ],
+      "openCases": {
+        "n": "0"
+      }
+    }
+  }
+}

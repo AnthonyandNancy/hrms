@@ -1,0 +1,44 @@
+{
+  "at": "2026-12-25T05:50:00Z",
+  "method": "read-only DB queries + official API only; no DML/DDL",
+  "afterTests": ["batch11-historical-readonly.cjs", "playwright-mcp-direct-4.json"],
+  "writesByRound2": [
+    {
+      "what": "synthetic person id 23 created via official POST /v1/persons with mobile and id_number to verify BUG-0168",
+      "legal_name": "AI_TEST_R25_ENC_CHECK_202612251355",
+      "email": "ai_r25_enc_202612251355@example.test",
+      "idempotencyKeyRow": 345,
+      "response_status": "201",
+      "auditEventId": 441,
+      "request_id": "01MANVRZD8QRTNR8T4R6VFRSRP",
+      "mobileCiphertextLength": 228,
+      "idNumberCiphertextLength": 228,
+      "iamUserCreated": false,
+      "cleanup": "no delete API used; disclosed as synthetic residual per report §17-18"
+    }
+  ],
+  "otherProbes": {
+    "BUG-0172 leave preview/submit guard comparison": "submit rejected 422 EMPLOYMENT_NOT_ACTIVE before any write; cases=21, leave_ledger_entries=22, leave_request_projections=1 unchanged",
+    "BUG-0176 invalid void probe": "rejected 409 NOT_CORRECTION_RUN; payroll_runs id 3 signature unchanged",
+    "BUG-0195 invalid host secondment": "rejected 404 NOT_FOUND; assignments 27->27, SECONDMENT 1->1"
+  },
+  "smoke": {
+    "persons": 23,
+    "person23": {
+      "id": 23,
+      "mobileCiphertextLength": 228,
+      "idNumberCiphertextLength": 228
+    },
+    "users": 18,
+    "activeUsers": 7,
+    "roles": 14,
+    "featureFlagsAllZero": true,
+    "syntheticUsersActiveSessions": 0,
+    "cases": 21,
+    "leaveLedgerEntries": 22,
+    "leaveRequestProjections": 1,
+    "workflowInstancesNonTerminal": 0,
+    "activeWorkflowDelegations": 0,
+    "activeReportSubscriptions": 0
+  }
+}

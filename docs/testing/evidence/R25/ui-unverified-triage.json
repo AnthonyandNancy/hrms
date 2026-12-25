@@ -1,0 +1,658 @@
+{
+  "generatedAt": "2026-12-25T05:19:06.268Z",
+  "originalUnverified": 45,
+  "dispositions": {
+    "closed_expected": 11,
+    "blocked_unverified": 1,
+    "closed_harness": 3,
+    "resolved_pass": 17,
+    "closed_direct_probe": 4,
+    "mapped_defect": 9
+  },
+  "retests": {
+    "talent": {
+      "file": "talent-retest.jsonl",
+      "total": 68,
+      "pass": 64,
+      "unverified": 4,
+      "note": "10 of 14 original talent UNVERIFIED now PASS; remaining 4 triaged by direct probes/source"
+    },
+    "time": {
+      "file": "time-retest.jsonl",
+      "total": 92,
+      "pass": 73,
+      "unverified": 19,
+      "note": "base 70 + followup 22; 7 original A-series resolved PASS; remaining 19 triaged to defects/expected/harness"
+    },
+    "direct3": {
+      "file": "playwright-mcp-direct-3.json",
+      "total": 11,
+      "pass": 5,
+      "fail": 6
+    }
+  },
+  "entries": [
+    {
+      "file": "nav.jsonl",
+      "index": 0,
+      "id": "MENU-E",
+      "role": "E",
+      "requestedPath": null,
+      "key": "MENU-E",
+      "disposition": "closed_expected",
+      "reason": "no-role identity E has no menu links (expected)"
+    },
+    {
+      "file": "menus.jsonl",
+      "index": 0,
+      "id": "MENU-E-account",
+      "role": "E",
+      "requestedPath": null,
+      "key": "MENU-E-account",
+      "disposition": "closed_expected",
+      "reason": "duplicate row; no-role E has no account menu (expected)"
+    },
+    {
+      "file": "menus.jsonl",
+      "index": 1,
+      "id": "MENU-E-account",
+      "role": "E",
+      "requestedPath": null,
+      "key": "MENU-E-account",
+      "disposition": "closed_expected",
+      "reason": "duplicate row; no-role E has no account menu (expected)"
+    },
+    {
+      "file": "people.jsonl",
+      "index": 0,
+      "id": "EMP-A-PAST",
+      "role": "A",
+      "requestedPath": null,
+      "key": "EMP-A-PAST",
+      "disposition": "blocked_unverified",
+      "reason": "historical date 2019-12-31 has no dataset; API returns 403, not counted as pass"
+    },
+    {
+      "file": "settled.jsonl",
+      "index": 0,
+      "id": "AUTH-R",
+      "role": "R",
+      "requestedPath": null,
+      "key": "AUTH-R",
+      "disposition": "closed_harness",
+      "reason": "login 429 rate-limit artifact; R identity verified elsewhere"
+    },
+    {
+      "file": "talent.jsonl",
+      "index": 0,
+      "id": "TAL-R-STATUS",
+      "role": "A",
+      "requestedPath": null,
+      "key": "TAL-R-STATUS",
+      "disposition": "closed_expected",
+      "reason": "status select intentionally offers 全部/草稿/审批中/已暂停/已关闭; APPROVED is not an option in REQUISITION_STATUS_OPTIONS"
+    },
+    {
+      "file": "talent.jsonl",
+      "index": 1,
+      "id": "TAL-R-RESET",
+      "role": "A",
+      "requestedPath": null,
+      "key": "TAL-R-RESET",
+      "disposition": "resolved_pass",
+      "reason": "rerun with current synthetic data PASS in talent-retest/time-retest"
+    },
+    {
+      "file": "talent.jsonl",
+      "index": 2,
+      "id": "TAL-R-CREATE",
+      "role": "A",
+      "requestedPath": null,
+      "key": "TAL-R-CREATE",
+      "disposition": "closed_direct_probe",
+      "reason": "direct MCP D22: owner picker loaded 21 visible options; prior openedPicker=false was timing"
+    },
+    {
+      "file": "talent.jsonl",
+      "index": 3,
+      "id": "TAL-R-DETAIL",
+      "role": "A",
+      "requestedPath": null,
+      "key": "TAL-R-DETAIL",
+      "disposition": "resolved_pass",
+      "reason": "rerun with current synthetic data PASS in talent-retest/time-retest"
+    },
+    {
+      "file": "talent.jsonl",
+      "index": 4,
+      "id": "TAL-C-RESET",
+      "role": "A",
+      "requestedPath": null,
+      "key": "TAL-C-RESET",
+      "disposition": "resolved_pass",
+      "reason": "rerun with current synthetic data PASS in talent-retest/time-retest"
+    },
+    {
+      "file": "talent.jsonl",
+      "index": 5,
+      "id": "TAL-C-LIST",
+      "role": "A",
+      "requestedPath": null,
+      "key": "TAL-C-LIST",
+      "disposition": "resolved_pass",
+      "reason": "rerun with current synthetic data PASS in talent-retest/time-retest"
+    },
+    {
+      "file": "talent.jsonl",
+      "index": 6,
+      "id": "TAL-C-PIPELINE",
+      "role": "A",
+      "requestedPath": null,
+      "key": "TAL-C-PIPELINE",
+      "disposition": "resolved_pass",
+      "reason": "rerun with current synthetic data PASS in talent-retest/time-retest"
+    },
+    {
+      "file": "talent.jsonl",
+      "index": 7,
+      "id": "TAL-C-LIST-RETURN",
+      "role": "A",
+      "requestedPath": null,
+      "key": "TAL-C-LIST-RETURN",
+      "disposition": "resolved_pass",
+      "reason": "rerun with current synthetic data PASS in talent-retest/time-retest"
+    },
+    {
+      "file": "talent.jsonl",
+      "index": 8,
+      "id": "TAL-C-DETAIL",
+      "role": "A",
+      "requestedPath": null,
+      "key": "TAL-C-DETAIL",
+      "disposition": "resolved_pass",
+      "reason": "rerun with current synthetic data PASS in talent-retest/time-retest"
+    },
+    {
+      "file": "talent.jsonl",
+      "index": 9,
+      "id": "TAL-P-RESET",
+      "role": "A",
+      "requestedPath": null,
+      "key": "TAL-P-RESET",
+      "disposition": "resolved_pass",
+      "reason": "rerun with current synthetic data PASS in talent-retest/time-retest"
+    },
+    {
+      "file": "talent.jsonl",
+      "index": 10,
+      "id": "TAL-P-DETAIL",
+      "role": "A",
+      "requestedPath": null,
+      "key": "TAL-P-DETAIL",
+      "disposition": "resolved_pass",
+      "reason": "rerun with current synthetic data PASS in talent-retest/time-retest"
+    },
+    {
+      "file": "talent.jsonl",
+      "index": 11,
+      "id": "TAL-T-IMMUTABLE",
+      "role": "A",
+      "requestedPath": null,
+      "key": "TAL-T-IMMUTABLE",
+      "disposition": "resolved_pass",
+      "reason": "rerun with current synthetic data PASS in talent-retest/time-retest"
+    },
+    {
+      "file": "talent.jsonl",
+      "index": 12,
+      "id": "TAL-T-SESSION",
+      "role": "A",
+      "requestedPath": null,
+      "key": "TAL-T-SESSION",
+      "disposition": "closed_direct_probe",
+      "reason": "direct MCP D23: form has 8 fields incl start/end time; el-time-picker does not forward data-testid"
+    },
+    {
+      "file": "talent.jsonl",
+      "index": 13,
+      "id": "TAL-T-DETAIL",
+      "role": "A",
+      "requestedPath": null,
+      "key": "TAL-T-DETAIL",
+      "disposition": "mapped_defect",
+      "reason": "BUG-0222: future sessions require changing business date; API returns 1 at as_of=2027-01-10, UI stays 2026-12-25"
+    },
+    {
+      "file": "time.jsonl",
+      "index": 0,
+      "id": "R25-TIME-A11",
+      "role": "A",
+      "requestedPath": null,
+      "key": "R25-TIME-A11",
+      "disposition": "resolved_pass",
+      "reason": "rerun with current synthetic data PASS in talent-retest/time-retest"
+    },
+    {
+      "file": "time.jsonl",
+      "index": 1,
+      "id": "R25-TIME-A12",
+      "role": "A",
+      "requestedPath": null,
+      "key": "R25-TIME-A12",
+      "disposition": "resolved_pass",
+      "reason": "rerun with current synthetic data PASS in talent-retest/time-retest"
+    },
+    {
+      "file": "time.jsonl",
+      "index": 2,
+      "id": "R25-TIME-A13",
+      "role": "A",
+      "requestedPath": null,
+      "key": "R25-TIME-A13",
+      "disposition": "resolved_pass",
+      "reason": "rerun with current synthetic data PASS in talent-retest/time-retest"
+    },
+    {
+      "file": "time.jsonl",
+      "index": 3,
+      "id": "R25-TIME-A14",
+      "role": "A",
+      "requestedPath": null,
+      "key": "R25-TIME-A14",
+      "disposition": "resolved_pass",
+      "reason": "rerun with current synthetic data PASS in talent-retest/time-retest"
+    },
+    {
+      "file": "time.jsonl",
+      "index": 4,
+      "id": "R25-TIME-A15",
+      "role": "A",
+      "requestedPath": null,
+      "key": "R25-TIME-A15",
+      "disposition": "closed_expected",
+      "reason": "devices tab is intentionally hidden when devices list is empty (AttendanceWorkspacePage.vue:175,221)"
+    },
+    {
+      "file": "time.jsonl",
+      "index": 5,
+      "id": "R25-TIME-A16",
+      "role": "A",
+      "requestedPath": null,
+      "key": "R25-TIME-A16",
+      "disposition": "resolved_pass",
+      "reason": "rerun with current synthetic data PASS in talent-retest/time-retest"
+    },
+    {
+      "file": "time.jsonl",
+      "index": 6,
+      "id": "R25-TIME-A17",
+      "role": "A",
+      "requestedPath": null,
+      "key": "R25-TIME-A17",
+      "disposition": "resolved_pass",
+      "reason": "rerun with current synthetic data PASS in talent-retest/time-retest"
+    },
+    {
+      "file": "time.jsonl",
+      "index": 7,
+      "id": "R25-TIME-A18",
+      "role": "A",
+      "requestedPath": null,
+      "key": "R25-TIME-A18",
+      "disposition": "resolved_pass",
+      "reason": "rerun with current synthetic data PASS in talent-retest/time-retest"
+    },
+    {
+      "file": "time.jsonl",
+      "index": 8,
+      "id": "R25-TIME-L02",
+      "role": "A",
+      "requestedPath": null,
+      "key": "R25-TIME-L02",
+      "disposition": "closed_expected",
+      "reason": "filters render when a subject ledger is selected; direct D21 observed 4 filter buttons/counts; prior empty-ledger precondition"
+    },
+    {
+      "file": "time.jsonl",
+      "index": 9,
+      "id": "R25-TIME-L03",
+      "role": "A",
+      "requestedPath": null,
+      "key": "R25-TIME-L03",
+      "disposition": "closed_expected",
+      "reason": "same as L02"
+    },
+    {
+      "file": "time.jsonl",
+      "index": 10,
+      "id": "R25-TIME-L04",
+      "role": "A",
+      "requestedPath": null,
+      "key": "R25-TIME-L04",
+      "disposition": "closed_expected",
+      "reason": "same as L02"
+    },
+    {
+      "file": "time.jsonl",
+      "index": 11,
+      "id": "R25-TIME-L05",
+      "role": "A",
+      "requestedPath": null,
+      "key": "R25-TIME-L05",
+      "disposition": "closed_expected",
+      "reason": "same as L02"
+    },
+    {
+      "file": "time.jsonl",
+      "index": 12,
+      "id": "R25-TIME-L10",
+      "role": "A",
+      "requestedPath": null,
+      "key": "R25-TIME-L10",
+      "disposition": "mapped_defect",
+      "reason": "BUG-0222: leave-request-as-of selection does not commit (value empty, no as_of request)"
+    },
+    {
+      "file": "time.jsonl",
+      "index": 13,
+      "id": "R25-TIME-L11",
+      "role": "A",
+      "requestedPath": null,
+      "key": "R25-TIME-L11",
+      "disposition": "mapped_defect",
+      "reason": "BUG-0222 downstream: cannot set date so clear-date step has no previousDateSelected"
+    },
+    {
+      "file": "time.jsonl",
+      "index": 14,
+      "id": "R25-TIME-L19",
+      "role": "A",
+      "requestedPath": null,
+      "key": "R25-TIME-L19",
+      "disposition": "mapped_defect",
+      "reason": "BUG-0220: reports tab uses nonexistent time.leave.report.read; alternative balance-panel 假期汇总 works (L26/L27)"
+    },
+    {
+      "file": "time.jsonl",
+      "index": 15,
+      "id": "R25-TIME-L20",
+      "role": "A",
+      "requestedPath": null,
+      "key": "R25-TIME-L20",
+      "disposition": "mapped_defect",
+      "reason": "BUG-0220 downstream: reports tab unreachable; summary via balance panel L27 passes"
+    },
+    {
+      "file": "time.jsonl",
+      "index": 16,
+      "id": "R25-TIME-O02",
+      "role": "A",
+      "requestedPath": null,
+      "key": "R25-TIME-O02",
+      "disposition": "closed_expected",
+      "reason": "only policy effective 2027-01-01; on business date 2026-12-25 hasPolicy=false hides register button by design"
+    },
+    {
+      "file": "time.jsonl",
+      "index": 17,
+      "id": "R25-TIME-O09",
+      "role": "A",
+      "requestedPath": null,
+      "key": "R25-TIME-O09",
+      "disposition": "closed_direct_probe",
+      "reason": "direct MCP D24: form has 8 fields incl 生效开始/生效结束; el-date-picker does not forward data-testid"
+    },
+    {
+      "file": "time.jsonl",
+      "index": 18,
+      "id": "R25-TIME-T14",
+      "role": "A",
+      "requestedPath": null,
+      "key": "R25-TIME-T14",
+      "disposition": "closed_direct_probe",
+      "reason": "direct MCP D26: missing end date shows local error and sends 0 summary requests; prior TimeoutError was test overlay timing"
+    },
+    {
+      "file": "time.jsonl",
+      "index": 19,
+      "id": "R25-TIME-T17",
+      "role": "A",
+      "requestedPath": null,
+      "key": "R25-TIME-T17",
+      "disposition": "mapped_defect",
+      "reason": "BUG-0221: after successful report query, reset leaves stale asOf/sourceHash visible with validation error"
+    },
+    {
+      "file": "time.jsonl",
+      "index": 20,
+      "id": "R25-TIME-A22",
+      "role": "A",
+      "requestedPath": null,
+      "key": "R25-TIME-A22",
+      "disposition": "mapped_defect",
+      "reason": "BUG-0223: shift drawer shows 4 buttons (取消/创建班次/取消/保存); footer default 保存 unhandled"
+    },
+    {
+      "file": "time.jsonl",
+      "index": 21,
+      "id": "R25-TIME-L23",
+      "role": "A",
+      "requestedPath": null,
+      "key": "R25-TIME-L23",
+      "disposition": "mapped_defect",
+      "reason": "BUG-0222 downstream: calendar day selection does not set leave-request-as-of"
+    },
+    {
+      "file": "time.jsonl",
+      "index": 22,
+      "id": "R25-TIME-L24",
+      "role": "A",
+      "requestedPath": null,
+      "key": "R25-TIME-L24",
+      "disposition": "mapped_defect",
+      "reason": "BUG-0222 downstream: date cannot be set so clear-date fails"
+    },
+    {
+      "file": "time.jsonl",
+      "index": 23,
+      "id": "R25-TIME-T20",
+      "role": "A",
+      "requestedPath": null,
+      "key": "R25-TIME-T20",
+      "disposition": "closed_harness",
+      "reason": "travel report uses v-model; direct D18 and manual date entry set values; prior Error while setting date is automation overlay"
+    },
+    {
+      "file": "time.jsonl",
+      "index": 24,
+      "id": "R25-TIME-RT15",
+      "role": "A",
+      "requestedPath": null,
+      "key": "R25-TIME-RT15",
+      "disposition": "closed_harness",
+      "reason": "same travel date picker v-model; prior Error is automation overlay"
+    },
+    {
+      "file": "page-sweep.jsonl",
+      "index": 0,
+      "id": null,
+      "role": "A",
+      "requestedPath": "/system/pages/dashboard/permissions",
+      "key": "page-sweep:/system/pages/dashboard/permissions",
+      "disposition": "closed_expected",
+      "reason": "admin permission subpage inherits system-pages and loads correctly; taxonomy artifact"
+    }
+  ],
+  "retestUnverified": {
+    "total": 23,
+    "dispositions": {
+      "closed_expected": 4,
+      "closed_direct_probe": 8,
+      "mapped_defect": 9,
+      "closed_harness": 2
+    },
+    "entries": [
+      {
+        "file": "talent-retest.jsonl",
+        "id": "TAL-R-STATUS",
+        "status": "UNVERIFIED",
+        "disposition": "closed_expected",
+        "reason": "status select intentionally omits APPROVED (REQUISITION_STATUS_OPTIONS)"
+      },
+      {
+        "file": "talent-retest.jsonl",
+        "id": "TAL-R-CREATE",
+        "status": "UNVERIFIED",
+        "disposition": "closed_direct_probe",
+        "reason": "direct MCP D22: owner picker loaded 21 visible options"
+      },
+      {
+        "file": "talent-retest.jsonl",
+        "id": "TAL-T-SESSION",
+        "status": "UNVERIFIED",
+        "disposition": "closed_direct_probe",
+        "reason": "direct MCP D23: 8 fields incl start/end time; el-time-picker not forwarding data-testid"
+      },
+      {
+        "file": "talent-retest.jsonl",
+        "id": "TAL-T-DETAIL",
+        "status": "UNVERIFIED",
+        "disposition": "mapped_defect",
+        "reason": "BUG-0222: business date cannot be changed; API has 1 session at as_of=2027-01-10 but UI stuck at 2026-12-25"
+      },
+      {
+        "file": "time-retest.jsonl",
+        "id": "R25-TIME-A15",
+        "status": "UNVERIFIED",
+        "disposition": "closed_expected",
+        "reason": "devices tab hidden by design when no devices (AttendanceWorkspacePage.vue:175)"
+      },
+      {
+        "file": "time-retest.jsonl",
+        "id": "R25-TIME-L02",
+        "status": "UNVERIFIED",
+        "disposition": "closed_direct_probe",
+        "reason": "direct MCP D21: 4 filters/counts visible after selecting subject"
+      },
+      {
+        "file": "time-retest.jsonl",
+        "id": "R25-TIME-L03",
+        "status": "UNVERIFIED",
+        "disposition": "closed_direct_probe",
+        "reason": "same as L02"
+      },
+      {
+        "file": "time-retest.jsonl",
+        "id": "R25-TIME-L04",
+        "status": "UNVERIFIED",
+        "disposition": "closed_direct_probe",
+        "reason": "same as L02"
+      },
+      {
+        "file": "time-retest.jsonl",
+        "id": "R25-TIME-L05",
+        "status": "UNVERIFIED",
+        "disposition": "closed_direct_probe",
+        "reason": "same as L02"
+      },
+      {
+        "file": "time-retest.jsonl",
+        "id": "R25-TIME-L10",
+        "status": "UNVERIFIED",
+        "disposition": "mapped_defect",
+        "reason": "BUG-0222: leave-request-as-of selection not committed"
+      },
+      {
+        "file": "time-retest.jsonl",
+        "id": "R25-TIME-L11",
+        "status": "UNVERIFIED",
+        "disposition": "mapped_defect",
+        "reason": "BUG-0222 downstream: date never set, clear-date fails"
+      },
+      {
+        "file": "time-retest.jsonl",
+        "id": "R25-TIME-L19",
+        "status": "UNVERIFIED",
+        "disposition": "mapped_defect",
+        "reason": "BUG-0220: reports tab uses nonexistent capability; balance-panel summary works (L26/L27)"
+      },
+      {
+        "file": "time-retest.jsonl",
+        "id": "R25-TIME-L20",
+        "status": "UNVERIFIED",
+        "disposition": "mapped_defect",
+        "reason": "BUG-0220 downstream: reports tab unreachable; L27 summary via balance panel passes"
+      },
+      {
+        "file": "time-retest.jsonl",
+        "id": "R25-TIME-O02",
+        "status": "UNVERIFIED",
+        "disposition": "closed_expected",
+        "reason": "only policy effective 2027-01-01; on business date 2026-12-25 hasPolicy=false hides button by design"
+      },
+      {
+        "file": "time-retest.jsonl",
+        "id": "R25-TIME-O09",
+        "status": "UNVERIFIED",
+        "disposition": "closed_direct_probe",
+        "reason": "direct MCP D24: 8 fields incl effective start/end; el-date-picker not forwarding data-testid"
+      },
+      {
+        "file": "time-retest.jsonl",
+        "id": "R25-TIME-T14",
+        "status": "UNVERIFIED",
+        "disposition": "closed_direct_probe",
+        "reason": "direct MCP D26: start-only query shows local error and sends 0 summary requests"
+      },
+      {
+        "file": "time-retest.jsonl",
+        "id": "R25-TIME-T17",
+        "status": "UNVERIFIED",
+        "disposition": "mapped_defect",
+        "reason": "BUG-0221: after successful query reset leaves stale asOf/sourceHash with validation error"
+      },
+      {
+        "file": "time-retest.jsonl",
+        "id": "R25-TIME-A22",
+        "status": "UNVERIFIED",
+        "disposition": "mapped_defect",
+        "reason": "BUG-0223: shift drawer renders 4 buttons (取消/创建班次/取消/保存)"
+      },
+      {
+        "file": "time-retest.jsonl",
+        "id": "R25-TIME-L23",
+        "status": "UNVERIFIED",
+        "disposition": "mapped_defect",
+        "reason": "BUG-0222 downstream: calendar day selection does not set leave-request-as-of"
+      },
+      {
+        "file": "time-retest.jsonl",
+        "id": "R25-TIME-L24",
+        "status": "UNVERIFIED",
+        "disposition": "mapped_defect",
+        "reason": "BUG-0222 downstream: date cannot be set so clear fails"
+      },
+      {
+        "file": "time-retest.jsonl",
+        "id": "R25-TIME-O12",
+        "status": "UNVERIFIED",
+        "disposition": "closed_expected",
+        "reason": "test expected no-policy state but policy version 1 exists in DB; current-date policy list has 1 row; unconfigured only when none configured"
+      },
+      {
+        "file": "time-retest.jsonl",
+        "id": "R25-TIME-T20",
+        "status": "UNVERIFIED",
+        "disposition": "closed_harness",
+        "reason": "travel-report uses v-model; direct D18/manual entry works; setting date error is automation overlay"
+      },
+      {
+        "file": "time-retest.jsonl",
+        "id": "R25-TIME-RT15",
+        "status": "UNVERIFIED",
+        "disposition": "closed_harness",
+        "reason": "same travel date picker v-model; automation Error while setting date"
+      }
+    ]
+  }
+}

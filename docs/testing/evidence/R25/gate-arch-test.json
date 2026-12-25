@@ -1,0 +1,11 @@
+{
+ "name": "arch-test",
+ "start": "2026-12-25T02:18:10.168Z",
+ "end": "2026-12-25T02:18:13.222Z",
+ "exit": 0,
+ "signal": null,
+ "summary": [
+  "Warnings (non-blocking): 7",
+  "Module boundaries OK."
+ ]
+}
