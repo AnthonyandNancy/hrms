@@ -1,0 +1,163 @@
+{
+  "generatedAt": "2026-12-27T15:06:29.732Z",
+  "failed": [
+    "backend:phpunit",
+    "backend:phpstan"
+  ],
+  "rows": [
+    {
+      "id": "backend:phpunit",
+      "status": 1,
+      "seconds": 1165.8,
+      "log": "gate-all.log",
+      "note": "Deterministic failure: V27RoleAdminApiTest query budget 17, actual 18; 3465/3467 pass, 1 skip."
+    },
+    {
+      "id": "backend:pint",
+      "status": 0,
+      "seconds": 2.472,
+      "log": "backend-pint.log",
+      "note": null
+    },
+    {
+      "id": "backend:phpstan",
+      "status": 1,
+      "seconds": 40.875,
+      "log": "backend-phpstan.log",
+      "note": null
+    },
+    {
+      "id": "backend:capability",
+      "status": 0,
+      "seconds": 0.85,
+      "log": "backend-capability.log",
+      "note": null
+    },
+    {
+      "id": "backend:arch",
+      "status": 0,
+      "seconds": 1.584,
+      "log": "backend-arch.log",
+      "note": null
+    },
+    {
+      "id": "contract:openapi-lint",
+      "status": 0,
+      "seconds": 0.561,
+      "log": "contract-openapi-lint.log",
+      "note": null
+    },
+    {
+      "id": "contract:openapi-validate",
+      "status": 0,
+      "seconds": 2.975,
+      "log": "contract-openapi-validate.log",
+      "note": null
+    },
+    {
+      "id": "contract:actions-check",
+      "status": 0,
+      "seconds": 1.655,
+      "log": "contract-actions-check.log",
+      "note": null
+    },
+    {
+      "id": "contract:action-manifest",
+      "status": 0,
+      "seconds": 1.178,
+      "log": "contract-action-manifest.log",
+      "note": null
+    },
+    {
+      "id": "contract:openapi-check",
+      "status": 0,
+      "seconds": 4.133,
+      "log": "contract-openapi-check.log",
+      "note": null
+    },
+    {
+      "id": "frontend:typecheck",
+      "status": 0,
+      "seconds": 23.274,
+      "log": "frontend-typecheck.log",
+      "note": null
+    },
+    {
+      "id": "frontend:lint",
+      "status": 0,
+      "seconds": 14.533,
+      "log": "frontend-lint.log",
+      "note": null
+    },
+    {
+      "id": "frontend:unit",
+      "status": 0,
+      "seconds": 155.844,
+      "log": "frontend-unit.log",
+      "note": null
+    },
+    {
+      "id": "frontend:build",
+      "status": 0,
+      "seconds": 35.853,
+      "log": "frontend-build.log",
+      "note": null
+    },
+    {
+      "id": "product:page-model",
+      "status": 0,
+      "seconds": 0.181,
+      "log": "product-page-model.log",
+      "note": null
+    },
+    {
+      "id": "product:ui-primitives",
+      "status": 0,
+      "seconds": 0.765,
+      "log": "product-ui-primitives.log",
+      "note": null
+    },
+    {
+      "id": "product:user-copy",
+      "status": 0,
+      "seconds": 0.169,
+      "log": "product-user-copy.log",
+      "note": null
+    },
+    {
+      "id": "product:page-components",
+      "status": 0,
+      "seconds": 0.129,
+      "log": "product-page-components.log",
+      "note": null
+    },
+    {
+      "id": "product:route-coverage",
+      "status": 0,
+      "seconds": 0.306,
+      "log": "product-route-coverage.log",
+      "note": null
+    },
+    {
+      "id": "product:frontend-modules",
+      "status": 0,
+      "seconds": 0.264,
+      "log": "product-frontend-modules.log",
+      "note": null
+    },
+    {
+      "id": "product:single-company",
+      "status": 0,
+      "seconds": 0.811,
+      "log": "product-single-company.log",
+      "note": null
+    },
+    {
+      "id": "e2e:real-evidence",
+      "status": 0,
+      "seconds": 0.113,
+      "log": "e2e-real-evidence.log",
+      "note": null
+    }
+  ]
+}

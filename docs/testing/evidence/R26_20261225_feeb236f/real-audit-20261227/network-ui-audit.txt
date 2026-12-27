@@ -1,0 +1,17 @@
+266. [GET] http://localhost:5180/v1/me => [200] OK
+267. [GET] http://localhost:5180/v1/auth/csrf => [200] OK
+268. [GET] http://localhost:5180/v1/me/permissions => [200] OK
+309. [GET] http://localhost:5180/v1/tasks/my => [200] OK
+310. [GET] http://localhost:5180/v1/engagement/notices?filter=unread&page=1&page_size=1 => [200] OK
+311. [GET] http://localhost:5180/v1/employees?as_of=2026-12-27&page=1&page_size=20&include_archived=0 => [200] OK
+312. [GET] http://localhost:5180/v1/departments?as_of=2026-12-27 => [200] OK
+313. [GET] http://localhost:5180/v1/positions?as_of=2026-12-27 => [200] OK
+314. [GET] http://localhost:5180/v1/departments?as_of=2026-12-27 => [200] OK
+315. [GET] http://localhost:5180/v1/employees?as_of=2026-12-27&q=AI_TEST_NO_SUCH_EMPLOYEE_20261227&page=1&page_size=20&include_archived=0 => [200] OK
+316. [GET] http://localhost:5180/v1/departments?as_of=2026-12-27 => [200] OK
+317. [GET] http://localhost:5180/v1/positions?as_of=2026-12-27 => [200] OK
+318. [GET] http://localhost:5180/v1/employees?as_of=2026-12-27&page=1&page_size=20&include_archived=0 => [200] OK
+319. [GET] http://localhost:5180/v1/departments?as_of=2026-12-27 => [200] OK
+320. [GET] http://localhost:5180/v1/positions?as_of=2026-12-27 => [200] OK
+
+Note: 43 static requests not shown, run with "static" option to see them.

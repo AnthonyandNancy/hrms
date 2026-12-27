@@ -1,0 +1,58 @@
+{
+  "generatedAt": "2026-12-27T15:06:00.000Z",
+  "run": "R26_20261227_live",
+  "syntheticPrefix": "AI_TEST_20261227_R26_",
+  "createdOrChanged": [
+    {
+      "type": "IAM synthetic account",
+      "id": 8,
+      "purpose": "RECRUITER dynamic CASE authorization negative test",
+      "finalStatus": "DISABLED",
+      "finalAuthVersion": 5,
+      "activeSessions": 0
+    },
+    {
+      "type": "IAM role binding history",
+      "userId": 8,
+      "roleCode": "RECRUITER",
+      "currentGenerationBinding": "REVOKED",
+      "historicalActiveGenerationRowsRetained": true,
+      "effectiveBinding": false
+    }
+  ],
+  "businessRowsCreated": {
+    "positions": 0,
+    "assignments": 0,
+    "employmentTerms": 0,
+    "payrollRuns": 0,
+    "overtimeSettlements": 0,
+    "workflowDelegations": 0
+  },
+  "businessRowsRejectedAndVerifiedAbsentOrUnchanged": [
+    "CSRF-less position create",
+    "invalid-org position create",
+    "invalid-position assignment",
+    "salary-bearing direct terms append",
+    "PAYROLL_APPROVER payroll-run create",
+    "PAYROLL_APPROVER overtime settlement",
+    "RECRUITER delegation create",
+    "RECRUITER overtime settlement"
+  ],
+  "databaseSnapshot": {
+    "users": 8,
+    "positions": 0,
+    "payrollRuns": 0,
+    "overtimeSettlements": 0,
+    "workflowDelegations": 0,
+    "auditEvents": 11,
+    "authEvents": 57
+  },
+  "cleanup": {
+    "apiSessionsLoggedOut": true,
+    "browserSessionsLoggedOut": true,
+    "syntheticRecruiterDisabled": true,
+    "syntheticRecruiterActiveSessions": 0,
+    "deletedRows": 0,
+    "reasonNoDelete": "IAM and authentication history are audit facts; the synthetic account remains disabled with no effective role or active session."
+  }
+}
