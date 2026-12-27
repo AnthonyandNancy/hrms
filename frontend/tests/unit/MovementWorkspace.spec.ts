@@ -694,6 +694,7 @@ describe('MovementFormDrawer', () => {
     setDomValue('movement-employee-no', 'SYNTH-ONBOARDING-MANAGER-20')
     setDomValue('movement-effective-date', '2027-01-02')
     setDomValue('movement-work-location', 'Synthetic plant')
+    await flushPromises()
     await wrapper.get('[data-testid="movement-target-org"] > div').trigger('click')
     await flushPromises()
     await wrapper.get('[data-testid="department-option-4"]').trigger('click')
@@ -776,7 +777,9 @@ describe('MovementFormDrawer', () => {
     await wrapper.get('[data-testid="movement-form"]').trigger('submit')
     await flushPromises()
     const picker = wrapper.get('[data-testid="movement-manager-employment"]')
-    expect(picker.element.closest('.el-form-item')?.textContent).toContain('主管在入职日期没有有效主任职，请重新选择。')
+    await vi.waitFor(() => {
+      expect(picker.element.closest('.el-form-item')?.textContent).toContain('主管在入职日期没有有效主任职，请重新选择。')
+    })
     expect(wrapper.getComponent({ name: 'EmployeePicker' }).props('modelValue')).toBe(21)
     expect(wrapper.emitted('created')).toBeUndefined()
     wrapper.unmount()
@@ -803,8 +806,10 @@ describe('MovementFormDrawer', () => {
       expect.objectContaining({ employee_no: 'SYNTH-ONBOARDING-01', submit: true }),
       expect.objectContaining({ idempotencyKey: expect.any(String) }),
     )
-    expect(document.querySelector('[data-testid="movement-work-location"]')?.closest('.el-form-item')?.textContent)
-      .toContain('请选择有效工作地点。')
+    await vi.waitFor(() => {
+      expect(document.querySelector('[data-testid="movement-work-location"]')?.closest('.el-form-item')?.textContent)
+        .toContain('请选择有效工作地点。')
+    })
     wrapper.unmount()
   })
   it('creates a transfer draft with the real contract and keeps 422 field errors inline', async () => {
@@ -842,7 +847,9 @@ describe('MovementFormDrawer', () => {
       },
       expect.objectContaining({ idempotencyKey: expect.any(String) }),
     )
-    expect(document.body.textContent).toContain('目标组织不存在或已停用')
+    await vi.waitFor(() => {
+      expect(document.body.textContent).toContain('目标组织不存在或已停用')
+    })
 
     resource.post.mockResolvedValueOnce({ case_id: 44, case_no: 'CASE-2026-0044', case_type: 'ASSIGNMENT_CHANGE' })
     document.querySelector<HTMLButtonElement>('[data-testid="movement-save-draft"]')?.click()

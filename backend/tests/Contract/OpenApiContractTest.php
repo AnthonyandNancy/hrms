@@ -105,6 +105,40 @@ class OpenApiContractTest extends TestCase
         $this->assertSame('X-CSRF-Token', $spec['components']['securitySchemes']['csrfHeader']['name']);
     }
 
+    public function test_report_operations_document_required_date_and_optional_filters(): void
+    {
+        $spec = $this->parseSpec();
+        $expected = [
+            '/v1/time/attendance/records' => ['employment_id', 'from', 'page', 'page_size', 'to'],
+            '/v1/time/punches' => ['employment_id', 'from', 'page', 'page_size', 'to'],
+            '/v1/time/leave/reports/summary' => ['as_of', 'employment_id', 'from', 'leave_type_id', 'org_unit_id', 'to'],
+            '/v1/travel/reports/summary' => ['department_id', 'employment_id', 'from', 'to'],
+        ];
+
+        foreach ($expected as $path => $expectedNames) {
+            $parameters = $this->path($spec, $path)['get']['parameters'] ?? [];
+            $this->assertIsArray($parameters);
+
+            $documented = [];
+            foreach ($parameters as $parameter) {
+                $this->assertIsArray($parameter);
+                $name = (string) ($parameter['name'] ?? '');
+                $documented[] = $name;
+                $this->assertSame('query', $parameter['in'] ?? null, "{$path} {$name} must be a query parameter.");
+
+                if (in_array($name, ['from', 'to'], true)) {
+                    $this->assertTrue($parameter['required'] ?? false, "{$path} {$name} must be required.");
+                    $this->assertSame('date', $parameter['schema']['format'] ?? null, "{$path} {$name} must use date format.");
+                } else {
+                    $this->assertNotSame(true, $parameter['required'] ?? false, "{$path} {$name} must remain optional.");
+                }
+            }
+
+            sort($documented);
+            $this->assertSame($expectedNames, $documented, "{$path} query parameters drifted from runtime validation.");
+        }
+    }
+
     public function test_dashboard_response_documents_its_bounded_panels(): void
     {
         $spec = $this->parseSpec();

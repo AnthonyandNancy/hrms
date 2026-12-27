@@ -380,7 +380,9 @@ describe('contract workspace', () => {
       }))
       await wrapper.get('[data-testid="contract-save"]').trigger('click')
       await flushPromises()
-      expect(wrapper.get('[data-testid="contract-template-error"]').text()).toContain('所选合同模板未发布。')
+      await vi.waitFor(() => {
+        expect(wrapper.get('[data-testid="contract-template-error"]').text()).toContain('所选合同模板未发布。')
+      })
       expect(wrapper.find('[data-testid="contract-form-drawer"]').exists()).toBe(true)
       await wrapper.get('[data-testid="contract-template"]').setValue('')
       await wrapper.get('[data-testid="contract-save"]').trigger('click')

@@ -12499,7 +12499,13 @@ export interface operations {
     };
     listAttendanceRecords: {
         parameters: {
-            query?: never;
+            query: {
+                employment_id?: number;
+                from: string;
+                to: string;
+                page?: number;
+                page_size?: number;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -12527,7 +12533,13 @@ export interface operations {
     };
     listRawPunches: {
         parameters: {
-            query?: never;
+            query: {
+                employment_id?: number;
+                from: string;
+                to: string;
+                page?: number;
+                page_size?: number;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -12583,7 +12595,14 @@ export interface operations {
     };
     leaveReportSummary: {
         parameters: {
-            query?: never;
+            query: {
+                from: string;
+                to: string;
+                leave_type_id?: number;
+                employment_id?: number;
+                org_unit_id?: number;
+                as_of?: string;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -12639,7 +12658,12 @@ export interface operations {
     };
     travelReportSummary: {
         parameters: {
-            query?: never;
+            query: {
+                from: string;
+                to: string;
+                employment_id?: number;
+                department_id?: number;
+            };
             header?: never;
             path?: never;
             cookie?: never;

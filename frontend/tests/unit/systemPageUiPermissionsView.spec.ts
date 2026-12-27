@@ -211,8 +211,10 @@ describe('system page UI permission administration', () => {
     await flushPromises()
 
     expect(resource.put).not.toHaveBeenCalled()
-    expect(document.body.textContent ?? '').toContain('请输入权限键。')
-    expect(document.body.textContent ?? '').toContain('新增权限项至少需要一个操作键。')
+    await vi.waitFor(() => {
+      expect(document.body.textContent ?? '').toContain('请输入权限键。')
+      expect(document.body.textContent ?? '').toContain('新增权限项至少需要一个操作键。')
+    })
 
     await wrapper.get('[data-testid="page-ui-permission-key"]').setValue('synthetic.custom.ui')
     await wrapper.get('[data-testid="page-ui-permission-save"]').trigger('click')
@@ -220,7 +222,9 @@ describe('system page UI permission administration', () => {
 
     expect(resource.put).not.toHaveBeenCalled()
     expect(wrapper.get('[data-testid="page-ui-permission-key"]').isVisible()).toBe(true)
-    expect(document.body.textContent ?? '').toContain('新增权限项至少需要一个操作键。')
+    await vi.waitFor(() => {
+      expect(document.body.textContent ?? '').toContain('新增权限项至少需要一个操作键。')
+    })
     wrapper.unmount()
   })
 

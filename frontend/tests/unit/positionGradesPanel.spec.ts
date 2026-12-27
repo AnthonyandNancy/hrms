@@ -108,7 +108,9 @@ describe('PositionGradesPanel Element Plus controls', () => {
     await wrapper.get('[data-testid="position-grade-save"]').trigger('click')
     await flushPromises()
 
-    expect(wrapper.get('[data-testid="position-grade-editor"]').text()).toContain('职级代码已存在')
+    await vi.waitFor(() => {
+      expect(wrapper.get('[data-testid="position-grade-editor"]').text()).toContain('职级代码已存在')
+    })
     expect(wrapper.find('[data-testid="position-grade-editor"]').exists()).toBe(true)
   })
 })

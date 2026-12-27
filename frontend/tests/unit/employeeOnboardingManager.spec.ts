@@ -183,7 +183,9 @@ describe('EmployeeCreateDrawer onboarding manager', () => {
     await flushPromises()
 
     const picker = wrapper.getComponent(EmployeePicker)
-    expect(picker.element.closest('.el-form-item')?.textContent).toContain('主管在任职生效日没有有效主任职，请重新选择。')
+    await vi.waitFor(() => {
+      expect(picker.element.closest('.el-form-item')?.textContent).toContain('主管在任职生效日没有有效主任职，请重新选择。')
+    })
     expect(picker.props('modelValue')).toBe(77)
     expect(wrapper.emitted('created')).toBeUndefined()
     expect(wrapper.emitted('update:modelValue')).toBeUndefined()

@@ -593,6 +593,127 @@ describe('lookup boundary', () => {
 })
 
 describe('DepartmentPicker', () => {
+  it('does not expose an unresolved selected id and loads only on first open', async () => {
+    let resolveRows!: (rows: Array<{
+      id: number
+      parentId: number | null
+      code: string
+      name: string
+      fullPath: string
+      status: string
+    }>) => void
+    const pending = new Promise<Array<{
+      id: number
+      parentId: number | null
+      code: string
+      name: string
+      fullPath: string
+      status: string
+    }>>((resolve) => {
+      resolveRows = resolve
+    })
+    lookup.departments.mockReturnValueOnce(pending)
+    const wrapper = mountPicker(DepartmentPicker, {
+      modelValue: 10,
+      asOf: '2026-11-28',
+    })
+    await flushPromises()
+
+    const tree = wrapper.findComponent({ name: 'ElTreeSelect' })
+    expect(lookup.departments).not.toHaveBeenCalled()
+    expect(wrapper.text()).not.toContain('10')
+    expect(wrapper.text()).toContain('已选部门（展开确认）')
+    expect(tree.props('modelValue')).toBeNull()
+
+    await openSelect(wrapper)
+    expect(lookup.departments).toHaveBeenCalledTimes(1)
+    expect(wrapper.text()).not.toContain('10')
+    expect(wrapper.text()).toContain('正在加载部门')
+
+    resolveRows([
+      { id: 10, parentId: null, code: 'HQ', name: '总部', fullPath: '总部', status: 'ACTIVE' },
+    ])
+    await flushPromises()
+
+    expect(tree.props('modelValue')).toBe(10)
+    expect(wrapper.text()).toContain('总部')
+  })
+
+  it('keeps a failed selected department readable without exposing its id', async () => {
+    lookup.departments.mockRejectedValueOnce(new ApiError('INTERNAL', 'Synthetic department outage', {
+      status: 500,
+    }))
+    const wrapper = mountPicker(DepartmentPicker, {
+      modelValue: 10,
+      asOf: '2026-11-28',
+    })
+    await openSelect(wrapper)
+
+    expect(wrapper.text()).not.toContain('10')
+    expect(wrapper.text()).toContain('无法加载部门')
+    expect(wrapper.findComponent({ name: 'ElTreeSelect' }).props('modelValue')).toBeNull()
+  })
+
+  it('discards a stale department response after the effective date changes', async () => {
+    let resolveOld!: (rows: Array<{
+      id: number
+      parentId: number | null
+      code: string
+      name: string
+      fullPath: string
+      status: string
+    }>) => void
+    let resolveFresh!: (rows: Array<{
+      id: number
+      parentId: number | null
+      code: string
+      name: string
+      fullPath: string
+      status: string
+    }>) => void
+    const oldRows = new Promise<Array<{
+      id: number
+      parentId: number | null
+      code: string
+      name: string
+      fullPath: string
+      status: string
+    }>>((resolve) => {
+      resolveOld = resolve
+    })
+    const freshRows = new Promise<Array<{
+      id: number
+      parentId: number | null
+      code: string
+      name: string
+      fullPath: string
+      status: string
+    }>>((resolve) => {
+      resolveFresh = resolve
+    })
+    lookup.departments.mockReturnValueOnce(oldRows).mockReturnValueOnce(freshRows)
+    const wrapper = mountPicker(DepartmentPicker, {
+      modelValue: 10,
+      asOf: '2026-11-28',
+    })
+
+    await openSelect(wrapper)
+    await wrapper.setProps({ asOf: '2026-11-29' })
+    await openSelect(wrapper)
+
+    resolveFresh([
+      { id: 10, parentId: null, code: 'HQ', name: '新总部', fullPath: '新总部', status: 'ACTIVE' },
+    ])
+    await flushPromises()
+    resolveOld([
+      { id: 10, parentId: null, code: 'HQ', name: '旧总部', fullPath: '旧总部', status: 'ACTIVE' },
+    ])
+    await flushPromises()
+
+    expect(wrapper.text()).toContain('新总部')
+    expect(wrapper.text()).not.toContain('旧总部')
+  })
+
   it('loads on first open and rejects excluded subtrees', async () => {
     const wrapper = mountPicker(DepartmentPicker, {
       modelValue: null,

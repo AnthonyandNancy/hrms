@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { listDepartmentPickerRows, pickerError, type DepartmentPickerRow } from './lookups'
 
 type DepartmentNode = {
@@ -27,6 +27,7 @@ const rows = ref<DepartmentPickerRow[]>([])
 const loading = ref(false)
 const loaded = ref(false)
 const error = ref<'forbidden' | 'error' | null>(null)
+let sequence = 0
 
 const excludedIds = computed(() => {
   const excluded = new Set<number>()
@@ -74,21 +75,38 @@ const selectableRows = computed(() => rows.value.filter((row) =>
   row.status === 'ACTIVE' && !excludedIds.value.has(row.id),
 ))
 
+const selectedRow = computed(() => props.modelValue === null
+  ? null
+  : rows.value.find((entry) => entry.id === props.modelValue) ?? null)
+
+const displayedModelValue = computed(() => selectedRow.value?.id ?? null)
+
+const pickerPlaceholder = computed(() => {
+  if (loading.value) return '正在加载部门'
+  if (props.modelValue !== null && selectedRow.value === null) {
+    return loaded.value && error.value === null ? '已选部门暂不可用' : '已选部门（展开确认）'
+  }
+  return '搜索并选择部门'
+})
+
 const historicalRow = computed(() => {
-  if (props.modelValue === null) return null
-  const row = rows.value.find((entry) => entry.id === props.modelValue)
-  return row === undefined || row.status === 'ACTIVE' ? null : row
+  if (selectedRow.value === null || selectedRow.value.status === 'ACTIVE') return null
+  return selectedRow.value
 })
 
 async function load(): Promise<void> {
+  const requestId = ++sequence
   loading.value = true
   error.value = null
   try {
-    rows.value = await listDepartmentPickerRows(props.asOf)
+    const result = await listDepartmentPickerRows(props.asOf)
+    if (requestId !== sequence) return
+    rows.value = result
   } catch (caught) {
+    if (requestId !== sequence) return
     error.value = pickerError(caught).kind
   } finally {
-    loading.value = false
+    if (requestId === sequence) loading.value = false
   }
 }
 
@@ -116,20 +134,26 @@ function onVisibleChange(visible: boolean): void {
 }
 
 watch(() => props.asOf, () => {
+  sequence += 1
   loaded.value = false
   rows.value = []
   error.value = null
+  loading.value = false
 })
 
 watch(() => props.excludeSubtreeOf, () => {
   if (props.modelValue !== null && excludedIds.value.has(props.modelValue)) emit('update:modelValue', null)
+})
+
+onBeforeUnmount(() => {
+  sequence += 1
 })
 </script>
 
 <template>
   <section class="object-picker department-picker" :aria-label="props.label" :aria-disabled="props.disabled ? 'true' : undefined">
     <el-tree-select
-      :model-value="props.modelValue"
+      :model-value="displayedModelValue"
       :data="treeData"
       :props="{ value: 'id', label: 'label', children: 'children', disabled: 'disabled' }"
       :disabled="props.disabled"
@@ -140,7 +164,7 @@ watch(() => props.excludeSubtreeOf, () => {
       clearable
       default-expand-all
       node-key="id"
-      placeholder="搜索并选择部门"
+      :placeholder="pickerPlaceholder"
       class="object-picker__control"
       @visible-change="onVisibleChange"
       @update:model-value="(value: number | null) => emit('update:modelValue', value)"

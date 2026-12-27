@@ -452,7 +452,6 @@ onBeforeUnmount(() => {
       <UiPermissionGate permission-key="people.employee" operation="create">
         <EmployeeCreateDrawer
           v-model="createOpen"
-          :org-units="orgUnits"
           :positions="positions"
           @created="onCreated"
         />

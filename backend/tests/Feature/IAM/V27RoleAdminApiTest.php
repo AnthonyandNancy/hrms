@@ -1156,20 +1156,46 @@ final class V27RoleAdminApiTest extends AuthorizationTestSupport
     public function test_role_list_query_count_is_bounded_and_preserves_response_shape(): void
     {
         [$actor, $headers] = $this->admin();
-        foreach (['LIST_BUDGET_A', 'LIST_BUDGET_B', 'LIST_BUDGET_C', 'LIST_BUDGET_D', 'LIST_BUDGET_E'] as $code) {
+        $createBudgetRole = function (string $code) use ($actor): void {
             $role = $this->role($code, (int) $actor->id);
             RoleCapability::query()->create([
                 'role_code' => $role->code, 'capability_code' => 'people.employee.read', 'anchor_type' => 'COMPANY',
                 'anchor_mode' => 'FIXED', 'anchor_key' => '0', 'anchor_id' => null, 'field_profile' => 'P1_INTERNAL',
             ]);
             RolePage::query()->create(['role_code' => $role->code, 'page_code' => 'hr-employees', 'created_at' => $this->clock->now()]);
-        }
+        };
+
+        $createBudgetRole('LIST_BUDGET_A');
+        $member = User::factory()->create(['auth_version' => 1]);
+        UserRole::query()->create([
+            'user_id' => (int) $member->id,
+            'role_code' => 'LIST_BUDGET_A',
+            'auth_version' => 1,
+            'state' => 'ACTIVE',
+            'valid_from' => '2026-01-01 00:00:00',
+            'valid_to' => null,
+            'granted_by' => (int) $actor->id,
+            'reason' => 'Synthetic role list budget member.',
+            'row_version' => 1,
+            'created_at' => $this->clock->now(),
+        ]);
+
+        $this->getJson('/v1/roles', $headers)->assertOk();
 
         $queries = 0;
         DB::listen(static function (QueryExecuted $query) use (&$queries): void {
             $queries++;
         });
 
+        $queries = 0;
+        $this->getJson('/v1/roles', $headers)->assertOk();
+        $singleRoleQueries = $queries;
+
+        foreach (['LIST_BUDGET_B', 'LIST_BUDGET_C', 'LIST_BUDGET_D', 'LIST_BUDGET_E'] as $code) {
+            $createBudgetRole($code);
+        }
+
+        $queries = 0;
         $response = $this->getJson('/v1/roles', $headers)->assertOk();
         /** @var list<array<string, mixed>> $roles */
         $roles = $response->json('data.roles');
@@ -1181,14 +1207,21 @@ final class V27RoleAdminApiTest extends AuthorizationTestSupport
             $this->assertSame(1, $role['capability_count']);
             $this->assertSame(1, $role['counts']['capabilities']);
             $this->assertSame(1, $role['page_count']);
-            $this->assertSame(0, $role['member_count']);
+            $expectedMembers = $code === 'LIST_BUDGET_A' ? 1 : 0;
+            $this->assertSame($expectedMembers, $role['member_count']);
+            $this->assertSame($expectedMembers, $role['active_member_count']);
             $this->assertArrayHasKey('actions', $role);
             $this->assertArrayHasKey('last_superadmin_safe', $role);
             $this->assertArrayHasKey('scope', $role);
             $this->assertArrayHasKey('capabilities', $role);
         }
 
-        $this->assertLessThanOrEqual(17, $queries, 'The role list must batch grants, memberships, pages and active members.');
+        $this->assertLessThanOrEqual(
+            18,
+            $queries,
+            'Role list constant queries are capped at 18, including the one batch active-user query.',
+        );
+        $this->assertSame($singleRoleQueries, $queries, 'Adding roles must not add per-role queries.');
     }
 
     public function test_role_delete_ignores_historical_generation_active_rows(): void

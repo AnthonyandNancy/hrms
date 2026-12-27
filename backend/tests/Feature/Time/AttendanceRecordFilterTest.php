@@ -20,6 +20,20 @@ use Tests\Support\Time\TimeTestFixtures;
  */
 final class AttendanceRecordFilterTest extends TimeHttpTestCase
 {
+    public function test_record_and_punch_reads_require_the_contract_date_range(): void
+    {
+        $this->actAsAttendanceSpecialist();
+
+        foreach (['/v1/time/attendance/records', '/v1/time/punches'] as $path) {
+            $this->getJson($path)
+                ->assertUnprocessable()
+                ->assertJsonValidationErrors(['from', 'to'], 'data.fields');
+
+            $this->getJson($path.'?from=2026-12-01&to=2026-12-31')
+                ->assertOk();
+        }
+    }
+
     public function test_records_are_scoped_before_pagination_and_export_has_no_punch_hash(): void
     {
         $this->actAsAttendanceSpecialist();

@@ -256,7 +256,9 @@ describe('EmployeeProfileSection', () => {
       expect.objectContaining({ idempotencyKey: expect.any(String) }),
     )
     expect(wrapper.get('[data-testid="profile-form-error"]').text()).toContain('提交内容未通过校验')
-    expect(wrapper.text()).toContain('学校名称过长')
+    await vi.waitFor(() => {
+      expect(wrapper.text()).toContain('学校名称过长')
+    })
   })
 
   it('shows an isolated forbidden state and hides mutating controls for read-only callers', async () => {

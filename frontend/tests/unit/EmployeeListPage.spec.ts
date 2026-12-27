@@ -150,7 +150,7 @@ async function fillDrawer(wrapper: ReturnType<typeof mount>): Promise<void> {
 
 function mountDrawer() {
   return mount(EmployeeCreateDrawer, {
-    props: { modelValue: true, orgUnits: [{ id: 10, name: '研发部', code: 'DEV' }], positions: [] },
+    props: { modelValue: true, positions: [] },
     global: {
       plugins: [ElementPlus],
       stubs: {
@@ -455,6 +455,13 @@ describe('EmployeeListPage', () => {
 })
 
 describe('EmployeeCreateDrawer', () => {
+  it('does not preselect the first organization unit', async () => {
+    const wrapper = mountDrawer()
+    await flushPromises()
+
+    expect((wrapper.get('[data-testid="employee-department"]').element as HTMLSelectElement).value).toBe('')
+  })
+
   it('sends no salary key at all when compensation is explicitly pending', async () => {
     const wrapper = mountDrawer()
     await flushPromises()
@@ -498,8 +505,10 @@ describe('EmployeeCreateDrawer', () => {
     await wrapper.get('[data-testid="employee-drawer-save"]').trigger('click')
     await flushPromises()
 
-    expect(wrapper.text()).toContain('员工编号已存在。')
-    expect(wrapper.text()).toContain('姓不能为空。')
+    await vi.waitFor(() => {
+      expect(wrapper.text()).toContain('员工编号已存在。')
+      expect(wrapper.text()).toContain('姓不能为空。')
+    })
     expect(wrapper.text()).not.toContain('VALIDATION_FAILED')
     expect(wrapper.get('[aria-label="员工编号"]').attributes('aria-invalid')).toBe('true')
     expect(wrapper.get('[aria-label="姓"]').attributes('aria-invalid')).toBe('true')
@@ -557,8 +566,10 @@ describe('EmployeeCreateDrawer', () => {
     await wrapper.get('[data-testid="employee-drawer-save"]').trigger('click')
     await flushPromises()
 
-    expect(wrapper.text()).toContain('E-DUP')
-    expect(wrapper.text()).toContain('已存在')
+    await vi.waitFor(() => {
+      expect(wrapper.text()).toContain('E-DUP')
+      expect(wrapper.text()).toContain('已存在')
+    })
     expect(wrapper.text()).not.toContain('CONFLICT')
     expect(wrapper.text()).not.toContain('EMPLOYEE_NO_DUPLICATE')
   })

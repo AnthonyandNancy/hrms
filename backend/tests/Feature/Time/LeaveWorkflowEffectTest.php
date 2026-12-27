@@ -500,14 +500,7 @@ final class LeaveWorkflowEffectTest extends TestCase
             ->where('case_id', $caseId)
             ->orderBy('id')
             ->get()
-            ->map(static fn (LeaveLedgerEntry $entry): array => [
-                'id' => (int) $entry->id,
-                'account' => (string) $entry->account,
-                'quantity_minutes' => (int) $entry->quantity_minutes,
-                'business_date' => $entry->business_date->format('Y-m-d'),
-                'effective_on' => $entry->effective_on->format('Y-m-d'),
-                'source_type' => (string) $entry->source_type,
-            ])
+            ->map(fn (LeaveLedgerEntry $entry): array => $this->ledgerSnapshot($entry))
             ->all();
 
         $this->assertSame([
@@ -540,14 +533,10 @@ final class LeaveWorkflowEffectTest extends TestCase
             ->get();
 
         $this->assertCount(4, $afterRows);
-        $this->assertSame($approvedRows, $afterRows->take(3)->map(static fn (LeaveLedgerEntry $entry): array => [
-            'id' => (int) $entry->id,
-            'account' => (string) $entry->account,
-            'quantity_minutes' => (int) $entry->quantity_minutes,
-            'business_date' => $entry->business_date->format('Y-m-d'),
-            'effective_on' => $entry->effective_on->format('Y-m-d'),
-            'source_type' => (string) $entry->source_type,
-        ])->all());
+        $this->assertSame($approvedRows, $afterRows
+            ->take(3)
+            ->map(fn (LeaveLedgerEntry $entry): array => $this->ledgerSnapshot($entry))
+            ->all());
 
         $reverse = $afterRows->last();
         $this->assertSame('REVERSE', (string) $reverse->account);
@@ -611,6 +600,28 @@ final class LeaveWorkflowEffectTest extends TestCase
             ->where('aggregate_type', 'leave_request')
             ->where('aggregate_id', (string) $caseId)
             ->count());
+    }
+
+    /**
+     * @return array{
+     *     id: int,
+     *     account: string,
+     *     quantity_minutes: int,
+     *     business_date: string,
+     *     effective_on: string,
+     *     source_type: string
+     * }
+     */
+    private function ledgerSnapshot(LeaveLedgerEntry $entry): array
+    {
+        return [
+            'id' => (int) $entry->id,
+            'account' => (string) $entry->account,
+            'quantity_minutes' => (int) $entry->quantity_minutes,
+            'business_date' => $entry->business_date->format('Y-m-d'),
+            'effective_on' => $entry->effective_on->format('Y-m-d'),
+            'source_type' => (string) $entry->source_type,
+        ];
     }
 
     private function leaveType(string $code): LeaveType

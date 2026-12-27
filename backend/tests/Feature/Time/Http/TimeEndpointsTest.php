@@ -24,6 +24,23 @@ final class TimeEndpointsTest extends TimeHttpTestCase
         $this->calendar();
     }
 
+    public function test_leave_report_requires_the_contract_date_range(): void
+    {
+        $this->actAsHttp(TimeTestFixtures::actor(
+            userId: 10,
+            employmentId: 1,
+            scope: 'COMPANY',
+            capabilities: ['time.leave.read'],
+        ));
+
+        $this->getJson('/v1/time/leave/reports/summary')
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['from', 'to'], 'data.fields');
+
+        $this->getJson('/v1/time/leave/reports/summary?from=2026-12-01&to=2026-12-31')
+            ->assertOk();
+    }
+
     public function test_on_behalf_first_write_is_201_and_same_key_replays_the_exact_body_as_200(): void
     {
         $type = $this->leaveType();

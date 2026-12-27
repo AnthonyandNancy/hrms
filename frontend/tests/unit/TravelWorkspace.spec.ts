@@ -338,7 +338,7 @@ describe('Travel report metadata lifecycle', () => {
     await flushPromises()
   }
 
-  it('clears report rows and as-of metadata when reset removes the date range', async () => {
+  it('restores the neutral report state without requesting when reset removes the date range', async () => {
     installReads()
     const { wrapper } = await mountTravel('/travel?tab=reports')
     await flushPromises()
@@ -350,13 +350,49 @@ describe('Travel report metadata lifecycle', () => {
 
     const reset = wrapper.findAll('button').find((button) => button.text() === '重置')
     expect(reset).toBeTruthy()
+    const requestsBeforeReset = resource.get.mock.calls.length
     await reset!.trigger('click')
     await flushPromises()
 
+    expect(resource.get.mock.calls).toHaveLength(requestsBeforeReset)
     expect(wrapper.find('[data-testid="travel-report-as-of"]').exists()).toBe(false)
     expect(wrapper.find('[data-testid="travel-report-table"]').exists()).toBe(false)
-    expect(wrapper.get('[data-testid="travel-report-error"]').text()).toContain('请选择统计开始日期与结束日期')
+    expect(wrapper.find('[data-testid="travel-report-load-error"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="travel-report-error"]').exists()).toBe(false)
+    expect(wrapper.get('[data-testid="travel-report-empty"]').text()).toContain('所选期间没有出差记录')
     expect(wrapper.text()).toContain('0 行')
+  })
+
+  it('shows one filter validation message and recovers after reset and a valid query', async () => {
+    installReads()
+    const { wrapper } = await mountTravel('/travel?tab=reports')
+    await flushPromises()
+    const panel = wrapper.get('[data-testid="travel-reports-panel"]')
+    const reportRequests = () => resource.get.mock.calls
+      .filter(([path]) => path === '/v1/travel/reports/summary')
+      .length
+
+    await panel.get('[data-testid="travel-report-filters"]').trigger('submit')
+    await flushPromises()
+
+    expect(reportRequests()).toBe(0)
+    expect(panel.findAll('[role="alert"]')).toHaveLength(1)
+    expect(panel.get('[data-testid="travel-report-error"]').text()).toContain('请选择统计开始日期与结束日期')
+    expect(panel.find('[data-testid="travel-report-load-error"]').exists()).toBe(false)
+
+    const reset = panel.findAll('button').find((button) => button.text() === '重置')
+    await reset!.trigger('click')
+    await flushPromises()
+    expect(panel.findAll('[role="alert"]')).toHaveLength(0)
+    expect(panel.find('[data-testid="travel-report-empty"]').exists()).toBe(true)
+
+    await panel.get('[data-testid="travel-report-from"]').setValue('2026-12-01')
+    await panel.get('[data-testid="travel-report-to"]').setValue('2026-12-31')
+    await panel.get('[data-testid="travel-report-filters"]').trigger('submit')
+    await flushPromises()
+
+    expect(reportRequests()).toBe(1)
+    expect(panel.find('[data-testid="travel-report-table"]').exists()).toBe(true)
   })
 
   it('clears stale report metadata after failure and restores the new success metadata', async () => {

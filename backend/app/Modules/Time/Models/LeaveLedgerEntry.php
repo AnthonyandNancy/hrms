@@ -19,8 +19,8 @@ use Illuminate\Database\Eloquent\Model;
  * @property int $leave_type_id
  * @property string $account
  * @property int $quantity_minutes
- * @property string $business_date
- * @property string $effective_on
+ * @property \Carbon\CarbonImmutable $business_date
+ * @property \Carbon\CarbonImmutable $effective_on
  * @property string $source_type
  * @property string $source_id
  * @property int|null $case_id

@@ -11,6 +11,22 @@ use Tests\Support\Time\TimeTestFixtures;
 
 final class TravelReportTest extends TimeHttpTestCase
 {
+    public function test_report_read_requires_the_contract_date_range(): void
+    {
+        $this->actAsHttp(TimeTestFixtures::actor(
+            employmentId: 1,
+            scope: 'COMPANY',
+            capabilities: ['time.travel.read'],
+        ));
+
+        $this->getJson('/v1/travel/reports/summary')
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['from', 'to'], 'data.fields');
+
+        $this->getJson('/v1/travel/reports/summary?from=2026-12-01&to=2026-12-31')
+            ->assertOk();
+    }
+
     public function test_report_counts_approved_and_pending_inside_the_scope(): void
     {
         $trip = $this->createApprovedTrip();

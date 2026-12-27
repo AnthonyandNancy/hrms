@@ -20,7 +20,8 @@ const emit = defineEmits<{
 }>()
 
 const loading = ref(false)
-const errorMessage = ref('')
+const filterValidationMessage = ref('')
+const loadError = ref('')
 const errorCode = ref('')
 const errorRequestId = ref<string | null>(null)
 const rows = ref<TravelReportRow[]>([])
@@ -56,12 +57,12 @@ const totals = computed(() => ({
 
 function captureError(reason: unknown): void {
   if (reason instanceof ApiError) {
-    errorMessage.value = reason.message || '出差统计暂时无法加载。'
+    loadError.value = reason.message || '出差统计暂时无法加载。'
     errorCode.value = reason.code
     errorRequestId.value = reason.requestId
     return
   }
-  errorMessage.value = '出差统计暂时无法加载。'
+  loadError.value = '出差统计暂时无法加载。'
   errorCode.value = 'UNKNOWN'
   errorRequestId.value = null
 }
@@ -71,22 +72,14 @@ function resetReportState(): void {
   total.value = 0
   asOf.value = ''
   sourceHash.value = ''
+  loadError.value = ''
   errorCode.value = ''
   errorRequestId.value = null
 }
 
 async function load(): Promise<void> {
   resetReportState()
-  if (fromFilter.value === '' || toFilter.value === '') {
-    errorMessage.value = '请选择统计开始日期与结束日期。'
-    errorCode.value = 'VALIDATION_FAILED'
-    errorRequestId.value = null
-    rows.value = []
-    return
-  }
-
   loading.value = true
-  errorMessage.value = ''
   try {
     const result = await getTravelReport(fromFilter.value, toFilter.value)
     rows.value = result.rows
@@ -107,7 +100,24 @@ function applySearch(value: Record<string, unknown>): void {
   toFilter.value = typeof value.toFilter === 'string' ? value.toFilter : ''
   searchDraft.fromFilter = fromFilter.value
   searchDraft.toFilter = toFilter.value
+  filterValidationMessage.value = ''
+
+  if (fromFilter.value === '' || toFilter.value === '') {
+    resetReportState()
+    filterValidationMessage.value = '请选择统计开始日期与结束日期。'
+    return
+  }
+
   void load()
+}
+
+function resetFilters(): void {
+  searchDraft.fromFilter = defaultSearch.fromFilter
+  searchDraft.toFilter = defaultSearch.toFilter
+  fromFilter.value = defaultSearch.fromFilter
+  toFilter.value = defaultSearch.toFilter
+  filterValidationMessage.value = ''
+  resetReportState()
 }
 
 function openDetail(row: TravelReportRow): void {
@@ -135,7 +145,7 @@ function openDetail(row: TravelReportRow): void {
       submit-test-id="travel-report-load"
       data-testid="travel-report-filters"
       @query="applySearch"
-      @reset="applySearch"
+      @reset="resetFilters"
     >
       <SearchField label="开始日期" prop="fromFilter">
         <BusinessDatePicker
@@ -155,8 +165,8 @@ function openDetail(row: TravelReportRow): void {
       </SearchField>
     </SearchPanel>
 
-    <p v-if="errorMessage !== ''" class="travel-report__error" role="alert" data-testid="travel-report-error">{{ errorMessage }}</p>
-    <p v-if="errorMessage === '' && asOf !== ''" class="travel-report__meta" data-testid="travel-report-as-of">
+    <p v-if="filterValidationMessage !== ''" class="travel-report__error" role="alert" data-testid="travel-report-error">{{ filterValidationMessage }}</p>
+    <p v-if="filterValidationMessage === '' && loadError === '' && asOf !== ''" class="travel-report__meta" data-testid="travel-report-as-of">
       数据截至：{{ asOf }} · 来源哈希：<span class="mono">{{ sourceHash.slice(0, 12) }}</span>
     </p>
 
@@ -164,10 +174,10 @@ function openDetail(row: TravelReportRow): void {
       <LoadingState :rows="4" label="正在加载出差统计" />
     </div>
     <ErrorState
-      v-else-if="errorMessage !== ''"
+      v-else-if="loadError !== ''"
       data-testid="travel-report-load-error"
       title="出差统计暂时无法加载"
-      :description="errorMessage"
+      :description="loadError"
       :code="errorCode"
       :request-id="errorRequestId"
       @retry="load"

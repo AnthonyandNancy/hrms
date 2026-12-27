@@ -85,7 +85,7 @@ final class TermsService
                 'work_schedule' => (string) $input['work_schedule'],
                 'salary_scheme_code' => $input['salary_scheme_code'] ?? null,
                 'base_salary_minor' => $latest?->base_salary_minor,
-                'salary_currency' => $latest?->salary_currency ?? 'CNY',
+                'salary_currency' => $latest->salary_currency ?? 'CNY',
                 'notice_period_days' => (int) ($input['notice_period_days'] ?? 0),
                 'confidentiality' => (bool) ($input['confidentiality'] ?? false),
                 'non_compete' => (bool) ($input['non_compete'] ?? false),

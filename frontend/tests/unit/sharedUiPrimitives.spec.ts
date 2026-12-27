@@ -668,6 +668,24 @@ describe('BusinessForm contract', () => {
     expect(date.find('.is-error').exists()).toBe(true)
   })
 
+  it('renders one accessible error for a shared business field', async () => {
+    const wrapper = mountWithElement(BusinessField, {
+      props: {
+        label: '员工编号',
+        prop: 'employee_no',
+        error: '员工编号已存在',
+      },
+      slots: { default: '<input aria-label="员工编号" />' },
+    })
+
+    await vi.waitFor(() => {
+      expect(wrapper.findAll('.el-form-item__error')).toHaveLength(1)
+    })
+    expect(wrapper.findAll('[role="alert"]')).toHaveLength(1)
+    expect(wrapper.findAll('.business-field__error')).toHaveLength(0)
+    expect(wrapper.text()).toContain('员工编号已存在')
+  })
+
 describe('SearchPanel contract', () => {
   it('preserves typed values, drops empty values and only exposes whitelisted filters', async () => {
     const wrapper = mount(SearchPanel, {

@@ -13,7 +13,6 @@ import { DISPLAY_CODES, translate } from '@/shared/display/dictionary'
 import {
   onboardEmployee,
   type OnboardPayload,
-  type OrgUnitOption,
   type PendingOnboardingCase,
   type PositionOption,
 } from '../api'
@@ -21,10 +20,9 @@ import {
 const props = withDefaults(
   defineProps<{
     modelValue: boolean
-    orgUnits?: OrgUnitOption[]
     positions?: PositionOption[]
   }>(),
-  { orgUnits: () => [], positions: () => [] },
+  { positions: () => [] },
 )
 
 const emit = defineEmits<{
@@ -73,7 +71,7 @@ function blankDraft() {
     employee_no: '',
     hire_date: today(),
     employment_type: DISPLAY_CODES.employmentType.fullTime,
-    org_unit_id: props.orgUnits[0] === undefined ? null : props.orgUnits[0].id,
+    org_unit_id: null as number | null,
     position_id: null as number | null,
     manager_employment_id: null as number | null,
     valid_from: '',

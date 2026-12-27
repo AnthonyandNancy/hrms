@@ -356,7 +356,9 @@ describe('department workspace', () => {
       }),
       expect.objectContaining({ idempotencyKey: expect.any(String) }),
     )
-    expect(wrapper.get('[data-testid="field-error-code"]').text()).toContain('已存在')
+    await vi.waitFor(() => {
+      expect(wrapper.get('[data-testid="field-error-code"]').text()).toContain('已存在')
+    })
     expect(wrapper.get('[data-testid="department-form-error"]').text()).toContain('未通过校验')
     expect(wrapper.find('[data-testid="department-form-drawer"]').exists()).toBe(true)
   })

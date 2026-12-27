@@ -10787,6 +10787,24 @@ paths:
       tags:
         - Reporting
       summary: 考勤明细
+      parameters:
+        - name: employment_id
+          in: query
+          schema: { type: integer, minimum: 1 }
+        - name: from
+          in: query
+          required: true
+          schema: { type: string, format: date }
+        - name: to
+          in: query
+          required: true
+          schema: { type: string, format: date }
+        - name: page
+          in: query
+          schema: { type: integer, minimum: 1, default: 1 }
+        - name: page_size
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
       responses:
         "200":
           description: 考勤明细
@@ -10815,6 +10833,24 @@ paths:
       tags:
         - Reporting
       summary: 原始打卡记录
+      parameters:
+        - name: employment_id
+          in: query
+          schema: { type: integer, minimum: 1 }
+        - name: from
+          in: query
+          required: true
+          schema: { type: string, format: date }
+        - name: to
+          in: query
+          required: true
+          schema: { type: string, format: date }
+        - name: page
+          in: query
+          schema: { type: integer, minimum: 1, default: 1 }
+        - name: page_size
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
       responses:
         "200":
           description: 原始打卡记录
@@ -10871,6 +10907,27 @@ paths:
       tags:
         - Reporting
       summary: 假期汇总
+      parameters:
+        - name: from
+          in: query
+          required: true
+          schema: { type: string, format: date }
+        - name: to
+          in: query
+          required: true
+          schema: { type: string, format: date }
+        - name: leave_type_id
+          in: query
+          schema: { type: integer, minimum: 1 }
+        - name: employment_id
+          in: query
+          schema: { type: integer, minimum: 1 }
+        - name: org_unit_id
+          in: query
+          schema: { type: integer, minimum: 1 }
+        - name: as_of
+          in: query
+          schema: { type: string, format: date }
       responses:
         "200":
           description: 假期汇总
@@ -10927,6 +10984,21 @@ paths:
       tags:
         - Reporting
       summary: 出差汇总
+      parameters:
+        - name: from
+          in: query
+          required: true
+          schema: { type: string, format: date }
+        - name: to
+          in: query
+          required: true
+          schema: { type: string, format: date }
+        - name: employment_id
+          in: query
+          schema: { type: integer, minimum: 1 }
+        - name: department_id
+          in: query
+          schema: { type: integer, minimum: 1 }
       responses:
         "200":
           description: 出差汇总

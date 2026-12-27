@@ -638,10 +638,14 @@ describe('Step24 payment evidence interaction', () => {
     await wrapper.get('[data-testid="payroll-action-confirm-submit"]').trigger('click')
     await flushPromises()
     const dialog = wrapper.get('[data-testid="payroll-action-confirm"]')
-    expect(dialog.text()).toContain('付款凭证无法核验，请确认后重试。')
+    await vi.waitFor(() => {
+      expect(dialog.text()).toContain('付款凭证无法核验，请确认后重试。')
+    })
     expect(dialog.text()).toContain('SYNTH-PAYMENT-REQ-24')
-    expect(dialog.get('input[aria-label="付款凭证编号"]').element.closest('.el-form-item')?.textContent)
-      .toContain('付款凭证无法核验，请确认后重试。')
+    await vi.waitFor(() => {
+      expect(dialog.get('input[aria-label="付款凭证编号"]').element.closest('.el-form-item')?.textContent)
+        .toContain('付款凭证无法核验，请确认后重试。')
+    })
     wrapper.unmount()
   })
 })

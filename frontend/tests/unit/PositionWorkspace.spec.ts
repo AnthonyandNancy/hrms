@@ -430,8 +430,10 @@ describe('PositionWorkspacePage', () => {
       },
       expect.objectContaining({ idempotencyKey: expect.any(String) }),
     )
-    expect(wrapper.get('[data-testid="field-error-title"]').text()).toContain('岗位名称不符合要求')
-    expect(wrapper.get('[data-testid="field-error-headcount-limit"]').text()).toContain('编制上限不能为负数')
+    await vi.waitFor(() => {
+      expect(wrapper.get('[data-testid="field-error-title"]').text()).toContain('岗位名称不符合要求')
+      expect(wrapper.get('[data-testid="field-error-headcount-limit"]').text()).toContain('编制上限不能为负数')
+    })
     expect(wrapper.get('[data-testid="position-form-error"]').text()).toContain('未通过校验')
     expect(wrapper.find('[data-testid="position-form-drawer"]').exists()).toBe(true)
   })
@@ -445,7 +447,9 @@ describe('PositionWorkspacePage', () => {
     await wrapper.get('[data-testid="position-save"]').trigger('click')
     await flushPromises()
 
-    expect(wrapper.get('[data-testid="field-error-code"]').text()).toContain('岗位编码「ENG-001」已存在')
+    await vi.waitFor(() => {
+      expect(wrapper.get('[data-testid="field-error-code"]').text()).toContain('岗位编码「ENG-001」已存在')
+    })
     expect(resource.post).not.toHaveBeenCalled()
 
     await wrapper.get('[data-testid="position-form-drawer"] [data-testid="position-code"]').setValue('ENG-NEW')

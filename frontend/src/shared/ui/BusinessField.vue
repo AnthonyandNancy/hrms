@@ -33,7 +33,6 @@ const props = withDefaults(
   >
     <slot />
     <p v-if="help" class="business-field__help">{{ help }}</p>
-    <p v-if="props.error" class="business-field__error" role="alert">{{ props.error }}</p>
   </el-form-item>
 </template>
 
@@ -83,14 +82,6 @@ const props = withDefaults(
   width: 100%;
   margin: var(--v25-space-1) 0 0;
   color: var(--v25-text-muted);
-  font-size: var(--v25-font-size-small);
-  line-height: 1.4;
-}
-
-.business-field__error {
-  width: 100%;
-  margin: var(--v25-space-1) 0 0;
-  color: var(--v25-danger);
   font-size: var(--v25-font-size-small);
   line-height: 1.4;
 }
