@@ -1,0 +1,2059 @@
+{
+  "schema_version": 2,
+  "status": "NOT_TESTED",
+  "review_mode": "EXPLICIT_MANUAL_FIELD_EVENT_CONTROL_TUPLES",
+  "warning": "Every model/event has its own authored unit; source reading and mappings are not dynamic API/DB/DOM evidence. Same owning endpoint supports operations/permissions XOR; missing role-impact hash must not be reported as successful silent reduction.",
+  "slots": [
+    {
+      "source_path": "frontend/src/modules/platform/components/PagePermissionDrawer.vue",
+      "line": 611,
+      "column": 13,
+      "tag": "el-input",
+      "unit_local_ids": [
+        "PLATREL-0001"
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/PagePermissionDrawer.vue",
+          "start_line": 131,
+          "end_line": 131
+        },
+        {
+          "path": "frontend/src/modules/platform/components/PagePermissionDrawer.vue",
+          "start_line": 152,
+          "end_line": 160
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/PagePermissionDrawer.vue",
+          "start_line": 608,
+          "end_line": 636
+        }
+      ],
+      "behavior": "Page available-action local search field: Trim/case-fold exact action label/key/capability/name in local available list; no HTTP query, grant or action selection is implied.\n",
+      "bindings_reviewed": [
+        {
+          "binding": "model:search",
+          "unit_local_id": "PLATREL-0001"
+        }
+      ],
+      "reviewed_by": "frontend-inventory",
+      "caller_chain_status": "COMPLETE_FOR_THIS_CONTROL"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/components/PagePermissionDrawer.vue",
+      "line": 471,
+      "column": 3,
+      "tag": "FormDrawer",
+      "unit_local_ids": [
+        "PLATREL-0002"
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/PagePermissionDrawer.vue",
+          "start_line": 90,
+          "end_line": 106
+        },
+        {
+          "path": "frontend/src/modules/platform/components/PagePermissionDrawer.vue",
+          "start_line": 164,
+          "end_line": 178
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/PagePermissionDrawer.vue",
+          "start_line": 471,
+          "end_line": 479
+        },
+        {
+          "path": "frontend/src/modules/platform/pages/SystemPermissionsPage.vue",
+          "start_line": 929,
+          "end_line": 935
+        }
+      ],
+      "behavior": "Page relation overlay model-update event: Forward requested boolean; shared dirty concerns compatibility selectedKeys only, confirmLoading=saving, not UI dirty/uiSaving.\n",
+      "bindings_reviewed": [
+        {
+          "binding": "event:update:model-value",
+          "unit_local_id": "PLATREL-0002"
+        }
+      ],
+      "reviewed_by": "frontend-inventory",
+      "caller_chain_status": "COMPLETE_FOR_THIS_CONTROL"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/components/PagePermissionDrawer.vue",
+      "line": 501,
+      "column": 11,
+      "tag": "el-button",
+      "unit_local_ids": [
+        "PLATREL-0003"
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/PagePermissionDrawer.vue",
+          "start_line": 195,
+          "end_line": 239
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/PagePermissionDrawer.vue",
+          "start_line": 495,
+          "end_line": 528
+        },
+        {
+          "path": "frontend/src/modules/platform/pages/SystemPermissionsPage.vue",
+          "start_line": 929,
+          "end_line": 935
+        }
+      ],
+      "behavior": "Save exact page UI operations button: Guard canWrite/uiSaving/uiDetail/uiDirty; PUT exact operations pairs and global catalog versions to same owning UI endpoint, clear UI dirty and emit saved on success. Affected-role reduction without required impact hash must be rejected by backend, not silently accepted.\n",
+      "bindings_reviewed": [
+        {
+          "binding": "event:click",
+          "unit_local_id": "PLATREL-0003"
+        }
+      ],
+      "reviewed_by": "frontend-inventory",
+      "caller_chain_status": "COMPLETE_FOR_THIS_CONTROL"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/components/PagePermissionDrawer.vue",
+      "line": 513,
+      "column": 15,
+      "tag": "el-checkbox",
+      "unit_local_ids": [
+        "PLATREL-0004"
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/PagePermissionDrawer.vue",
+          "start_line": 195,
+          "end_line": 211
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/PagePermissionDrawer.vue",
+          "start_line": 513,
+          "end_line": 524
+        },
+        {
+          "path": "frontend/src/modules/platform/components/PagePermissionDrawer.vue",
+          "start_line": 213,
+          "end_line": 233
+        }
+      ],
+      "behavior": "One exact page UI operation checkbox update: Toggle permission_key|operation_key in sorted set only when canWrite; retired and role_usage_count remain visible metadata, backend independently controls restoration/reduction.\n",
+      "bindings_reviewed": [
+        {
+          "binding": "event:update:model-value",
+          "unit_local_id": "PLATREL-0004"
+        }
+      ],
+      "reviewed_by": "frontend-inventory",
+      "caller_chain_status": "COMPLETE_FOR_THIS_CONTROL"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/components/PagePermissionDrawer.vue",
+      "line": 531,
+      "column": 9,
+      "tag": "el-button",
+      "unit_local_ids": [
+        "PLATREL-0005"
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/PagePermissionDrawer.vue",
+          "start_line": 128,
+          "end_line": 128
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/PagePermissionDrawer.vue",
+          "start_line": 530,
+          "end_line": 575
+        },
+        {
+          "path": "frontend/src/modules/platform/components/PagePermissionDrawer.vue",
+          "start_line": 640,
+          "end_line": 650
+        }
+      ],
+      "behavior": "Toggle compatibility page-action section button: Only invert local uiCollapsed; neither API nor role/permission mutation.\n",
+      "bindings_reviewed": [
+        {
+          "binding": "event:click",
+          "unit_local_id": "PLATREL-0005"
+        }
+      ],
+      "reviewed_by": "frontend-inventory",
+      "caller_chain_status": "COMPLETE_FOR_THIS_CONTROL"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/components/PagePermissionDrawer.vue",
+      "line": 565,
+      "column": 9,
+      "tag": "el-button",
+      "unit_local_ids": [
+        "PLATREL-0006"
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/PagePermissionDrawer.vue",
+          "start_line": 407,
+          "end_line": 434
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/PagePermissionDrawer.vue",
+          "start_line": 539,
+          "end_line": 572
+        },
+        {
+          "path": "frontend/src/modules/platform/pages/SystemPermissionsPage.vue",
+          "start_line": 929,
+          "end_line": 935
+        }
+      ],
+      "behavior": "Explicit orphaned-capability removal confirmation button: Use captured pendingOrphanPayload with confirm_remove_orphans=true and new owner request; guard canWrite/saving/non-null, conflict reloads, emit saved only after PUT success.\n",
+      "bindings_reviewed": [
+        {
+          "binding": "event:click",
+          "unit_local_id": "PLATREL-0006"
+        }
+      ],
+      "reviewed_by": "frontend-inventory",
+      "caller_chain_status": "COMPLETE_FOR_THIS_CONTROL"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/components/PagePermissionDrawer.vue",
+      "line": 595,
+      "column": 15,
+      "tag": "el-button",
+      "unit_local_ids": [
+        "PLATREL-0007"
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/PagePermissionDrawer.vue",
+          "start_line": 260,
+          "end_line": 271
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/PagePermissionDrawer.vue",
+          "start_line": 595,
+          "end_line": 603
+        },
+        {
+          "path": "frontend/src/modules/platform/components/PagePermissionDrawer.vue",
+          "start_line": 281,
+          "end_line": 325
+        }
+      ],
+      "behavior": "Remove selected compatibility action button: Toggle only exact action key; read-only retired uncompiled historical relation cannot be removed here, orphan state cleared for changed draft.\n",
+      "bindings_reviewed": [
+        {
+          "binding": "event:click",
+          "unit_local_id": "PLATREL-0007"
+        }
+      ],
+      "reviewed_by": "frontend-inventory",
+      "caller_chain_status": "COMPLETE_FOR_THIS_CONTROL"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/components/PagePermissionDrawer.vue",
+      "line": 626,
+      "column": 15,
+      "tag": "el-button",
+      "unit_local_ids": [
+        "PLATREL-0008"
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/PagePermissionDrawer.vue",
+          "start_line": 264,
+          "end_line": 271
+        },
+        {
+          "path": "frontend/src/modules/platform/components/PagePermissionDrawer.vue",
+          "start_line": 281,
+          "end_line": 325
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/PagePermissionDrawer.vue",
+          "start_line": 620,
+          "end_line": 634
+        },
+        {
+          "path": "frontend/src/modules/platform/components/PagePermissionDrawer.vue",
+          "start_line": 374,
+          "end_line": 405
+        }
+      ],
+      "behavior": "Add compiled compatibility action button: UI disables selected key or allowed===false; local toggle cannot create a new capability, owner accepts only compiled action payload.\n",
+      "bindings_reviewed": [
+        {
+          "binding": "event:click",
+          "unit_local_id": "PLATREL-0008"
+        }
+      ],
+      "reviewed_by": "frontend-inventory",
+      "caller_chain_status": "COMPLETE_FOR_THIS_CONTROL"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/components/PagePermissionDrawer.vue",
+      "line": 654,
+      "column": 7,
+      "tag": "el-button",
+      "unit_local_ids": [
+        "PLATREL-0009"
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/PagePermissionDrawer.vue",
+          "start_line": 436,
+          "end_line": 439
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/PagePermissionDrawer.vue",
+          "start_line": 653,
+          "end_line": 664
+        },
+        {
+          "path": "frontend/src/modules/platform/pages/SystemPermissionsPage.vue",
+          "start_line": 929,
+          "end_line": 935
+        }
+      ],
+      "behavior": "Close page relation footer button: close blocks saving and emits false otherwise; uiSaving and UI-only dirty are not covered by this direct handler.\n",
+      "bindings_reviewed": [
+        {
+          "binding": "event:click",
+          "unit_local_id": "PLATREL-0009"
+        }
+      ],
+      "reviewed_by": "frontend-inventory",
+      "caller_chain_status": "COMPLETE_FOR_THIS_CONTROL"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/components/PagePermissionDrawer.vue",
+      "line": 655,
+      "column": 7,
+      "tag": "el-button",
+      "unit_local_ids": [
+        "PLATREL-0010"
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/PagePermissionDrawer.vue",
+          "start_line": 281,
+          "end_line": 325
+        },
+        {
+          "path": "frontend/src/modules/platform/components/PagePermissionDrawer.vue",
+          "start_line": 374,
+          "end_line": 405
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/PagePermissionDrawer.vue",
+          "start_line": 655,
+          "end_line": 664
+        },
+        {
+          "path": "frontend/src/modules/platform/pages/SystemPermissionsPage.vue",
+          "start_line": 929,
+          "end_line": 935
+        }
+      ],
+      "behavior": "Save compatibility page-action snapshot button: Exact expected node/catalog versions, immutable read capability and selected compiled actions; guard write/saving/detail, conflict reload and orphan confirmation preserve safety.\n",
+      "bindings_reviewed": [
+        {
+          "binding": "event:click",
+          "unit_local_id": "PLATREL-0010"
+        }
+      ],
+      "reviewed_by": "frontend-inventory",
+      "caller_chain_status": "COMPLETE_FOR_THIS_CONTROL"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/components/PermissionEditDialog.vue",
+      "line": 260,
+      "column": 9,
+      "tag": "el-input",
+      "unit_local_ids": [
+        "PLATREL-0041"
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/PermissionEditDialog.vue",
+          "start_line": 67,
+          "end_line": 71
+        },
+        {
+          "path": "frontend/src/modules/platform/components/PermissionEditDialog.vue",
+          "start_line": 205,
+          "end_line": 209
+        },
+        {
+          "path": "frontend/src/modules/platform/components/PermissionEditDialog.vue",
+          "start_line": 228,
+          "end_line": 238
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/PermissionEditDialog.vue",
+          "start_line": 252,
+          "end_line": 300
+        },
+        {
+          "path": "frontend/src/modules/platform/pages/SystemPermissionsPage.vue",
+          "start_line": 338,
+          "end_line": 377
+        },
+        {
+          "path": "frontend/src/modules/platform/pages/SystemPermissionsPage.vue",
+          "start_line": 881,
+          "end_line": 889
+        }
+      ],
+      "behavior": "Permission metadata Chinese-name field: Trim required name_zh, maxlength160; immutable capability code not changed.\n",
+      "bindings_reviewed": [
+        {
+          "binding": "model:form.name",
+          "unit_local_id": "PLATREL-0041"
+        }
+      ],
+      "reviewed_by": "frontend-inventory",
+      "caller_chain_status": "COMPLETE_FOR_THIS_CONTROL"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/components/PermissionEditDialog.vue",
+      "line": 270,
+      "column": 9,
+      "tag": "el-input",
+      "unit_local_ids": [
+        "PLATREL-0042"
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/PermissionEditDialog.vue",
+          "start_line": 67,
+          "end_line": 71
+        },
+        {
+          "path": "frontend/src/modules/platform/components/PermissionEditDialog.vue",
+          "start_line": 205,
+          "end_line": 209
+        },
+        {
+          "path": "frontend/src/modules/platform/components/PermissionEditDialog.vue",
+          "start_line": 228,
+          "end_line": 238
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/PermissionEditDialog.vue",
+          "start_line": 252,
+          "end_line": 300
+        },
+        {
+          "path": "frontend/src/modules/platform/pages/SystemPermissionsPage.vue",
+          "start_line": 338,
+          "end_line": 377
+        },
+        {
+          "path": "frontend/src/modules/platform/pages/SystemPermissionsPage.vue",
+          "start_line": 881,
+          "end_line": 889
+        }
+      ],
+      "behavior": "Permission metadata module-code field: Trim module_code, blank→null, maxlength64; module grouping is not authority.\n",
+      "bindings_reviewed": [
+        {
+          "binding": "model:form.module",
+          "unit_local_id": "PLATREL-0042"
+        }
+      ],
+      "reviewed_by": "frontend-inventory",
+      "caller_chain_status": "COMPLETE_FOR_THIS_CONTROL"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/components/PermissionEditDialog.vue",
+      "line": 279,
+      "column": 9,
+      "tag": "el-input",
+      "unit_local_ids": [
+        "PLATREL-0043"
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/PermissionEditDialog.vue",
+          "start_line": 67,
+          "end_line": 71
+        },
+        {
+          "path": "frontend/src/modules/platform/components/PermissionEditDialog.vue",
+          "start_line": 205,
+          "end_line": 209
+        },
+        {
+          "path": "frontend/src/modules/platform/components/PermissionEditDialog.vue",
+          "start_line": 228,
+          "end_line": 238
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/PermissionEditDialog.vue",
+          "start_line": 252,
+          "end_line": 300
+        },
+        {
+          "path": "frontend/src/modules/platform/pages/SystemPermissionsPage.vue",
+          "start_line": 338,
+          "end_line": 377
+        },
+        {
+          "path": "frontend/src/modules/platform/pages/SystemPermissionsPage.vue",
+          "start_line": 881,
+          "end_line": 889
+        }
+      ],
+      "behavior": "Permission metadata description field: Trim description_zh, blank→null, maxlength2000; no API/range ceiling changes.\n",
+      "bindings_reviewed": [
+        {
+          "binding": "model:form.description",
+          "unit_local_id": "PLATREL-0043"
+        }
+      ],
+      "reviewed_by": "frontend-inventory",
+      "caller_chain_status": "COMPLETE_FOR_THIS_CONTROL"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/components/PermissionEditDialog.vue",
+      "line": 318,
+      "column": 13,
+      "tag": "el-select",
+      "unit_local_ids": [
+        "PLATREL-0044",
+        "PLATREL-0045"
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/PermissionEditDialog.vue",
+          "start_line": 88,
+          "end_line": 97
+        },
+        {
+          "path": "frontend/src/modules/platform/components/PermissionEditDialog.vue",
+          "start_line": 121,
+          "end_line": 128
+        },
+        {
+          "path": "frontend/src/modules/platform/components/PermissionEditDialog.vue",
+          "start_line": 125,
+          "end_line": 128
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/PermissionEditDialog.vue",
+          "start_line": 316,
+          "end_line": 328
+        },
+        {
+          "path": "frontend/src/modules/platform/components/PermissionEditDialog.vue",
+          "start_line": 130,
+          "end_line": 173
+        },
+        {
+          "path": "frontend/src/modules/platform/components/PermissionEditDialog.vue",
+          "start_line": 318,
+          "end_line": 320
+        },
+        {
+          "path": "frontend/src/modules/platform/components/PermissionEditDialog.vue",
+          "start_line": 130,
+          "end_line": 173
+        }
+      ],
+      "behavior": "Permission relation exact source selector: Options only published ACTIVE relations for exact capability with nonempty API, key=JSON(page_code,action_key); source change clears target/preview.\nPermission relation source-change event: selectSource clears targetKey and movePreview; no immediate owner write.\n",
+      "bindings_reviewed": [
+        {
+          "binding": "model:sourceKey",
+          "unit_local_id": "PLATREL-0044"
+        },
+        {
+          "binding": "event:change",
+          "unit_local_id": "PLATREL-0045"
+        }
+      ],
+      "reviewed_by": "frontend-inventory",
+      "caller_chain_status": "COMPLETE_FOR_THIS_CONTROL"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/components/PermissionEditDialog.vue",
+      "line": 323,
+      "column": 13,
+      "tag": "el-select",
+      "unit_local_ids": [
+        "PLATREL-0046",
+        "PLATREL-0047"
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/PermissionEditDialog.vue",
+          "start_line": 94,
+          "end_line": 97
+        },
+        {
+          "path": "frontend/src/modules/platform/components/PermissionEditDialog.vue",
+          "start_line": 62,
+          "end_line": 62
+        },
+        {
+          "path": "frontend/src/modules/platform/components/PermissionEditDialog.vue",
+          "start_line": 94,
+          "end_line": 97
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/PermissionEditDialog.vue",
+          "start_line": 322,
+          "end_line": 327
+        },
+        {
+          "path": "frontend/src/modules/platform/components/PermissionEditDialog.vue",
+          "start_line": 130,
+          "end_line": 173
+        },
+        {
+          "path": "frontend/src/modules/platform/components/PermissionEditDialog.vue",
+          "start_line": 323,
+          "end_line": 325
+        },
+        {
+          "path": "frontend/src/modules/platform/components/PermissionEditDialog.vue",
+          "start_line": 175,
+          "end_line": 183
+        }
+      ],
+      "behavior": "Permission relation exact target selector: Target must be different published page and same API as selected source, exact relation key; no arbitrary page/endpoint.\nPermission relation target-change event: Set movePreview=null independently of source change; requires fresh reviewed target preview.\n",
+      "bindings_reviewed": [
+        {
+          "binding": "model:targetKey",
+          "unit_local_id": "PLATREL-0046"
+        },
+        {
+          "binding": "event:change",
+          "unit_local_id": "PLATREL-0047"
+        }
+      ],
+      "reviewed_by": "frontend-inventory",
+      "caller_chain_status": "COMPLETE_FOR_THIS_CONTROL"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/components/PermissionEditDialog.vue",
+      "line": 242,
+      "column": 3,
+      "tag": "FormDialog",
+      "unit_local_ids": [
+        "PLATREL-0048"
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/PermissionEditDialog.vue",
+          "start_line": 32,
+          "end_line": 53
+        },
+        {
+          "path": "frontend/src/modules/platform/components/PermissionEditDialog.vue",
+          "start_line": 82,
+          "end_line": 87
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/PermissionEditDialog.vue",
+          "start_line": 242,
+          "end_line": 251
+        },
+        {
+          "path": "frontend/src/modules/platform/pages/SystemPermissionsPage.vue",
+          "start_line": 881,
+          "end_line": 889
+        }
+      ],
+      "behavior": "Permission edit overlay model-update event: Forward exact boolean; shared dirty/saving+moveWorking gate is separate from metadata/relation capabilities.\n",
+      "bindings_reviewed": [
+        {
+          "binding": "event:update:model-value",
+          "unit_local_id": "PLATREL-0048"
+        }
+      ],
+      "reviewed_by": "frontend-inventory",
+      "caller_chain_status": "COMPLETE_FOR_THIS_CONTROL"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/components/PermissionEditDialog.vue",
+      "line": 313,
+      "column": 9,
+      "tag": "el-button",
+      "unit_local_ids": [
+        "PLATREL-0049"
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/PermissionEditDialog.vue",
+          "start_line": 99,
+          "end_line": 119
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/PermissionEditDialog.vue",
+          "start_line": 302,
+          "end_line": 315
+        }
+      ],
+      "behavior": "Retry permission page-relation catalog button: Explicit loadRelations request with generation guard and open/nonempty capability identity; does not mutate.\n",
+      "bindings_reviewed": [
+        {
+          "binding": "event:click",
+          "unit_local_id": "PLATREL-0049"
+        }
+      ],
+      "reviewed_by": "frontend-inventory",
+      "caller_chain_status": "COMPLETE_FOR_THIS_CONTROL"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/components/PermissionEditDialog.vue",
+      "line": 329,
+      "column": 9,
+      "tag": "el-button",
+      "unit_local_ids": [
+        "PLATREL-0050"
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/PermissionEditDialog.vue",
+          "start_line": 130,
+          "end_line": 173
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/PermissionEditDialog.vue",
+          "start_line": 329,
+          "end_line": 339
+        },
+        {
+          "path": "frontend/src/modules/platform/pages/SystemPermissionsPage.vue",
+          "start_line": 881,
+          "end_line": 889
+        }
+      ],
+      "behavior": "Preview exact permission ownership move button: Guard bind authority/working/conflict/source/target/source version; GET target exact page permissions, preserve compiled relations, build captured move_from/version/read capability then preview PAGE change.\n",
+      "bindings_reviewed": [
+        {
+          "binding": "event:click",
+          "unit_local_id": "PLATREL-0050"
+        }
+      ],
+      "reviewed_by": "frontend-inventory",
+      "caller_chain_status": "COMPLETE_FOR_THIS_CONTROL"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/components/PermissionEditDialog.vue",
+      "line": 336,
+      "column": 11,
+      "tag": "el-button",
+      "unit_local_ids": [
+        "PLATREL-0051"
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/PermissionEditDialog.vue",
+          "start_line": 175,
+          "end_line": 203
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/PermissionEditDialog.vue",
+          "start_line": 332,
+          "end_line": 339
+        },
+        {
+          "path": "frontend/src/modules/platform/pages/SystemPermissionsPage.vue",
+          "start_line": 888,
+          "end_line": 888
+        },
+        {
+          "path": "frontend/src/modules/platform/pages/SystemPermissionsPage.vue",
+          "start_line": 301,
+          "end_line": 311
+        }
+      ],
+      "behavior": "Confirm reviewed permission ownership move button: Guard bind authority/working/current target/captured nonblocked preview; PUT captured payload with confirm_move=true, emit relations-saved and reload/session permissions only after success.\n",
+      "bindings_reviewed": [
+        {
+          "binding": "event:click",
+          "unit_local_id": "PLATREL-0051"
+        }
+      ],
+      "reviewed_by": "frontend-inventory",
+      "caller_chain_status": "COMPLETE_FOR_THIS_CONTROL"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/components/PermissionEditDialog.vue",
+      "line": 344,
+      "column": 7,
+      "tag": "el-button",
+      "unit_local_ids": [
+        "PLATREL-0052"
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/shared/ui/FormDialog.vue",
+          "start_line": 52,
+          "end_line": 61
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/PermissionEditDialog.vue",
+          "start_line": 343,
+          "end_line": 355
+        },
+        {
+          "path": "frontend/src/modules/platform/pages/SystemPermissionsPage.vue",
+          "start_line": 881,
+          "end_line": 889
+        }
+      ],
+      "behavior": "Cancel permission edit footer button: Lexical FormDialog slot cancel, disabled metadata or move working; no undefined handler and no metadata/move request.\n",
+      "bindings_reviewed": [
+        {
+          "binding": "event:click",
+          "unit_local_id": "PLATREL-0052"
+        }
+      ],
+      "reviewed_by": "frontend-inventory",
+      "caller_chain_status": "COMPLETE_FOR_THIS_CONTROL"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/components/PermissionEditDialog.vue",
+      "line": 345,
+      "column": 7,
+      "tag": "el-button",
+      "unit_local_ids": [
+        "PLATREL-0053"
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/PermissionEditDialog.vue",
+          "start_line": 228,
+          "end_line": 238
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/PermissionEditDialog.vue",
+          "start_line": 345,
+          "end_line": 354
+        },
+        {
+          "path": "frontend/src/modules/platform/pages/SystemPermissionsPage.vue",
+          "start_line": 338,
+          "end_line": 377
+        },
+        {
+          "path": "frontend/src/modules/platform/pages/SystemPermissionsPage.vue",
+          "start_line": 881,
+          "end_line": 889
+        }
+      ],
+      "behavior": "Save permission Chinese metadata button: Guard saving/moveWorking/canEditMetadata, emit exact optimistic versions and only name/module/description/reason; parent canUpdate independently validates and writes.\n",
+      "bindings_reviewed": [
+        {
+          "binding": "event:click",
+          "unit_local_id": "PLATREL-0053"
+        }
+      ],
+      "reviewed_by": "frontend-inventory",
+      "caller_chain_status": "COMPLETE_FOR_THIS_CONTROL"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/components/PermissionEditDialog.vue",
+      "line": 252,
+      "column": 5,
+      "tag": "BusinessForm",
+      "unit_local_ids": [
+        "PLATREL-0054"
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/PermissionEditDialog.vue",
+          "start_line": 67,
+          "end_line": 87
+        },
+        {
+          "path": "frontend/src/modules/platform/components/PermissionEditDialog.vue",
+          "start_line": 228,
+          "end_line": 238
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/PermissionEditDialog.vue",
+          "start_line": 252,
+          "end_line": 300
+        }
+      ],
+      "behavior": "Permission metadata form coordinated disabled control: Metadata form disabled for saving/moveWorking/no metadata authority, no submit event; only explicit footer save.\n",
+      "bindings_reviewed": [
+        {
+          "binding": "control",
+          "unit_local_id": "PLATREL-0054"
+        }
+      ],
+      "reviewed_by": "frontend-inventory",
+      "caller_chain_status": "COMPLETE_FOR_THIS_CONTROL"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/components/PermissionEditDialog.vue",
+      "line": 316,
+      "column": 9,
+      "tag": "BusinessForm",
+      "unit_local_ids": [
+        "PLATREL-0055"
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/PermissionEditDialog.vue",
+          "start_line": 88,
+          "end_line": 97
+        },
+        {
+          "path": "frontend/src/modules/platform/components/PermissionEditDialog.vue",
+          "start_line": 130,
+          "end_line": 173
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/PermissionEditDialog.vue",
+          "start_line": 310,
+          "end_line": 340
+        }
+      ],
+      "behavior": "Permission relation-selector form coordinated disabled control: Relation form appears only with allowed published sources and bind authority, disabled moveWorking; exact source/target selections, no submit event.\n",
+      "bindings_reviewed": [
+        {
+          "binding": "control",
+          "unit_local_id": "PLATREL-0055"
+        }
+      ],
+      "reviewed_by": "frontend-inventory",
+      "caller_chain_status": "COMPLETE_FOR_THIS_CONTROL"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/components/RoleMembersDrawer.vue",
+      "line": 417,
+      "column": 13,
+      "tag": "el-select",
+      "unit_local_ids": [
+        "PLATREL-0072"
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/RoleMembersDrawer.vue",
+          "start_line": 62,
+          "end_line": 62
+        },
+        {
+          "path": "frontend/src/modules/platform/components/RoleMembersDrawer.vue",
+          "start_line": 194,
+          "end_line": 212
+        },
+        {
+          "path": "frontend/src/modules/platform/components/RoleMembersDrawer.vue",
+          "start_line": 239,
+          "end_line": 278
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/RoleMembersDrawer.vue",
+          "start_line": 413,
+          "end_line": 516
+        },
+        {
+          "path": "frontend/src/modules/platform/pages/SystemRolesPage.vue",
+          "start_line": 338,
+          "end_line": 338
+        }
+      ],
+      "behavior": "Role-member explicit account selector field: Lazy search actual IAM /v1/users, explicit positive account ID not employee ID, exclude current members; selected user row_version preserved for UPSERT.\n",
+      "bindings_reviewed": [
+        {
+          "binding": "model:selectedUserId",
+          "unit_local_id": "PLATREL-0072"
+        }
+      ],
+      "reviewed_by": "frontend-inventory",
+      "caller_chain_status": "COMPLETE_FOR_THIS_CONTROL"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/components/RoleMembersDrawer.vue",
+      "line": 431,
+      "column": 13,
+      "tag": "el-date-picker",
+      "unit_local_ids": [
+        "PLATREL-0073"
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/RoleMembersDrawer.vue",
+          "start_line": 63,
+          "end_line": 63
+        },
+        {
+          "path": "frontend/src/modules/platform/components/RoleMembersDrawer.vue",
+          "start_line": 152,
+          "end_line": 192
+        },
+        {
+          "path": "frontend/src/modules/platform/components/RoleMembersDrawer.vue",
+          "start_line": 214,
+          "end_line": 220
+        },
+        {
+          "path": "frontend/src/modules/platform/components/RoleMembersDrawer.vue",
+          "start_line": 387,
+          "end_line": 389
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/RoleMembersDrawer.vue",
+          "start_line": 413,
+          "end_line": 516
+        },
+        {
+          "path": "frontend/src/modules/platform/pages/SystemRolesPage.vue",
+          "start_line": 338,
+          "end_line": 338
+        }
+      ],
+      "behavior": "Role-member new-binding start date field: YYYY-MM-DD date, half-open window; change reloads validity limits/members and currently clears pending/reason, requiring preservation verification.\n",
+      "bindings_reviewed": [
+        {
+          "binding": "model:addValidFrom",
+          "unit_local_id": "PLATREL-0073"
+        }
+      ],
+      "reviewed_by": "frontend-inventory",
+      "caller_chain_status": "COMPLETE_FOR_THIS_CONTROL"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/components/RoleMembersDrawer.vue",
+      "line": 434,
+      "column": 13,
+      "tag": "el-date-picker",
+      "unit_local_ids": [
+        "PLATREL-0074"
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/RoleMembersDrawer.vue",
+          "start_line": 64,
+          "end_line": 64
+        },
+        {
+          "path": "frontend/src/modules/platform/components/RoleMembersDrawer.vue",
+          "start_line": 214,
+          "end_line": 220
+        },
+        {
+          "path": "frontend/src/modules/platform/components/RoleMembersDrawer.vue",
+          "start_line": 247,
+          "end_line": 271
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/RoleMembersDrawer.vue",
+          "start_line": 413,
+          "end_line": 516
+        },
+        {
+          "path": "frontend/src/modules/platform/pages/SystemRolesPage.vue",
+          "start_line": 338,
+          "end_line": 338
+        }
+      ],
+      "behavior": "Role-member new-binding exclusive end date field: Blank only when server permits unbounded; otherwise strict greater-than start and no later than role ceiling.\n",
+      "bindings_reviewed": [
+        {
+          "binding": "model:addValidTo",
+          "unit_local_id": "PLATREL-0074"
+        }
+      ],
+      "reviewed_by": "frontend-inventory",
+      "caller_chain_status": "COMPLETE_FOR_THIS_CONTROL"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/components/RoleMembersDrawer.vue",
+      "line": 497,
+      "column": 13,
+      "tag": "el-input",
+      "unit_local_ids": [
+        "PLATREL-0075"
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/RoleMembersDrawer.vue",
+          "start_line": 68,
+          "end_line": 68
+        },
+        {
+          "path": "frontend/src/modules/platform/components/RoleMembersDrawer.vue",
+          "start_line": 346,
+          "end_line": 366
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/RoleMembersDrawer.vue",
+          "start_line": 413,
+          "end_line": 516
+        },
+        {
+          "path": "frontend/src/modules/platform/pages/SystemRolesPage.vue",
+          "start_line": 338,
+          "end_line": 338
+        }
+      ],
+      "behavior": "Role-member atomic change reason field: Trim required at least3 characters, maxlength255, owner command audit reason; no reason means no write.\n",
+      "bindings_reviewed": [
+        {
+          "binding": "model:reason",
+          "unit_local_id": "PLATREL-0075"
+        }
+      ],
+      "reviewed_by": "frontend-inventory",
+      "caller_chain_status": "COMPLETE_FOR_THIS_CONTROL"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/components/RoleMembersDrawer.vue",
+      "line": 397,
+      "column": 3,
+      "tag": "FormDrawer",
+      "unit_local_ids": [
+        "PLATREL-0076"
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/RoleMembersDrawer.vue",
+          "start_line": 378,
+          "end_line": 380
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/RoleMembersDrawer.vue",
+          "start_line": 397,
+          "end_line": 397
+        },
+        {
+          "path": "frontend/src/modules/platform/pages/SystemRolesPage.vue",
+          "start_line": 338,
+          "end_line": 338
+        }
+      ],
+      "behavior": "Role-member overlay model-update event: close ignores requested boolean and emits false only not saving; no dirty prop for queued changes.\n",
+      "bindings_reviewed": [
+        {
+          "binding": "event:update:model-value",
+          "unit_local_id": "PLATREL-0076"
+        }
+      ],
+      "reviewed_by": "frontend-inventory",
+      "caller_chain_status": "COMPLETE_FOR_THIS_CONTROL"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/components/RoleMembersDrawer.vue",
+      "line": 443,
+      "column": 13,
+      "tag": "el-button",
+      "unit_local_ids": [
+        "PLATREL-0077"
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/RoleMembersDrawer.vue",
+          "start_line": 239,
+          "end_line": 282
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/RoleMembersDrawer.vue",
+          "start_line": 413,
+          "end_line": 445
+        },
+        {
+          "path": "frontend/src/modules/platform/components/RoleMembersDrawer.vue",
+          "start_line": 346,
+          "end_line": 366
+        }
+      ],
+      "behavior": "Queue explicit new role member button: Validate selected account, assignable role limit, mandatory/end ceiling and half-open window; push one UPSERT snapshot, no immediate command.\n",
+      "bindings_reviewed": [
+        {
+          "binding": "event:click",
+          "unit_local_id": "PLATREL-0077"
+        }
+      ],
+      "reviewed_by": "frontend-inventory",
+      "caller_chain_status": "COMPLETE_FOR_THIS_CONTROL"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/components/RoleMembersDrawer.vue",
+      "line": 465,
+      "column": 19,
+      "tag": "el-date-picker",
+      "unit_local_ids": [
+        "PLATREL-0078"
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/RoleMembersDrawer.vue",
+          "start_line": 65,
+          "end_line": 65
+        },
+        {
+          "path": "frontend/src/modules/platform/components/RoleMembersDrawer.vue",
+          "start_line": 145,
+          "end_line": 150
+        },
+        {
+          "path": "frontend/src/modules/platform/components/RoleMembersDrawer.vue",
+          "start_line": 382,
+          "end_line": 385
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/RoleMembersDrawer.vue",
+          "start_line": 465,
+          "end_line": 465
+        },
+        {
+          "path": "frontend/src/modules/platform/components/RoleMembersDrawer.vue",
+          "start_line": 299,
+          "end_line": 316
+        }
+      ],
+      "behavior": "Current role-member start-date input update: setValidity exact binding_id valid_from with null→empty; does not write or change identity/scope.\n",
+      "bindings_reviewed": [
+        {
+          "binding": "event:update:model-value",
+          "unit_local_id": "PLATREL-0078"
+        }
+      ],
+      "reviewed_by": "frontend-inventory",
+      "caller_chain_status": "COMPLETE_FOR_THIS_CONTROL"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/components/RoleMembersDrawer.vue",
+      "line": 466,
+      "column": 19,
+      "tag": "el-date-picker",
+      "unit_local_ids": [
+        "PLATREL-0079"
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/RoleMembersDrawer.vue",
+          "start_line": 65,
+          "end_line": 65
+        },
+        {
+          "path": "frontend/src/modules/platform/components/RoleMembersDrawer.vue",
+          "start_line": 145,
+          "end_line": 150
+        },
+        {
+          "path": "frontend/src/modules/platform/components/RoleMembersDrawer.vue",
+          "start_line": 382,
+          "end_line": 385
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/RoleMembersDrawer.vue",
+          "start_line": 466,
+          "end_line": 466
+        },
+        {
+          "path": "frontend/src/modules/platform/components/RoleMembersDrawer.vue",
+          "start_line": 299,
+          "end_line": 316
+        }
+      ],
+      "behavior": "Current role-member end-date input update: setValidity exact binding_id valid_to with null→empty; changing window requires separate queue action.\n",
+      "bindings_reviewed": [
+        {
+          "binding": "event:update:model-value",
+          "unit_local_id": "PLATREL-0079"
+        }
+      ],
+      "reviewed_by": "frontend-inventory",
+      "caller_chain_status": "COMPLETE_FOR_THIS_CONTROL"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/components/RoleMembersDrawer.vue",
+      "line": 476,
+      "column": 17,
+      "tag": "el-button",
+      "unit_local_ids": [
+        "PLATREL-0080"
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/RoleMembersDrawer.vue",
+          "start_line": 299,
+          "end_line": 316
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/RoleMembersDrawer.vue",
+          "start_line": 476,
+          "end_line": 476
+        },
+        {
+          "path": "frontend/src/modules/platform/components/RoleMembersDrawer.vue",
+          "start_line": 346,
+          "end_line": 366
+        }
+      ],
+      "behavior": "Queue one role-member validity change button: Captured binding_id/user_id/current user version and exact drafted window, replace prior pending change for same binding only.\n",
+      "bindings_reviewed": [
+        {
+          "binding": "event:click",
+          "unit_local_id": "PLATREL-0080"
+        }
+      ],
+      "reviewed_by": "frontend-inventory",
+      "caller_chain_status": "COMPLETE_FOR_THIS_CONTROL"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/components/RoleMembersDrawer.vue",
+      "line": 477,
+      "column": 17,
+      "tag": "el-button",
+      "unit_local_ids": [
+        "PLATREL-0081"
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/RoleMembersDrawer.vue",
+          "start_line": 284,
+          "end_line": 297
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/RoleMembersDrawer.vue",
+          "start_line": 477,
+          "end_line": 477
+        },
+        {
+          "path": "frontend/src/modules/platform/components/RoleMembersDrawer.vue",
+          "start_line": 346,
+          "end_line": 366
+        }
+      ],
+      "behavior": "Queue one role-member revocation button: Require user_auth_version, remove prior same-binding pending change, queue exact REVOKE without modifying history.\n",
+      "bindings_reviewed": [
+        {
+          "binding": "event:click",
+          "unit_local_id": "PLATREL-0081"
+        }
+      ],
+      "reviewed_by": "frontend-inventory",
+      "caller_chain_status": "COMPLETE_FOR_THIS_CONTROL"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/components/RoleMembersDrawer.vue",
+      "line": 494,
+      "column": 13,
+      "tag": "el-button",
+      "unit_local_ids": [
+        "PLATREL-0082"
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/RoleMembersDrawer.vue",
+          "start_line": 318,
+          "end_line": 320
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/RoleMembersDrawer.vue",
+          "start_line": 484,
+          "end_line": 499
+        }
+      ],
+      "behavior": "Remove one pending role-member change button: Splice exact local index only; does not revoke a live role grant or history.\n",
+      "bindings_reviewed": [
+        {
+          "binding": "event:click",
+          "unit_local_id": "PLATREL-0082"
+        }
+      ],
+      "reviewed_by": "frontend-inventory",
+      "caller_chain_status": "COMPLETE_FOR_THIS_CONTROL"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/components/RoleMembersDrawer.vue",
+      "line": 515,
+      "column": 9,
+      "tag": "el-button",
+      "unit_local_ids": [
+        "PLATREL-0083"
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/RoleMembersDrawer.vue",
+          "start_line": 378,
+          "end_line": 380
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/RoleMembersDrawer.vue",
+          "start_line": 513,
+          "end_line": 518
+        },
+        {
+          "path": "frontend/src/modules/platform/pages/SystemRolesPage.vue",
+          "start_line": 338,
+          "end_line": 338
+        }
+      ],
+      "behavior": "Close role-member footer button: Only saving blocks close; no implicit atomic command.\n",
+      "bindings_reviewed": [
+        {
+          "binding": "event:click",
+          "unit_local_id": "PLATREL-0083"
+        }
+      ],
+      "reviewed_by": "frontend-inventory",
+      "caller_chain_status": "COMPLETE_FOR_THIS_CONTROL"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/components/RoleMembersDrawer.vue",
+      "line": 516,
+      "column": 9,
+      "tag": "el-button",
+      "unit_local_ids": [
+        "PLATREL-0084"
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/RoleMembersDrawer.vue",
+          "start_line": 85,
+          "end_line": 85
+        },
+        {
+          "path": "frontend/src/modules/platform/components/RoleMembersDrawer.vue",
+          "start_line": 331,
+          "end_line": 376
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/RoleMembersDrawer.vue",
+          "start_line": 513,
+          "end_line": 518
+        },
+        {
+          "path": "frontend/src/modules/platform/pages/SystemRolesPage.vue",
+          "start_line": 338,
+          "end_line": 338
+        }
+      ],
+      "behavior": "Save atomic role-member changes button: UI canSave requires editable/nonempty/not saving; handler validates editable/pending/reason, POST exact role/catalog versions and captured individual account changes, emit saved then reload only after success.\n",
+      "bindings_reviewed": [
+        {
+          "binding": "event:click",
+          "unit_local_id": "PLATREL-0084"
+        }
+      ],
+      "reviewed_by": "frontend-inventory",
+      "caller_chain_status": "COMPLETE_FOR_THIS_CONTROL"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/components/UserRoleDrawer.vue",
+      "line": 517,
+      "column": 11,
+      "tag": "el-select",
+      "unit_local_ids": [
+        "PLATREL-0112",
+        "PLATREL-0113"
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/UserRoleDrawer.vue",
+          "start_line": 73,
+          "end_line": 73
+        },
+        {
+          "path": "frontend/src/modules/platform/components/UserRoleDrawer.vue",
+          "start_line": 302,
+          "end_line": 334
+        },
+        {
+          "path": "frontend/src/modules/platform/components/UserRoleDrawer.vue",
+          "start_line": 342,
+          "end_line": 347
+        },
+        {
+          "path": "frontend/src/modules/platform/components/UserRoleDrawer.vue",
+          "start_line": 302,
+          "end_line": 334
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/UserRoleDrawer.vue",
+          "start_line": 510,
+          "end_line": 543
+        },
+        {
+          "path": "frontend/src/modules/platform/pages/SystemUsersPage.vue",
+          "start_line": 657,
+          "end_line": 665
+        },
+        {
+          "path": "frontend/src/modules/platform/components/UserRoleDrawer.vue",
+          "start_line": 517,
+          "end_line": 542
+        },
+        {
+          "path": "frontend/src/modules/platform/components/UserRoleDrawer.vue",
+          "start_line": 448,
+          "end_line": 477
+        }
+      ],
+      "behavior": "Explicit selected IAM role-code multi-selector field: Only current parent roleChoices, disabled loading/failed/submitting, assignable option check; change queues separate validated draft binding, no implicit account/employee creation.\nQueue selected exact role-code change event: Clear selection, independently validate each assignable role/limit and reject duplicate live same-role draft window; new draft has stable renderKey.\n",
+      "bindings_reviewed": [
+        {
+          "binding": "model:selectedRoles",
+          "unit_local_id": "PLATREL-0112"
+        },
+        {
+          "binding": "event:change",
+          "unit_local_id": "PLATREL-0113"
+        }
+      ],
+      "reviewed_by": "frontend-inventory",
+      "caller_chain_status": "COMPLETE_FOR_THIS_CONTROL"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/components/UserRoleDrawer.vue",
+      "line": 611,
+      "column": 13,
+      "tag": "el-input",
+      "unit_local_ids": [
+        "PLATREL-0114"
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/UserRoleDrawer.vue",
+          "start_line": 79,
+          "end_line": 79
+        },
+        {
+          "path": "frontend/src/modules/platform/components/UserRoleDrawer.vue",
+          "start_line": 366,
+          "end_line": 382
+        },
+        {
+          "path": "frontend/src/modules/platform/components/UserRoleDrawer.vue",
+          "start_line": 448,
+          "end_line": 453
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/UserRoleDrawer.vue",
+          "start_line": 608,
+          "end_line": 617
+        }
+      ],
+      "behavior": "User-role replacement audit reason field: Trim at least3 characters, maxlength255, exact reason in replacement payload, not a role or scope selector.\n",
+      "bindings_reviewed": [
+        {
+          "binding": "model:reason",
+          "unit_local_id": "PLATREL-0114"
+        }
+      ],
+      "reviewed_by": "frontend-inventory",
+      "caller_chain_status": "COMPLETE_FOR_THIS_CONTROL"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/components/UserRoleDrawer.vue",
+      "line": 620,
+      "column": 5,
+      "tag": "FormDialog",
+      "unit_local_ids": [
+        "PLATREL-0115"
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/UserRoleDrawer.vue",
+          "start_line": 83,
+          "end_line": 85
+        },
+        {
+          "path": "frontend/src/modules/platform/components/UserRoleDrawer.vue",
+          "start_line": 430,
+          "end_line": 435
+        },
+        {
+          "path": "frontend/src/modules/platform/components/UserRoleDrawer.vue",
+          "start_line": 469,
+          "end_line": 473
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/UserRoleDrawer.vue",
+          "start_line": 620,
+          "end_line": 627
+        }
+      ],
+      "behavior": "User-role explicit SOD confirmation overlay model: Only exact422 VALIDATION_FAILED/SOD_RISK_NOT_ACKNOWLEDGED opens with captured draft and key; closing itself does not perform replacement.\n",
+      "bindings_reviewed": [
+        {
+          "binding": "model:sodConfirmationOpen",
+          "unit_local_id": "PLATREL-0115"
+        }
+      ],
+      "reviewed_by": "frontend-inventory",
+      "caller_chain_status": "COMPLETE_FOR_THIS_CONTROL"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/components/UserRoleDrawer.vue",
+      "line": 496,
+      "column": 3,
+      "tag": "FormDrawer",
+      "unit_local_ids": [
+        "PLATREL-0116",
+        "PLATREL-0117"
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/UserRoleDrawer.vue",
+          "start_line": 193,
+          "end_line": 193
+        },
+        {
+          "path": "frontend/src/modules/platform/components/UserRoleDrawer.vue",
+          "start_line": 246,
+          "end_line": 274
+        },
+        {
+          "path": "frontend/src/modules/platform/components/UserRoleDrawer.vue",
+          "start_line": 365,
+          "end_line": 365
+        },
+        {
+          "path": "frontend/src/modules/platform/components/UserRoleDrawer.vue",
+          "start_line": 448,
+          "end_line": 477
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/UserRoleDrawer.vue",
+          "start_line": 496,
+          "end_line": 504
+        },
+        {
+          "path": "frontend/src/modules/platform/pages/SystemUsersPage.vue",
+          "start_line": 657,
+          "end_line": 665
+        },
+        {
+          "path": "frontend/src/modules/platform/components/UserRoleDrawer.vue",
+          "start_line": 496,
+          "end_line": 504
+        },
+        {
+          "path": "frontend/src/modules/platform/pages/SystemUsersPage.vue",
+          "start_line": 657,
+          "end_line": 665
+        }
+      ],
+      "behavior": "User-role overlay model-update event: close blocks submitting then emits false; no dirty prop despite hasChanges; reset/open invalidates reads but does not explicitly clear captured SOD retry.\nUser-role explicit form-drawer confirm event: save validates real loaded current account/versions, changes/reason/strict UTC window/no overlap; exact full replacement only.\n",
+      "bindings_reviewed": [
+        {
+          "binding": "event:update:model-value",
+          "unit_local_id": "PLATREL-0116"
+        },
+        {
+          "binding": "event:confirm",
+          "unit_local_id": "PLATREL-0117"
+        }
+      ],
+      "reviewed_by": "frontend-inventory",
+      "caller_chain_status": "COMPLETE_FOR_THIS_CONTROL"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/components/UserRoleDrawer.vue",
+      "line": 551,
+      "column": 9,
+      "tag": "el-button",
+      "unit_local_ids": [
+        "PLATREL-0118"
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/UserRoleDrawer.vue",
+          "start_line": 214,
+          "end_line": 245
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/UserRoleDrawer.vue",
+          "start_line": 551,
+          "end_line": 551
+        },
+        {
+          "path": "frontend/src/modules/platform/pages/SystemUsersPage.vue",
+          "start_line": 657,
+          "end_line": 665
+        }
+      ],
+      "behavior": "Retry validated explicit user-role bindings button: GET captured explicit userId, strict echoed ID/DTO and generation guards; no role replacement.\n",
+      "bindings_reviewed": [
+        {
+          "binding": "event:click",
+          "unit_local_id": "PLATREL-0118"
+        }
+      ],
+      "reviewed_by": "frontend-inventory",
+      "caller_chain_status": "COMPLETE_FOR_THIS_CONTROL"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/components/UserRoleDrawer.vue",
+      "line": 566,
+      "column": 15,
+      "tag": "BusinessDatePicker",
+      "unit_local_ids": [
+        "PLATREL-0119"
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/UserRoleDrawer.vue",
+          "start_line": 335,
+          "end_line": 338
+        },
+        {
+          "path": "frontend/src/modules/platform/components/UserRoleDrawer.vue",
+          "start_line": 264,
+          "end_line": 266
+        },
+        {
+          "path": "frontend/src/modules/platform/components/UserRoleDrawer.vue",
+          "start_line": 214,
+          "end_line": 245
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/UserRoleDrawer.vue",
+          "start_line": 566,
+          "end_line": 571
+        },
+        {
+          "path": "frontend/src/shared/ui/BusinessDatePicker.vue",
+          "start_line": 23,
+          "end_line": 47
+        }
+      ],
+      "behavior": "User-role binding start-date update field event: Set exact draft row valid_from and validityStart; watch reloads server limits/current bindings, so intended draft preservation must be verified.\n",
+      "bindings_reviewed": [
+        {
+          "binding": "event:update:model-value",
+          "unit_local_id": "PLATREL-0119"
+        }
+      ],
+      "reviewed_by": "frontend-inventory",
+      "caller_chain_status": "COMPLETE_FOR_THIS_CONTROL"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/components/UserRoleDrawer.vue",
+      "line": 576,
+      "column": 15,
+      "tag": "BusinessDatePicker",
+      "unit_local_ids": [
+        "PLATREL-0120"
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/UserRoleDrawer.vue",
+          "start_line": 167,
+          "end_line": 189
+        },
+        {
+          "path": "frontend/src/modules/platform/components/UserRoleDrawer.vue",
+          "start_line": 448,
+          "end_line": 462
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/UserRoleDrawer.vue",
+          "start_line": 576,
+          "end_line": 581
+        },
+        {
+          "path": "frontend/src/shared/ui/BusinessDatePicker.vue",
+          "start_line": 23,
+          "end_line": 47
+        }
+      ],
+      "behavior": "User-role binding exclusive end-date update field event: Assign exact row valid_to, blank→null; save validates Gregorian UTC date, end>start and overlap, owner ceiling remains independent.\n",
+      "bindings_reviewed": [
+        {
+          "binding": "event:update:model-value",
+          "unit_local_id": "PLATREL-0120"
+        }
+      ],
+      "reviewed_by": "frontend-inventory",
+      "caller_chain_status": "COMPLETE_FOR_THIS_CONTROL"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/components/UserRoleDrawer.vue",
+      "line": 586,
+      "column": 15,
+      "tag": "el-button",
+      "unit_local_ids": [
+        "PLATREL-0121"
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/UserRoleDrawer.vue",
+          "start_line": 191,
+          "end_line": 193
+        },
+        {
+          "path": "frontend/src/modules/platform/components/UserRoleDrawer.vue",
+          "start_line": 339,
+          "end_line": 341
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/UserRoleDrawer.vue",
+          "start_line": 584,
+          "end_line": 590
+        },
+        {
+          "path": "frontend/src/modules/platform/components/UserRoleDrawer.vue",
+          "start_line": 366,
+          "end_line": 382
+        }
+      ],
+      "behavior": "Remove exact user-role draft binding button: Splice exact index; existing binding becomes removal in whole replacement, new draft only removed locally; history untouched.\n",
+      "bindings_reviewed": [
+        {
+          "binding": "event:click",
+          "unit_local_id": "PLATREL-0121"
+        }
+      ],
+      "reviewed_by": "frontend-inventory",
+      "caller_chain_status": "COMPLETE_FOR_THIS_CONTROL"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/components/UserRoleDrawer.vue",
+      "line": 624,
+      "column": 9,
+      "tag": "el-button",
+      "unit_local_ids": [
+        "PLATREL-0122"
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/UserRoleDrawer.vue",
+          "start_line": 83,
+          "end_line": 85
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/UserRoleDrawer.vue",
+          "start_line": 620,
+          "end_line": 627
+        }
+      ],
+      "behavior": "Cancel explicit SOD risk confirmation button: Only close SOD dialog; no acknowledge flag or API command emitted.\n",
+      "bindings_reviewed": [
+        {
+          "binding": "event:click",
+          "unit_local_id": "PLATREL-0122"
+        }
+      ],
+      "reviewed_by": "frontend-inventory",
+      "caller_chain_status": "COMPLETE_FOR_THIS_CONTROL"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/components/UserRoleDrawer.vue",
+      "line": 625,
+      "column": 9,
+      "tag": "el-button",
+      "unit_local_ids": [
+        "PLATREL-0123"
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/UserRoleDrawer.vue",
+          "start_line": 437,
+          "end_line": 447
+        },
+        {
+          "path": "frontend/src/modules/platform/components/UserRoleDrawer.vue",
+          "start_line": 479,
+          "end_line": 492
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/UserRoleDrawer.vue",
+          "start_line": 620,
+          "end_line": 627
+        },
+        {
+          "path": "frontend/src/modules/platform/pages/SystemUsersPage.vue",
+          "start_line": 657,
+          "end_line": 665
+        }
+      ],
+      "behavior": "Confirm captured SOD risk and replacement button: Use same captured draft/key and acknowledge_sod_risk=true, guard retry/submitting; backend still checks role/object/field/validity authority. Endpoint currently reads live props.userId.\n",
+      "bindings_reviewed": [
+        {
+          "binding": "event:click",
+          "unit_local_id": "PLATREL-0123"
+        }
+      ],
+      "reviewed_by": "frontend-inventory",
+      "caller_chain_status": "COMPLETE_FOR_THIS_CONTROL"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/components/UserRoleDrawer.vue",
+      "line": 609,
+      "column": 9,
+      "tag": "BusinessForm",
+      "unit_local_ids": [
+        "PLATREL-0124"
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/UserRoleDrawer.vue",
+          "start_line": 79,
+          "end_line": 79
+        },
+        {
+          "path": "frontend/src/modules/platform/components/UserRoleDrawer.vue",
+          "start_line": 448,
+          "end_line": 477
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/UserRoleDrawer.vue",
+          "start_line": 608,
+          "end_line": 618
+        }
+      ],
+      "behavior": "User-role reason form coordination control: One exact reason model, no submit event; FormDrawer confirm is the distinct replacement entry.\n",
+      "bindings_reviewed": [
+        {
+          "binding": "control",
+          "unit_local_id": "PLATREL-0124"
+        }
+      ],
+      "reviewed_by": "frontend-inventory",
+      "caller_chain_status": "COMPLETE_FOR_THIS_CONTROL"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/components/UserPermissionPreview.vue",
+      "line": 218,
+      "column": 7,
+      "tag": "el-button",
+      "unit_local_ids": [
+        "PLATREL-0150"
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/UserPermissionPreview.vue",
+          "start_line": 13,
+          "end_line": 21
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/UserPermissionPreview.vue",
+          "start_line": 216,
+          "end_line": 220
+        },
+        {
+          "path": "frontend/src/modules/platform/pages/SystemUsersPage.vue",
+          "start_line": 281,
+          "end_line": 302
+        },
+        {
+          "path": "frontend/src/modules/platform/pages/SystemUsersPage.vue",
+          "start_line": 673,
+          "end_line": 673
+        }
+      ],
+      "behavior": "Retry explicit account permission-preview projection button: Emit retry only; parent captures selected account, increments preview generation and validates echoed account before updating pure preview.\n",
+      "bindings_reviewed": [
+        {
+          "binding": "event:click",
+          "unit_local_id": "PLATREL-0150"
+        }
+      ],
+      "reviewed_by": "frontend-inventory",
+      "caller_chain_status": "COMPLETE_FOR_THIS_CONTROL"
+    }
+  ]
+}

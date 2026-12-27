@@ -1,0 +1,119 @@
+{
+  "status": "FROZEN_FOR_INDEPENDENT_REVIEW",
+  "generated_at_utc": "2026-12-26T01:54:17.914Z",
+  "no_commits": true,
+  "head": "190ee518fa6a6a109241bcc2c8033b7f05e0a0c4",
+  "base": {
+    "helper_sha256": "117e5f00684aa6c5d11bf245ca71c366e391385331004a166702ed349cb1d9e6",
+    "test_sha256": "18c3343958e417d4398099c68757af1fe3a537d4ab4dfc77caf6ff9303e1501f"
+  },
+  "current": {
+    "helper_sha256": "e10a876db8d2f9b3cccdee6da3d38559e6bdbef8703c504edacb1e31e610717f",
+    "test_sha256": "575b3f2cc6f545da8c7a270c9a0875d7170beb2cef79174180bbabab4c3fec1e",
+    "helper_bytes": 12653,
+    "test_bytes": 17174
+  },
+  "report": {
+    "path": "docs/testing/evidence/R26_20261225_feeb236f/tools/sdd/task-2/report.md",
+    "sha256": "617d61cdfd074e11ef824bee922ccd985ccb5c260ef49a4c49eef94b91c41d60",
+    "bytes": 9047
+  },
+  "API_BYTES_UNCHANGED": true,
+  "OLD_20_TESTS_PREFIX_UNCHANGED_EXCEPT_EXPLICIT_FAKE_PROCESS": true,
+  "logs": [
+    {
+      "path": "docs/testing/evidence/R26_20261225_feeb236f/tools/sdd/task-2/unit-red-rpc-json.log",
+      "sha256": "2ebd7617f4bebd638ce2ec448b95bb8e6d964aba498b1daf249ab6cbdf465be9",
+      "bytes": 2149,
+      "counts": {
+        "tests": 2,
+        "pass": 0,
+        "fail": 2,
+        "cancelled": 0,
+        "skipped": 0
+      },
+      "mtime_utc": "2026-12-26T01:07:41.181Z"
+    },
+    {
+      "path": "docs/testing/evidence/R26_20261225_feeb236f/tools/sdd/task-2/unit-red-errors.log",
+      "sha256": "add3f92a7718588a91438273e7fc92c9e2493b31c91b6bf377b66713abe062a7",
+      "bytes": 5487,
+      "counts": {
+        "tests": 5,
+        "pass": 0,
+        "fail": 5,
+        "cancelled": 0,
+        "skipped": 0
+      },
+      "mtime_utc": "2026-12-26T01:08:01.201Z"
+    },
+    {
+      "path": "docs/testing/evidence/R26_20261225_feeb236f/tools/sdd/task-2/unit-green-errors.log",
+      "sha256": "25d142939e7010ff92708bd3b6f20347351a53af2497503e6f459ea2cdfba511",
+      "bytes": 454,
+      "counts": {
+        "tests": 5,
+        "pass": 5,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0
+      },
+      "mtime_utc": "2026-12-26T01:08:42.238Z"
+    },
+    {
+      "path": "docs/testing/evidence/R26_20261225_feeb236f/tools/sdd/task-2/unit-green-full.log",
+      "sha256": "7811dff8d5af51f616dd651eaddd03eef701b337b242b0b4ee17926e35ebae8e",
+      "bytes": 1935,
+      "counts": {
+        "tests": 24,
+        "pass": 24,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0
+      },
+      "mtime_utc": "2026-12-26T01:09:27.746Z"
+    },
+    {
+      "path": "docs/testing/evidence/R26_20261225_feeb236f/tools/sdd/task-2/unit-red-timeout.log",
+      "sha256": "52ac9b273def8959cb3e30718be275f691ada5d824c6fab2670746b2334ec110",
+      "bytes": 1179,
+      "counts": {
+        "tests": 1,
+        "pass": 0,
+        "fail": 1,
+        "cancelled": 0,
+        "skipped": 0
+      },
+      "mtime_utc": "2026-12-26T01:23:42.959Z"
+    },
+    {
+      "path": "docs/testing/evidence/R26_20261225_feeb236f/tools/sdd/task-2/unit-green-fix-errors.log",
+      "sha256": "908993a9e30ccc13fb36c192fbf6ea5769c6bc5ea205645737da8db20bd2beed",
+      "bytes": 537,
+      "counts": {
+        "tests": 6,
+        "pass": 6,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0
+      },
+      "mtime_utc": "2026-12-26T01:24:13.554Z"
+    },
+    {
+      "path": "docs/testing/evidence/R26_20261225_feeb236f/tools/sdd/task-2/unit-green-fix-full.log",
+      "sha256": "4041342b94564f9515dbc88386763f4d5892a83655b6cfe7eac41852c1f45e02",
+      "bytes": 2017,
+      "counts": {
+        "tests": 25,
+        "pass": 25,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0
+      },
+      "mtime_utc": "2026-12-26T01:24:14.288Z"
+    }
+  ],
+  "real_integration_run": false,
+  "product_PASS": 0,
+  "product_FAIL": 0
+}

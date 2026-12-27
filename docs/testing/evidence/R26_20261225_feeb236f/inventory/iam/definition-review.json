@@ -1,0 +1,382 @@
+{
+  "schema_version": 1,
+  "run": "R26_20261225_feeb236f",
+  "module": "IAM",
+  "synthetic_fixture_prefix": "R26_20261226",
+  "baseline_commit": "feeb236fe23cd2d9601058e716d24a3aef5d48b2",
+  "inspected_head": "190ee518fa6a6a109241bcc2c8033b7f05e0a0c4",
+  "audit_mode": "READ_ONLY_STATIC",
+  "test_status": "NOT_TESTED",
+  "runtime_environment": "APP_ENV=local; isolated Docker; MySQL evidence supplied by lead",
+  "limitations": [
+    "No browser/API request by this inventory agent.",
+    "No accounts, roles, bindings, authentication, configuration or containers were changed.",
+    "R25 evidence and existing tests are reference only, never R26 PASS.",
+    "Runtime metadata proves catalog presence, not effective actor authorization or API behavior.",
+    "No employee self-service portal and no tenant/SaaS layer: NA, not defects."
+  ],
+  "definition_kind": "IAM Models",
+  "count": 21,
+  "all_21_definition_semantics_complete": true,
+  "machine_read_is_not_semantic_proof": true,
+  "migrations_reviewed_by_this_asset": 0,
+  "definitions": [
+    {
+      "path": "backend/app/Modules/IAM/Models/AuthEvent.php",
+      "sha256": "d74b3e93b48adbc37bd7ada2bb0f91554eeccbb3961e7491d009c24922ab7fac",
+      "lines": 55,
+      "reviewer": "iam-inventory",
+      "mode": "FULL_OBSERVED_DEFINITION_SEMANTIC_REVIEW",
+      "observed_line_ranges": [
+        [
+          1,
+          55
+        ]
+      ],
+      "complete": true,
+      "semantics": "Append-only security-event definition with model update/delete protection; SecurityEventService is the owner writer. Metadata is not proof that arbitrary query-builder mutations are impossible.",
+      "callers_reviewed": "Core auth/projection/session/MFA/field services; grant owner paths are reviewed by the separately attributed grant-review peer.",
+      "runtime_status": "NOT_TESTED"
+    },
+    {
+      "path": "backend/app/Modules/IAM/Models/AuthorityBinding.php",
+      "sha256": "3f322ed9a10ef3c785b7bba4b73388dee374adca12984e9be683a20a7ea3672f",
+      "lines": 88,
+      "reviewer": "iam-inventory",
+      "mode": "FULL_OBSERVED_DEFINITION_SEMANTIC_REVIEW",
+      "observed_line_ranges": [
+        [
+          1,
+          88
+        ]
+      ],
+      "complete": true,
+      "semantics": "Persisted principal/capability/anchor/profile/validity/generation and role-source lineage. A row alone is not a live grant: evaluators additionally check current user, generation, revocation, source and concrete scope.",
+      "callers_reviewed": "Core auth/projection/session/MFA/field services; grant owner paths are reviewed by the separately attributed grant-review peer.",
+      "runtime_status": "NOT_TESTED"
+    },
+    {
+      "path": "backend/app/Modules/IAM/Models/BreakGlassGrant.php",
+      "sha256": "38f9342697ef73d99f2e5ee8eed28e783db118ebbd07702c739bca80ebb0a325",
+      "lines": 55,
+      "reviewer": "iam-inventory",
+      "mode": "FULL_OBSERVED_DEFINITION_SEMANTIC_REVIEW",
+      "observed_line_ranges": [
+        [
+          1,
+          55
+        ]
+      ],
+      "complete": true,
+      "semantics": "Requester, distinct approver, temporary scope, expiry and revocation record. The model supplies no approval workflow or MFA proof; BreakGlassService and the live elevation directory own those decisions.",
+      "callers_reviewed": "Core auth/projection/session/MFA/field services; grant owner paths are reviewed by the separately attributed grant-review peer.",
+      "runtime_status": "NOT_TESTED"
+    },
+    {
+      "path": "backend/app/Modules/IAM/Models/Capability.php",
+      "sha256": "f5669244b28115be80a86a9a8a66d41ef8d23bea5bf0d65cf17094d9cea1ece7",
+      "lines": 76,
+      "reviewer": "iam-inventory",
+      "mode": "FULL_OBSERVED_DEFINITION_SEMANTIC_REVIEW",
+      "observed_line_ranges": [
+        [
+          1,
+          76
+        ]
+      ],
+      "complete": true,
+      "semantics": "Published code-owned capability identity, allowed anchors, field ceiling, state and version metadata. ACTIVE publication must intersect the compiled catalog; database-only capability rows cannot create code authority.",
+      "callers_reviewed": "Core auth/projection/session/MFA/field services; grant owner paths are reviewed by the separately attributed grant-review peer.",
+      "runtime_status": "NOT_TESTED"
+    },
+    {
+      "path": "backend/app/Modules/IAM/Models/DataScopePolicy.php",
+      "sha256": "1c9fcb4ba8eabc7e463609aba86ee6d37ecf5d25340336002e4b173dd89e6f67",
+      "lines": 26,
+      "reviewer": "iam-inventory",
+      "mode": "FULL_OBSERVED_DEFINITION_SEMANTIC_REVIEW",
+      "observed_line_ranges": [
+        [
+          1,
+          26
+        ]
+      ],
+      "complete": true,
+      "semantics": "Legacy/single-company data-scope metadata. It is not a second arbitrary-SQL evaluator and cannot replace concrete role-grant anchors or owning-record authorization.",
+      "callers_reviewed": "Core auth/projection/session/MFA/field services; grant owner paths are reviewed by the separately attributed grant-review peer.",
+      "runtime_status": "NOT_TESTED"
+    },
+    {
+      "path": "backend/app/Modules/IAM/Models/FieldPolicy.php",
+      "sha256": "62427631bd170b0c42df10c3aa833a8f7467510e373100a984a29b6d41020526",
+      "lines": 23,
+      "reviewer": "iam-inventory",
+      "mode": "FULL_OBSERVED_DEFINITION_SEMANTIC_REVIEW",
+      "observed_line_ranges": [
+        [
+          1,
+          23
+        ]
+      ],
+      "complete": true,
+      "semantics": "Persisted field tightening policy metadata, not a broad grant. Declared sensitivity and same-row effective binding profile remain authoritative in FieldPolicyService and FieldSet.",
+      "callers_reviewed": "Core auth/projection/session/MFA/field services; grant owner paths are reviewed by the separately attributed grant-review peer.",
+      "runtime_status": "NOT_TESTED"
+    },
+    {
+      "path": "backend/app/Modules/IAM/Models/IamCatalogPublicationGuard.php",
+      "sha256": "fb38d4ed0b2417bc3bf9672beca92cb6570f611ef6912b2910a56d55e19496d3",
+      "lines": 14,
+      "reviewer": "iam-inventory",
+      "mode": "FULL_OBSERVED_DEFINITION_SEMANTIC_REVIEW",
+      "observed_line_ranges": [
+        [
+          1,
+          14
+        ]
+      ],
+      "complete": true,
+      "semantics": "Singleton catalog-publication lock record used by the canonical writer transaction. Acquiring or possessing this row does not confer page or action authority.",
+      "callers_reviewed": "Core auth/projection/session/MFA/field services; grant owner paths are reviewed by the separately attributed grant-review peer.",
+      "runtime_status": "NOT_TESTED"
+    },
+    {
+      "path": "backend/app/Modules/IAM/Models/IamCatalogRevision.php",
+      "sha256": "66f04fcf8b4b1843b3a895b08c1c53cc30b2cdc70595323c53297715cc0b5d7f",
+      "lines": 55,
+      "reviewer": "iam-inventory",
+      "mode": "FULL_OBSERVED_DEFINITION_SEMANTIC_REVIEW",
+      "observed_line_ranges": [
+        [
+          1,
+          55
+        ]
+      ],
+      "complete": true,
+      "semantics": "Version/digest/publication metadata for catalog snapshots. Immutable-history wording is a contract, not a substitute for checking the owning publication writer and migrations.",
+      "callers_reviewed": "Core auth/projection/session/MFA/field services; grant owner paths are reviewed by the separately attributed grant-review peer.",
+      "runtime_status": "NOT_TESTED"
+    },
+    {
+      "path": "backend/app/Modules/IAM/Models/IamPage.php",
+      "sha256": "f3c3050db72da2c6930556448c5189b64ef520d3464600f97b43c41b557b22e9",
+      "lines": 109,
+      "reviewer": "iam-inventory",
+      "mode": "FULL_OBSERVED_DEFINITION_SEMANTIC_REVIEW",
+      "observed_line_ranges": [
+        [
+          1,
+          109
+        ]
+      ],
+      "complete": true,
+      "semantics": "Published page/directory/route/component/read relationships with independent menu visibility. Protected account/workspace/terminal/system-page identities do not imply business action or object grants.",
+      "callers_reviewed": "Core auth/projection/session/MFA/field services; grant owner paths are reviewed by the separately attributed grant-review peer.",
+      "runtime_status": "NOT_TESTED"
+    },
+    {
+      "path": "backend/app/Modules/IAM/Models/IamPageAction.php",
+      "sha256": "7d404175ba8eaa6d69377b4599292d9406fc8cd3cf84ae1d3772549e7b85bfcc",
+      "lines": 61,
+      "reviewer": "iam-inventory",
+      "mode": "FULL_OBSERVED_DEFINITION_SEMANTIC_REVIEW",
+      "observed_line_ranges": [
+        [
+          1,
+          61
+        ]
+      ],
+      "complete": true,
+      "semantics": "Page-owned exact action/API/capability declaration with state/configuration metadata. It must match compiled action identity and does not execute an API or authorize a row by itself.",
+      "callers_reviewed": "Core auth/projection/session/MFA/field services; grant owner paths are reviewed by the separately attributed grant-review peer.",
+      "runtime_status": "NOT_TESTED"
+    },
+    {
+      "path": "backend/app/Modules/IAM/Models/IamUiPermission.php",
+      "sha256": "4acbf6bf338a6412c58331d460fa13218eabd8a908ac82234ffe174f0966b2b7",
+      "lines": 60,
+      "reviewer": "iam-inventory",
+      "mode": "FULL_OBSERVED_DEFINITION_SEMANTIC_REVIEW",
+      "observed_line_ranges": [
+        [
+          1,
+          60
+        ]
+      ],
+      "complete": true,
+      "semantics": "Published permission key, owning page and operation list. Exact UI-operation projection is independent from page/menu and API capability; custom-source behavior needs the owner contract.",
+      "callers_reviewed": "Core auth/projection/session/MFA/field services; grant owner paths are reviewed by the separately attributed grant-review peer.",
+      "runtime_status": "NOT_TESTED"
+    },
+    {
+      "path": "backend/app/Modules/IAM/Models/LoginAttempt.php",
+      "sha256": "5f66b7db7160a0f2b1a449c48e97103cfd104cc99802079871e6ac42e5bb00f1",
+      "lines": 28,
+      "reviewer": "iam-inventory",
+      "mode": "FULL_OBSERVED_DEFINITION_SEMANTIC_REVIEW",
+      "observed_line_ranges": [
+        [
+          1,
+          28
+        ]
+      ],
+      "complete": true,
+      "semantics": "Authentication-throttling attempt/window/lock metadata. No account provisioning or permission is inferred from an attempt row.",
+      "callers_reviewed": "Core auth/projection/session/MFA/field services; grant owner paths are reviewed by the separately attributed grant-review peer.",
+      "runtime_status": "NOT_TESTED"
+    },
+    {
+      "path": "backend/app/Modules/IAM/Models/MfaFactor.php",
+      "sha256": "96a1075379846451b4442f487713ae78097dc5658a5baa31f3dc49351dab0a32",
+      "lines": 52,
+      "reviewer": "iam-inventory",
+      "mode": "FULL_OBSERVED_DEFINITION_SEMANTIC_REVIEW",
+      "observed_line_ranges": [
+        [
+          1,
+          52
+        ]
+      ],
+      "complete": true,
+      "semantics": "User-owned factor and confirmation/challenge/options metadata; secret/public-key material is hidden from ordinary serialization. Verification and single-use challenge enforcement remain service responsibilities.",
+      "callers_reviewed": "Core auth/projection/session/MFA/field services; grant owner paths are reviewed by the separately attributed grant-review peer.",
+      "runtime_status": "NOT_TESTED"
+    },
+    {
+      "path": "backend/app/Modules/IAM/Models/RecoveryCode.php",
+      "sha256": "4b07d0ebe2cc321d6194de37b9525d3ba7b38ba0cf22bfd9f5cc7084a28dacfe",
+      "lines": 32,
+      "reviewer": "iam-inventory",
+      "mode": "FULL_OBSERVED_DEFINITION_SEMANTIC_REVIEW",
+      "observed_line_ranges": [
+        [
+          1,
+          32
+        ]
+      ],
+      "complete": true,
+      "semantics": "User-owned hashed recovery-code record with consumption timestamp; code hash is hidden. The MFA service, not the definition, must atomically prevent replay.",
+      "callers_reviewed": "Core auth/projection/session/MFA/field services; grant owner paths are reviewed by the separately attributed grant-review peer.",
+      "runtime_status": "NOT_TESTED"
+    },
+    {
+      "path": "backend/app/Modules/IAM/Models/Role.php",
+      "sha256": "e0bd3a16556b97f05711e698083e7b9c8b56af8497788922065c4eba40083e66",
+      "lines": 51,
+      "reviewer": "iam-inventory",
+      "mode": "FULL_OBSERVED_DEFINITION_SEMANTIC_REVIEW",
+      "observed_line_ranges": [
+        [
+          1,
+          51
+        ]
+      ],
+      "complete": true,
+      "semantics": "Code-keyed role status/kind/expiry/version definition and relations. Protection is explicit protected kind or SUPER_ADMIN; a role label is neither a user binding nor a wildcard grant.",
+      "callers_reviewed": "Core auth/projection/session/MFA/field services; grant owner paths are reviewed by the separately attributed grant-review peer.",
+      "runtime_status": "NOT_TESTED"
+    },
+    {
+      "path": "backend/app/Modules/IAM/Models/RoleCapability.php",
+      "sha256": "2427946c7c7321430fc4516f0696c893bdfc85ce5858e6d69348599eca680784",
+      "lines": 55,
+      "reviewer": "iam-inventory",
+      "mode": "FULL_OBSERVED_DEFINITION_SEMANTIC_REVIEW",
+      "observed_line_ranges": [
+        [
+          1,
+          55
+        ]
+      ],
+      "complete": true,
+      "semantics": "Role-level capability declaration, FIXED or DYNAMIC anchor shape and profile. Saving fills an empty anchor_key from anchor_id or zero; planner/evaluator still validate identity and live source.",
+      "callers_reviewed": "Core auth/projection/session/MFA/field services; grant owner paths are reviewed by the separately attributed grant-review peer.",
+      "runtime_status": "NOT_TESTED"
+    },
+    {
+      "path": "backend/app/Modules/IAM/Models/RolePage.php",
+      "sha256": "004e0ac5a3a6d5d18a533c7501928d9a7572fbc8a4caa99938a9d9030f42f814",
+      "lines": 32,
+      "reviewer": "iam-inventory",
+      "mode": "FULL_OBSERVED_DEFINITION_SEMANTIC_REVIEW",
+      "observed_line_ranges": [
+        [
+          1,
+          32
+        ]
+      ],
+      "complete": true,
+      "semantics": "Role-to-page access assignment only. It cannot imply menu visibility, action permission, API access, fields or employee scope.",
+      "callers_reviewed": "Core auth/projection/session/MFA/field services; grant owner paths are reviewed by the separately attributed grant-review peer.",
+      "runtime_status": "NOT_TESTED"
+    },
+    {
+      "path": "backend/app/Modules/IAM/Models/RoleUiPermission.php",
+      "sha256": "b425bbb2df5efbd843e587505afb725b6e3f0294158e591160df4d7f4ec0d7c3",
+      "lines": 42,
+      "reviewer": "iam-inventory",
+      "mode": "FULL_OBSERVED_DEFINITION_SEMANTIC_REVIEW",
+      "observed_line_ranges": [
+        [
+          1,
+          42
+        ]
+      ],
+      "complete": true,
+      "semantics": "Role-to-exact UI permission/operations assignment with page ownership. It is not an API capability binding and must remain separate from navigation.",
+      "callers_reviewed": "Core auth/projection/session/MFA/field services; grant owner paths are reviewed by the separately attributed grant-review peer.",
+      "runtime_status": "NOT_TESTED"
+    },
+    {
+      "path": "backend/app/Modules/IAM/Models/Session.php",
+      "sha256": "f4eda8f3c6a31b7fc5f0acfd3d6769b0e5369afb6f97470e34d9877c6c742647",
+      "lines": 95,
+      "reviewer": "iam-inventory",
+      "mode": "FULL_OBSERVED_DEFINITION_SEMANTIC_REVIEW",
+      "observed_line_ranges": [
+        [
+          1,
+          95
+        ]
+      ],
+      "complete": true,
+      "semantics": "Server-session definition stores token and CSRF hashes, hidden from ordinary serialization, with idle/absolute expiry, revocation and generation. SessionManager owns issuance/validation; no raw credential was inspected.",
+      "callers_reviewed": "Core auth/projection/session/MFA/field services; grant owner paths are reviewed by the separately attributed grant-review peer.",
+      "runtime_status": "NOT_TESTED"
+    },
+    {
+      "path": "backend/app/Modules/IAM/Models/User.php",
+      "sha256": "8c62beb9d4920d5f867f0016b0d7be73841e6a716ffabd968a10ea06b5560b1f",
+      "lines": 109,
+      "reviewer": "iam-inventory",
+      "mode": "FULL_OBSERVED_DEFINITION_SEMANTIC_REVIEW",
+      "observed_line_ranges": [
+        [
+          1,
+          109
+        ]
+      ],
+      "complete": true,
+      "semantics": "Explicit IAM account with hidden password hash and nullable employee/person link. ACTIVE/auth_version and confirmed-MFA timestamp are security facts; creating an employee never creates this account automatically.",
+      "callers_reviewed": "Core auth/projection/session/MFA/field services; grant owner paths are reviewed by the separately attributed grant-review peer.",
+      "runtime_status": "NOT_TESTED"
+    },
+    {
+      "path": "backend/app/Modules/IAM/Models/UserRole.php",
+      "sha256": "21a589e15df6c2640f6b60fb5060b5eb8d12517611b3bbac320541f75c6a2294",
+      "lines": 72,
+      "reviewer": "iam-inventory",
+      "mode": "FULL_OBSERVED_DEFINITION_SEMANTIC_REVIEW",
+      "observed_line_ranges": [
+        [
+          1,
+          72
+        ]
+      ],
+      "complete": true,
+      "semantics": "Historical role assignment with generation, state, revocation, UTC-day validity and stable generated ULID binding_key. UserRoleBindingService is the canonical replacement writer; membership is not authority until projected.",
+      "callers_reviewed": "Core auth/projection/session/MFA/field services; grant owner paths are reviewed by the separately attributed grant-review peer.",
+      "runtime_status": "NOT_TESTED"
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "review_mode": "SOURCE_ONLY_MODEL_EXPRESSION_CHECK",
+  "scope_files": 81,
+  "true_model_directives": 245,
+  "raw_model_expressions_match_actual_quoted_opening_attributes": 245,
+  "mismatches": 0,
+  "people_model_directives": 219,
+  "extra_model_directives": 26,
+  "dynamic_cases": 0,
+  "disclaimer": "Only exact source attributes checked; no product test, browser/API/DB or gate ran."
+}

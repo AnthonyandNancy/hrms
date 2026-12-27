@@ -1,0 +1,212 @@
+{
+  "schema_version": 1,
+  "artifact_kind": "OAS_STANDALONE_MERGE_READ_ONLY_VERIFICATION",
+  "generated_at_utc": "2026-12-26T06:29:20.165Z",
+  "scope": "docs/openapi/openapi.yaml + docs/openapi/iam.yaml",
+  "source_identities": {
+    "canonical": {
+      "path": "docs/openapi/openapi.yaml",
+      "sha256": "193cda67926892aa9d144228be40997add30e37866dd7cd9d32bcd634d0d4fbf",
+      "bytes": 995284,
+      "line_count": 29988,
+      "expected": {
+        "sha256": "193cda67926892aa9d144228be40997add30e37866dd7cd9d32bcd634d0d4fbf",
+        "bytes": 995284,
+        "lines": 29988
+      },
+      "match": true
+    },
+    "fragment": {
+      "path": "docs/openapi/iam.yaml",
+      "sha256": "c72361feb21512d81c6ff21e723aae42b75bb33d2d8a4a5e48dc680f49de5d85",
+      "bytes": 149983,
+      "line_count": 3867,
+      "expected": {
+        "sha256": "c72361feb21512d81c6ff21e723aae42b75bb33d2d8a4a5e48dc680f49de5d85",
+        "bytes": 149983,
+        "lines": 3867
+      },
+      "match": true
+    }
+  },
+  "effective_fragment_server_prefix": "/v1",
+  "operation_coverage": {
+    "fragment_normalized_operations": 68,
+    "canonical_operations": 453,
+    "present_in_canonical": 68,
+    "missing_from_canonical": [],
+    "canonical_declaration_diff_count": 62,
+    "criterion_counts": {
+      "normalized_capabilities": 17,
+      "operation_ids": 3,
+      "response_codes_operation_pairs": 52,
+      "response_codes_missing_from_fragment": 74,
+      "response_codes_fragment_only": 0,
+      "request_body_semantics": 4,
+      "request_body_media_types": 1
+    },
+    "operation_ids_diff": [
+      "GET /v1/roles/{id}/pages",
+      "PUT /v1/roles/{id}/pages",
+      "PUT /v1/roles/{id}/capabilities"
+    ],
+    "request_body_semantics_diff": [
+      "POST /v1/auth/password",
+      "POST /v1/roles/{id}/member-changes",
+      "POST /v1/roles/{id}/disable",
+      "PUT /v1/users/{id}/role-bindings"
+    ],
+    "request_body_media_types_diff": [
+      "POST /v1/roles/{id}/disable"
+    ]
+  },
+  "component_merge": {
+    "sections": {
+      "securitySchemes": {
+        "fragment": 2,
+        "canonical": 2,
+        "equal": 2,
+        "additive": 0,
+        "collision_diff": 0
+      },
+      "parameters": {
+        "fragment": 2,
+        "canonical": 6,
+        "equal": 1,
+        "additive": 0,
+        "collision_diff": 1
+      },
+      "responses": {
+        "fragment": 9,
+        "canonical": 10,
+        "equal": 7,
+        "additive": 1,
+        "collision_diff": 1
+      },
+      "schemas": {
+        "fragment": 67,
+        "canonical": 420,
+        "equal": 50,
+        "additive": 7,
+        "collision_diff": 10
+      }
+    },
+    "equal_count": 60,
+    "additive_count": 8,
+    "collision_diff_count": 12,
+    "additive": [
+      "responses/SodRiskNotAcknowledged",
+      "schemas/UserRoleBindingParameterInput",
+      "schemas/UserRoleBindingParameter",
+      "schemas/RegisteredResourceCatalogData",
+      "schemas/MyCapabilityBinding",
+      "schemas/SodRiskWarning",
+      "schemas/SodRiskBindingEnvelope",
+      "schemas/SodRiskRoleAssignmentEnvelope"
+    ],
+    "collision_diff": [
+      "parameters/IdempotencyKey",
+      "responses/Conflict",
+      "schemas/MyCapabilitiesEnvelope",
+      "schemas/RoleCapabilityGrant",
+      "schemas/RoleDefinition",
+      "schemas/RoleMembersData",
+      "schemas/UserRoleBindingRow",
+      "schemas/UserRoleBindingListData",
+      "schemas/AuthorizationPreviewRequest",
+      "schemas/RoleAuthorizationEnvelope",
+      "schemas/RoleAuthorizationRequest",
+      "schemas/IamLegacyWriteRetiredEnvelope"
+    ]
+  },
+  "references": {
+    "standalone": {
+      "total": 513,
+      "local": 455,
+      "explicit_external_openapi": 1,
+      "merge_context_required": 57,
+      "missing_local_definitions": [
+        {
+          "ref": "#/components/responses/InternalError",
+          "uses": 47
+        },
+        {
+          "ref": "#/components/parameters/IdempotencyKeyRequired",
+          "uses": 10
+        }
+      ],
+      "path_refs": {
+        "total": 442,
+        "local": 384,
+        "explicit_external_openapi": 1,
+        "merge_context_required": 57,
+        "missing_local_definitions": [
+          {
+            "ref": "#/components/responses/InternalError",
+            "uses": 47
+          },
+          {
+            "ref": "#/components/parameters/IdempotencyKeyRequired",
+            "uses": 10
+          }
+        ]
+      },
+      "component_refs": {
+        "total": 71,
+        "local": 71,
+        "explicit_external_openapi": 0,
+        "merge_context_required": 0,
+        "missing_local_definitions": []
+      }
+    },
+    "simulated_additive_merge": {
+      "simulated_components_added": 4,
+      "reference_count": 513,
+      "unresolved_count": 0,
+      "unresolved": []
+    }
+  },
+  "prior_uv_crosswalk": {
+    "artifact": "docs/testing/evidence/R26_20261225_feeb236f/inventory/docs/openapi-source-semantic-review.json",
+    "artifact_sha256": "3596c1bcdc972dfa10b3778d3bad5f69908b6c401ab69d4e0ddb48e6768e6895",
+    "uv_003": {
+      "present": true,
+      "kind": "IAM_FRAGMENT_LOCAL_REFERENCE_NAMESPACE_GAP",
+      "formal_bug": false
+    },
+    "uv_007": {
+      "present": true,
+      "kind": "IAM_FRAGMENT_OPERATION_DECLARATION_DRIFT",
+      "formal_bug": false,
+      "recorded_criterion_counts": {
+        "normalized_capabilities": 17,
+        "operation_ids": 3,
+        "response_codes": 52,
+        "request_body_semantics_sha256": 4,
+        "request_body_media_types": 1
+      }
+    },
+    "contract_equivalence_already_disclaimed": true
+  },
+  "decision": {
+    "source_identity_match": true,
+    "standalone_reference_closed": false,
+    "standalone_note": "The IAM file is an explicitly documented merge fragment; 57 merge-context references and one explicit ./openapi.yaml reference require the canonical document.",
+    "operation_coverage_complete": true,
+    "operation_contract_equivalence": false,
+    "component_contract_equivalence": false,
+    "simulated_merged_reference_closure": true,
+    "merge_precedence_or_contract_equivalence_proved": false,
+    "gate_status": "BLOCKED_PENDING_APPROVED_SOURCE_CONTRACT_SYNCHRONIZATION",
+    "formal_bug_claimed": false,
+    "reason": "The fragment covers all 68 normalized operations but its declarations diverge from canonical A; 57 references are merge-context only; an approved precedence/synchronization decision is required."
+  },
+  "boundaries": {
+    "read_only": true,
+    "business_or_source_mutation": false,
+    "runtime_or_api_or_db": "NOT_RUN",
+    "product_PASS": 0,
+    "product_FAIL": 0,
+    "formal_bug_claimed": false
+  }
+}

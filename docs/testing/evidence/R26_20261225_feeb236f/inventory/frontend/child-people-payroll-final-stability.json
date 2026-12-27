@@ -1,0 +1,48 @@
+{
+  "review_mode": "SOURCE_ONLY_METADATA_STABILITY",
+  "people": {
+    "units": 1533,
+    "cases": 3324,
+    "risks": 40,
+    "slots": 609,
+    "original_units_prefix": 1083,
+    "original_cases_prefix": 2322
+  },
+  "extra": {
+    "units": 183,
+    "cases": 534,
+    "risks": 10,
+    "slots": 67
+  },
+  "fresh_rounds": [
+    {
+      "round": 1,
+      "appended_units": 0,
+      "appended_cases": 0,
+      "deep_equal_all_published_units_cases_risks_files_and_slot_records": true,
+      "original1083_2322_prefix_deep_equal": true,
+      "artifact_sha256": {
+        "child-people-payroll.json": "612c93a6fd6771a24cc5e007c9eefe8b3971cecbc5e4e23bbf3f9c58aa2e2716",
+        "reviewed-slot-mappings-people.json": "e5fb6c1d1b3cc11cf17c65a35773a62378ad8243108cc0f1a8db574fa3c868a2",
+        "child-platform-extra-people.json": "19e4e3e1393f3d38bd2ba5365b9de0e10c6a14cd3903d4842731ebbdccc722c5",
+        "reviewed-slot-mappings-platform-extra-people.json": "cbc0bb39685d354cd5982970ac76eaf46155f32b66b9ff38241d18f6e15d7b79"
+      }
+    },
+    {
+      "round": 2,
+      "appended_units": 0,
+      "appended_cases": 0,
+      "deep_equal_all_published_units_cases_risks_files_and_slot_records": true,
+      "original1083_2322_prefix_deep_equal": true,
+      "artifact_sha256": {
+        "child-people-payroll.json": "612c93a6fd6771a24cc5e007c9eefe8b3971cecbc5e4e23bbf3f9c58aa2e2716",
+        "reviewed-slot-mappings-people.json": "e5fb6c1d1b3cc11cf17c65a35773a62378ad8243108cc0f1a8db574fa3c868a2",
+        "child-platform-extra-people.json": "19e4e3e1393f3d38bd2ba5365b9de0e10c6a14cd3903d4842731ebbdccc722c5",
+        "reviewed-slot-mappings-platform-extra-people.json": "cbc0bb39685d354cd5982970ac76eaf46155f32b66b9ff38241d18f6e15d7b79"
+      }
+    }
+  ],
+  "bytes_stable_across_two_serial_fresh_runs": true,
+  "dynamic_cases": 0,
+  "disclaimer": "Only evidence helper ran; no product test/gate/API/DB/browser. This fresh comparison preserves every previously published record and the original prefixes; historical preservation is the transitive successful append proof chain."
+}

@@ -1,0 +1,18 @@
+{
+  "entry": 12,
+  "gate": "frontend:lint",
+  "cwd": "D:\\code\\ai\\factoryHR",
+  "command": "pnpm lint",
+  "argv": [
+    "D:\\Develop\\nvm\\nodejs\\pnpm.cmd",
+    "lint"
+  ],
+  "start_utc": "2026-12-26T04:13:11.247Z",
+  "end_utc": "2026-12-26T04:13:11.249Z",
+  "exit_code": null,
+  "error": "EINVAL",
+  "signal": null,
+  "stdout_bytes": 0,
+  "stderr_bytes": 0,
+  "launcher_note": "Resolved pnpm.cmd from the executable search path in Node; pnpm lint invokes the workspace lint script unchanged. No --fix or other flags added."
+}

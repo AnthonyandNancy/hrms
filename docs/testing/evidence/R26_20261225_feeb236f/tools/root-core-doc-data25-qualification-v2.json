@@ -1,0 +1,1102 @@
+{
+  "generated_at_utc": "2026-12-26T01:30:03.254Z",
+  "status": "VALIDATED_CORE79_AND_DATA25_SCOPED_SOURCE_ONLY",
+  "prior_receipt": {
+    "path": "docs/testing/evidence/R26_20261225_feeb236f/tools/root-core-doc-data25-qualification.json",
+    "sha256": "c79957a473f66323b3816ae87c19a0280b7e12f59df3e952b314658db3c4394b",
+    "shape_false_positives": 69,
+    "correction": "Preserve semantic-only full=false; ADR notes at semantic_clauses; Data logic_not_observed=[] is no gap. No source changes or FULL flags rewritten."
+  },
+  "inputs": [
+    {
+      "path": "docs/testing/evidence/R26_20261225_feeb236f/inventory/docs/current-docs-semantic.json",
+      "bytes": 155899,
+      "sha256": "5b8702d4e7a51cf5ac2e390c7bc2dd4395616bfb10125cc96e8722ddf45be858"
+    },
+    {
+      "path": "docs/testing/evidence/R26_20261225_feeb236f/inventory/docs/versioned-plans-iam-semantic.json",
+      "bytes": 171484,
+      "sha256": "ce40b2a0a300fbf2988e46a336e12ee4e474774f627943700958bf141d506754"
+    },
+    {
+      "path": "docs/testing/evidence/R26_20261225_feeb236f/inventory/data/iam-service-index-source-semantic-review.json",
+      "bytes": 59459,
+      "sha256": "2829501e1d51f76ad6b7c395f59fa0146086f675b3a04761c40dc673a6f711d2"
+    }
+  ],
+  "core_documents": {
+    "required": 79,
+    "qualified": 79,
+    "raw_primary": 50,
+    "semantic_only_primary": 4,
+    "versioned_semantic_plans": 25,
+    "review_lines": 34055,
+    "plan_unpruned_chunks": 387,
+    "Proposed_ADR_excluded_not_FULL": 5
+  },
+  "data25": {
+    "required": 25,
+    "qualified": 25,
+    "review_lines": 1295,
+    "api_case_core_migration_increment": 0
+  },
+  "records": [
+    {
+      "path": "docs/README.md",
+      "sha256": "f1c0743b5e60cf97a5e06a58692cea2d85a2a8c6edf5d9026ed9fc5731cba33a",
+      "bytes": 4711,
+      "review_lines": 57,
+      "qualification": "RAW_FULL",
+      "original_full_observed": true,
+      "literal_full_observed": true,
+      "semantic_full_observed": true,
+      "note_field": "semantic_notes",
+      "reviewer": "iam-inventory/iam-grant-review"
+    },
+    {
+      "path": "docs/FactoryHR_V2.4_需求与技术设计说明书.md",
+      "sha256": "b37c4845276caa34c94facddeb4ae5eb3c0ab8fbd3a772dfea1f36b1b914895c",
+      "bytes": 106330,
+      "review_lines": 1642,
+      "qualification": "RAW_FULL",
+      "original_full_observed": true,
+      "literal_full_observed": true,
+      "semantic_full_observed": true,
+      "note_field": "semantic_notes",
+      "reviewer": "iam-inventory/iam-grant-review"
+    },
+    {
+      "path": "docs/01-architecture.md",
+      "sha256": "052a4e2446fcada80b7abaad933d5a38c741c8b8c932e0df02f88ca25fee6d69",
+      "bytes": 12251,
+      "review_lines": 151,
+      "qualification": "RAW_FULL",
+      "original_full_observed": true,
+      "literal_full_observed": true,
+      "semantic_full_observed": true,
+      "note_field": "semantic_notes",
+      "reviewer": "iam-inventory/iam-grant-review"
+    },
+    {
+      "path": "docs/02-permissions.md",
+      "sha256": "d40bc83cb6a23fd899721ea66a0c2d9715517a1ce8121cf602c0bbb03db87960",
+      "bytes": 24956,
+      "review_lines": 369,
+      "qualification": "RAW_FULL",
+      "original_full_observed": true,
+      "literal_full_observed": true,
+      "semantic_full_observed": true,
+      "note_field": "semantic_notes",
+      "reviewer": "iam-inventory/iam-grant-review"
+    },
+    {
+      "path": "docs/03-data-model.md",
+      "sha256": "fd1300289da6dc9c00f90e933d5c70055a4e72f6ed25700cb53da57253143f95",
+      "bytes": 14057,
+      "review_lines": 214,
+      "qualification": "RAW_FULL",
+      "original_full_observed": true,
+      "literal_full_observed": true,
+      "semantic_full_observed": true,
+      "note_field": "semantic_notes",
+      "reviewer": "iam-inventory/iam-grant-review"
+    },
+    {
+      "path": "docs/05-ui-guidelines.md",
+      "sha256": "432dd69d0dd415358c2800e1599b6932fb34fa9c1eb985a8b90852f0b607322e",
+      "bytes": 22038,
+      "review_lines": 207,
+      "qualification": "RAW_FULL",
+      "original_full_observed": true,
+      "literal_full_observed": true,
+      "semantic_full_observed": true,
+      "note_field": "semantic_notes",
+      "reviewer": "iam-inventory/iam-grant-review"
+    },
+    {
+      "path": "docs/06-workflows.md",
+      "sha256": "31b79bf48d537324d89692983cec439156a50303a3209f0ec8843e34e059d35b",
+      "bytes": 7091,
+      "review_lines": 125,
+      "qualification": "RAW_FULL",
+      "original_full_observed": true,
+      "literal_full_observed": true,
+      "semantic_full_observed": true,
+      "note_field": "semantic_notes",
+      "reviewer": "iam-inventory/iam-grant-review"
+    },
+    {
+      "path": "docs/07-business-rules.md",
+      "sha256": "79942ae01de78f4f11ea9828706caed2cc0be50a673f3374b0a13067cdf49ad5",
+      "bytes": 24655,
+      "review_lines": 468,
+      "qualification": "RAW_FULL",
+      "original_full_observed": true,
+      "literal_full_observed": true,
+      "semantic_full_observed": true,
+      "note_field": "semantic_notes",
+      "reviewer": "iam-inventory/iam-grant-review"
+    },
+    {
+      "path": "docs/07-operations.md",
+      "sha256": "7d153fe146ad0cb9fa3b7f7249329ba88c0cc391ddec6b382be98fc878209a6c",
+      "bytes": 13610,
+      "review_lines": 274,
+      "qualification": "RAW_FULL",
+      "original_full_observed": true,
+      "literal_full_observed": true,
+      "semantic_full_observed": true,
+      "note_field": "semantic_notes",
+      "reviewer": "iam-inventory/iam-grant-review"
+    },
+    {
+      "path": "docs/09-test-acceptance.md",
+      "sha256": "b3d8a60cc846e1deddab51581de4cfa9ccb40de1dd66d96b3af5a1fc38b912c2",
+      "bytes": 11602,
+      "review_lines": 184,
+      "qualification": "SEMANTIC_ONLY_NONLOGIC_REDACTED",
+      "original_full_observed": false,
+      "literal_full_observed": false,
+      "semantic_full_observed": true,
+      "note_field": "semantic_notes",
+      "reviewer": "iam-inventory/iam-grant-review"
+    },
+    {
+      "path": "docs/10-joint-audit-acceptance.md",
+      "sha256": "5a19f83cb9e320dda802086acb4fbd8d9f4f1fa81ac20ce62a97a59ebb4c076a",
+      "bytes": 6811,
+      "review_lines": 117,
+      "qualification": "RAW_FULL",
+      "original_full_observed": true,
+      "literal_full_observed": true,
+      "semantic_full_observed": true,
+      "note_field": "semantic_notes",
+      "reviewer": "iam-inventory/iam-grant-review"
+    },
+    {
+      "path": "docs/11-joint-audit-history.md",
+      "sha256": "a09efe5115ca4fb9439c6c6d86c28753e286d296717d04ee84bcf1f10813ed27",
+      "bytes": 25024,
+      "review_lines": 380,
+      "qualification": "SEMANTIC_ONLY_NONLOGIC_REDACTED",
+      "original_full_observed": false,
+      "literal_full_observed": false,
+      "semantic_full_observed": true,
+      "note_field": "semantic_notes",
+      "reviewer": "iam-inventory/iam-grant-review"
+    },
+    {
+      "path": "docs/12-plan-completion-inventory.md",
+      "sha256": "01f64f09243739a14d7d6e001e408a5b97a5e175a158effd3873f629f8c1a9ae",
+      "bytes": 22251,
+      "review_lines": 371,
+      "qualification": "SEMANTIC_ONLY_NONLOGIC_REDACTED",
+      "original_full_observed": false,
+      "literal_full_observed": false,
+      "semantic_full_observed": true,
+      "note_field": "semantic_notes",
+      "reviewer": "iam-inventory/iam-grant-review"
+    },
+    {
+      "path": "docs/adr/0001-modular-monolith.md",
+      "sha256": "63ff98a8121ec04cb3947826640caeb14b7ae1b331736de420abcdb40b768247",
+      "bytes": 4003,
+      "review_lines": 59,
+      "qualification": "RAW_FULL",
+      "original_full_observed": true,
+      "literal_full_observed": true,
+      "semantic_full_observed": true,
+      "note_field": "semantic_clauses",
+      "reviewer": "iam-inventory/iam-grant-review"
+    },
+    {
+      "path": "docs/adr/0002-person-employment-assignment.md",
+      "sha256": "cc4aa387d1e3a1b06f7e9812af7e4be6c5146c3d08ee670e66734f1bed2be4f1",
+      "bytes": 7600,
+      "review_lines": 73,
+      "qualification": "RAW_FULL",
+      "original_full_observed": true,
+      "literal_full_observed": true,
+      "semantic_full_observed": true,
+      "note_field": "semantic_clauses",
+      "reviewer": "iam-inventory/iam-grant-review"
+    },
+    {
+      "path": "docs/adr/0003-time-semantics-and-business-calendar.md",
+      "sha256": "92c2ce29a36e36b61dde39c1098299eac1cc99306eec99716223e79c293c7232",
+      "bytes": 7466,
+      "review_lines": 70,
+      "qualification": "RAW_FULL",
+      "original_full_observed": true,
+      "literal_full_observed": true,
+      "semantic_full_observed": true,
+      "note_field": "semantic_clauses",
+      "reviewer": "iam-inventory/iam-grant-review"
+    },
+    {
+      "path": "docs/adr/0004-capability-anchor-authorization.md",
+      "sha256": "3111b9d73a804ccdd8a8cb613647e4f71c56d87e33da9a2052709d726d677cb1",
+      "bytes": 9908,
+      "review_lines": 87,
+      "qualification": "RAW_FULL",
+      "original_full_observed": true,
+      "literal_full_observed": true,
+      "semantic_full_observed": true,
+      "note_field": "semantic_clauses",
+      "reviewer": "iam-inventory/iam-grant-review"
+    },
+    {
+      "path": "docs/adr/0005-case-decision-effect.md",
+      "sha256": "f51ad6e8ee5a8300a8b52c46190e97352f6c6503e2d0fe0a0a2cb067302a47c0",
+      "bytes": 7619,
+      "review_lines": 130,
+      "qualification": "RAW_FULL",
+      "original_full_observed": true,
+      "literal_full_observed": true,
+      "semantic_full_observed": true,
+      "note_field": "semantic_clauses",
+      "reviewer": "iam-inventory/iam-grant-review"
+    },
+    {
+      "path": "docs/adr/0006-leave-ledger-and-close.md",
+      "sha256": "e2098891570e21cdbb55c8cf966012eb880025ee2a8368b2d74685c3e7bb78ec",
+      "bytes": 7546,
+      "review_lines": 71,
+      "qualification": "RAW_FULL",
+      "original_full_observed": true,
+      "literal_full_observed": true,
+      "semantic_full_observed": true,
+      "note_field": "semantic_clauses",
+      "reviewer": "iam-inventory/iam-grant-review"
+    },
+    {
+      "path": "docs/adr/0007-payroll-run-correction-boundaries.md",
+      "sha256": "f31e4ebc66f941a1a93c3b92813010a7d235d06139a4d91da911c4fbf4d57c9d",
+      "bytes": 11470,
+      "review_lines": 180,
+      "qualification": "RAW_FULL",
+      "original_full_observed": true,
+      "literal_full_observed": true,
+      "semantic_full_observed": true,
+      "note_field": "semantic_clauses",
+      "reviewer": "iam-inventory/iam-grant-review"
+    },
+    {
+      "path": "docs/adr/0008-outbox-idempotency-events.md",
+      "sha256": "c13eb18591e618dc078b2338bfe6ef3e1edf3046efdff69562c3e8d58331e372",
+      "bytes": 11489,
+      "review_lines": 188,
+      "qualification": "RAW_FULL",
+      "original_full_observed": true,
+      "literal_full_observed": true,
+      "semantic_full_observed": true,
+      "note_field": "semantic_clauses",
+      "reviewer": "iam-inventory/iam-grant-review"
+    },
+    {
+      "path": "docs/adr/0009-files-sensitive-data-privacy.md",
+      "sha256": "c047056e879a61e59259860bc13197f2bc2de3bc606fe53eb52795129fb5c446",
+      "bytes": 12687,
+      "review_lines": 199,
+      "qualification": "SEMANTIC_ONLY_NONLOGIC_REDACTED",
+      "original_full_observed": false,
+      "literal_full_observed": false,
+      "semantic_full_observed": true,
+      "note_field": "semantic_clauses",
+      "reviewer": "iam-inventory/iam-grant-review"
+    },
+    {
+      "path": "docs/adr/0010-migration-and-cutover.md",
+      "sha256": "d2d1013dc189e16f9561b1bc3a8b111d7732d53fb8f684a899d9a890cfc083d8",
+      "bytes": 14123,
+      "review_lines": 217,
+      "qualification": "RAW_FULL",
+      "original_full_observed": true,
+      "literal_full_observed": true,
+      "semantic_full_observed": true,
+      "note_field": "semantic_clauses",
+      "reviewer": "iam-inventory/iam-grant-review"
+    },
+    {
+      "path": "docs/adr/0011-deployment-observability.md",
+      "sha256": "41baf733721eeaa223a093db0824a09d74f45c7e38e76bdaf8a529d31e0b641e",
+      "bytes": 5947,
+      "review_lines": 74,
+      "qualification": "RAW_FULL",
+      "original_full_observed": true,
+      "literal_full_observed": true,
+      "semantic_full_observed": true,
+      "note_field": "semantic_clauses",
+      "reviewer": "iam-inventory/iam-grant-review"
+    },
+    {
+      "path": "docs/adr/0012-configuration-and-feature-release.md",
+      "sha256": "0db94fc62ac5e2fbf021795dcc381c49e08d63ba94a8a430e27c9dfe2357850d",
+      "bytes": 14217,
+      "review_lines": 215,
+      "qualification": "RAW_FULL",
+      "original_full_observed": true,
+      "literal_full_observed": true,
+      "semantic_full_observed": true,
+      "note_field": "semantic_clauses",
+      "reviewer": "iam-inventory/iam-grant-review"
+    },
+    {
+      "path": "docs/adr/0013-identity-session-mfa-breakglass.md",
+      "sha256": "7df139b73f94bd6ec12834f1cfb3f10a4db95794c3b512fba007a8b6eaacadce",
+      "bytes": 16898,
+      "review_lines": 257,
+      "qualification": "RAW_FULL",
+      "original_full_observed": true,
+      "literal_full_observed": true,
+      "semantic_full_observed": true,
+      "note_field": "semantic_clauses",
+      "reviewer": "iam-inventory/iam-grant-review"
+    },
+    {
+      "path": "docs/adr/0014-payroll-calculation-rounding-statutory.md",
+      "sha256": "131b69e9666a9e411abf1eea3e53638c18fb78a0b87eb24159268316a2b48a92",
+      "bytes": 13283,
+      "review_lines": 207,
+      "qualification": "RAW_FULL",
+      "original_full_observed": true,
+      "literal_full_observed": true,
+      "semantic_full_observed": true,
+      "note_field": "semantic_clauses",
+      "reviewer": "iam-inventory/iam-grant-review"
+    },
+    {
+      "path": "docs/adr/0015-retention-deletion-legal-hold.md",
+      "sha256": "0d8e9fdcde98f91458052b4c9ed84961a1718bd4d77ecb1b92ff5eeca58a10b5",
+      "bytes": 16174,
+      "review_lines": 243,
+      "qualification": "RAW_FULL",
+      "original_full_observed": true,
+      "literal_full_observed": true,
+      "semantic_full_observed": true,
+      "note_field": "semantic_clauses",
+      "reviewer": "iam-inventory/iam-grant-review"
+    },
+    {
+      "path": "docs/adr/0016-wildcard-superuser-and-sod-layering.md",
+      "sha256": "84c3dc401195814416b238962f803993182093bf8e602cf1eea94a8c571723c3",
+      "bytes": 5274,
+      "review_lines": 89,
+      "qualification": "RAW_FULL",
+      "original_full_observed": true,
+      "literal_full_observed": true,
+      "semantic_full_observed": true,
+      "note_field": "semantic_clauses",
+      "reviewer": "iam-inventory/iam-grant-review"
+    },
+    {
+      "path": "docs/adr/0017-production-install-baseline-and-mfa-login.md",
+      "sha256": "4649ed92b7c44cc1cea71bb8b359dba2f4678cdb8f71e545f3efc027b9111793",
+      "bytes": 5475,
+      "review_lines": 91,
+      "qualification": "RAW_FULL",
+      "original_full_observed": true,
+      "literal_full_observed": true,
+      "semantic_full_observed": true,
+      "note_field": "semantic_clauses",
+      "reviewer": "iam-inventory/iam-grant-review"
+    },
+    {
+      "path": "docs/adr/0018-password-only-login.md",
+      "sha256": "b092da149dc2aeee33fc1ec9134aa6b3077d93e18aa0a632a93022c148254b61",
+      "bytes": 3509,
+      "review_lines": 64,
+      "qualification": "RAW_FULL",
+      "original_full_observed": true,
+      "literal_full_observed": true,
+      "semantic_full_observed": true,
+      "note_field": "semantic_clauses",
+      "reviewer": "iam-inventory/iam-grant-review"
+    },
+    {
+      "path": "docs/adr/0024-superuser-full-authority-and-p3-audit.md",
+      "sha256": "476ec3012c9afc87c90a074bca7abfed7465f953e2e2ef1dabf92aa111d17906",
+      "bytes": 4064,
+      "review_lines": 67,
+      "qualification": "RAW_FULL",
+      "original_full_observed": true,
+      "literal_full_observed": true,
+      "semantic_full_observed": true,
+      "note_field": "semantic_clauses",
+      "reviewer": "iam-inventory/iam-grant-review"
+    },
+    {
+      "path": "docs/adr/0025-intranet-mfa-and-operational-posture.md",
+      "sha256": "078d7f04f66f7f5c5f38c634e797098709bce84abb1bfa763c8e8b036e7ebaa2",
+      "bytes": 3589,
+      "review_lines": 59,
+      "qualification": "RAW_FULL",
+      "original_full_observed": true,
+      "literal_full_observed": true,
+      "semantic_full_observed": true,
+      "note_field": "semantic_clauses",
+      "reviewer": "iam-inventory/iam-grant-review"
+    },
+    {
+      "path": "docs/adr/0026-page-coverage-registry.md",
+      "sha256": "b0023e694d354318b44a002e30984a2bf5461407cc868dc9badb88a23ac7cec7",
+      "bytes": 3709,
+      "review_lines": 70,
+      "qualification": "RAW_FULL",
+      "original_full_observed": true,
+      "literal_full_observed": true,
+      "semantic_full_observed": true,
+      "note_field": "semantic_clauses",
+      "reviewer": "iam-inventory/iam-grant-review"
+    },
+    {
+      "path": "docs/adr/0027-page-permission-and-role-allocation.md",
+      "sha256": "597b1a97f0c4af689465604ff507f9e2d005c7b653c925380c50061ffe53731f",
+      "bytes": 5736,
+      "review_lines": 106,
+      "qualification": "RAW_FULL",
+      "original_full_observed": true,
+      "literal_full_observed": true,
+      "semantic_full_observed": true,
+      "note_field": "semantic_clauses",
+      "reviewer": "iam-inventory/iam-grant-review"
+    },
+    {
+      "path": "docs/adr/0033-page-authorization-and-page-module-boundaries.md",
+      "sha256": "d8ce41019398deb3f7d2175176d89ef04f5c6906ad804e219fa86aa9692bb63d",
+      "bytes": 3921,
+      "review_lines": 45,
+      "qualification": "RAW_FULL",
+      "original_full_observed": true,
+      "literal_full_observed": true,
+      "semantic_full_observed": true,
+      "note_field": "semantic_clauses",
+      "reviewer": "iam-inventory/iam-grant-review"
+    },
+    {
+      "path": "docs/adr/0034-single-company-remove-tenant-and-legal-entity.md",
+      "sha256": "f79aa30f4d74827ed371ec5e8acdc7df78e57790ae29f8bd2ba4d48a366705e0",
+      "bytes": 8360,
+      "review_lines": 155,
+      "qualification": "RAW_FULL",
+      "original_full_observed": true,
+      "literal_full_observed": true,
+      "semantic_full_observed": true,
+      "note_field": "semantic_clauses",
+      "reviewer": "iam-inventory/iam-grant-review"
+    },
+    {
+      "path": "docs/adr/0035-page-view-action-boundaries.md",
+      "sha256": "8047673d550c077ad121feba1136d81801564a31ac2adff63a388d5539394477",
+      "bytes": 1869,
+      "review_lines": 43,
+      "qualification": "RAW_FULL",
+      "original_full_observed": true,
+      "literal_full_observed": true,
+      "semantic_full_observed": true,
+      "note_field": "semantic_clauses",
+      "reviewer": "iam-inventory/iam-grant-review"
+    },
+    {
+      "path": "docs/adr/0036-action-manifest-single-source.md",
+      "sha256": "9700d764b076404c76639493395a4fe1f3632218321ef67476a9ababda73c37b",
+      "bytes": 3047,
+      "review_lines": 49,
+      "qualification": "RAW_FULL",
+      "original_full_observed": true,
+      "literal_full_observed": true,
+      "semantic_full_observed": true,
+      "note_field": "semantic_clauses",
+      "reviewer": "iam-inventory/iam-grant-review"
+    },
+    {
+      "path": "docs/adr/0037-single-company-cutover.md",
+      "sha256": "f92948c9deb6df7889d381272bdcc05f3f8ec77c3c15a18d7ff5b43ebdfc016d",
+      "bytes": 3356,
+      "review_lines": 50,
+      "qualification": "RAW_FULL",
+      "original_full_observed": true,
+      "literal_full_observed": true,
+      "semantic_full_observed": true,
+      "note_field": "semantic_clauses",
+      "reviewer": "iam-inventory/iam-grant-review"
+    },
+    {
+      "path": "docs/adr/0038-password-login-final-posture.md",
+      "sha256": "ef619539b0bdc65e700d79b353ac6af7d7432c5ac714e50236d4a891cabe9d89",
+      "bytes": 2909,
+      "review_lines": 48,
+      "qualification": "RAW_FULL",
+      "original_full_observed": true,
+      "literal_full_observed": true,
+      "semantic_full_observed": true,
+      "note_field": "semantic_clauses",
+      "reviewer": "iam-inventory/iam-grant-review"
+    },
+    {
+      "path": "docs/adr/0039-payroll-execution-compensation-and-time-fact-versions.md",
+      "sha256": "643ccd6268c1075fb36b8a6296b9c47f5ae0430e4925db58c5b9fb077b6a3836",
+      "bytes": 10665,
+      "review_lines": 130,
+      "qualification": "RAW_FULL",
+      "original_full_observed": true,
+      "literal_full_observed": true,
+      "semantic_full_observed": true,
+      "note_field": "semantic_clauses",
+      "reviewer": "iam-inventory/iam-grant-review"
+    },
+    {
+      "path": "docs/adr/0040-v25-management-actor-subject-ui-and-import.md",
+      "sha256": "e612702edbbaf0df090499ead397a745fa0745222e61c11c7d32deead826d01a",
+      "bytes": 9768,
+      "review_lines": 159,
+      "qualification": "RAW_FULL",
+      "original_full_observed": true,
+      "literal_full_observed": true,
+      "semantic_full_observed": true,
+      "note_field": "semantic_clauses",
+      "reviewer": "iam-inventory/iam-grant-review"
+    },
+    {
+      "path": "docs/adr/0041-v26-design-system-and-employee-navigation.md",
+      "sha256": "651ab464450061bb8b35e6cc1df6ed027794edede1d83b7e9d9e330eafdffc24",
+      "bytes": 8025,
+      "review_lines": 142,
+      "qualification": "RAW_FULL",
+      "original_full_observed": true,
+      "literal_full_observed": true,
+      "semantic_full_observed": true,
+      "note_field": "semantic_clauses",
+      "reviewer": "iam-inventory/iam-grant-review"
+    },
+    {
+      "path": "docs/adr/0042-v27-iam-resource-catalog-and-role-governance.md",
+      "sha256": "2e3865d35dfe04df8bccafa2a9478ff7ba8e9e1b9bbee6d6399950ac1e90a65e",
+      "bytes": 11413,
+      "review_lines": 182,
+      "qualification": "RAW_FULL",
+      "original_full_observed": true,
+      "literal_full_observed": true,
+      "semantic_full_observed": true,
+      "note_field": "semantic_clauses",
+      "reviewer": "iam-inventory/iam-grant-review"
+    },
+    {
+      "path": "docs/adr/0043-v27-iam-binding-validity-utc-calendar-dates.md",
+      "sha256": "902d94c027bc7a214d501ad6759ac57e1b494dbce702aeea032995ea2d3b9f2e",
+      "bytes": 10136,
+      "review_lines": 62,
+      "qualification": "RAW_FULL",
+      "original_full_observed": true,
+      "literal_full_observed": true,
+      "semantic_full_observed": true,
+      "note_field": "semantic_clauses",
+      "reviewer": "iam-inventory/iam-grant-review"
+    },
+    {
+      "path": "docs/adr/0044-announcement-revision-and-recoverable-trash.md",
+      "sha256": "ca11e7361a5e9d2cbf670a53fa86c5366bf1b34e9262756213182185a33ff9ba",
+      "bytes": 9622,
+      "review_lines": 62,
+      "qualification": "RAW_FULL",
+      "original_full_observed": true,
+      "literal_full_observed": true,
+      "semantic_full_observed": true,
+      "note_field": "semantic_clauses",
+      "reviewer": "iam-inventory/iam-grant-review"
+    },
+    {
+      "path": "docs/adr/0045-iam-catalog-publication-transaction-lock.md",
+      "sha256": "298950307a90f15944657b9ab9753acae0380006677f361b7812fba7fd3d55c0",
+      "bytes": 2386,
+      "review_lines": 24,
+      "qualification": "RAW_FULL",
+      "original_full_observed": true,
+      "literal_full_observed": true,
+      "semantic_full_observed": true,
+      "note_field": "semantic_clauses",
+      "reviewer": "iam-inventory/iam-grant-review"
+    },
+    {
+      "path": "docs/adr/0046-first-install-assigned-case-approval.md",
+      "sha256": "becba7dee5f3beb85a743e7ff9efffc2e8d38a3ae3e082cd0d81859f91deb950",
+      "bytes": 4167,
+      "review_lines": 33,
+      "qualification": "RAW_FULL",
+      "original_full_observed": true,
+      "literal_full_observed": true,
+      "semantic_full_observed": true,
+      "note_field": "semantic_clauses",
+      "reviewer": "iam-inventory/iam-grant-review"
+    },
+    {
+      "path": "docs/adr/0047-v27-frontend-business-permission-boundary.md",
+      "sha256": "756aba93ba3f86985fc15a4a1b8a58a4fb2a6ba9532921c6ddff9d581ab8fe4a",
+      "bytes": 8998,
+      "review_lines": 163,
+      "qualification": "RAW_FULL",
+      "original_full_observed": true,
+      "literal_full_observed": true,
+      "semantic_full_observed": true,
+      "note_field": "semantic_clauses",
+      "reviewer": "iam-inventory/iam-grant-review"
+    },
+    {
+      "path": "docs/adr/0048-v27-ui-resource-administration.md",
+      "sha256": "36a2f6135715d2f34dc7c59b51f4146f6af9aef3a4b029f3654d39e88ef98a92",
+      "bytes": 16344,
+      "review_lines": 99,
+      "qualification": "RAW_FULL",
+      "original_full_observed": true,
+      "literal_full_observed": true,
+      "semantic_full_observed": true,
+      "note_field": "semantic_clauses",
+      "reviewer": "iam-inventory/iam-grant-review"
+    },
+    {
+      "path": "docs/adr/0049-role-scope-ownership.md",
+      "sha256": "c7e1744a4925ab0b9556b812ffbba12dc98cc2bfc8c749b0432fcecdd06d973f",
+      "bytes": 6617,
+      "review_lines": 108,
+      "qualification": "RAW_FULL",
+      "original_full_observed": true,
+      "literal_full_observed": true,
+      "semantic_full_observed": true,
+      "note_field": "semantic_clauses",
+      "reviewer": "iam-inventory/iam-grant-review"
+    },
+    {
+      "path": "docs/adr/0050-profile-retirement-effective-date.md",
+      "sha256": "ac3acc4a6735f203967a883692ee6636ff5c8fac4c88aa11501e65c407bb0a3f",
+      "bytes": 4445,
+      "review_lines": 79,
+      "qualification": "RAW_FULL",
+      "original_full_observed": true,
+      "literal_full_observed": true,
+      "semantic_full_observed": true,
+      "note_field": "semantic_clauses",
+      "reviewer": "iam-inventory/iam-grant-review"
+    },
+    {
+      "path": "docs/adr/0051-report-subscription-scheduled-execution.md",
+      "sha256": "4ad51dca054118ab637a965d975ca123b8cd861498814c99c2c2b7c4bfc115c9",
+      "bytes": 7476,
+      "review_lines": 108,
+      "qualification": "RAW_FULL",
+      "original_full_observed": true,
+      "literal_full_observed": true,
+      "semantic_full_observed": true,
+      "note_field": "semantic_clauses",
+      "reviewer": "iam-inventory/iam-grant-review"
+    },
+    {
+      "path": "docs/superpowers/plans/2026-11-28-v2-4-implementation-master-plan.md",
+      "sha256": "d640b4f3cf080beced303c6adce40372f08ed0f867023f73b486f16b82499410",
+      "bytes": 93904,
+      "review_lines": 1256,
+      "qualification": "FULL_SEMANTIC_VERSIONED_PLAN",
+      "reviewer": "iam-inventory"
+    },
+    {
+      "path": "docs/superpowers/plans/2026-11-28-v2-5-remediation-implementation-plan.md",
+      "sha256": "6cda8fc3f3560949ba41cdfc9761e1939cbf5cfcd7fb0936d4588c99379373ce",
+      "bytes": 138138,
+      "review_lines": 2492,
+      "qualification": "FULL_SEMANTIC_VERSIONED_PLAN",
+      "reviewer": "iam-inventory"
+    },
+    {
+      "path": "docs/superpowers/plans/2026-11-29-v25-e04-e06-implementation.md",
+      "sha256": "6d934a637c676586916d5083fde55a62e4d10f77ca62bc58d7f85071261ede3a",
+      "bytes": 60030,
+      "review_lines": 1387,
+      "qualification": "FULL_SEMANTIC_VERSIONED_PLAN",
+      "reviewer": "iam-inventory"
+    },
+    {
+      "path": "docs/superpowers/plans/2026-11-30-v25-sidebar-group-indentation-implementation-plan.md",
+      "sha256": "fa4f70b556e11169a0dea628620a27eeb79879f0d39eb1480350fb9a3435aca2",
+      "bytes": 32592,
+      "review_lines": 701,
+      "qualification": "FULL_SEMANTIC_VERSIONED_PLAN",
+      "reviewer": "iam-inventory"
+    },
+    {
+      "path": "docs/superpowers/plans/2026-11-30-v26-form-search-dialog-remediation-implementation-plan.md",
+      "sha256": "1cf9389956e9fb1270d9295808385aa9e395befccf4d4cf73c70a8b93248631c",
+      "bytes": 89728,
+      "review_lines": 1712,
+      "qualification": "FULL_SEMANTIC_VERSIONED_PLAN",
+      "reviewer": "iam-inventory"
+    },
+    {
+      "path": "docs/superpowers/plans/2026-11-30-v26-full-ui-conformance-implementation-plan.md",
+      "sha256": "809dc9fd36c56e350ef7567692d9a926467b55a499261c2930759af8f23cd9e4",
+      "bytes": 70853,
+      "review_lines": 1268,
+      "qualification": "FULL_SEMANTIC_VERSIONED_PLAN",
+      "reviewer": "iam-inventory"
+    },
+    {
+      "path": "docs/superpowers/plans/2026-11-30-v26-remediation-implementation-plan.md",
+      "sha256": "4d326d105b8cb90110f8ded8fe0c0c6ec392517c946603902ec5a3962bda7888",
+      "bytes": 63015,
+      "review_lines": 1541,
+      "qualification": "FULL_SEMANTIC_VERSIONED_PLAN",
+      "reviewer": "iam-inventory"
+    },
+    {
+      "path": "docs/superpowers/plans/2026-11-30-v27-iam-permission-remediation-implementation-plan.md",
+      "sha256": "75fab7de15d59adbe4342ea2690699900236704c1e912cbd7c8f1d8754c943e3",
+      "bytes": 178949,
+      "review_lines": 2589,
+      "qualification": "FULL_SEMANTIC_VERSIONED_PLAN",
+      "reviewer": "iam-inventory"
+    },
+    {
+      "path": "docs/superpowers/plans/2026-12-01-v26-form-spacing-and-layout-conformance-implementation-plan.md",
+      "sha256": "30d74a8049a5c4c9ba705802ae3d028f7431e8adbc2b1b27790daae4c845716f",
+      "bytes": 43939,
+      "review_lines": 601,
+      "qualification": "FULL_SEMANTIC_VERSIONED_PLAN",
+      "reviewer": "iam-inventory"
+    },
+    {
+      "path": "docs/superpowers/plans/2026-12-01-v26-search-width-and-contract-date-hint-implementation-plan.md",
+      "sha256": "c3ee050192604ccad241f1d2b00727e22ff9b4612daa15951c82e361e6fa6ae8",
+      "bytes": 31175,
+      "review_lines": 611,
+      "qualification": "FULL_SEMANTIC_VERSIONED_PLAN",
+      "reviewer": "iam-inventory"
+    },
+    {
+      "path": "docs/superpowers/plans/2026-12-01-v27-remaining-iam-remediation-plan.md",
+      "sha256": "54c14c5d5decbe63b5ea77e6ef5290255fbe0eb939ffb1ea0f764118964150f8",
+      "bytes": 23799,
+      "review_lines": 166,
+      "qualification": "FULL_SEMANTIC_VERSIONED_PLAN",
+      "reviewer": "iam-inventory"
+    },
+    {
+      "path": "docs/superpowers/plans/2026-12-01-v27-utc-iam-remediation-execution-plan.md",
+      "sha256": "b25f97616600501f971f0799178a9af8c5877aa93dbf1adf9c1f173c04023757",
+      "bytes": 771,
+      "review_lines": 14,
+      "qualification": "FULL_SEMANTIC_VERSIONED_PLAN",
+      "reviewer": "iam-inventory"
+    },
+    {
+      "path": "docs/superpowers/plans/2026-12-02-v27-iam-code-mysql84-implementation-plan.md",
+      "sha256": "d3ed5757d07d4777ca5f226b22987419e495b204a678b012e776388de43cf454",
+      "bytes": 99182,
+      "review_lines": 746,
+      "qualification": "FULL_SEMANTIC_VERSIONED_PLAN",
+      "reviewer": "iam-inventory"
+    },
+    {
+      "path": "docs/superpowers/plans/2026-12-02-v27-iam-remaining-remediation-implementation-plan.md",
+      "sha256": "983d5195c0198a36a0578718140d112e7a496b9ee6450f4644c3ea932f23fc17",
+      "bytes": 75054,
+      "review_lines": 1268,
+      "qualification": "FULL_SEMANTIC_VERSIONED_PLAN",
+      "reviewer": "iam-inventory"
+    },
+    {
+      "path": "docs/superpowers/plans/2026-12-02-v27-iam-remediation-follow-up-implementation-plan.md",
+      "sha256": "07356b1ad6e5ea689751a51d15385dbfd904de26b8fd2615e47108e17ef2e355",
+      "bytes": 81006,
+      "review_lines": 651,
+      "qualification": "FULL_SEMANTIC_VERSIONED_PLAN",
+      "reviewer": "iam-inventory"
+    },
+    {
+      "path": "docs/superpowers/plans/2026-12-04-v27-acceptance-audit-remediation-implementation-plan.md",
+      "sha256": "38bf7cf4ecd7c7293dfe9cd153b86fff0bf29e24317537c45153d5c9dfca4faf",
+      "bytes": 57158,
+      "review_lines": 581,
+      "qualification": "FULL_SEMANTIC_VERSIONED_PLAN",
+      "reviewer": "iam-inventory"
+    },
+    {
+      "path": "docs/superpowers/plans/2026-12-04-v27-iam-authorization-ceiling-r07-evidence-localization-implementation-plan.md",
+      "sha256": "e4a6be19029f908500c0b714b9dc71b27301273b80eec48ac0d7d1c343bbe1c2",
+      "bytes": 53335,
+      "review_lines": 318,
+      "qualification": "FULL_SEMANTIC_VERSIONED_PLAN",
+      "reviewer": "iam-inventory"
+    },
+    {
+      "path": "docs/superpowers/plans/2026-12-04-v27-r07-r11-completion-implementation-plan.md",
+      "sha256": "4cadb3968fa9847d2282c61d3a7fb2f80f69ba8046945c5974a6edff6037750a",
+      "bytes": 94696,
+      "review_lines": 2072,
+      "qualification": "FULL_SEMANTIC_VERSIONED_PLAN",
+      "reviewer": "iam-inventory"
+    },
+    {
+      "path": "docs/superpowers/plans/2026-12-04-v27-system-management-workbench-implementation-plan.md",
+      "sha256": "2580fbc3684e996793117a73385aa3a97a436768fefa98c0068304507281546b",
+      "bytes": 57152,
+      "review_lines": 541,
+      "qualification": "FULL_SEMANTIC_VERSIONED_PLAN",
+      "reviewer": "iam-inventory"
+    },
+    {
+      "path": "docs/superpowers/plans/2026-12-04-v27-system-management-workbench-mini-plan.md",
+      "sha256": "7912a6d296a65b35d628f1240889871890fc32fdb2639b200256a5836bc0428c",
+      "bytes": 23836,
+      "review_lines": 154,
+      "qualification": "FULL_SEMANTIC_VERSIONED_PLAN",
+      "reviewer": "iam-inventory"
+    },
+    {
+      "path": "docs/superpowers/plans/2026-12-05-v27-frontend-business-permission-implementation-plan.md",
+      "sha256": "f399e84216f451ddc90d68a773a6a44cc38be4c89245b5f0d5b71e197acdf55d",
+      "bytes": 45250,
+      "review_lines": 404,
+      "qualification": "FULL_SEMANTIC_VERSIONED_PLAN",
+      "reviewer": "iam-inventory"
+    },
+    {
+      "path": "docs/superpowers/plans/2026-12-05-v27-page-permission-remediation-implementation-plan.md",
+      "sha256": "46e27343b239bf43aa3a4edc16e4b3071263945740fa2e790c8a4f93b5ed64fb",
+      "bytes": 37670,
+      "review_lines": 277,
+      "qualification": "FULL_SEMANTIC_VERSIONED_PLAN",
+      "reviewer": "iam-inventory"
+    },
+    {
+      "path": "docs/superpowers/plans/2026-12-06-v27-role-scope-ownership-remediation-implementation-plan.md",
+      "sha256": "0d0042274970a65979ecd42c33556c56977496fc977b132fff9b7f72b3bf263a",
+      "bytes": 77584,
+      "review_lines": 1221,
+      "qualification": "FULL_SEMANTIC_VERSIONED_PLAN",
+      "reviewer": "iam-inventory"
+    },
+    {
+      "path": "docs/superpowers/plans/2026-12-06-v27-system-management-first-round-remediation-implementation-plan.md",
+      "sha256": "38e183465d8b40dd66efaf2850559bafe5f5f44c43ef1d2766af95253d7f193a",
+      "bytes": 50950,
+      "review_lines": 1242,
+      "qualification": "FULL_SEMANTIC_VERSIONED_PLAN",
+      "reviewer": "iam-inventory"
+    },
+    {
+      "path": "docs/superpowers/plans/2026-12-07-v27-role-authorization-display-remediation-implementation-plan.md",
+      "sha256": "6d1c2ccec51fb26be07cedf44b0911ea0d173e631618dec7b2c5ad198552df1d",
+      "bytes": 42838,
+      "review_lines": 1126,
+      "qualification": "FULL_SEMANTIC_VERSIONED_PLAN",
+      "reviewer": "iam-inventory"
+    }
+  ],
+  "data25_records": [
+    {
+      "path": "backend/app/Modules/IAM/Auth/AuthenticationContext.php",
+      "sha256": "0ace8d77b98cf1242e687221096fac4662bf33b065e4039a4fcc7d9f1a90d4a0",
+      "bytes": 1128,
+      "review_lines": 50,
+      "qualification": "DELEGATED_ACTUAL_RAW_AND_SEMANTIC_FULL",
+      "reviewer": "data-business-inventory"
+    },
+    {
+      "path": "backend/app/Modules/IAM/Auth/AuthenticationFailedException.php",
+      "sha256": "42fee1007769d5688df974f8d2deb7e0183b5431045488459ec48caf66f1d517",
+      "bytes": 995,
+      "review_lines": 38,
+      "qualification": "DELEGATED_ACTUAL_RAW_AND_SEMANTIC_FULL",
+      "reviewer": "data-business-inventory"
+    },
+    {
+      "path": "backend/app/Modules/IAM/Auth/CurrentNoticeActorAdapter.php",
+      "sha256": "75a64d175ad54387e51de89c27b436763df9739652409a8579927e879e54e6f4",
+      "bytes": 426,
+      "review_lines": 18,
+      "qualification": "DELEGATED_ACTUAL_RAW_AND_SEMANTIC_FULL",
+      "reviewer": "data-business-inventory"
+    },
+    {
+      "path": "backend/app/Modules/IAM/Auth/TimeActorBridge.php",
+      "sha256": "ae493bacd51d10155db9c6c36f6d7d8c277fe2e1e9807547bb9ac4bcf0486b1e",
+      "bytes": 5995,
+      "review_lines": 162,
+      "qualification": "DELEGATED_ACTUAL_RAW_AND_SEMANTIC_FULL",
+      "reviewer": "data-business-inventory"
+    },
+    {
+      "path": "backend/app/Modules/IAM/Auth/WorkflowPrincipalBridge.php",
+      "sha256": "aeaa080842c2ba2a83f46f8b4a8ab4c81fc3e5c25773f20468a6391add865cc4",
+      "bytes": 1250,
+      "review_lines": 41,
+      "qualification": "DELEGATED_ACTUAL_RAW_AND_SEMANTIC_FULL",
+      "reviewer": "data-business-inventory"
+    },
+    {
+      "path": "backend/app/Modules/IAM/Authorization/DynamicAnchorCatalog.php",
+      "sha256": "f7fb86f39d51fc67bfd1814b9f3f06b101b68e3098a9720a8aa760a2b6bc39b5",
+      "bytes": 1450,
+      "review_lines": 51,
+      "qualification": "DELEGATED_ACTUAL_RAW_AND_SEMANTIC_FULL",
+      "reviewer": "data-business-inventory"
+    },
+    {
+      "path": "backend/app/Modules/IAM/Contracts/AllowedActionResolver.php",
+      "sha256": "5c11f006c05cfdbd3383c30ef13e366de785aea5545c4867f25fcaa26043bcd8",
+      "bytes": 671,
+      "review_lines": 25,
+      "qualification": "DELEGATED_ACTUAL_RAW_AND_SEMANTIC_FULL",
+      "reviewer": "data-business-inventory"
+    },
+    {
+      "path": "backend/app/Modules/IAM/Contracts/DemoUserDirectory.php",
+      "sha256": "0d2683bce913920ed06d0be4f26cfbbcf170baf89beb44d1aa0d2ce23d3c7e3e",
+      "bytes": 316,
+      "review_lines": 14,
+      "qualification": "DELEGATED_ACTUAL_RAW_AND_SEMANTIC_FULL",
+      "reviewer": "data-business-inventory"
+    },
+    {
+      "path": "backend/app/Modules/IAM/Contracts/NoticePublicationAuthorizationEvidenceReader.php",
+      "sha256": "3c43af30cc2bc21e1ac8a6fd0bb9b46b3f67f7bd50df3aeb3fb3603e4b7968fd",
+      "bytes": 1058,
+      "review_lines": 36,
+      "qualification": "DELEGATED_ACTUAL_RAW_AND_SEMANTIC_FULL",
+      "reviewer": "data-business-inventory"
+    },
+    {
+      "path": "backend/app/Modules/IAM/Contracts/NoticePublicationExecutionContext.php",
+      "sha256": "fda65a0f2c16742581f9acc97ba4215ed2657ab32135f30b8ed2c9e25a916448",
+      "bytes": 247,
+      "review_lines": 14,
+      "qualification": "DELEGATED_ACTUAL_RAW_AND_SEMANTIC_FULL",
+      "reviewer": "data-business-inventory"
+    },
+    {
+      "path": "backend/app/Modules/IAM/Contracts/NoticePublicationExecutionContextFactory.php",
+      "sha256": "f84dc1a32916eebada38f1c28396df32c081e054cd9fd8cb35f9abf1951c73a3",
+      "bytes": 245,
+      "review_lines": 10,
+      "qualification": "DELEGATED_ACTUAL_RAW_AND_SEMANTIC_FULL",
+      "reviewer": "data-business-inventory"
+    },
+    {
+      "path": "backend/app/Modules/IAM/Contracts/Principal.php",
+      "sha256": "ae896d534a460c67681634616656f481f66ba0f85eaf60488b7a39b2f2913892",
+      "bytes": 622,
+      "review_lines": 28,
+      "qualification": "DELEGATED_ACTUAL_RAW_AND_SEMANTIC_FULL",
+      "reviewer": "data-business-inventory"
+    },
+    {
+      "path": "backend/app/Modules/IAM/Contracts/PrincipalAuthorityReader.php",
+      "sha256": "ceff8aca56f2570d7c978a8c296573b4dbc141c784240aad59d92dc105f1d10d",
+      "bytes": 534,
+      "review_lines": 18,
+      "qualification": "DELEGATED_ACTUAL_RAW_AND_SEMANTIC_FULL",
+      "reviewer": "data-business-inventory"
+    },
+    {
+      "path": "backend/app/Modules/IAM/Contracts/RoleReferenceLock.php",
+      "sha256": "67c47a87ec8049c4ccf5ed9c79a0a4c80169d18b121e178cecc598ed53c6e653",
+      "bytes": 607,
+      "review_lines": 20,
+      "qualification": "DELEGATED_ACTUAL_RAW_AND_SEMANTIC_FULL",
+      "reviewer": "data-business-inventory"
+    },
+    {
+      "path": "backend/app/Modules/IAM/Contracts/SecurityAuditReader.php",
+      "sha256": "66df11617fdb3375dfb27765d9718d505e744c045d08eb8d317d5b85ad46b5e9",
+      "bytes": 1045,
+      "review_lines": 32,
+      "qualification": "DELEGATED_ACTUAL_RAW_AND_SEMANTIC_FULL",
+      "reviewer": "data-business-inventory"
+    },
+    {
+      "path": "backend/app/Modules/IAM/Contracts/SessionRevoker.php",
+      "sha256": "d2cfe18a1f53288a5dcd39253afd9e442982e4102c747a549574a400724f68c1",
+      "bytes": 610,
+      "review_lines": 22,
+      "qualification": "DELEGATED_ACTUAL_RAW_AND_SEMANTIC_FULL",
+      "reviewer": "data-business-inventory"
+    },
+    {
+      "path": "backend/app/Modules/IAM/Contracts/UserAudienceDirectory.php",
+      "sha256": "5d48cc2fac7b1db3314e3bb6411697c3ec82e63ff20051a56460733e2148fec6",
+      "bytes": 682,
+      "review_lines": 26,
+      "qualification": "DELEGATED_ACTUAL_RAW_AND_SEMANTIC_FULL",
+      "reviewer": "data-business-inventory"
+    },
+    {
+      "path": "backend/app/Modules/IAM/Contracts/UserDirectory.php",
+      "sha256": "0b4416d09e89169435affc89efb1c72c22b884cff868c1c194eaf6b37187b4f6",
+      "bytes": 392,
+      "review_lines": 19,
+      "qualification": "DELEGATED_ACTUAL_RAW_AND_SEMANTIC_FULL",
+      "reviewer": "data-business-inventory"
+    },
+    {
+      "path": "backend/app/Modules/IAM/Http/Middleware/AuthenticateSession.php",
+      "sha256": "59a549f3a25e458388314e77a1082ebe9b64e1cd4c1f17b8714a6d55a2c43834",
+      "bytes": 2378,
+      "review_lines": 62,
+      "qualification": "DELEGATED_ACTUAL_RAW_AND_SEMANTIC_FULL",
+      "reviewer": "data-business-inventory"
+    },
+    {
+      "path": "backend/app/Modules/IAM/Http/Middleware/RequireCapability.php",
+      "sha256": "c12320ea84fb5c1d75e6cf43a952df03d8e6996a17493d3bd66820f6bed086a9",
+      "bytes": 6116,
+      "review_lines": 145,
+      "qualification": "DELEGATED_ACTUAL_RAW_AND_SEMANTIC_FULL",
+      "reviewer": "data-business-inventory"
+    },
+    {
+      "path": "backend/app/Modules/IAM/Http/Middleware/RequireMfaStepUp.php",
+      "sha256": "70d56655d874c623845b4cc01ae372bdff66b42a0e11a10ee176001b4970c178",
+      "bytes": 1337,
+      "review_lines": 46,
+      "qualification": "DELEGATED_ACTUAL_RAW_AND_SEMANTIC_FULL",
+      "reviewer": "data-business-inventory"
+    },
+    {
+      "path": "backend/app/Modules/IAM/Http/Middleware/VerifyCsrfHeader.php",
+      "sha256": "3e882757f322b6275849205af49f56db0c12e43706ba22c7fd1febd02908c2f5",
+      "bytes": 1956,
+      "review_lines": 54,
+      "qualification": "DELEGATED_ACTUAL_RAW_AND_SEMANTIC_FULL",
+      "reviewer": "data-business-inventory"
+    },
+    {
+      "path": "backend/app/Modules/IAM/Services/PasswordHasher.php",
+      "sha256": "b2e0e22a26d34cdda0d9c901a89b3874c000c31b72745d77be2edceb1e1d6f12",
+      "bytes": 1117,
+      "review_lines": 44,
+      "qualification": "DELEGATED_ACTUAL_RAW_AND_SEMANTIC_FULL",
+      "reviewer": "data-business-inventory"
+    },
+    {
+      "path": "backend/app/Modules/IAM/Services/TotpService.php",
+      "sha256": "e05e886a9d48fa183e55ce5c0d7ed212583a62c7e138933e442aaf88c6dc0abb",
+      "bytes": 4618,
+      "review_lines": 160,
+      "qualification": "DELEGATED_ACTUAL_RAW_AND_SEMANTIC_FULL",
+      "reviewer": "data-business-inventory"
+    },
+    {
+      "path": "backend/app/Modules/IAM/Services/WebAuthnService.php",
+      "sha256": "05c915883b993858020c8360652baa780f90b103d2816668c492c20f2b6be982",
+      "bytes": 5688,
+      "review_lines": 160,
+      "qualification": "DELEGATED_ACTUAL_RAW_AND_SEMANTIC_FULL",
+      "reviewer": "data-business-inventory"
+    }
+  ],
+  "errors": [],
+  "root_personal_source_FULL_added": 0,
+  "total_source_document_tool_gate_closed": false,
+  "general20_OAS_4service_generated2_native_pending": true,
+  "real_browser_API_product_runtime": 0,
+  "product_PASS": 0,
+  "product_FAIL": 0
+}

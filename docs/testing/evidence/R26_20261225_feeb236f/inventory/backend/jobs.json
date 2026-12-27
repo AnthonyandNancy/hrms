@@ -1,0 +1,3529 @@
+[
+  {
+    "id": "R26-JOB-0001",
+    "module": "app",
+    "class": "App\\Console\\Commands\\ArchTestCommand",
+    "source": {
+      "path": "backend/app/Console/Commands/ArchTestCommand.php",
+      "sha256": "5eee03c2de7d5557932d2cadc99b52fca7fc355c44784b68945119083116cff9",
+      "lines": 81
+    },
+    "type": "SUPPORT_TOOL_OR_CONSOLE_ALIAS_NOT_BUSINESS_UNIT",
+    "command": "arch:test",
+    "signature": "arch:test\n        {--path= : Modules directory to scan (defaults to app/Modules)}\n        {--json : Emit the result as JSON}",
+    "entry_points": [
+      {
+        "path": "backend/app/Console/Commands/ArchTestCommand.php",
+        "class": "App\\Console\\Commands\\ArchTestCommand",
+        "method": "handle",
+        "start_line": 22,
+        "end_line": 80
+      }
+    ],
+    "scheduler_registration": [],
+    "queue_contract": false,
+    "queue_config_source": {
+      "path": "backend/config/queue.php",
+      "sha256": "19a5fd7e6244332ed4106cdc2a5a50f9d3e81c65cc3430738d6fc68da1f2e951",
+      "deployed_effective_config": "NOT_READ_OR_TESTED_BY_THIS_AGENT",
+      "note": "Source env/default values and local SQLite settings are not deployment MySQL/worker evidence."
+    },
+    "retry": {
+      "tries": null,
+      "timeout": null,
+      "backoff": null,
+      "backoff_method": null,
+      "failed_callback": null
+    },
+    "authorization": {
+      "source_checks": [],
+      "expectation": "Reauthorize at execution and do not rely on UI/menu visibility, initial enqueue authorization, or a feature gate."
+    },
+    "transaction": [],
+    "locks": [],
+    "dispatches": [],
+    "api_ids": [],
+    "unit_ids": [],
+    "execution_preconditions": "NOT_RUN: require isolated synthetic data, approved operator/service actor and effective queue/schedule configuration; no CLI invocation is approved by this inventory.",
+    "status": "NOT_TESTED",
+    "runtime_schedule_or_delivery_evidence": "NONE"
+  },
+  {
+    "id": "R26-JOB-0002",
+    "module": "app",
+    "class": "App\\Console\\Commands\\CapabilityAuditCommand",
+    "source": {
+      "path": "backend/app/Console/Commands/CapabilityAuditCommand.php",
+      "sha256": "f2ddd44cf4bd9f94f76bf542a9deaa78fcef5e8e39feb81ecf4add904a3dcce8",
+      "lines": 251
+    },
+    "type": "SUPPORT_TOOL_OR_CONSOLE_ALIAS_NOT_BUSINESS_UNIT",
+    "command": "capability:audit",
+    "signature": "capability:audit\n        {--manifest= : Override the negative-test manifest path}",
+    "entry_points": [
+      {
+        "path": "backend/app/Console/Commands/CapabilityAuditCommand.php",
+        "class": "App\\Console\\Commands\\CapabilityAuditCommand",
+        "method": "handle",
+        "start_line": 42,
+        "end_line": 169
+      }
+    ],
+    "scheduler_registration": [],
+    "queue_contract": false,
+    "queue_config_source": {
+      "path": "backend/config/queue.php",
+      "sha256": "19a5fd7e6244332ed4106cdc2a5a50f9d3e81c65cc3430738d6fc68da1f2e951",
+      "deployed_effective_config": "NOT_READ_OR_TESTED_BY_THIS_AGENT",
+      "note": "Source env/default values and local SQLite settings are not deployment MySQL/worker evidence."
+    },
+    "retry": {
+      "tries": null,
+      "timeout": null,
+      "backoff": null,
+      "backoff_method": null,
+      "failed_callback": null
+    },
+    "authorization": {
+      "source_checks": [],
+      "expectation": "Reauthorize at execution and do not rely on UI/menu visibility, initial enqueue authorization, or a feature gate."
+    },
+    "transaction": [],
+    "locks": [],
+    "dispatches": [],
+    "api_ids": [],
+    "unit_ids": [],
+    "execution_preconditions": "NOT_RUN: require isolated synthetic data, approved operator/service actor and effective queue/schedule configuration; no CLI invocation is approved by this inventory.",
+    "status": "NOT_TESTED",
+    "runtime_schedule_or_delivery_evidence": "NONE"
+  },
+  {
+    "id": "R26-JOB-0003",
+    "module": "app",
+    "class": "App\\Console\\Commands\\CompanyPreflightCommand",
+    "source": {
+      "path": "backend/app/Console/Commands/CompanyPreflightCommand.php",
+      "sha256": "837b94528114dceb9d57a3b08d9313793b9c3e5b2015abee72090c6001ba0f8f",
+      "lines": 107
+    },
+    "type": "SUPPORT_TOOL_OR_CONSOLE_ALIAS_NOT_BUSINESS_UNIT",
+    "command": "company:preflight",
+    "signature": "company:preflight {--json : Output JSON}",
+    "entry_points": [
+      {
+        "path": "backend/app/Console/Commands/CompanyPreflightCommand.php",
+        "class": "App\\Console\\Commands\\CompanyPreflightCommand",
+        "method": "handle",
+        "start_line": 24,
+        "end_line": 51
+      }
+    ],
+    "scheduler_registration": [],
+    "queue_contract": false,
+    "queue_config_source": {
+      "path": "backend/config/queue.php",
+      "sha256": "19a5fd7e6244332ed4106cdc2a5a50f9d3e81c65cc3430738d6fc68da1f2e951",
+      "deployed_effective_config": "NOT_READ_OR_TESTED_BY_THIS_AGENT",
+      "note": "Source env/default values and local SQLite settings are not deployment MySQL/worker evidence."
+    },
+    "retry": {
+      "tries": null,
+      "timeout": null,
+      "backoff": null,
+      "backoff_method": null,
+      "failed_callback": null
+    },
+    "authorization": {
+      "source_checks": [],
+      "expectation": "Reauthorize at execution and do not rely on UI/menu visibility, initial enqueue authorization, or a feature gate."
+    },
+    "transaction": [],
+    "locks": [],
+    "dispatches": [],
+    "api_ids": [],
+    "unit_ids": [],
+    "execution_preconditions": "NOT_RUN: require isolated synthetic data, approved operator/service actor and effective queue/schedule configuration; no CLI invocation is approved by this inventory.",
+    "status": "NOT_TESTED",
+    "runtime_schedule_or_delivery_evidence": "NONE"
+  },
+  {
+    "id": "R26-JOB-0004",
+    "module": "app",
+    "class": "App\\Console\\Commands\\CrudAuditCommand",
+    "source": {
+      "path": "backend/app/Console/Commands/CrudAuditCommand.php",
+      "sha256": "6e61990ca743aaa0bc991d4ba35db521129775532fef15e53866f2f7f4a54728",
+      "lines": 193
+    },
+    "type": "SUPPORT_TOOL_OR_CONSOLE_ALIAS_NOT_BUSINESS_UNIT",
+    "command": "crud:audit",
+    "signature": "crud:audit",
+    "entry_points": [
+      {
+        "path": "backend/app/Console/Commands/CrudAuditCommand.php",
+        "class": "App\\Console\\Commands\\CrudAuditCommand",
+        "method": "handle",
+        "start_line": 41,
+        "end_line": 105
+      }
+    ],
+    "scheduler_registration": [],
+    "queue_contract": false,
+    "queue_config_source": {
+      "path": "backend/config/queue.php",
+      "sha256": "19a5fd7e6244332ed4106cdc2a5a50f9d3e81c65cc3430738d6fc68da1f2e951",
+      "deployed_effective_config": "NOT_READ_OR_TESTED_BY_THIS_AGENT",
+      "note": "Source env/default values and local SQLite settings are not deployment MySQL/worker evidence."
+    },
+    "retry": {
+      "tries": null,
+      "timeout": null,
+      "backoff": null,
+      "backoff_method": null,
+      "failed_callback": null
+    },
+    "authorization": {
+      "source_checks": [],
+      "expectation": "Reauthorize at execution and do not rely on UI/menu visibility, initial enqueue authorization, or a feature gate."
+    },
+    "transaction": [],
+    "locks": [],
+    "dispatches": [],
+    "api_ids": [],
+    "unit_ids": [],
+    "execution_preconditions": "NOT_RUN: require isolated synthetic data, approved operator/service actor and effective queue/schedule configuration; no CLI invocation is approved by this inventory.",
+    "status": "NOT_TESTED",
+    "runtime_schedule_or_delivery_evidence": "NONE"
+  },
+  {
+    "id": "R26-JOB-0005",
+    "module": "app",
+    "class": "App\\Console\\Commands\\DemoResetCommand",
+    "source": {
+      "path": "backend/app/Console/Commands/DemoResetCommand.php",
+      "sha256": "4c9571ec9e5374daea6aded5843bee6a1dea3f8d8242e10ea5fdd63d16620d33",
+      "lines": 9
+    },
+    "type": "EXCLUDED_DEMO_OR_MIGRATION_COMMAND",
+    "command": null,
+    "signature": null,
+    "entry_points": [],
+    "scheduler_registration": [],
+    "queue_contract": false,
+    "queue_config_source": {
+      "path": "backend/config/queue.php",
+      "sha256": "19a5fd7e6244332ed4106cdc2a5a50f9d3e81c65cc3430738d6fc68da1f2e951",
+      "deployed_effective_config": "NOT_READ_OR_TESTED_BY_THIS_AGENT",
+      "note": "Source env/default values and local SQLite settings are not deployment MySQL/worker evidence."
+    },
+    "retry": {
+      "tries": null,
+      "timeout": null,
+      "backoff": null,
+      "backoff_method": null,
+      "failed_callback": null
+    },
+    "authorization": {
+      "source_checks": [],
+      "expectation": "Reauthorize at execution and do not rely on UI/menu visibility, initial enqueue authorization, or a feature gate."
+    },
+    "transaction": [],
+    "locks": [],
+    "dispatches": [],
+    "api_ids": [],
+    "unit_ids": [],
+    "execution_preconditions": "EXCLUDED_FROM_LIVE_RUN: demo seeds, migration rehearsal and fixture provisioning must never execute against the running MySQL.",
+    "status": "NOT_TESTED",
+    "runtime_schedule_or_delivery_evidence": "NONE"
+  },
+  {
+    "id": "R26-JOB-0006",
+    "module": "app",
+    "class": "App\\Console\\Commands\\DemoSeedCommand",
+    "source": {
+      "path": "backend/app/Console/Commands/DemoSeedCommand.php",
+      "sha256": "3de4e89da90e9eaec8725685ff561f4c4a202dac4b19bf64b863cfce7bdc1fed",
+      "lines": 9
+    },
+    "type": "EXCLUDED_DEMO_OR_MIGRATION_COMMAND",
+    "command": null,
+    "signature": null,
+    "entry_points": [],
+    "scheduler_registration": [],
+    "queue_contract": false,
+    "queue_config_source": {
+      "path": "backend/config/queue.php",
+      "sha256": "19a5fd7e6244332ed4106cdc2a5a50f9d3e81c65cc3430738d6fc68da1f2e951",
+      "deployed_effective_config": "NOT_READ_OR_TESTED_BY_THIS_AGENT",
+      "note": "Source env/default values and local SQLite settings are not deployment MySQL/worker evidence."
+    },
+    "retry": {
+      "tries": null,
+      "timeout": null,
+      "backoff": null,
+      "backoff_method": null,
+      "failed_callback": null
+    },
+    "authorization": {
+      "source_checks": [],
+      "expectation": "Reauthorize at execution and do not rely on UI/menu visibility, initial enqueue authorization, or a feature gate."
+    },
+    "transaction": [],
+    "locks": [],
+    "dispatches": [],
+    "api_ids": [],
+    "unit_ids": [],
+    "execution_preconditions": "EXCLUDED_FROM_LIVE_RUN: demo seeds, migration rehearsal and fixture provisioning must never execute against the running MySQL.",
+    "status": "NOT_TESTED",
+    "runtime_schedule_or_delivery_evidence": "NONE"
+  },
+  {
+    "id": "R26-JOB-0007",
+    "module": "app",
+    "class": "App\\Console\\Commands\\DemoVerifyCommand",
+    "source": {
+      "path": "backend/app/Console/Commands/DemoVerifyCommand.php",
+      "sha256": "eca86fa730d98229a8c43decb664aa08c725623886677e0b2b2724b4c2908fb6",
+      "lines": 9
+    },
+    "type": "EXCLUDED_DEMO_OR_MIGRATION_COMMAND",
+    "command": null,
+    "signature": null,
+    "entry_points": [],
+    "scheduler_registration": [],
+    "queue_contract": false,
+    "queue_config_source": {
+      "path": "backend/config/queue.php",
+      "sha256": "19a5fd7e6244332ed4106cdc2a5a50f9d3e81c65cc3430738d6fc68da1f2e951",
+      "deployed_effective_config": "NOT_READ_OR_TESTED_BY_THIS_AGENT",
+      "note": "Source env/default values and local SQLite settings are not deployment MySQL/worker evidence."
+    },
+    "retry": {
+      "tries": null,
+      "timeout": null,
+      "backoff": null,
+      "backoff_method": null,
+      "failed_callback": null
+    },
+    "authorization": {
+      "source_checks": [],
+      "expectation": "Reauthorize at execution and do not rely on UI/menu visibility, initial enqueue authorization, or a feature gate."
+    },
+    "transaction": [],
+    "locks": [],
+    "dispatches": [],
+    "api_ids": [],
+    "unit_ids": [],
+    "execution_preconditions": "EXCLUDED_FROM_LIVE_RUN: demo seeds, migration rehearsal and fixture provisioning must never execute against the running MySQL.",
+    "status": "NOT_TESTED",
+    "runtime_schedule_or_delivery_evidence": "NONE"
+  },
+  {
+    "id": "R26-JOB-0008",
+    "module": "app",
+    "class": "App\\Console\\Commands\\FeatureSetCommand",
+    "source": {
+      "path": "backend/app/Console/Commands/FeatureSetCommand.php",
+      "sha256": "e8adec5b9291e3da86e21b8ed89f288cd92f08cc12dc8db604607e6c2e659fc1",
+      "lines": 9
+    },
+    "type": "SUPPORT_TOOL_OR_CONSOLE_ALIAS_NOT_BUSINESS_UNIT",
+    "command": null,
+    "signature": null,
+    "entry_points": [],
+    "scheduler_registration": [],
+    "queue_contract": false,
+    "queue_config_source": {
+      "path": "backend/config/queue.php",
+      "sha256": "19a5fd7e6244332ed4106cdc2a5a50f9d3e81c65cc3430738d6fc68da1f2e951",
+      "deployed_effective_config": "NOT_READ_OR_TESTED_BY_THIS_AGENT",
+      "note": "Source env/default values and local SQLite settings are not deployment MySQL/worker evidence."
+    },
+    "retry": {
+      "tries": null,
+      "timeout": null,
+      "backoff": null,
+      "backoff_method": null,
+      "failed_callback": null
+    },
+    "authorization": {
+      "source_checks": [],
+      "expectation": "Reauthorize at execution and do not rely on UI/menu visibility, initial enqueue authorization, or a feature gate."
+    },
+    "transaction": [],
+    "locks": [],
+    "dispatches": [],
+    "api_ids": [],
+    "unit_ids": [],
+    "execution_preconditions": "NOT_RUN: require isolated synthetic data, approved operator/service actor and effective queue/schedule configuration; no CLI invocation is approved by this inventory.",
+    "status": "NOT_TESTED",
+    "runtime_schedule_or_delivery_evidence": "NONE"
+  },
+  {
+    "id": "R26-JOB-0009",
+    "module": "app",
+    "class": "App\\Console\\Commands\\MigrateDomainCommand",
+    "source": {
+      "path": "backend/app/Console/Commands/MigrateDomainCommand.php",
+      "sha256": "3ddfb9314c271896f4a1db9d405a5ca0cdb33c35d59b4104c343feca1b8252d2",
+      "lines": 9
+    },
+    "type": "SUPPORT_TOOL_OR_CONSOLE_ALIAS_NOT_BUSINESS_UNIT",
+    "command": null,
+    "signature": null,
+    "entry_points": [],
+    "scheduler_registration": [],
+    "queue_contract": false,
+    "queue_config_source": {
+      "path": "backend/config/queue.php",
+      "sha256": "19a5fd7e6244332ed4106cdc2a5a50f9d3e81c65cc3430738d6fc68da1f2e951",
+      "deployed_effective_config": "NOT_READ_OR_TESTED_BY_THIS_AGENT",
+      "note": "Source env/default values and local SQLite settings are not deployment MySQL/worker evidence."
+    },
+    "retry": {
+      "tries": null,
+      "timeout": null,
+      "backoff": null,
+      "backoff_method": null,
+      "failed_callback": null
+    },
+    "authorization": {
+      "source_checks": [],
+      "expectation": "Reauthorize at execution and do not rely on UI/menu visibility, initial enqueue authorization, or a feature gate."
+    },
+    "transaction": [],
+    "locks": [],
+    "dispatches": [],
+    "api_ids": [],
+    "unit_ids": [],
+    "execution_preconditions": "NOT_RUN: require isolated synthetic data, approved operator/service actor and effective queue/schedule configuration; no CLI invocation is approved by this inventory.",
+    "status": "NOT_TESTED",
+    "runtime_schedule_or_delivery_evidence": "NONE"
+  },
+  {
+    "id": "R26-JOB-0010",
+    "module": "app",
+    "class": "App\\Console\\Commands\\MigrateReconcileCommand",
+    "source": {
+      "path": "backend/app/Console/Commands/MigrateReconcileCommand.php",
+      "sha256": "ae15fc4e3535389b023ef31e8b1f893b3377a55534e3583a663e492a25784649",
+      "lines": 9
+    },
+    "type": "SUPPORT_TOOL_OR_CONSOLE_ALIAS_NOT_BUSINESS_UNIT",
+    "command": null,
+    "signature": null,
+    "entry_points": [],
+    "scheduler_registration": [],
+    "queue_contract": false,
+    "queue_config_source": {
+      "path": "backend/config/queue.php",
+      "sha256": "19a5fd7e6244332ed4106cdc2a5a50f9d3e81c65cc3430738d6fc68da1f2e951",
+      "deployed_effective_config": "NOT_READ_OR_TESTED_BY_THIS_AGENT",
+      "note": "Source env/default values and local SQLite settings are not deployment MySQL/worker evidence."
+    },
+    "retry": {
+      "tries": null,
+      "timeout": null,
+      "backoff": null,
+      "backoff_method": null,
+      "failed_callback": null
+    },
+    "authorization": {
+      "source_checks": [],
+      "expectation": "Reauthorize at execution and do not rely on UI/menu visibility, initial enqueue authorization, or a feature gate."
+    },
+    "transaction": [],
+    "locks": [],
+    "dispatches": [],
+    "api_ids": [],
+    "unit_ids": [],
+    "execution_preconditions": "NOT_RUN: require isolated synthetic data, approved operator/service actor and effective queue/schedule configuration; no CLI invocation is approved by this inventory.",
+    "status": "NOT_TESTED",
+    "runtime_schedule_or_delivery_evidence": "NONE"
+  },
+  {
+    "id": "R26-JOB-0011",
+    "module": "app",
+    "class": "App\\Console\\Commands\\MigrateRehearsalCommand",
+    "source": {
+      "path": "backend/app/Console/Commands/MigrateRehearsalCommand.php",
+      "sha256": "35dae17a65886dc1d427e6646acd6ec326a8c7f0c694a248b8995d8b635fd460",
+      "lines": 9
+    },
+    "type": "SUPPORT_TOOL_OR_CONSOLE_ALIAS_NOT_BUSINESS_UNIT",
+    "command": null,
+    "signature": null,
+    "entry_points": [],
+    "scheduler_registration": [],
+    "queue_contract": false,
+    "queue_config_source": {
+      "path": "backend/config/queue.php",
+      "sha256": "19a5fd7e6244332ed4106cdc2a5a50f9d3e81c65cc3430738d6fc68da1f2e951",
+      "deployed_effective_config": "NOT_READ_OR_TESTED_BY_THIS_AGENT",
+      "note": "Source env/default values and local SQLite settings are not deployment MySQL/worker evidence."
+    },
+    "retry": {
+      "tries": null,
+      "timeout": null,
+      "backoff": null,
+      "backoff_method": null,
+      "failed_callback": null
+    },
+    "authorization": {
+      "source_checks": [],
+      "expectation": "Reauthorize at execution and do not rely on UI/menu visibility, initial enqueue authorization, or a feature gate."
+    },
+    "transaction": [],
+    "locks": [],
+    "dispatches": [],
+    "api_ids": [],
+    "unit_ids": [],
+    "execution_preconditions": "NOT_RUN: require isolated synthetic data, approved operator/service actor and effective queue/schedule configuration; no CLI invocation is approved by this inventory.",
+    "status": "NOT_TESTED",
+    "runtime_schedule_or_delivery_evidence": "NONE"
+  },
+  {
+    "id": "R26-JOB-0012",
+    "module": "app",
+    "class": "App\\Console\\Commands\\MigrateRollbackPlanCommand",
+    "source": {
+      "path": "backend/app/Console/Commands/MigrateRollbackPlanCommand.php",
+      "sha256": "953f54e2d9cdaf2263de61eb8839f113b2bb4072dc4cbcd6aa31f26e7e9a660d",
+      "lines": 9
+    },
+    "type": "SUPPORT_TOOL_OR_CONSOLE_ALIAS_NOT_BUSINESS_UNIT",
+    "command": null,
+    "signature": null,
+    "entry_points": [],
+    "scheduler_registration": [],
+    "queue_contract": false,
+    "queue_config_source": {
+      "path": "backend/config/queue.php",
+      "sha256": "19a5fd7e6244332ed4106cdc2a5a50f9d3e81c65cc3430738d6fc68da1f2e951",
+      "deployed_effective_config": "NOT_READ_OR_TESTED_BY_THIS_AGENT",
+      "note": "Source env/default values and local SQLite settings are not deployment MySQL/worker evidence."
+    },
+    "retry": {
+      "tries": null,
+      "timeout": null,
+      "backoff": null,
+      "backoff_method": null,
+      "failed_callback": null
+    },
+    "authorization": {
+      "source_checks": [],
+      "expectation": "Reauthorize at execution and do not rely on UI/menu visibility, initial enqueue authorization, or a feature gate."
+    },
+    "transaction": [],
+    "locks": [],
+    "dispatches": [],
+    "api_ids": [],
+    "unit_ids": [],
+    "execution_preconditions": "NOT_RUN: require isolated synthetic data, approved operator/service actor and effective queue/schedule configuration; no CLI invocation is approved by this inventory.",
+    "status": "NOT_TESTED",
+    "runtime_schedule_or_delivery_evidence": "NONE"
+  },
+  {
+    "id": "R26-JOB-0013",
+    "module": "app",
+    "class": "App\\Console\\Commands\\OpsDemoStateCommand",
+    "source": {
+      "path": "backend/app/Console/Commands/OpsDemoStateCommand.php",
+      "sha256": "3482e7130dd2716c12d0b1ece2dacf2f45b44e910bc9e385c4b4902b87bb4470",
+      "lines": 47
+    },
+    "type": "EXCLUDED_DEMO_OR_MIGRATION_COMMAND",
+    "command": "ops:demo-state",
+    "signature": "ops:demo-state\n        {--json : Print JSON}",
+    "entry_points": [
+      {
+        "path": "backend/app/Console/Commands/OpsDemoStateCommand.php",
+        "class": "App\\Console\\Commands\\OpsDemoStateCommand",
+        "method": "handle",
+        "start_line": 18,
+        "end_line": 46
+      }
+    ],
+    "scheduler_registration": [],
+    "queue_contract": false,
+    "queue_config_source": {
+      "path": "backend/config/queue.php",
+      "sha256": "19a5fd7e6244332ed4106cdc2a5a50f9d3e81c65cc3430738d6fc68da1f2e951",
+      "deployed_effective_config": "NOT_READ_OR_TESTED_BY_THIS_AGENT",
+      "note": "Source env/default values and local SQLite settings are not deployment MySQL/worker evidence."
+    },
+    "retry": {
+      "tries": null,
+      "timeout": null,
+      "backoff": null,
+      "backoff_method": null,
+      "failed_callback": null
+    },
+    "authorization": {
+      "source_checks": [],
+      "expectation": "Reauthorize at execution and do not rely on UI/menu visibility, initial enqueue authorization, or a feature gate."
+    },
+    "transaction": [],
+    "locks": [],
+    "dispatches": [],
+    "api_ids": [],
+    "unit_ids": [],
+    "execution_preconditions": "EXCLUDED_FROM_LIVE_RUN: demo seeds, migration rehearsal and fixture provisioning must never execute against the running MySQL.",
+    "status": "NOT_TESTED",
+    "runtime_schedule_or_delivery_evidence": "NONE"
+  },
+  {
+    "id": "R26-JOB-0014",
+    "module": "app",
+    "class": "App\\Console\\Commands\\RetentionPreviewCommand",
+    "source": {
+      "path": "backend/app/Console/Commands/RetentionPreviewCommand.php",
+      "sha256": "cc31b840ee56518ba1e43e57767d874564c25e1b58a92b6f21b486063caae4cd",
+      "lines": 9
+    },
+    "type": "SUPPORT_TOOL_OR_CONSOLE_ALIAS_NOT_BUSINESS_UNIT",
+    "command": null,
+    "signature": null,
+    "entry_points": [],
+    "scheduler_registration": [],
+    "queue_contract": false,
+    "queue_config_source": {
+      "path": "backend/config/queue.php",
+      "sha256": "19a5fd7e6244332ed4106cdc2a5a50f9d3e81c65cc3430738d6fc68da1f2e951",
+      "deployed_effective_config": "NOT_READ_OR_TESTED_BY_THIS_AGENT",
+      "note": "Source env/default values and local SQLite settings are not deployment MySQL/worker evidence."
+    },
+    "retry": {
+      "tries": null,
+      "timeout": null,
+      "backoff": null,
+      "backoff_method": null,
+      "failed_callback": null
+    },
+    "authorization": {
+      "source_checks": [],
+      "expectation": "Reauthorize at execution and do not rely on UI/menu visibility, initial enqueue authorization, or a feature gate."
+    },
+    "transaction": [],
+    "locks": [],
+    "dispatches": [],
+    "api_ids": [],
+    "unit_ids": [],
+    "execution_preconditions": "NOT_RUN: require isolated synthetic data, approved operator/service actor and effective queue/schedule configuration; no CLI invocation is approved by this inventory.",
+    "status": "NOT_TESTED",
+    "runtime_schedule_or_delivery_evidence": "NONE"
+  },
+  {
+    "id": "R26-JOB-0015",
+    "module": "app",
+    "class": "App\\Console\\Commands\\RetentionPurgeCommand",
+    "source": {
+      "path": "backend/app/Console/Commands/RetentionPurgeCommand.php",
+      "sha256": "4a694c7715846d402951a4a7eb57708a07fa367af3047a74b7c66c28563d6bd1",
+      "lines": 9
+    },
+    "type": "SUPPORT_TOOL_OR_CONSOLE_ALIAS_NOT_BUSINESS_UNIT",
+    "command": null,
+    "signature": null,
+    "entry_points": [],
+    "scheduler_registration": [],
+    "queue_contract": false,
+    "queue_config_source": {
+      "path": "backend/config/queue.php",
+      "sha256": "19a5fd7e6244332ed4106cdc2a5a50f9d3e81c65cc3430738d6fc68da1f2e951",
+      "deployed_effective_config": "NOT_READ_OR_TESTED_BY_THIS_AGENT",
+      "note": "Source env/default values and local SQLite settings are not deployment MySQL/worker evidence."
+    },
+    "retry": {
+      "tries": null,
+      "timeout": null,
+      "backoff": null,
+      "backoff_method": null,
+      "failed_callback": null
+    },
+    "authorization": {
+      "source_checks": [],
+      "expectation": "Reauthorize at execution and do not rely on UI/menu visibility, initial enqueue authorization, or a feature gate."
+    },
+    "transaction": [],
+    "locks": [],
+    "dispatches": [],
+    "api_ids": [],
+    "unit_ids": [],
+    "execution_preconditions": "NOT_RUN: require isolated synthetic data, approved operator/service actor and effective queue/schedule configuration; no CLI invocation is approved by this inventory.",
+    "status": "NOT_TESTED",
+    "runtime_schedule_or_delivery_evidence": "NONE"
+  },
+  {
+    "id": "R26-JOB-0016",
+    "module": "Engagement",
+    "class": "App\\Modules\\Engagement\\Console\\SeedEngagementWorkflowTemplatesCommand",
+    "source": {
+      "path": "backend/app/Modules/Engagement/Console/SeedEngagementWorkflowTemplatesCommand.php",
+      "sha256": "0ec8b71968c200c1b7ef19e32cdd340d765fc6717c062919023773d503ef3e63",
+      "lines": 23
+    },
+    "type": "EXCLUDED_DEMO_OR_MIGRATION_COMMAND",
+    "command": "engagement:seed-workflow-templates",
+    "signature": "engagement:seed-workflow-templates",
+    "entry_points": [
+      {
+        "path": "backend/app/Modules/Engagement/Console/SeedEngagementWorkflowTemplatesCommand.php",
+        "class": "App\\Modules\\Engagement\\Console\\SeedEngagementWorkflowTemplatesCommand",
+        "method": "handle",
+        "start_line": 16,
+        "end_line": 22
+      }
+    ],
+    "scheduler_registration": [],
+    "queue_contract": false,
+    "queue_config_source": {
+      "path": "backend/config/queue.php",
+      "sha256": "19a5fd7e6244332ed4106cdc2a5a50f9d3e81c65cc3430738d6fc68da1f2e951",
+      "deployed_effective_config": "NOT_READ_OR_TESTED_BY_THIS_AGENT",
+      "note": "Source env/default values and local SQLite settings are not deployment MySQL/worker evidence."
+    },
+    "retry": {
+      "tries": null,
+      "timeout": null,
+      "backoff": null,
+      "backoff_method": null,
+      "failed_callback": null
+    },
+    "authorization": {
+      "source_checks": [],
+      "expectation": "Reauthorize at execution and do not rely on UI/menu visibility, initial enqueue authorization, or a feature gate."
+    },
+    "transaction": [],
+    "locks": [],
+    "dispatches": [],
+    "api_ids": [],
+    "unit_ids": [],
+    "execution_preconditions": "EXCLUDED_FROM_LIVE_RUN: demo seeds, migration rehearsal and fixture provisioning must never execute against the running MySQL.",
+    "status": "NOT_TESTED",
+    "runtime_schedule_or_delivery_evidence": "NONE"
+  },
+  {
+    "id": "R26-JOB-0017",
+    "module": "Engagement",
+    "class": "App\\Modules\\Engagement\\Jobs\\PublishScheduledNoticeJob",
+    "source": {
+      "path": "backend/app/Modules/Engagement/Jobs/PublishScheduledNoticeJob.php",
+      "sha256": "ccf67185f609d090ef2b9b34633c0d5249055aaec354e39dd478250f82d2a528",
+      "lines": 49
+    },
+    "type": "QUEUED_JOB",
+    "command": null,
+    "signature": null,
+    "entry_points": [
+      {
+        "path": "backend/app/Modules/Engagement/Jobs/PublishScheduledNoticeJob.php",
+        "class": "App\\Modules\\Engagement\\Jobs\\PublishScheduledNoticeJob",
+        "method": "handle",
+        "start_line": 45,
+        "end_line": 48
+      }
+    ],
+    "scheduler_registration": [],
+    "queue_contract": true,
+    "queue_config_source": {
+      "path": "backend/config/queue.php",
+      "sha256": "19a5fd7e6244332ed4106cdc2a5a50f9d3e81c65cc3430738d6fc68da1f2e951",
+      "deployed_effective_config": "NOT_READ_OR_TESTED_BY_THIS_AGENT",
+      "note": "Source env/default values and local SQLite settings are not deployment MySQL/worker evidence."
+    },
+    "retry": {
+      "tries": "3",
+      "timeout": "120",
+      "backoff": null,
+      "backoff_method": null,
+      "failed_callback": null
+    },
+    "authorization": {
+      "source_checks": [],
+      "expectation": "Reauthorize at execution and do not rely on UI/menu visibility, initial enqueue authorization, or a feature gate."
+    },
+    "transaction": [],
+    "locks": [],
+    "dispatches": [
+      {
+        "line": 10,
+        "marker": "ShouldBeUnique"
+      },
+      {
+        "line": 11,
+        "marker": "ShouldQueue"
+      },
+      {
+        "line": 14,
+        "marker": "ShouldBeUnique"
+      },
+      {
+        "line": 14,
+        "marker": "ShouldQueue"
+      }
+    ],
+    "api_ids": [],
+    "unit_ids": [
+      "R26-BE-0030"
+    ],
+    "execution_preconditions": "NOT_RUN: require isolated synthetic data, approved operator/service actor and effective queue/schedule configuration; no CLI invocation is approved by this inventory.",
+    "status": "NOT_TESTED",
+    "runtime_schedule_or_delivery_evidence": "NONE"
+  },
+  {
+    "id": "R26-JOB-0018",
+    "module": "Engagement",
+    "class": "App\\Modules\\Engagement\\Services\\NoticePublicationScheduler",
+    "source": {
+      "path": "backend/app/Modules/Engagement/Services/NoticePublicationScheduler.php",
+      "sha256": "021a5bab0e799e380cf4a008982f5ab03a2a3f87eb80daddad687041c40708d8",
+      "lines": 383
+    },
+    "type": "APPLICATION_RUNNER_OR_SCHEDULER",
+    "command": null,
+    "signature": null,
+    "entry_points": [
+      {
+        "path": "backend/app/Modules/Engagement/Services/NoticePublicationScheduler.php",
+        "class": "App\\Modules\\Engagement\\Services\\NoticePublicationScheduler",
+        "method": "run",
+        "start_line": 208,
+        "end_line": 281
+      }
+    ],
+    "scheduler_registration": [],
+    "queue_contract": false,
+    "queue_config_source": {
+      "path": "backend/config/queue.php",
+      "sha256": "19a5fd7e6244332ed4106cdc2a5a50f9d3e81c65cc3430738d6fc68da1f2e951",
+      "deployed_effective_config": "NOT_READ_OR_TESTED_BY_THIS_AGENT",
+      "note": "Source env/default values and local SQLite settings are not deployment MySQL/worker evidence."
+    },
+    "retry": {
+      "tries": null,
+      "timeout": null,
+      "backoff": null,
+      "backoff_method": null,
+      "failed_callback": null
+    },
+    "authorization": {
+      "source_checks": [],
+      "expectation": "Reauthorize at execution and do not rely on UI/menu visibility, initial enqueue authorization, or a feature gate."
+    },
+    "transaction": [
+      {
+        "line": 211,
+        "marker": "DB::transaction",
+        "path": "backend/app/Modules/Engagement/Services/NoticePublicationScheduler.php",
+        "method": "run"
+      },
+      {
+        "line": 248,
+        "marker": "DB::transaction",
+        "path": "backend/app/Modules/Engagement/Services/NoticePublicationScheduler.php",
+        "method": "run"
+      },
+      {
+        "line": 260,
+        "marker": "DB::transaction",
+        "path": "backend/app/Modules/Engagement/Services/NoticePublicationScheduler.php",
+        "method": "run"
+      }
+    ],
+    "locks": [
+      {
+        "line": 215,
+        "marker": "lockForUpdate(",
+        "path": "backend/app/Modules/Engagement/Services/NoticePublicationScheduler.php",
+        "method": "run"
+      },
+      {
+        "line": 249,
+        "marker": "lockForUpdate(",
+        "path": "backend/app/Modules/Engagement/Services/NoticePublicationScheduler.php",
+        "method": "run"
+      },
+      {
+        "line": 263,
+        "marker": "lockForUpdate(",
+        "path": "backend/app/Modules/Engagement/Services/NoticePublicationScheduler.php",
+        "method": "run"
+      }
+    ],
+    "dispatches": [],
+    "api_ids": [
+      "R26-API-0496",
+      "R26-API-0497"
+    ],
+    "unit_ids": [
+      "R26-BE-0078"
+    ],
+    "execution_preconditions": "NOT_RUN: require isolated synthetic data, approved operator/service actor and effective queue/schedule configuration; no CLI invocation is approved by this inventory.",
+    "status": "NOT_TESTED",
+    "runtime_schedule_or_delivery_evidence": "NONE"
+  },
+  {
+    "id": "R26-JOB-0019",
+    "module": "Engagement",
+    "class": "App\\Modules\\Engagement\\Services\\QueueNoticePublicationDispatcher",
+    "source": {
+      "path": "backend/app/Modules/Engagement/Services/QueueNoticePublicationDispatcher.php",
+      "sha256": "5aad0b637c0140a5659cc8296ba129b8257ccf85958ab0b4797b23010f365b4e",
+      "lines": 42
+    },
+    "type": "DISPATCH_ADAPTER",
+    "command": null,
+    "signature": null,
+    "entry_points": [
+      {
+        "path": "backend/app/Modules/Engagement/Services/QueueNoticePublicationDispatcher.php",
+        "class": "App\\Modules\\Engagement\\Services\\QueueNoticePublicationDispatcher",
+        "method": "dispatch",
+        "start_line": 17,
+        "end_line": 41
+      }
+    ],
+    "scheduler_registration": [],
+    "queue_contract": false,
+    "queue_config_source": {
+      "path": "backend/config/queue.php",
+      "sha256": "19a5fd7e6244332ed4106cdc2a5a50f9d3e81c65cc3430738d6fc68da1f2e951",
+      "deployed_effective_config": "NOT_READ_OR_TESTED_BY_THIS_AGENT",
+      "note": "Source env/default values and local SQLite settings are not deployment MySQL/worker evidence."
+    },
+    "retry": {
+      "tries": null,
+      "timeout": null,
+      "backoff": null,
+      "backoff_method": null,
+      "failed_callback": null
+    },
+    "authorization": {
+      "source_checks": [],
+      "expectation": "Reauthorize at execution and do not rely on UI/menu visibility, initial enqueue authorization, or a feature gate."
+    },
+    "transaction": [],
+    "locks": [],
+    "dispatches": [
+      {
+        "line": 19,
+        "marker": "afterCommit("
+      },
+      {
+        "line": 39,
+        "marker": "->delay("
+      }
+    ],
+    "api_ids": [
+      "R26-API-0496"
+    ],
+    "unit_ids": [
+      "R26-BE-0097"
+    ],
+    "execution_preconditions": "NOT_RUN: require isolated synthetic data, approved operator/service actor and effective queue/schedule configuration; no CLI invocation is approved by this inventory.",
+    "status": "NOT_TESTED",
+    "runtime_schedule_or_delivery_evidence": "NONE"
+  },
+  {
+    "id": "R26-JOB-0020",
+    "module": "Lifecycle",
+    "class": "App\\Modules\\Lifecycle\\Console\\CheckLifecycleIntegrityCommand",
+    "source": {
+      "path": "backend/app/Modules/Lifecycle/Console/CheckLifecycleIntegrityCommand.php",
+      "sha256": "412541f25c2f7e6d0a604efb1179526f600239e6568d2a2c79578a168d774154",
+      "lines": 65
+    },
+    "type": "MANUAL_COMMAND_NOT_SOURCE_SCHEDULED",
+    "command": "lifecycle:integrity-check",
+    "signature": "lifecycle:integrity-check",
+    "entry_points": [
+      {
+        "path": "backend/app/Modules/Lifecycle/Console/CheckLifecycleIntegrityCommand.php",
+        "class": "App\\Modules\\Lifecycle\\Console\\CheckLifecycleIntegrityCommand",
+        "method": "handle",
+        "start_line": 23,
+        "end_line": 64
+      }
+    ],
+    "scheduler_registration": [],
+    "queue_contract": false,
+    "queue_config_source": {
+      "path": "backend/config/queue.php",
+      "sha256": "19a5fd7e6244332ed4106cdc2a5a50f9d3e81c65cc3430738d6fc68da1f2e951",
+      "deployed_effective_config": "NOT_READ_OR_TESTED_BY_THIS_AGENT",
+      "note": "Source env/default values and local SQLite settings are not deployment MySQL/worker evidence."
+    },
+    "retry": {
+      "tries": null,
+      "timeout": null,
+      "backoff": null,
+      "backoff_method": null,
+      "failed_callback": null
+    },
+    "authorization": {
+      "source_checks": [],
+      "expectation": "Reauthorize at execution and do not rely on UI/menu visibility, initial enqueue authorization, or a feature gate."
+    },
+    "transaction": [],
+    "locks": [],
+    "dispatches": [],
+    "api_ids": [],
+    "unit_ids": [
+      "R26-BE-0100"
+    ],
+    "execution_preconditions": "NOT_RUN: require isolated synthetic data, approved operator/service actor and effective queue/schedule configuration; no CLI invocation is approved by this inventory.",
+    "status": "NOT_TESTED",
+    "runtime_schedule_or_delivery_evidence": "NONE"
+  },
+  {
+    "id": "R26-JOB-0021",
+    "module": "Lifecycle",
+    "class": "App\\Modules\\Lifecycle\\Console\\LifecycleDemoCommand",
+    "source": {
+      "path": "backend/app/Modules/Lifecycle/Console/LifecycleDemoCommand.php",
+      "sha256": "ad87ca318b827f432b4726b80fa8ff8dce05503ba73660078b9c9452ab57ba49",
+      "lines": 87
+    },
+    "type": "EXCLUDED_DEMO_OR_MIGRATION_COMMAND",
+    "command": "lifecycle:demo",
+    "signature": "lifecycle:demo {--scenario=onboarding : onboarding|transfer|offboarding|rehire} {--user=1 : Requester user id}",
+    "entry_points": [
+      {
+        "path": "backend/app/Modules/Lifecycle/Console/LifecycleDemoCommand.php",
+        "class": "App\\Modules\\Lifecycle\\Console\\LifecycleDemoCommand",
+        "method": "handle",
+        "start_line": 21,
+        "end_line": 86
+      }
+    ],
+    "scheduler_registration": [],
+    "queue_contract": false,
+    "queue_config_source": {
+      "path": "backend/config/queue.php",
+      "sha256": "19a5fd7e6244332ed4106cdc2a5a50f9d3e81c65cc3430738d6fc68da1f2e951",
+      "deployed_effective_config": "NOT_READ_OR_TESTED_BY_THIS_AGENT",
+      "note": "Source env/default values and local SQLite settings are not deployment MySQL/worker evidence."
+    },
+    "retry": {
+      "tries": null,
+      "timeout": null,
+      "backoff": null,
+      "backoff_method": null,
+      "failed_callback": null
+    },
+    "authorization": {
+      "source_checks": [],
+      "expectation": "Reauthorize at execution and do not rely on UI/menu visibility, initial enqueue authorization, or a feature gate."
+    },
+    "transaction": [],
+    "locks": [],
+    "dispatches": [],
+    "api_ids": [],
+    "unit_ids": [],
+    "execution_preconditions": "EXCLUDED_FROM_LIVE_RUN: demo seeds, migration rehearsal and fixture provisioning must never execute against the running MySQL.",
+    "status": "NOT_TESTED",
+    "runtime_schedule_or_delivery_evidence": "NONE"
+  },
+  {
+    "id": "R26-JOB-0022",
+    "module": "Lifecycle",
+    "class": "App\\Modules\\Lifecycle\\Console\\SeedLifecycleTemplatesCommand",
+    "source": {
+      "path": "backend/app/Modules/Lifecycle/Console/SeedLifecycleTemplatesCommand.php",
+      "sha256": "94d0cff2ba405dae7b2579f4a0f6ffad11a354f699ddf8f2c196dd7c1c72f6ba",
+      "lines": 47
+    },
+    "type": "EXCLUDED_DEMO_OR_MIGRATION_COMMAND",
+    "command": "lifecycle:seed-templates",
+    "signature": "lifecycle:seed-templates",
+    "entry_points": [
+      {
+        "path": "backend/app/Modules/Lifecycle/Console/SeedLifecycleTemplatesCommand.php",
+        "class": "App\\Modules\\Lifecycle\\Console\\SeedLifecycleTemplatesCommand",
+        "method": "handle",
+        "start_line": 20,
+        "end_line": 46
+      }
+    ],
+    "scheduler_registration": [],
+    "queue_contract": false,
+    "queue_config_source": {
+      "path": "backend/config/queue.php",
+      "sha256": "19a5fd7e6244332ed4106cdc2a5a50f9d3e81c65cc3430738d6fc68da1f2e951",
+      "deployed_effective_config": "NOT_READ_OR_TESTED_BY_THIS_AGENT",
+      "note": "Source env/default values and local SQLite settings are not deployment MySQL/worker evidence."
+    },
+    "retry": {
+      "tries": null,
+      "timeout": null,
+      "backoff": null,
+      "backoff_method": null,
+      "failed_callback": null
+    },
+    "authorization": {
+      "source_checks": [],
+      "expectation": "Reauthorize at execution and do not rely on UI/menu visibility, initial enqueue authorization, or a feature gate."
+    },
+    "transaction": [],
+    "locks": [],
+    "dispatches": [],
+    "api_ids": [],
+    "unit_ids": [],
+    "execution_preconditions": "EXCLUDED_FROM_LIVE_RUN: demo seeds, migration rehearsal and fixture provisioning must never execute against the running MySQL.",
+    "status": "NOT_TESTED",
+    "runtime_schedule_or_delivery_evidence": "NONE"
+  },
+  {
+    "id": "R26-JOB-0023",
+    "module": "Organization",
+    "class": "App\\Modules\\Organization\\Commands\\RebuildOrgClosureCommand",
+    "source": {
+      "path": "backend/app/Modules/Organization/Commands/RebuildOrgClosureCommand.php",
+      "sha256": "dd225857b85966d248391d10c17e53cfb8c0339ee272a846331a5563e930287e",
+      "lines": 70
+    },
+    "type": "MANUAL_COMMAND_NOT_SOURCE_SCHEDULED",
+    "command": "org:rebuild-closure",
+    "signature": "org:rebuild-closure",
+    "entry_points": [
+      {
+        "path": "backend/app/Modules/Organization/Commands/RebuildOrgClosureCommand.php",
+        "class": "App\\Modules\\Organization\\Commands\\RebuildOrgClosureCommand",
+        "method": "handle",
+        "start_line": 20,
+        "end_line": 69
+      }
+    ],
+    "scheduler_registration": [],
+    "queue_contract": false,
+    "queue_config_source": {
+      "path": "backend/config/queue.php",
+      "sha256": "19a5fd7e6244332ed4106cdc2a5a50f9d3e81c65cc3430738d6fc68da1f2e951",
+      "deployed_effective_config": "NOT_READ_OR_TESTED_BY_THIS_AGENT",
+      "note": "Source env/default values and local SQLite settings are not deployment MySQL/worker evidence."
+    },
+    "retry": {
+      "tries": null,
+      "timeout": null,
+      "backoff": null,
+      "backoff_method": null,
+      "failed_callback": null
+    },
+    "authorization": {
+      "source_checks": [],
+      "expectation": "Reauthorize at execution and do not rely on UI/menu visibility, initial enqueue authorization, or a feature gate."
+    },
+    "transaction": [
+      {
+        "line": 42,
+        "marker": "DB::transaction",
+        "path": "backend/app/Modules/Organization/Commands/RebuildOrgClosureCommand.php",
+        "method": "handle"
+      }
+    ],
+    "locks": [],
+    "dispatches": [],
+    "api_ids": [],
+    "unit_ids": [
+      "R26-BE-0166"
+    ],
+    "execution_preconditions": "NOT_RUN: require isolated synthetic data, approved operator/service actor and effective queue/schedule configuration; no CLI invocation is approved by this inventory.",
+    "status": "NOT_TESTED",
+    "runtime_schedule_or_delivery_evidence": "NONE"
+  },
+  {
+    "id": "R26-JOB-0024",
+    "module": "Payroll",
+    "class": "App\\Modules\\Payroll\\Console\\PayrollParallelCheckCommand",
+    "source": {
+      "path": "backend/app/Modules/Payroll/Console/PayrollParallelCheckCommand.php",
+      "sha256": "3c759176a34f219fc039f182e827babd0bcc9954174b8ac4f9e2f627fc1466a6",
+      "lines": 77
+    },
+    "type": "MANUAL_COMMAND_NOT_SOURCE_SCHEDULED",
+    "command": "payroll:parallel-check",
+    "signature": "payroll:parallel-check\n        {--period= : YYYY-MM period}\n        {--old-file= : CSV with employment_id,gross_cents,net_cents}",
+    "entry_points": [
+      {
+        "path": "backend/app/Modules/Payroll/Console/PayrollParallelCheckCommand.php",
+        "class": "App\\Modules\\Payroll\\Console\\PayrollParallelCheckCommand",
+        "method": "handle",
+        "start_line": 23,
+        "end_line": 76
+      }
+    ],
+    "scheduler_registration": [],
+    "queue_contract": false,
+    "queue_config_source": {
+      "path": "backend/config/queue.php",
+      "sha256": "19a5fd7e6244332ed4106cdc2a5a50f9d3e81c65cc3430738d6fc68da1f2e951",
+      "deployed_effective_config": "NOT_READ_OR_TESTED_BY_THIS_AGENT",
+      "note": "Source env/default values and local SQLite settings are not deployment MySQL/worker evidence."
+    },
+    "retry": {
+      "tries": null,
+      "timeout": null,
+      "backoff": null,
+      "backoff_method": null,
+      "failed_callback": null
+    },
+    "authorization": {
+      "source_checks": [],
+      "expectation": "Reauthorize at execution and do not rely on UI/menu visibility, initial enqueue authorization, or a feature gate."
+    },
+    "transaction": [],
+    "locks": [],
+    "dispatches": [],
+    "api_ids": [],
+    "unit_ids": [
+      "R26-BE-0247"
+    ],
+    "execution_preconditions": "NOT_RUN: require isolated synthetic data, approved operator/service actor and effective queue/schedule configuration; no CLI invocation is approved by this inventory.",
+    "status": "NOT_TESTED",
+    "runtime_schedule_or_delivery_evidence": "NONE"
+  },
+  {
+    "id": "R26-JOB-0025",
+    "module": "Payroll",
+    "class": "App\\Modules\\Payroll\\Console\\PayrollReconciliationCommand",
+    "source": {
+      "path": "backend/app/Modules/Payroll/Console/PayrollReconciliationCommand.php",
+      "sha256": "b7e2b51385b440de990d706ff81951f55269da58a9a44919bcb420fa14bcc9d7",
+      "lines": 80
+    },
+    "type": "MANUAL_COMMAND_NOT_SOURCE_SCHEDULED",
+    "command": "payroll:reconciliation",
+    "signature": "payroll:reconciliation\n        {--period= : Optional YYYY-MM period}\n        {--run= : Optional payroll run id}",
+    "entry_points": [
+      {
+        "path": "backend/app/Modules/Payroll/Console/PayrollReconciliationCommand.php",
+        "class": "App\\Modules\\Payroll\\Console\\PayrollReconciliationCommand",
+        "method": "handle",
+        "start_line": 21,
+        "end_line": 79
+      }
+    ],
+    "scheduler_registration": [],
+    "queue_contract": false,
+    "queue_config_source": {
+      "path": "backend/config/queue.php",
+      "sha256": "19a5fd7e6244332ed4106cdc2a5a50f9d3e81c65cc3430738d6fc68da1f2e951",
+      "deployed_effective_config": "NOT_READ_OR_TESTED_BY_THIS_AGENT",
+      "note": "Source env/default values and local SQLite settings are not deployment MySQL/worker evidence."
+    },
+    "retry": {
+      "tries": null,
+      "timeout": null,
+      "backoff": null,
+      "backoff_method": null,
+      "failed_callback": null
+    },
+    "authorization": {
+      "source_checks": [],
+      "expectation": "Reauthorize at execution and do not rely on UI/menu visibility, initial enqueue authorization, or a feature gate."
+    },
+    "transaction": [],
+    "locks": [],
+    "dispatches": [],
+    "api_ids": [],
+    "unit_ids": [
+      "R26-BE-0248"
+    ],
+    "execution_preconditions": "NOT_RUN: require isolated synthetic data, approved operator/service actor and effective queue/schedule configuration; no CLI invocation is approved by this inventory.",
+    "status": "NOT_TESTED",
+    "runtime_schedule_or_delivery_evidence": "NONE"
+  },
+  {
+    "id": "R26-JOB-0026",
+    "module": "Payroll",
+    "class": "App\\Modules\\Payroll\\Console\\SeedDemoPayrollRunCommand",
+    "source": {
+      "path": "backend/app/Modules/Payroll/Console/SeedDemoPayrollRunCommand.php",
+      "sha256": "4e6c71028f1a8d0c7b5ff2a19f05ae4230e96a6d0bbbf1486842427084aafa41",
+      "lines": 131
+    },
+    "type": "EXCLUDED_DEMO_OR_MIGRATION_COMMAND",
+    "command": "payroll:seed-demo-run",
+    "signature": "payroll:seed-demo-run\r\n        {--period=2026-11 : Payroll period YYYY-MM}\r\n        {--actor= : Acting user id; defaults to demo.payroll when available}",
+    "entry_points": [
+      {
+        "path": "backend/app/Modules/Payroll/Console/SeedDemoPayrollRunCommand.php",
+        "class": "App\\Modules\\Payroll\\Console\\SeedDemoPayrollRunCommand",
+        "method": "handle",
+        "start_line": 33,
+        "end_line": 130
+      }
+    ],
+    "scheduler_registration": [],
+    "queue_contract": false,
+    "queue_config_source": {
+      "path": "backend/config/queue.php",
+      "sha256": "19a5fd7e6244332ed4106cdc2a5a50f9d3e81c65cc3430738d6fc68da1f2e951",
+      "deployed_effective_config": "NOT_READ_OR_TESTED_BY_THIS_AGENT",
+      "note": "Source env/default values and local SQLite settings are not deployment MySQL/worker evidence."
+    },
+    "retry": {
+      "tries": null,
+      "timeout": null,
+      "backoff": null,
+      "backoff_method": null,
+      "failed_callback": null
+    },
+    "authorization": {
+      "source_checks": [],
+      "expectation": "Reauthorize at execution and do not rely on UI/menu visibility, initial enqueue authorization, or a feature gate."
+    },
+    "transaction": [],
+    "locks": [],
+    "dispatches": [],
+    "api_ids": [],
+    "unit_ids": [],
+    "execution_preconditions": "EXCLUDED_FROM_LIVE_RUN: demo seeds, migration rehearsal and fixture provisioning must never execute against the running MySQL.",
+    "status": "NOT_TESTED",
+    "runtime_schedule_or_delivery_evidence": "NONE"
+  },
+  {
+    "id": "R26-JOB-0027",
+    "module": "Payroll",
+    "class": "App\\Modules\\Payroll\\Console\\SeedPayrollParametersCommand",
+    "source": {
+      "path": "backend/app/Modules/Payroll/Console/SeedPayrollParametersCommand.php",
+      "sha256": "6911a0498d74d6395b185885bbf815210cb6a74156bb35a0217232eb399e5b22",
+      "lines": 153
+    },
+    "type": "EXCLUDED_DEMO_OR_MIGRATION_COMMAND",
+    "command": "payroll:seed-parameters",
+    "signature": "payroll:seed-parameters\n        {--year= : Tax year to seed}\n        {--approved-by= : Approver user id (required evidence)}",
+    "entry_points": [
+      {
+        "path": "backend/app/Modules/Payroll/Console/SeedPayrollParametersCommand.php",
+        "class": "App\\Modules\\Payroll\\Console\\SeedPayrollParametersCommand",
+        "method": "handle",
+        "start_line": 33,
+        "end_line": 121
+      }
+    ],
+    "scheduler_registration": [],
+    "queue_contract": false,
+    "queue_config_source": {
+      "path": "backend/config/queue.php",
+      "sha256": "19a5fd7e6244332ed4106cdc2a5a50f9d3e81c65cc3430738d6fc68da1f2e951",
+      "deployed_effective_config": "NOT_READ_OR_TESTED_BY_THIS_AGENT",
+      "note": "Source env/default values and local SQLite settings are not deployment MySQL/worker evidence."
+    },
+    "retry": {
+      "tries": null,
+      "timeout": null,
+      "backoff": null,
+      "backoff_method": null,
+      "failed_callback": null
+    },
+    "authorization": {
+      "source_checks": [],
+      "expectation": "Reauthorize at execution and do not rely on UI/menu visibility, initial enqueue authorization, or a feature gate."
+    },
+    "transaction": [
+      {
+        "line": 79,
+        "marker": "DB::transaction",
+        "path": "backend/app/Modules/Payroll/Console/SeedPayrollParametersCommand.php",
+        "method": "handle"
+      }
+    ],
+    "locks": [
+      {
+        "line": 80,
+        "marker": "lockForUpdate(",
+        "path": "backend/app/Modules/Payroll/Console/SeedPayrollParametersCommand.php",
+        "method": "handle"
+      }
+    ],
+    "dispatches": [],
+    "api_ids": [],
+    "unit_ids": [],
+    "execution_preconditions": "EXCLUDED_FROM_LIVE_RUN: demo seeds, migration rehearsal and fixture provisioning must never execute against the running MySQL.",
+    "status": "NOT_TESTED",
+    "runtime_schedule_or_delivery_evidence": "NONE"
+  },
+  {
+    "id": "R26-JOB-0028",
+    "module": "People",
+    "class": "App\\Modules\\People\\Commands\\PeopleAsOfCheckCommand",
+    "source": {
+      "path": "backend/app/Modules/People/Commands/PeopleAsOfCheckCommand.php",
+      "sha256": "39d0e30513bd12f4ce1cc6f175702114143fb47ea2d4bdb1b6a5499e7876d822",
+      "lines": 70
+    },
+    "type": "MANUAL_COMMAND_NOT_SOURCE_SCHEDULED",
+    "command": "people:as-of-check",
+    "signature": "people:as-of-check {--date= : Business date to check}",
+    "entry_points": [
+      {
+        "path": "backend/app/Modules/People/Commands/PeopleAsOfCheckCommand.php",
+        "class": "App\\Modules\\People\\Commands\\PeopleAsOfCheckCommand",
+        "method": "handle",
+        "start_line": 17,
+        "end_line": 69
+      }
+    ],
+    "scheduler_registration": [],
+    "queue_contract": false,
+    "queue_config_source": {
+      "path": "backend/config/queue.php",
+      "sha256": "19a5fd7e6244332ed4106cdc2a5a50f9d3e81c65cc3430738d6fc68da1f2e951",
+      "deployed_effective_config": "NOT_READ_OR_TESTED_BY_THIS_AGENT",
+      "note": "Source env/default values and local SQLite settings are not deployment MySQL/worker evidence."
+    },
+    "retry": {
+      "tries": null,
+      "timeout": null,
+      "backoff": null,
+      "backoff_method": null,
+      "failed_callback": null
+    },
+    "authorization": {
+      "source_checks": [],
+      "expectation": "Reauthorize at execution and do not rely on UI/menu visibility, initial enqueue authorization, or a feature gate."
+    },
+    "transaction": [],
+    "locks": [],
+    "dispatches": [],
+    "api_ids": [],
+    "unit_ids": [
+      "R26-BE-0457"
+    ],
+    "execution_preconditions": "NOT_RUN: require isolated synthetic data, approved operator/service actor and effective queue/schedule configuration; no CLI invocation is approved by this inventory.",
+    "status": "NOT_TESTED",
+    "runtime_schedule_or_delivery_evidence": "NONE"
+  },
+  {
+    "id": "R26-JOB-0029",
+    "module": "People",
+    "class": "App\\Modules\\People\\Commands\\ResetArchivePeriodsCommand",
+    "source": {
+      "path": "backend/app/Modules/People/Commands/ResetArchivePeriodsCommand.php",
+      "sha256": "8db9edb445dabb9d0b00f04a01ce5ff320228e3b4f2cbc7301e7818eefd9a812",
+      "lines": 30
+    },
+    "type": "MANUAL_COMMAND_NOT_SOURCE_SCHEDULED",
+    "command": "people:reset-archive-periods",
+    "signature": "people:reset-archive-periods",
+    "entry_points": [
+      {
+        "path": "backend/app/Modules/People/Commands/ResetArchivePeriodsCommand.php",
+        "class": "App\\Modules\\People\\Commands\\ResetArchivePeriodsCommand",
+        "method": "handle",
+        "start_line": 22,
+        "end_line": 29
+      }
+    ],
+    "scheduler_registration": [],
+    "queue_contract": false,
+    "queue_config_source": {
+      "path": "backend/config/queue.php",
+      "sha256": "19a5fd7e6244332ed4106cdc2a5a50f9d3e81c65cc3430738d6fc68da1f2e951",
+      "deployed_effective_config": "NOT_READ_OR_TESTED_BY_THIS_AGENT",
+      "note": "Source env/default values and local SQLite settings are not deployment MySQL/worker evidence."
+    },
+    "retry": {
+      "tries": null,
+      "timeout": null,
+      "backoff": null,
+      "backoff_method": null,
+      "failed_callback": null
+    },
+    "authorization": {
+      "source_checks": [],
+      "expectation": "Reauthorize at execution and do not rely on UI/menu visibility, initial enqueue authorization, or a feature gate."
+    },
+    "transaction": [],
+    "locks": [],
+    "dispatches": [],
+    "api_ids": [],
+    "unit_ids": [
+      "R26-BE-0458"
+    ],
+    "execution_preconditions": "NOT_RUN: require isolated synthetic data, approved operator/service actor and effective queue/schedule configuration; no CLI invocation is approved by this inventory.",
+    "status": "NOT_TESTED",
+    "runtime_schedule_or_delivery_evidence": "NONE"
+  },
+  {
+    "id": "R26-JOB-0030",
+    "module": "People",
+    "class": "App\\Modules\\People\\Commands\\SeedDemoApproversCommand",
+    "source": {
+      "path": "backend/app/Modules/People/Commands/SeedDemoApproversCommand.php",
+      "sha256": "e3aafa8a9294a15f0ccb1f035addf565804140c487128899ae0617f967774512",
+      "lines": 150
+    },
+    "type": "MANUAL_COMMAND_NOT_SOURCE_SCHEDULED",
+    "command": "people:seed-demo-approvers",
+    "signature": "people:seed-demo-approvers\n        {--username=demo.manager : Existing synthetic demo account to link as approver}\n        {--as-of=2026-12-15 : Business date used to evaluate assignments and active links}",
+    "entry_points": [
+      {
+        "path": "backend/app/Modules/People/Commands/SeedDemoApproversCommand.php",
+        "class": "App\\Modules\\People\\Commands\\SeedDemoApproversCommand",
+        "method": "handle",
+        "start_line": 34,
+        "end_line": 149
+      }
+    ],
+    "scheduler_registration": [],
+    "queue_contract": false,
+    "queue_config_source": {
+      "path": "backend/config/queue.php",
+      "sha256": "19a5fd7e6244332ed4106cdc2a5a50f9d3e81c65cc3430738d6fc68da1f2e951",
+      "deployed_effective_config": "NOT_READ_OR_TESTED_BY_THIS_AGENT",
+      "note": "Source env/default values and local SQLite settings are not deployment MySQL/worker evidence."
+    },
+    "retry": {
+      "tries": null,
+      "timeout": null,
+      "backoff": null,
+      "backoff_method": null,
+      "failed_callback": null
+    },
+    "authorization": {
+      "source_checks": [],
+      "expectation": "Reauthorize at execution and do not rely on UI/menu visibility, initial enqueue authorization, or a feature gate."
+    },
+    "transaction": [],
+    "locks": [],
+    "dispatches": [],
+    "api_ids": [],
+    "unit_ids": [
+      "R26-BE-0459"
+    ],
+    "execution_preconditions": "NOT_RUN: require isolated synthetic data, approved operator/service actor and effective queue/schedule configuration; no CLI invocation is approved by this inventory.",
+    "status": "NOT_TESTED",
+    "runtime_schedule_or_delivery_evidence": "NONE"
+  },
+  {
+    "id": "R26-JOB-0031",
+    "module": "People",
+    "class": "App\\Modules\\People\\Commands\\SeedPeopleDemoCommand",
+    "source": {
+      "path": "backend/app/Modules/People/Commands/SeedPeopleDemoCommand.php",
+      "sha256": "833cbcd15d76a7afe8e53b248d5465bc1143853a5bc4daedfbb354da9564ba04",
+      "lines": 221
+    },
+    "type": "MANUAL_COMMAND_NOT_SOURCE_SCHEDULED",
+    "command": "people:seed-demo",
+    "signature": "people:seed-demo",
+    "entry_points": [
+      {
+        "path": "backend/app/Modules/People/Commands/SeedPeopleDemoCommand.php",
+        "class": "App\\Modules\\People\\Commands\\SeedPeopleDemoCommand",
+        "method": "handle",
+        "start_line": 25,
+        "end_line": 84
+      }
+    ],
+    "scheduler_registration": [],
+    "queue_contract": false,
+    "queue_config_source": {
+      "path": "backend/config/queue.php",
+      "sha256": "19a5fd7e6244332ed4106cdc2a5a50f9d3e81c65cc3430738d6fc68da1f2e951",
+      "deployed_effective_config": "NOT_READ_OR_TESTED_BY_THIS_AGENT",
+      "note": "Source env/default values and local SQLite settings are not deployment MySQL/worker evidence."
+    },
+    "retry": {
+      "tries": null,
+      "timeout": null,
+      "backoff": null,
+      "backoff_method": null,
+      "failed_callback": null
+    },
+    "authorization": {
+      "source_checks": [],
+      "expectation": "Reauthorize at execution and do not rely on UI/menu visibility, initial enqueue authorization, or a feature gate."
+    },
+    "transaction": [
+      {
+        "line": 27,
+        "marker": "DB::transaction",
+        "path": "backend/app/Modules/People/Commands/SeedPeopleDemoCommand.php",
+        "method": "handle"
+      }
+    ],
+    "locks": [],
+    "dispatches": [],
+    "api_ids": [],
+    "unit_ids": [
+      "R26-BE-0460"
+    ],
+    "execution_preconditions": "NOT_RUN: require isolated synthetic data, approved operator/service actor and effective queue/schedule configuration; no CLI invocation is approved by this inventory.",
+    "status": "NOT_TESTED",
+    "runtime_schedule_or_delivery_evidence": "NONE"
+  },
+  {
+    "id": "R26-JOB-0032",
+    "module": "People",
+    "class": "App\\Modules\\People\\Commands\\SeedPeopleWorkflowTemplatesCommand",
+    "source": {
+      "path": "backend/app/Modules/People/Commands/SeedPeopleWorkflowTemplatesCommand.php",
+      "sha256": "0725e09c271bd51737179e6074b98ce645ab0dd9c25776aa2050714a1010e7ea",
+      "lines": 23
+    },
+    "type": "MANUAL_COMMAND_NOT_SOURCE_SCHEDULED",
+    "command": "people:seed-workflow-templates",
+    "signature": "people:seed-workflow-templates",
+    "entry_points": [
+      {
+        "path": "backend/app/Modules/People/Commands/SeedPeopleWorkflowTemplatesCommand.php",
+        "class": "App\\Modules\\People\\Commands\\SeedPeopleWorkflowTemplatesCommand",
+        "method": "handle",
+        "start_line": 16,
+        "end_line": 22
+      }
+    ],
+    "scheduler_registration": [],
+    "queue_contract": false,
+    "queue_config_source": {
+      "path": "backend/config/queue.php",
+      "sha256": "19a5fd7e6244332ed4106cdc2a5a50f9d3e81c65cc3430738d6fc68da1f2e951",
+      "deployed_effective_config": "NOT_READ_OR_TESTED_BY_THIS_AGENT",
+      "note": "Source env/default values and local SQLite settings are not deployment MySQL/worker evidence."
+    },
+    "retry": {
+      "tries": null,
+      "timeout": null,
+      "backoff": null,
+      "backoff_method": null,
+      "failed_callback": null
+    },
+    "authorization": {
+      "source_checks": [],
+      "expectation": "Reauthorize at execution and do not rely on UI/menu visibility, initial enqueue authorization, or a feature gate."
+    },
+    "transaction": [],
+    "locks": [],
+    "dispatches": [],
+    "api_ids": [],
+    "unit_ids": [
+      "R26-BE-0461"
+    ],
+    "execution_preconditions": "NOT_RUN: require isolated synthetic data, approved operator/service actor and effective queue/schedule configuration; no CLI invocation is approved by this inventory.",
+    "status": "NOT_TESTED",
+    "runtime_schedule_or_delivery_evidence": "NONE"
+  },
+  {
+    "id": "R26-JOB-0033",
+    "module": "Platform",
+    "class": "App\\Modules\\Platform\\Demo\\Commands\\DemoResetCommand",
+    "source": {
+      "path": "backend/app/Modules/Platform/Demo/Commands/DemoResetCommand.php",
+      "sha256": "733e99663142fbbaafdd037599b107d9bf091c08ee6c8b557fe770d40ba55718",
+      "lines": 44
+    },
+    "type": "MANUAL_COMMAND_NOT_SOURCE_SCHEDULED",
+    "command": "demo:reset",
+    "signature": "demo:reset\n        {--force : Required non-interactive confirmation}",
+    "entry_points": [
+      {
+        "path": "backend/app/Modules/Platform/Demo/Commands/DemoResetCommand.php",
+        "class": "App\\Modules\\Platform\\Demo\\Commands\\DemoResetCommand",
+        "method": "handle",
+        "start_line": 18,
+        "end_line": 43
+      }
+    ],
+    "scheduler_registration": [],
+    "queue_contract": false,
+    "queue_config_source": {
+      "path": "backend/config/queue.php",
+      "sha256": "19a5fd7e6244332ed4106cdc2a5a50f9d3e81c65cc3430738d6fc68da1f2e951",
+      "deployed_effective_config": "NOT_READ_OR_TESTED_BY_THIS_AGENT",
+      "note": "Source env/default values and local SQLite settings are not deployment MySQL/worker evidence."
+    },
+    "retry": {
+      "tries": null,
+      "timeout": null,
+      "backoff": null,
+      "backoff_method": null,
+      "failed_callback": null
+    },
+    "authorization": {
+      "source_checks": [],
+      "expectation": "Reauthorize at execution and do not rely on UI/menu visibility, initial enqueue authorization, or a feature gate."
+    },
+    "transaction": [],
+    "locks": [],
+    "dispatches": [],
+    "api_ids": [],
+    "unit_ids": [
+      "R26-BE-0648"
+    ],
+    "execution_preconditions": "NOT_RUN: require isolated synthetic data, approved operator/service actor and effective queue/schedule configuration; no CLI invocation is approved by this inventory.",
+    "status": "NOT_TESTED",
+    "runtime_schedule_or_delivery_evidence": "NONE"
+  },
+  {
+    "id": "R26-JOB-0034",
+    "module": "Platform",
+    "class": "App\\Modules\\Platform\\Demo\\Commands\\DemoSeedCommand",
+    "source": {
+      "path": "backend/app/Modules/Platform/Demo/Commands/DemoSeedCommand.php",
+      "sha256": "62b554742cb53493ef0094eef6b282bc44df67af67b862a8053ffbecb2397002",
+      "lines": 65
+    },
+    "type": "MANUAL_COMMAND_NOT_SOURCE_SCHEDULED",
+    "command": "demo:seed",
+    "signature": "demo:seed\n        {--live : Write live business tables when every target adapter is available}\n        {--json : Print JSON}",
+    "entry_points": [
+      {
+        "path": "backend/app/Modules/Platform/Demo/Commands/DemoSeedCommand.php",
+        "class": "App\\Modules\\Platform\\Demo\\Commands\\DemoSeedCommand",
+        "method": "handle",
+        "start_line": 19,
+        "end_line": 64
+      }
+    ],
+    "scheduler_registration": [],
+    "queue_contract": false,
+    "queue_config_source": {
+      "path": "backend/config/queue.php",
+      "sha256": "19a5fd7e6244332ed4106cdc2a5a50f9d3e81c65cc3430738d6fc68da1f2e951",
+      "deployed_effective_config": "NOT_READ_OR_TESTED_BY_THIS_AGENT",
+      "note": "Source env/default values and local SQLite settings are not deployment MySQL/worker evidence."
+    },
+    "retry": {
+      "tries": null,
+      "timeout": null,
+      "backoff": null,
+      "backoff_method": null,
+      "failed_callback": null
+    },
+    "authorization": {
+      "source_checks": [],
+      "expectation": "Reauthorize at execution and do not rely on UI/menu visibility, initial enqueue authorization, or a feature gate."
+    },
+    "transaction": [],
+    "locks": [],
+    "dispatches": [],
+    "api_ids": [],
+    "unit_ids": [
+      "R26-BE-0649"
+    ],
+    "execution_preconditions": "NOT_RUN: require isolated synthetic data, approved operator/service actor and effective queue/schedule configuration; no CLI invocation is approved by this inventory.",
+    "status": "NOT_TESTED",
+    "runtime_schedule_or_delivery_evidence": "NONE"
+  },
+  {
+    "id": "R26-JOB-0035",
+    "module": "Platform",
+    "class": "App\\Modules\\Platform\\Demo\\Commands\\DemoVerifyCommand",
+    "source": {
+      "path": "backend/app/Modules/Platform/Demo/Commands/DemoVerifyCommand.php",
+      "sha256": "8aa57c6e9960bb3945c8ddd59543101daa46a2b4f1c8ad6f64d1cdddff3919a6",
+      "lines": 48
+    },
+    "type": "MANUAL_COMMAND_NOT_SOURCE_SCHEDULED",
+    "command": "demo:verify",
+    "signature": "demo:verify\n        {--json : Print JSON}",
+    "entry_points": [
+      {
+        "path": "backend/app/Modules/Platform/Demo/Commands/DemoVerifyCommand.php",
+        "class": "App\\Modules\\Platform\\Demo\\Commands\\DemoVerifyCommand",
+        "method": "handle",
+        "start_line": 17,
+        "end_line": 47
+      }
+    ],
+    "scheduler_registration": [],
+    "queue_contract": false,
+    "queue_config_source": {
+      "path": "backend/config/queue.php",
+      "sha256": "19a5fd7e6244332ed4106cdc2a5a50f9d3e81c65cc3430738d6fc68da1f2e951",
+      "deployed_effective_config": "NOT_READ_OR_TESTED_BY_THIS_AGENT",
+      "note": "Source env/default values and local SQLite settings are not deployment MySQL/worker evidence."
+    },
+    "retry": {
+      "tries": null,
+      "timeout": null,
+      "backoff": null,
+      "backoff_method": null,
+      "failed_callback": null
+    },
+    "authorization": {
+      "source_checks": [],
+      "expectation": "Reauthorize at execution and do not rely on UI/menu visibility, initial enqueue authorization, or a feature gate."
+    },
+    "transaction": [],
+    "locks": [],
+    "dispatches": [],
+    "api_ids": [],
+    "unit_ids": [
+      "R26-BE-0650"
+    ],
+    "execution_preconditions": "NOT_RUN: require isolated synthetic data, approved operator/service actor and effective queue/schedule configuration; no CLI invocation is approved by this inventory.",
+    "status": "NOT_TESTED",
+    "runtime_schedule_or_delivery_evidence": "NONE"
+  },
+  {
+    "id": "R26-JOB-0036",
+    "module": "Platform",
+    "class": "App\\Modules\\Platform\\Features\\Commands\\SetFeatureFlagCommand",
+    "source": {
+      "path": "backend/app/Modules/Platform/Features/Commands/SetFeatureFlagCommand.php",
+      "sha256": "e34c52b24a95e77be5fd011137cb28e8d8d6ea01f3b8ecf4c2a52f3892af9069",
+      "lines": 55
+    },
+    "type": "MANUAL_COMMAND_NOT_SOURCE_SCHEDULED",
+    "command": "feature:set",
+    "signature": "feature:set\n        {flag : Feature flag name}\n        {state : on|off}\n        {--reason= : Change reason (at least 8 characters)}\n        {--actor= : Acting user id for the audit record}",
+    "entry_points": [
+      {
+        "path": "backend/app/Modules/Platform/Features/Commands/SetFeatureFlagCommand.php",
+        "class": "App\\Modules\\Platform\\Features\\Commands\\SetFeatureFlagCommand",
+        "method": "handle",
+        "start_line": 20,
+        "end_line": 54
+      }
+    ],
+    "scheduler_registration": [],
+    "queue_contract": false,
+    "queue_config_source": {
+      "path": "backend/config/queue.php",
+      "sha256": "19a5fd7e6244332ed4106cdc2a5a50f9d3e81c65cc3430738d6fc68da1f2e951",
+      "deployed_effective_config": "NOT_READ_OR_TESTED_BY_THIS_AGENT",
+      "note": "Source env/default values and local SQLite settings are not deployment MySQL/worker evidence."
+    },
+    "retry": {
+      "tries": null,
+      "timeout": null,
+      "backoff": null,
+      "backoff_method": null,
+      "failed_callback": null
+    },
+    "authorization": {
+      "source_checks": [],
+      "expectation": "Reauthorize at execution and do not rely on UI/menu visibility, initial enqueue authorization, or a feature gate."
+    },
+    "transaction": [],
+    "locks": [],
+    "dispatches": [],
+    "api_ids": [],
+    "unit_ids": [
+      "R26-BE-0654"
+    ],
+    "execution_preconditions": "NOT_RUN: require isolated synthetic data, approved operator/service actor and effective queue/schedule configuration; no CLI invocation is approved by this inventory.",
+    "status": "NOT_TESTED",
+    "runtime_schedule_or_delivery_evidence": "NONE"
+  },
+  {
+    "id": "R26-JOB-0037",
+    "module": "Platform",
+    "class": "App\\Modules\\Platform\\Migration\\Commands\\MigrateDomainCommand",
+    "source": {
+      "path": "backend/app/Modules/Platform/Migration/Commands/MigrateDomainCommand.php",
+      "sha256": "c7af0562001acf7fb97d5e760052884695f65ce4214da6417f7630232fae8b49",
+      "lines": 134
+    },
+    "type": "EXCLUDED_DEMO_OR_MIGRATION_COMMAND",
+    "command": "migrate:domain",
+    "signature": "migrate:domain\n        {--domain= : organizations|people|assignments|terms|leave_openings|payroll_ytd}\n        {--file= : Path to the source CSV}\n        {--mode=validate : validate|apply}\n        {--mapping=* : Crosswalk CSV paths (0..n)}\n        {--shadow : Apply to the rehearsal shadow target instead of business tables}\n        {--json : Print a machine-readable run summary}",
+    "entry_points": [
+      {
+        "path": "backend/app/Modules/Platform/Migration/Commands/MigrateDomainCommand.php",
+        "class": "App\\Modules\\Platform\\Migration\\Commands\\MigrateDomainCommand",
+        "method": "handle",
+        "start_line": 26,
+        "end_line": 133
+      }
+    ],
+    "scheduler_registration": [],
+    "queue_contract": false,
+    "queue_config_source": {
+      "path": "backend/config/queue.php",
+      "sha256": "19a5fd7e6244332ed4106cdc2a5a50f9d3e81c65cc3430738d6fc68da1f2e951",
+      "deployed_effective_config": "NOT_READ_OR_TESTED_BY_THIS_AGENT",
+      "note": "Source env/default values and local SQLite settings are not deployment MySQL/worker evidence."
+    },
+    "retry": {
+      "tries": null,
+      "timeout": null,
+      "backoff": null,
+      "backoff_method": null,
+      "failed_callback": null
+    },
+    "authorization": {
+      "source_checks": [],
+      "expectation": "Reauthorize at execution and do not rely on UI/menu visibility, initial enqueue authorization, or a feature gate."
+    },
+    "transaction": [],
+    "locks": [],
+    "dispatches": [],
+    "api_ids": [],
+    "unit_ids": [],
+    "execution_preconditions": "EXCLUDED_FROM_LIVE_RUN: demo seeds, migration rehearsal and fixture provisioning must never execute against the running MySQL.",
+    "status": "NOT_TESTED",
+    "runtime_schedule_or_delivery_evidence": "NONE"
+  },
+  {
+    "id": "R26-JOB-0038",
+    "module": "Platform",
+    "class": "App\\Modules\\Platform\\Migration\\Commands\\MigrateReconcileCommand",
+    "source": {
+      "path": "backend/app/Modules/Platform/Migration/Commands/MigrateReconcileCommand.php",
+      "sha256": "2ae0d27cec3db5931d34717a5a2cbf1c8b36ad012e38854fe54df9cbca938f59",
+      "lines": 81
+    },
+    "type": "EXCLUDED_DEMO_OR_MIGRATION_COMMAND",
+    "command": "migrate:reconcile",
+    "signature": "migrate:reconcile\n        {--run= : Migration run id (all applied runs when omitted)}\n        {--json : Print JSON instead of a human table}\n        {--output= : Write the JSON report to this path}",
+    "entry_points": [
+      {
+        "path": "backend/app/Modules/Platform/Migration/Commands/MigrateReconcileCommand.php",
+        "class": "App\\Modules\\Platform\\Migration\\Commands\\MigrateReconcileCommand",
+        "method": "handle",
+        "start_line": 23,
+        "end_line": 80
+      }
+    ],
+    "scheduler_registration": [],
+    "queue_contract": false,
+    "queue_config_source": {
+      "path": "backend/config/queue.php",
+      "sha256": "19a5fd7e6244332ed4106cdc2a5a50f9d3e81c65cc3430738d6fc68da1f2e951",
+      "deployed_effective_config": "NOT_READ_OR_TESTED_BY_THIS_AGENT",
+      "note": "Source env/default values and local SQLite settings are not deployment MySQL/worker evidence."
+    },
+    "retry": {
+      "tries": null,
+      "timeout": null,
+      "backoff": null,
+      "backoff_method": null,
+      "failed_callback": null
+    },
+    "authorization": {
+      "source_checks": [],
+      "expectation": "Reauthorize at execution and do not rely on UI/menu visibility, initial enqueue authorization, or a feature gate."
+    },
+    "transaction": [],
+    "locks": [],
+    "dispatches": [],
+    "api_ids": [],
+    "unit_ids": [],
+    "execution_preconditions": "EXCLUDED_FROM_LIVE_RUN: demo seeds, migration rehearsal and fixture provisioning must never execute against the running MySQL.",
+    "status": "NOT_TESTED",
+    "runtime_schedule_or_delivery_evidence": "NONE"
+  },
+  {
+    "id": "R26-JOB-0039",
+    "module": "Platform",
+    "class": "App\\Modules\\Platform\\Migration\\Commands\\MigrateRehearsalCommand",
+    "source": {
+      "path": "backend/app/Modules/Platform/Migration/Commands/MigrateRehearsalCommand.php",
+      "sha256": "dc865eb64f126798b32c83cabb54b6e6a581c2c77dceb217bd83c2b66bdcb267",
+      "lines": 179
+    },
+    "type": "EXCLUDED_DEMO_OR_MIGRATION_COMMAND",
+    "command": "migrate:rehearsal",
+    "signature": "migrate:rehearsal\n        {--round=1 : Rehearsal round number (>=1)}\n        {--dataset=demo : Fixture directory under database/migration-fixtures, or ",
+    "entry_points": [
+      {
+        "path": "backend/app/Modules/Platform/Migration/Commands/MigrateRehearsalCommand.php",
+        "class": "App\\Modules\\Platform\\Migration\\Commands\\MigrateRehearsalCommand",
+        "method": "handle",
+        "start_line": 33,
+        "end_line": 178
+      }
+    ],
+    "scheduler_registration": [],
+    "queue_contract": false,
+    "queue_config_source": {
+      "path": "backend/config/queue.php",
+      "sha256": "19a5fd7e6244332ed4106cdc2a5a50f9d3e81c65cc3430738d6fc68da1f2e951",
+      "deployed_effective_config": "NOT_READ_OR_TESTED_BY_THIS_AGENT",
+      "note": "Source env/default values and local SQLite settings are not deployment MySQL/worker evidence."
+    },
+    "retry": {
+      "tries": null,
+      "timeout": null,
+      "backoff": null,
+      "backoff_method": null,
+      "failed_callback": null
+    },
+    "authorization": {
+      "source_checks": [],
+      "expectation": "Reauthorize at execution and do not rely on UI/menu visibility, initial enqueue authorization, or a feature gate."
+    },
+    "transaction": [],
+    "locks": [],
+    "dispatches": [],
+    "api_ids": [],
+    "unit_ids": [],
+    "execution_preconditions": "EXCLUDED_FROM_LIVE_RUN: demo seeds, migration rehearsal and fixture provisioning must never execute against the running MySQL.",
+    "status": "NOT_TESTED",
+    "runtime_schedule_or_delivery_evidence": "NONE"
+  },
+  {
+    "id": "R26-JOB-0040",
+    "module": "Platform",
+    "class": "App\\Modules\\Platform\\Migration\\Commands\\MigrateRollbackPlanCommand",
+    "source": {
+      "path": "backend/app/Modules/Platform/Migration/Commands/MigrateRollbackPlanCommand.php",
+      "sha256": "0147bc57d1d5c493cae48978ae82845fa4cb77c984e4f4ba828706009b5758c3",
+      "lines": 59
+    },
+    "type": "EXCLUDED_DEMO_OR_MIGRATION_COMMAND",
+    "command": "migrate:rollback-plan",
+    "signature": "migrate:rollback-plan\n        {--run= : Migration run id}\n        {--output= : Write JSON plan to this path}\n        {--execute : Required together with --confirm-destructive to mark a reviewed execution}\n        {--confirm-destructive : Explicit second confirmation; does not bypass runbook approval}",
+    "entry_points": [
+      {
+        "path": "backend/app/Modules/Platform/Migration/Commands/MigrateRollbackPlanCommand.php",
+        "class": "App\\Modules\\Platform\\Migration\\Commands\\MigrateRollbackPlanCommand",
+        "method": "handle",
+        "start_line": 22,
+        "end_line": 58
+      }
+    ],
+    "scheduler_registration": [],
+    "queue_contract": false,
+    "queue_config_source": {
+      "path": "backend/config/queue.php",
+      "sha256": "19a5fd7e6244332ed4106cdc2a5a50f9d3e81c65cc3430738d6fc68da1f2e951",
+      "deployed_effective_config": "NOT_READ_OR_TESTED_BY_THIS_AGENT",
+      "note": "Source env/default values and local SQLite settings are not deployment MySQL/worker evidence."
+    },
+    "retry": {
+      "tries": null,
+      "timeout": null,
+      "backoff": null,
+      "backoff_method": null,
+      "failed_callback": null
+    },
+    "authorization": {
+      "source_checks": [],
+      "expectation": "Reauthorize at execution and do not rely on UI/menu visibility, initial enqueue authorization, or a feature gate."
+    },
+    "transaction": [],
+    "locks": [],
+    "dispatches": [],
+    "api_ids": [],
+    "unit_ids": [],
+    "execution_preconditions": "EXCLUDED_FROM_LIVE_RUN: demo seeds, migration rehearsal and fixture provisioning must never execute against the running MySQL.",
+    "status": "NOT_TESTED",
+    "runtime_schedule_or_delivery_evidence": "NONE"
+  },
+  {
+    "id": "R26-JOB-0041",
+    "module": "Platform",
+    "class": "App\\Modules\\Platform\\Migration\\Services\\MigrationRunner",
+    "source": {
+      "path": "backend/app/Modules/Platform/Migration/Services/MigrationRunner.php",
+      "sha256": "740f6a0ae74387e11e89be5b4319d972cd4863e8f236372924f8d5a0adc049c7",
+      "lines": 400
+    },
+    "type": "EXCLUDED_DEMO_OR_MIGRATION_COMMAND",
+    "command": null,
+    "signature": null,
+    "entry_points": [
+      {
+        "path": "backend/app/Modules/Platform/Migration/Services/MigrationRunner.php",
+        "class": "App\\Modules\\Platform\\Migration\\Services\\MigrationRunner",
+        "method": "run",
+        "start_line": 104,
+        "end_line": 189
+      }
+    ],
+    "scheduler_registration": [],
+    "queue_contract": false,
+    "queue_config_source": {
+      "path": "backend/config/queue.php",
+      "sha256": "19a5fd7e6244332ed4106cdc2a5a50f9d3e81c65cc3430738d6fc68da1f2e951",
+      "deployed_effective_config": "NOT_READ_OR_TESTED_BY_THIS_AGENT",
+      "note": "Source env/default values and local SQLite settings are not deployment MySQL/worker evidence."
+    },
+    "retry": {
+      "tries": null,
+      "timeout": null,
+      "backoff": null,
+      "backoff_method": null,
+      "failed_callback": null
+    },
+    "authorization": {
+      "source_checks": [],
+      "expectation": "Reauthorize at execution and do not rely on UI/menu visibility, initial enqueue authorization, or a feature gate."
+    },
+    "transaction": [],
+    "locks": [],
+    "dispatches": [],
+    "api_ids": [],
+    "unit_ids": [],
+    "execution_preconditions": "EXCLUDED_FROM_LIVE_RUN: demo seeds, migration rehearsal and fixture provisioning must never execute against the running MySQL.",
+    "status": "NOT_TESTED",
+    "runtime_schedule_or_delivery_evidence": "NONE"
+  },
+  {
+    "id": "R26-JOB-0042",
+    "module": "Platform",
+    "class": "App\\Modules\\Platform\\Retention\\Commands\\RetentionPreviewCommand",
+    "source": {
+      "path": "backend/app/Modules/Platform/Retention/Commands/RetentionPreviewCommand.php",
+      "sha256": "c0125f96b31665483487cb6b1a4b3d5a914c968cdc90e4256de7fa8ad43e68e0",
+      "lines": 84
+    },
+    "type": "MANUAL_COMMAND_NOT_SOURCE_SCHEDULED",
+    "command": "retention:preview",
+    "signature": "retention:preview\n        {--class= : Retention class}\n        {--as-of= : Evaluate expiry at this date (YYYY-MM-DD)}\n        {--json : Print JSON}\n        {--all : Preview every retention class}",
+    "entry_points": [
+      {
+        "path": "backend/app/Modules/Platform/Retention/Commands/RetentionPreviewCommand.php",
+        "class": "App\\Modules\\Platform\\Retention\\Commands\\RetentionPreviewCommand",
+        "method": "handle",
+        "start_line": 21,
+        "end_line": 83
+      }
+    ],
+    "scheduler_registration": [],
+    "queue_contract": false,
+    "queue_config_source": {
+      "path": "backend/config/queue.php",
+      "sha256": "19a5fd7e6244332ed4106cdc2a5a50f9d3e81c65cc3430738d6fc68da1f2e951",
+      "deployed_effective_config": "NOT_READ_OR_TESTED_BY_THIS_AGENT",
+      "note": "Source env/default values and local SQLite settings are not deployment MySQL/worker evidence."
+    },
+    "retry": {
+      "tries": null,
+      "timeout": null,
+      "backoff": null,
+      "backoff_method": null,
+      "failed_callback": null
+    },
+    "authorization": {
+      "source_checks": [],
+      "expectation": "Reauthorize at execution and do not rely on UI/menu visibility, initial enqueue authorization, or a feature gate."
+    },
+    "transaction": [],
+    "locks": [],
+    "dispatches": [],
+    "api_ids": [],
+    "unit_ids": [
+      "R26-BE-0710"
+    ],
+    "execution_preconditions": "NOT_RUN: require isolated synthetic data, approved operator/service actor and effective queue/schedule configuration; no CLI invocation is approved by this inventory.",
+    "status": "NOT_TESTED",
+    "runtime_schedule_or_delivery_evidence": "NONE"
+  },
+  {
+    "id": "R26-JOB-0043",
+    "module": "Platform",
+    "class": "App\\Modules\\Platform\\Retention\\Commands\\RetentionPurgeCommand",
+    "source": {
+      "path": "backend/app/Modules/Platform/Retention/Commands/RetentionPurgeCommand.php",
+      "sha256": "3331e0467d3eb3219ff16a76e5fe342c813eb17772e66367fcff65e093c3bca0",
+      "lines": 88
+    },
+    "type": "MANUAL_COMMAND_NOT_SOURCE_SCHEDULED",
+    "command": "retention:purge",
+    "signature": "retention:purge\n        {--class= : Retention class}\n        {--as-of= : Evaluate expiry at this date (YYYY-MM-DD)}\n        {--confirm : Execute the purge; without this the command is a dry-run}\n        {--json : Print JSON}",
+    "entry_points": [
+      {
+        "path": "backend/app/Modules/Platform/Retention/Commands/RetentionPurgeCommand.php",
+        "class": "App\\Modules\\Platform\\Retention\\Commands\\RetentionPurgeCommand",
+        "method": "handle",
+        "start_line": 23,
+        "end_line": 87
+      }
+    ],
+    "scheduler_registration": [],
+    "queue_contract": false,
+    "queue_config_source": {
+      "path": "backend/config/queue.php",
+      "sha256": "19a5fd7e6244332ed4106cdc2a5a50f9d3e81c65cc3430738d6fc68da1f2e951",
+      "deployed_effective_config": "NOT_READ_OR_TESTED_BY_THIS_AGENT",
+      "note": "Source env/default values and local SQLite settings are not deployment MySQL/worker evidence."
+    },
+    "retry": {
+      "tries": null,
+      "timeout": null,
+      "backoff": null,
+      "backoff_method": null,
+      "failed_callback": null
+    },
+    "authorization": {
+      "source_checks": [],
+      "expectation": "Reauthorize at execution and do not rely on UI/menu visibility, initial enqueue authorization, or a feature gate."
+    },
+    "transaction": [],
+    "locks": [],
+    "dispatches": [],
+    "api_ids": [],
+    "unit_ids": [
+      "R26-BE-0711"
+    ],
+    "execution_preconditions": "NOT_RUN: require isolated synthetic data, approved operator/service actor and effective queue/schedule configuration; no CLI invocation is approved by this inventory.",
+    "status": "NOT_TESTED",
+    "runtime_schedule_or_delivery_evidence": "NONE"
+  },
+  {
+    "id": "R26-JOB-0044",
+    "module": "Platform",
+    "class": "App\\Modules\\Platform\\Services\\LogOutboxDispatcher",
+    "source": {
+      "path": "backend/app/Modules/Platform/Services/LogOutboxDispatcher.php",
+      "sha256": "1db232926f40688bd642f286e232a47c6729766b09b574bf4bff12e1f0a71130",
+      "lines": 49
+    },
+    "type": "DISPATCH_ADAPTER",
+    "command": null,
+    "signature": null,
+    "entry_points": [
+      {
+        "path": "backend/app/Modules/Platform/Services/LogOutboxDispatcher.php",
+        "class": "App\\Modules\\Platform\\Services\\LogOutboxDispatcher",
+        "method": "dispatch",
+        "start_line": 18,
+        "end_line": 48
+      }
+    ],
+    "scheduler_registration": [],
+    "queue_contract": false,
+    "queue_config_source": {
+      "path": "backend/config/queue.php",
+      "sha256": "19a5fd7e6244332ed4106cdc2a5a50f9d3e81c65cc3430738d6fc68da1f2e951",
+      "deployed_effective_config": "NOT_READ_OR_TESTED_BY_THIS_AGENT",
+      "note": "Source env/default values and local SQLite settings are not deployment MySQL/worker evidence."
+    },
+    "retry": {
+      "tries": null,
+      "timeout": null,
+      "backoff": null,
+      "backoff_method": null,
+      "failed_callback": null
+    },
+    "authorization": {
+      "source_checks": [],
+      "expectation": "Reauthorize at execution and do not rely on UI/menu visibility, initial enqueue authorization, or a feature gate."
+    },
+    "transaction": [],
+    "locks": [],
+    "dispatches": [],
+    "api_ids": [],
+    "unit_ids": [
+      "R26-BE-0743"
+    ],
+    "execution_preconditions": "NOT_RUN: require isolated synthetic data, approved operator/service actor and effective queue/schedule configuration; no CLI invocation is approved by this inventory.",
+    "status": "NOT_TESTED",
+    "runtime_schedule_or_delivery_evidence": "NONE"
+  },
+  {
+    "id": "R26-JOB-0045",
+    "module": "Reporting",
+    "class": "App\\Modules\\Reporting\\Console\\RunDueSubscriptionsCommand",
+    "source": {
+      "path": "backend/app/Modules/Reporting/Console/RunDueSubscriptionsCommand.php",
+      "sha256": "300002b5227b55b4a841406c7e72b1a91c49e47fead3cdb8a70df449fc17ce6b",
+      "lines": 122
+    },
+    "type": "SOURCE_REGISTERED_SCHEDULED_COMMAND",
+    "command": "reporting:subscriptions:run-due",
+    "signature": "reporting:subscriptions:run-due {--limit=100}",
+    "entry_points": [
+      {
+        "path": "backend/app/Modules/Reporting/Console/RunDueSubscriptionsCommand.php",
+        "class": "App\\Modules\\Reporting\\Console\\RunDueSubscriptionsCommand",
+        "method": "handle",
+        "start_line": 28,
+        "end_line": 121
+      }
+    ],
+    "scheduler_registration": [
+      {
+        "name": "reporting:subscriptions:run-due",
+        "declaration": "Schedule::command('reporting:subscriptions:run-due') ->everyMinute() ->withoutOverlapping();",
+        "path": "backend/routes/console.php",
+        "line": 13
+      }
+    ],
+    "queue_contract": false,
+    "queue_config_source": {
+      "path": "backend/config/queue.php",
+      "sha256": "19a5fd7e6244332ed4106cdc2a5a50f9d3e81c65cc3430738d6fc68da1f2e951",
+      "deployed_effective_config": "NOT_READ_OR_TESTED_BY_THIS_AGENT",
+      "note": "Source env/default values and local SQLite settings are not deployment MySQL/worker evidence."
+    },
+    "retry": {
+      "tries": null,
+      "timeout": null,
+      "backoff": null,
+      "backoff_method": null,
+      "failed_callback": null
+    },
+    "authorization": {
+      "source_checks": [],
+      "expectation": "Reauthorize at execution and do not rely on UI/menu visibility, initial enqueue authorization, or a feature gate."
+    },
+    "transaction": [
+      {
+        "line": 47,
+        "marker": "DB::transaction",
+        "path": "backend/app/Modules/Reporting/Console/RunDueSubscriptionsCommand.php",
+        "method": "handle"
+      }
+    ],
+    "locks": [
+      {
+        "line": 51,
+        "marker": "lockForUpdate(",
+        "path": "backend/app/Modules/Reporting/Console/RunDueSubscriptionsCommand.php",
+        "method": "handle"
+      }
+    ],
+    "dispatches": [
+      {
+        "line": 97,
+        "marker": "::dispatch("
+      },
+      {
+        "line": 97,
+        "marker": "afterCommit("
+      },
+      {
+        "line": 114,
+        "marker": "::dispatch("
+      },
+      {
+        "line": 114,
+        "marker": "afterCommit("
+      }
+    ],
+    "api_ids": [],
+    "unit_ids": [
+      "R26-BE-0752"
+    ],
+    "execution_preconditions": "NOT_RUN: require isolated synthetic data, approved operator/service actor and effective queue/schedule configuration; no CLI invocation is approved by this inventory.",
+    "status": "NOT_TESTED",
+    "runtime_schedule_or_delivery_evidence": "NONE"
+  },
+  {
+    "id": "R26-JOB-0046",
+    "module": "Reporting",
+    "class": "App\\Modules\\Reporting\\Jobs\\GenerateExportJob",
+    "source": {
+      "path": "backend/app/Modules/Reporting/Jobs/GenerateExportJob.php",
+      "sha256": "ba995397276039a7cc259c7c73babfaf1a3774ef91c8c81f57a05daba570e9df",
+      "lines": 27
+    },
+    "type": "QUEUED_JOB",
+    "command": null,
+    "signature": null,
+    "entry_points": [
+      {
+        "path": "backend/app/Modules/Reporting/Jobs/GenerateExportJob.php",
+        "class": "App\\Modules\\Reporting\\Jobs\\GenerateExportJob",
+        "method": "handle",
+        "start_line": 23,
+        "end_line": 26
+      }
+    ],
+    "scheduler_registration": [],
+    "queue_contract": true,
+    "queue_config_source": {
+      "path": "backend/config/queue.php",
+      "sha256": "19a5fd7e6244332ed4106cdc2a5a50f9d3e81c65cc3430738d6fc68da1f2e951",
+      "deployed_effective_config": "NOT_READ_OR_TESTED_BY_THIS_AGENT",
+      "note": "Source env/default values and local SQLite settings are not deployment MySQL/worker evidence."
+    },
+    "retry": {
+      "tries": "3",
+      "timeout": "120",
+      "backoff": null,
+      "backoff_method": null,
+      "failed_callback": null
+    },
+    "authorization": {
+      "source_checks": [],
+      "expectation": "Reauthorize at execution and do not rely on UI/menu visibility, initial enqueue authorization, or a feature gate."
+    },
+    "transaction": [],
+    "locks": [],
+    "dispatches": [
+      {
+        "line": 8,
+        "marker": "ShouldQueue"
+      },
+      {
+        "line": 11,
+        "marker": "ShouldQueue"
+      }
+    ],
+    "api_ids": [],
+    "unit_ids": [
+      "R26-BE-0766"
+    ],
+    "execution_preconditions": "NOT_RUN: require isolated synthetic data, approved operator/service actor and effective queue/schedule configuration; no CLI invocation is approved by this inventory.",
+    "status": "NOT_TESTED",
+    "runtime_schedule_or_delivery_evidence": "NONE"
+  },
+  {
+    "id": "R26-JOB-0047",
+    "module": "Reporting",
+    "class": "App\\Modules\\Reporting\\Jobs\\RunReportSubscriptionJob",
+    "source": {
+      "path": "backend/app/Modules/Reporting/Jobs/RunReportSubscriptionJob.php",
+      "sha256": "0c50c7df01bcdd7666521fdf1f98008fb3a009a91b793b3af15f58431f8e0114",
+      "lines": 29
+    },
+    "type": "QUEUED_JOB",
+    "command": null,
+    "signature": null,
+    "entry_points": [
+      {
+        "path": "backend/app/Modules/Reporting/Jobs/RunReportSubscriptionJob.php",
+        "class": "App\\Modules\\Reporting\\Jobs\\RunReportSubscriptionJob",
+        "method": "handle",
+        "start_line": 25,
+        "end_line": 28
+      }
+    ],
+    "scheduler_registration": [],
+    "queue_contract": true,
+    "queue_config_source": {
+      "path": "backend/config/queue.php",
+      "sha256": "19a5fd7e6244332ed4106cdc2a5a50f9d3e81c65cc3430738d6fc68da1f2e951",
+      "deployed_effective_config": "NOT_READ_OR_TESTED_BY_THIS_AGENT",
+      "note": "Source env/default values and local SQLite settings are not deployment MySQL/worker evidence."
+    },
+    "retry": {
+      "tries": "3",
+      "timeout": "120",
+      "backoff": null,
+      "backoff_method": null,
+      "failed_callback": null
+    },
+    "authorization": {
+      "source_checks": [],
+      "expectation": "Reauthorize at execution and do not rely on UI/menu visibility, initial enqueue authorization, or a feature gate."
+    },
+    "transaction": [],
+    "locks": [],
+    "dispatches": [
+      {
+        "line": 8,
+        "marker": "ShouldQueue"
+      },
+      {
+        "line": 15,
+        "marker": "ShouldQueue"
+      }
+    ],
+    "api_ids": [],
+    "unit_ids": [
+      "R26-BE-0767"
+    ],
+    "execution_preconditions": "NOT_RUN: require isolated synthetic data, approved operator/service actor and effective queue/schedule configuration; no CLI invocation is approved by this inventory.",
+    "status": "NOT_TESTED",
+    "runtime_schedule_or_delivery_evidence": "NONE"
+  },
+  {
+    "id": "R26-JOB-0048",
+    "module": "Reporting",
+    "class": "App\\Modules\\Reporting\\Services\\ExportJobRunner",
+    "source": {
+      "path": "backend/app/Modules/Reporting/Services/ExportJobRunner.php",
+      "sha256": "fb11a8e37078ba5404010bd0fac659b365a947f2bf05b6094b7717f174d7c738",
+      "lines": 341
+    },
+    "type": "APPLICATION_RUNNER_OR_SCHEDULER",
+    "command": null,
+    "signature": null,
+    "entry_points": [
+      {
+        "path": "backend/app/Modules/Reporting/Services/ExportJobRunner.php",
+        "class": "App\\Modules\\Reporting\\Services\\ExportJobRunner",
+        "method": "run",
+        "start_line": 44,
+        "end_line": 153
+      }
+    ],
+    "scheduler_registration": [],
+    "queue_contract": false,
+    "queue_config_source": {
+      "path": "backend/config/queue.php",
+      "sha256": "19a5fd7e6244332ed4106cdc2a5a50f9d3e81c65cc3430738d6fc68da1f2e951",
+      "deployed_effective_config": "NOT_READ_OR_TESTED_BY_THIS_AGENT",
+      "note": "Source env/default values and local SQLite settings are not deployment MySQL/worker evidence."
+    },
+    "retry": {
+      "tries": null,
+      "timeout": null,
+      "backoff": null,
+      "backoff_method": null,
+      "failed_callback": null
+    },
+    "authorization": {
+      "source_checks": [
+        {
+          "kind": "property",
+          "receiver": "reports",
+          "method": "assertExportAuthorized",
+          "line": 78,
+          "path": "backend/app/Modules/Reporting/Services/ExportJobRunner.php"
+        },
+        {
+          "kind": "property",
+          "receiver": "reports",
+          "method": "assertExportAuthorized",
+          "line": 104,
+          "path": "backend/app/Modules/Reporting/Services/ExportJobRunner.php"
+        }
+      ],
+      "expectation": "Reauthorize at execution and do not rely on UI/menu visibility, initial enqueue authorization, or a feature gate."
+    },
+    "transaction": [
+      {
+        "line": 95,
+        "marker": "DB::transaction",
+        "path": "backend/app/Modules/Reporting/Services/ExportJobRunner.php",
+        "method": "run"
+      }
+    ],
+    "locks": [
+      {
+        "line": 97,
+        "marker": "lockForUpdate(",
+        "path": "backend/app/Modules/Reporting/Services/ExportJobRunner.php",
+        "method": "run"
+      }
+    ],
+    "dispatches": [],
+    "api_ids": [
+      "R26-API-0147"
+    ],
+    "unit_ids": [
+      "R26-BE-0769"
+    ],
+    "execution_preconditions": "NOT_RUN: require isolated synthetic data, approved operator/service actor and effective queue/schedule configuration; no CLI invocation is approved by this inventory.",
+    "status": "NOT_TESTED",
+    "runtime_schedule_or_delivery_evidence": "NONE"
+  },
+  {
+    "id": "R26-JOB-0049",
+    "module": "Reporting",
+    "class": "App\\Modules\\Reporting\\Services\\InlineExportDispatcher",
+    "source": {
+      "path": "backend/app/Modules/Reporting/Services/InlineExportDispatcher.php",
+      "sha256": "67159017102f50798fffe51c00a2ff539d546852da2547187b601c5fbee90214",
+      "lines": 21
+    },
+    "type": "DISPATCH_ADAPTER",
+    "command": null,
+    "signature": null,
+    "entry_points": [
+      {
+        "path": "backend/app/Modules/Reporting/Services/InlineExportDispatcher.php",
+        "class": "App\\Modules\\Reporting\\Services\\InlineExportDispatcher",
+        "method": "dispatch",
+        "start_line": 17,
+        "end_line": 20
+      }
+    ],
+    "scheduler_registration": [],
+    "queue_contract": false,
+    "queue_config_source": {
+      "path": "backend/config/queue.php",
+      "sha256": "19a5fd7e6244332ed4106cdc2a5a50f9d3e81c65cc3430738d6fc68da1f2e951",
+      "deployed_effective_config": "NOT_READ_OR_TESTED_BY_THIS_AGENT",
+      "note": "Source env/default values and local SQLite settings are not deployment MySQL/worker evidence."
+    },
+    "retry": {
+      "tries": null,
+      "timeout": null,
+      "backoff": null,
+      "backoff_method": null,
+      "failed_callback": null
+    },
+    "authorization": {
+      "source_checks": [],
+      "expectation": "Reauthorize at execution and do not rely on UI/menu visibility, initial enqueue authorization, or a feature gate."
+    },
+    "transaction": [],
+    "locks": [],
+    "dispatches": [],
+    "api_ids": [],
+    "unit_ids": [
+      "R26-BE-0784"
+    ],
+    "execution_preconditions": "NOT_RUN: require isolated synthetic data, approved operator/service actor and effective queue/schedule configuration; no CLI invocation is approved by this inventory.",
+    "status": "NOT_TESTED",
+    "runtime_schedule_or_delivery_evidence": "NONE"
+  },
+  {
+    "id": "R26-JOB-0050",
+    "module": "Reporting",
+    "class": "App\\Modules\\Reporting\\Services\\QueueExportDispatcher",
+    "source": {
+      "path": "backend/app/Modules/Reporting/Services/QueueExportDispatcher.php",
+      "sha256": "4d628d6944cd4ee96920dbc7740fe9279e2b531dca51e2510325c0d64b9857f2",
+      "lines": 70
+    },
+    "type": "DISPATCH_ADAPTER",
+    "command": null,
+    "signature": null,
+    "entry_points": [
+      {
+        "path": "backend/app/Modules/Reporting/Services/QueueExportDispatcher.php",
+        "class": "App\\Modules\\Reporting\\Services\\QueueExportDispatcher",
+        "method": "dispatch",
+        "start_line": 16,
+        "end_line": 27
+      }
+    ],
+    "scheduler_registration": [],
+    "queue_contract": false,
+    "queue_config_source": {
+      "path": "backend/config/queue.php",
+      "sha256": "19a5fd7e6244332ed4106cdc2a5a50f9d3e81c65cc3430738d6fc68da1f2e951",
+      "deployed_effective_config": "NOT_READ_OR_TESTED_BY_THIS_AGENT",
+      "note": "Source env/default values and local SQLite settings are not deployment MySQL/worker evidence."
+    },
+    "retry": {
+      "tries": null,
+      "timeout": null,
+      "backoff": null,
+      "backoff_method": null,
+      "failed_callback": null
+    },
+    "authorization": {
+      "source_checks": [],
+      "expectation": "Reauthorize at execution and do not rely on UI/menu visibility, initial enqueue authorization, or a feature gate."
+    },
+    "transaction": [],
+    "locks": [],
+    "dispatches": [
+      {
+        "line": 18,
+        "marker": "afterCommit("
+      }
+    ],
+    "api_ids": [],
+    "unit_ids": [
+      "R26-BE-0814"
+    ],
+    "execution_preconditions": "NOT_RUN: require isolated synthetic data, approved operator/service actor and effective queue/schedule configuration; no CLI invocation is approved by this inventory.",
+    "status": "NOT_TESTED",
+    "runtime_schedule_or_delivery_evidence": "NONE"
+  },
+  {
+    "id": "R26-JOB-0051",
+    "module": "Reporting",
+    "class": "App\\Modules\\Reporting\\Services\\ReportSubscriptionRunner",
+    "source": {
+      "path": "backend/app/Modules/Reporting/Services/ReportSubscriptionRunner.php",
+      "sha256": "86550ef96da7bac1488756ba973be2c4ccf0f0735d727d1de54323c1b2fef680",
+      "lines": 255
+    },
+    "type": "APPLICATION_RUNNER_OR_SCHEDULER",
+    "command": null,
+    "signature": null,
+    "entry_points": [
+      {
+        "path": "backend/app/Modules/Reporting/Services/ReportSubscriptionRunner.php",
+        "class": "App\\Modules\\Reporting\\Services\\ReportSubscriptionRunner",
+        "method": "run",
+        "start_line": 33,
+        "end_line": 54
+      }
+    ],
+    "scheduler_registration": [],
+    "queue_contract": false,
+    "queue_config_source": {
+      "path": "backend/config/queue.php",
+      "sha256": "19a5fd7e6244332ed4106cdc2a5a50f9d3e81c65cc3430738d6fc68da1f2e951",
+      "deployed_effective_config": "NOT_READ_OR_TESTED_BY_THIS_AGENT",
+      "note": "Source env/default values and local SQLite settings are not deployment MySQL/worker evidence."
+    },
+    "retry": {
+      "tries": null,
+      "timeout": null,
+      "backoff": null,
+      "backoff_method": null,
+      "failed_callback": null
+    },
+    "authorization": {
+      "source_checks": [],
+      "expectation": "Reauthorize at execution and do not rely on UI/menu visibility, initial enqueue authorization, or a feature gate."
+    },
+    "transaction": [],
+    "locks": [],
+    "dispatches": [],
+    "api_ids": [],
+    "unit_ids": [
+      "R26-BE-0835"
+    ],
+    "execution_preconditions": "NOT_RUN: require isolated synthetic data, approved operator/service actor and effective queue/schedule configuration; no CLI invocation is approved by this inventory.",
+    "status": "NOT_TESTED",
+    "runtime_schedule_or_delivery_evidence": "NONE"
+  },
+  {
+    "id": "R26-JOB-0052",
+    "module": "Talent",
+    "class": "App\\Modules\\Talent\\Console\\SeedTalentProgramsCommand",
+    "source": {
+      "path": "backend/app/Modules/Talent/Console/SeedTalentProgramsCommand.php",
+      "sha256": "99f5d392182566eec7c51d6e593a5aa6fca1c8383bf634731eb316dbfc26e145",
+      "lines": 34
+    },
+    "type": "EXCLUDED_DEMO_OR_MIGRATION_COMMAND",
+    "command": "talent:seed-demo",
+    "signature": "talent:seed-demo",
+    "entry_points": [
+      {
+        "path": "backend/app/Modules/Talent/Console/SeedTalentProgramsCommand.php",
+        "class": "App\\Modules\\Talent\\Console\\SeedTalentProgramsCommand",
+        "method": "handle",
+        "start_line": 18,
+        "end_line": 33
+      }
+    ],
+    "scheduler_registration": [],
+    "queue_contract": false,
+    "queue_config_source": {
+      "path": "backend/config/queue.php",
+      "sha256": "19a5fd7e6244332ed4106cdc2a5a50f9d3e81c65cc3430738d6fc68da1f2e951",
+      "deployed_effective_config": "NOT_READ_OR_TESTED_BY_THIS_AGENT",
+      "note": "Source env/default values and local SQLite settings are not deployment MySQL/worker evidence."
+    },
+    "retry": {
+      "tries": null,
+      "timeout": null,
+      "backoff": null,
+      "backoff_method": null,
+      "failed_callback": null
+    },
+    "authorization": {
+      "source_checks": [],
+      "expectation": "Reauthorize at execution and do not rely on UI/menu visibility, initial enqueue authorization, or a feature gate."
+    },
+    "transaction": [],
+    "locks": [],
+    "dispatches": [],
+    "api_ids": [],
+    "unit_ids": [],
+    "execution_preconditions": "EXCLUDED_FROM_LIVE_RUN: demo seeds, migration rehearsal and fixture provisioning must never execute against the running MySQL.",
+    "status": "NOT_TESTED",
+    "runtime_schedule_or_delivery_evidence": "NONE"
+  },
+  {
+    "id": "R26-JOB-0053",
+    "module": "Talent",
+    "class": "App\\Modules\\Talent\\Console\\SeedTalentWorkflowTemplatesCommand",
+    "source": {
+      "path": "backend/app/Modules/Talent/Console/SeedTalentWorkflowTemplatesCommand.php",
+      "sha256": "8a49fa29a02de2c5bbbdbc5572fde88f76d4ee42a40221221449e065069f3802",
+      "lines": 25
+    },
+    "type": "EXCLUDED_DEMO_OR_MIGRATION_COMMAND",
+    "command": "talent:seed-workflow-templates",
+    "signature": "talent:seed-workflow-templates",
+    "entry_points": [
+      {
+        "path": "backend/app/Modules/Talent/Console/SeedTalentWorkflowTemplatesCommand.php",
+        "class": "App\\Modules\\Talent\\Console\\SeedTalentWorkflowTemplatesCommand",
+        "method": "handle",
+        "start_line": 17,
+        "end_line": 24
+      }
+    ],
+    "scheduler_registration": [],
+    "queue_contract": false,
+    "queue_config_source": {
+      "path": "backend/config/queue.php",
+      "sha256": "19a5fd7e6244332ed4106cdc2a5a50f9d3e81c65cc3430738d6fc68da1f2e951",
+      "deployed_effective_config": "NOT_READ_OR_TESTED_BY_THIS_AGENT",
+      "note": "Source env/default values and local SQLite settings are not deployment MySQL/worker evidence."
+    },
+    "retry": {
+      "tries": null,
+      "timeout": null,
+      "backoff": null,
+      "backoff_method": null,
+      "failed_callback": null
+    },
+    "authorization": {
+      "source_checks": [],
+      "expectation": "Reauthorize at execution and do not rely on UI/menu visibility, initial enqueue authorization, or a feature gate."
+    },
+    "transaction": [],
+    "locks": [],
+    "dispatches": [],
+    "api_ids": [],
+    "unit_ids": [],
+    "execution_preconditions": "EXCLUDED_FROM_LIVE_RUN: demo seeds, migration rehearsal and fixture provisioning must never execute against the running MySQL.",
+    "status": "NOT_TESTED",
+    "runtime_schedule_or_delivery_evidence": "NONE"
+  },
+  {
+    "id": "R26-JOB-0054",
+    "module": "Time",
+    "class": "App\\Modules\\Time\\Console\\LedgerReconcileCommand",
+    "source": {
+      "path": "backend/app/Modules/Time/Console/LedgerReconcileCommand.php",
+      "sha256": "fb155e7e8850eba37ec3151f6f2c2059e0430371e39bb6b5857d9c626753eaa2",
+      "lines": 161
+    },
+    "type": "MANUAL_COMMAND_NOT_SOURCE_SCHEDULED",
+    "command": "ledger:reconcile",
+    "signature": "ledger:reconcile\n        {--as-of= : Business date to reconcile (YYYY-MM-DD, default today)}\n        {--date= : Backwards-compatible alias for --as-of}\n        {--rebuild : Repair mismatched LeaveBalance projections and re-check}",
+    "entry_points": [
+      {
+        "path": "backend/app/Modules/Time/Console/LedgerReconcileCommand.php",
+        "class": "App\\Modules\\Time\\Console\\LedgerReconcileCommand",
+        "method": "handle",
+        "start_line": 29,
+        "end_line": 160
+      }
+    ],
+    "scheduler_registration": [],
+    "queue_contract": false,
+    "queue_config_source": {
+      "path": "backend/config/queue.php",
+      "sha256": "19a5fd7e6244332ed4106cdc2a5a50f9d3e81c65cc3430738d6fc68da1f2e951",
+      "deployed_effective_config": "NOT_READ_OR_TESTED_BY_THIS_AGENT",
+      "note": "Source env/default values and local SQLite settings are not deployment MySQL/worker evidence."
+    },
+    "retry": {
+      "tries": null,
+      "timeout": null,
+      "backoff": null,
+      "backoff_method": null,
+      "failed_callback": null
+    },
+    "authorization": {
+      "source_checks": [],
+      "expectation": "Reauthorize at execution and do not rely on UI/menu visibility, initial enqueue authorization, or a feature gate."
+    },
+    "transaction": [],
+    "locks": [],
+    "dispatches": [],
+    "api_ids": [],
+    "unit_ids": [
+      "R26-BE-1040"
+    ],
+    "execution_preconditions": "NOT_RUN: require isolated synthetic data, approved operator/service actor and effective queue/schedule configuration; no CLI invocation is approved by this inventory.",
+    "status": "NOT_TESTED",
+    "runtime_schedule_or_delivery_evidence": "NONE"
+  },
+  {
+    "id": "R26-JOB-0055",
+    "module": "Time",
+    "class": "App\\Modules\\Time\\Console\\SeedCalendarCommand",
+    "source": {
+      "path": "backend/app/Modules/Time/Console/SeedCalendarCommand.php",
+      "sha256": "1cf3092b90da1307d6c659295eaa1027745579b6b4f332fd9a3995a3213b5868",
+      "lines": 92
+    },
+    "type": "EXCLUDED_DEMO_OR_MIGRATION_COMMAND",
+    "command": "time:seed-calendar",
+    "signature": "time:seed-calendar\r\n        {--timezone= : IANA timezone; defaults to the company profile timezone}\r\n        {--workweek=1,2,3,4,5 : ISO weekdays worked}\r\n        {--standard-day-minutes=480 : Standard working minutes per day}\r\n        {--holidays-file= : CSV with date,name,type columns}",
+    "entry_points": [
+      {
+        "path": "backend/app/Modules/Time/Console/SeedCalendarCommand.php",
+        "class": "App\\Modules\\Time\\Console\\SeedCalendarCommand",
+        "method": "handle",
+        "start_line": 27,
+        "end_line": 91
+      }
+    ],
+    "scheduler_registration": [],
+    "queue_contract": false,
+    "queue_config_source": {
+      "path": "backend/config/queue.php",
+      "sha256": "19a5fd7e6244332ed4106cdc2a5a50f9d3e81c65cc3430738d6fc68da1f2e951",
+      "deployed_effective_config": "NOT_READ_OR_TESTED_BY_THIS_AGENT",
+      "note": "Source env/default values and local SQLite settings are not deployment MySQL/worker evidence."
+    },
+    "retry": {
+      "tries": null,
+      "timeout": null,
+      "backoff": null,
+      "backoff_method": null,
+      "failed_callback": null
+    },
+    "authorization": {
+      "source_checks": [],
+      "expectation": "Reauthorize at execution and do not rely on UI/menu visibility, initial enqueue authorization, or a feature gate."
+    },
+    "transaction": [],
+    "locks": [],
+    "dispatches": [],
+    "api_ids": [],
+    "unit_ids": [],
+    "execution_preconditions": "EXCLUDED_FROM_LIVE_RUN: demo seeds, migration rehearsal and fixture provisioning must never execute against the running MySQL.",
+    "status": "NOT_TESTED",
+    "runtime_schedule_or_delivery_evidence": "NONE"
+  },
+  {
+    "id": "R26-JOB-0056",
+    "module": "Time",
+    "class": "App\\Modules\\Time\\Console\\SeedDemoLeaveAccountsCommand",
+    "source": {
+      "path": "backend/app/Modules/Time/Console/SeedDemoLeaveAccountsCommand.php",
+      "sha256": "727f70dd75daf74164e87aad5406a79cd923ce4f4346c5ed4ca3dc1baebac59b",
+      "lines": 185
+    },
+    "type": "EXCLUDED_DEMO_OR_MIGRATION_COMMAND",
+    "command": "time:seed-demo",
+    "signature": "time:seed-demo\n        {--employee-no=* : Explicit synthetic employee numbers to seed}\n        {--annual-days= : Opening annual leave days; defaults to the ANNUAL entitlement}\n        {--as-of=2026-01-01 : Opening effective date (YYYY-MM-DD)}",
+    "entry_points": [
+      {
+        "path": "backend/app/Modules/Time/Console/SeedDemoLeaveAccountsCommand.php",
+        "class": "App\\Modules\\Time\\Console\\SeedDemoLeaveAccountsCommand",
+        "method": "handle",
+        "start_line": 43,
+        "end_line": 184
+      }
+    ],
+    "scheduler_registration": [],
+    "queue_contract": false,
+    "queue_config_source": {
+      "path": "backend/config/queue.php",
+      "sha256": "19a5fd7e6244332ed4106cdc2a5a50f9d3e81c65cc3430738d6fc68da1f2e951",
+      "deployed_effective_config": "NOT_READ_OR_TESTED_BY_THIS_AGENT",
+      "note": "Source env/default values and local SQLite settings are not deployment MySQL/worker evidence."
+    },
+    "retry": {
+      "tries": null,
+      "timeout": null,
+      "backoff": null,
+      "backoff_method": null,
+      "failed_callback": null
+    },
+    "authorization": {
+      "source_checks": [],
+      "expectation": "Reauthorize at execution and do not rely on UI/menu visibility, initial enqueue authorization, or a feature gate."
+    },
+    "transaction": [
+      {
+        "line": 134,
+        "marker": "DB::transaction",
+        "path": "backend/app/Modules/Time/Console/SeedDemoLeaveAccountsCommand.php",
+        "method": "handle"
+      }
+    ],
+    "locks": [],
+    "dispatches": [],
+    "api_ids": [],
+    "unit_ids": [],
+    "execution_preconditions": "EXCLUDED_FROM_LIVE_RUN: demo seeds, migration rehearsal and fixture provisioning must never execute against the running MySQL.",
+    "status": "NOT_TESTED",
+    "runtime_schedule_or_delivery_evidence": "NONE"
+  },
+  {
+    "id": "R26-JOB-0057",
+    "module": "Time",
+    "class": "App\\Modules\\Time\\Console\\SeedLeaveTypesCommand",
+    "source": {
+      "path": "backend/app/Modules/Time/Console/SeedLeaveTypesCommand.php",
+      "sha256": "7e39af53ec32398027111ed7ee349397dfccc5b6182fdf914c78a78d14a57de0",
+      "lines": 149
+    },
+    "type": "EXCLUDED_DEMO_OR_MIGRATION_COMMAND",
+    "command": "time:seed-leave-types",
+    "signature": "time:seed-leave-types\r\n        {--annual-days= : Statutory annual entitlement in days; required for the ANNUAL type}\r\n        {--legal-basis= : Legal basis text recorded on statutory types}",
+    "entry_points": [
+      {
+        "path": "backend/app/Modules/Time/Console/SeedLeaveTypesCommand.php",
+        "class": "App\\Modules\\Time\\Console\\SeedLeaveTypesCommand",
+        "method": "handle",
+        "start_line": 30,
+        "end_line": 148
+      }
+    ],
+    "scheduler_registration": [],
+    "queue_contract": false,
+    "queue_config_source": {
+      "path": "backend/config/queue.php",
+      "sha256": "19a5fd7e6244332ed4106cdc2a5a50f9d3e81c65cc3430738d6fc68da1f2e951",
+      "deployed_effective_config": "NOT_READ_OR_TESTED_BY_THIS_AGENT",
+      "note": "Source env/default values and local SQLite settings are not deployment MySQL/worker evidence."
+    },
+    "retry": {
+      "tries": null,
+      "timeout": null,
+      "backoff": null,
+      "backoff_method": null,
+      "failed_callback": null
+    },
+    "authorization": {
+      "source_checks": [],
+      "expectation": "Reauthorize at execution and do not rely on UI/menu visibility, initial enqueue authorization, or a feature gate."
+    },
+    "transaction": [],
+    "locks": [],
+    "dispatches": [],
+    "api_ids": [],
+    "unit_ids": [],
+    "execution_preconditions": "EXCLUDED_FROM_LIVE_RUN: demo seeds, migration rehearsal and fixture provisioning must never execute against the running MySQL.",
+    "status": "NOT_TESTED",
+    "runtime_schedule_or_delivery_evidence": "NONE"
+  },
+  {
+    "id": "R26-JOB-0058",
+    "module": "Time",
+    "class": "App\\Modules\\Time\\Jobs\\RecalculateAttendanceJob",
+    "source": {
+      "path": "backend/app/Modules/Time/Jobs/RecalculateAttendanceJob.php",
+      "sha256": "fd52a72282ceade67af78780349fff3b76a70eea1deca2de618d1ece443bbcf2",
+      "lines": 38
+    },
+    "type": "QUEUED_JOB",
+    "command": null,
+    "signature": null,
+    "entry_points": [
+      {
+        "path": "backend/app/Modules/Time/Jobs/RecalculateAttendanceJob.php",
+        "class": "App\\Modules\\Time\\Jobs\\RecalculateAttendanceJob",
+        "method": "handle",
+        "start_line": 29,
+        "end_line": 32
+      }
+    ],
+    "scheduler_registration": [],
+    "queue_contract": true,
+    "queue_config_source": {
+      "path": "backend/config/queue.php",
+      "sha256": "19a5fd7e6244332ed4106cdc2a5a50f9d3e81c65cc3430738d6fc68da1f2e951",
+      "deployed_effective_config": "NOT_READ_OR_TESTED_BY_THIS_AGENT",
+      "note": "Source env/default values and local SQLite settings are not deployment MySQL/worker evidence."
+    },
+    "retry": {
+      "tries": "1",
+      "timeout": "60",
+      "backoff": null,
+      "backoff_method": null,
+      "failed_callback": {
+        "path": "backend/app/Modules/Time/Jobs/RecalculateAttendanceJob.php",
+        "class": "App\\Modules\\Time\\Jobs\\RecalculateAttendanceJob",
+        "method": "failed",
+        "start_line": 34,
+        "end_line": 37
+      }
+    },
+    "authorization": {
+      "source_checks": [],
+      "expectation": "Reauthorize at execution and do not rely on UI/menu visibility, initial enqueue authorization, or a feature gate."
+    },
+    "transaction": [],
+    "locks": [],
+    "dispatches": [
+      {
+        "line": 8,
+        "marker": "ShouldQueue"
+      },
+      {
+        "line": 12,
+        "marker": "ShouldQueue"
+      }
+    ],
+    "api_ids": [],
+    "unit_ids": [
+      "R26-BE-1126"
+    ],
+    "execution_preconditions": "NOT_RUN: require isolated synthetic data, approved operator/service actor and effective queue/schedule configuration; no CLI invocation is approved by this inventory.",
+    "status": "NOT_TESTED",
+    "runtime_schedule_or_delivery_evidence": "NONE"
+  },
+  {
+    "id": "R26-JOB-0059",
+    "module": "Time",
+    "class": "App\\Modules\\Time\\Services\\QueueAttendanceRecalculationDispatcher",
+    "source": {
+      "path": "backend/app/Modules/Time/Services/QueueAttendanceRecalculationDispatcher.php",
+      "sha256": "00fd07af414057a7aaf29996ec42413e240f8db5546e4e0c0909ed5d865725b0",
+      "lines": 18
+    },
+    "type": "DISPATCH_ADAPTER",
+    "command": null,
+    "signature": null,
+    "entry_points": [
+      {
+        "path": "backend/app/Modules/Time/Services/QueueAttendanceRecalculationDispatcher.php",
+        "class": "App\\Modules\\Time\\Services\\QueueAttendanceRecalculationDispatcher",
+        "method": "dispatch",
+        "start_line": 14,
+        "end_line": 17
+      }
+    ],
+    "scheduler_registration": [],
+    "queue_contract": false,
+    "queue_config_source": {
+      "path": "backend/config/queue.php",
+      "sha256": "19a5fd7e6244332ed4106cdc2a5a50f9d3e81c65cc3430738d6fc68da1f2e951",
+      "deployed_effective_config": "NOT_READ_OR_TESTED_BY_THIS_AGENT",
+      "note": "Source env/default values and local SQLite settings are not deployment MySQL/worker evidence."
+    },
+    "retry": {
+      "tries": null,
+      "timeout": null,
+      "backoff": null,
+      "backoff_method": null,
+      "failed_callback": null
+    },
+    "authorization": {
+      "source_checks": [],
+      "expectation": "Reauthorize at execution and do not rely on UI/menu visibility, initial enqueue authorization, or a feature gate."
+    },
+    "transaction": [],
+    "locks": [],
+    "dispatches": [],
+    "api_ids": [
+      "R26-API-0595",
+      "R26-API-0596"
+    ],
+    "unit_ids": [
+      "R26-BE-1248"
+    ],
+    "execution_preconditions": "NOT_RUN: require isolated synthetic data, approved operator/service actor and effective queue/schedule configuration; no CLI invocation is approved by this inventory.",
+    "status": "NOT_TESTED",
+    "runtime_schedule_or_delivery_evidence": "NONE"
+  },
+  {
+    "id": "R26-JOB-0060",
+    "module": "Time",
+    "class": "App\\Modules\\Time\\Services\\TimeFactVersionService",
+    "source": {
+      "path": "backend/app/Modules/Time/Services/TimeFactVersionService.php",
+      "sha256": "71d8243fe9c79f97c0e32d9c98b5ffd1b5247e20b514551a3e6de0fe71064391",
+      "lines": 1154
+    },
+    "type": "MANUAL_COMMAND_NOT_SOURCE_SCHEDULED",
+    "command": null,
+    "signature": null,
+    "entry_points": [],
+    "scheduler_registration": [],
+    "queue_contract": false,
+    "queue_config_source": {
+      "path": "backend/config/queue.php",
+      "sha256": "19a5fd7e6244332ed4106cdc2a5a50f9d3e81c65cc3430738d6fc68da1f2e951",
+      "deployed_effective_config": "NOT_READ_OR_TESTED_BY_THIS_AGENT",
+      "note": "Source env/default values and local SQLite settings are not deployment MySQL/worker evidence."
+    },
+    "retry": {
+      "tries": null,
+      "timeout": null,
+      "backoff": null,
+      "backoff_method": null,
+      "failed_callback": null
+    },
+    "authorization": {
+      "source_checks": [],
+      "expectation": "Reauthorize at execution and do not rely on UI/menu visibility, initial enqueue authorization, or a feature gate."
+    },
+    "transaction": [],
+    "locks": [],
+    "dispatches": [
+      {
+        "line": 264,
+        "marker": "Schedule::"
+      }
+    ],
+    "api_ids": [
+      "R26-API-0592",
+      "R26-API-0593"
+    ],
+    "unit_ids": [],
+    "execution_preconditions": "NOT_RUN: require isolated synthetic data, approved operator/service actor and effective queue/schedule configuration; no CLI invocation is approved by this inventory.",
+    "status": "NOT_TESTED",
+    "runtime_schedule_or_delivery_evidence": "NONE"
+  },
+  {
+    "id": "R26-JOB-0061",
+    "module": "Workflow",
+    "class": "App\\Modules\\Workflow\\Console\\CheckWorkflowCommand",
+    "source": {
+      "path": "backend/app/Modules/Workflow/Console/CheckWorkflowCommand.php",
+      "sha256": "fcb39c5ae5895e590b56f5c061821db37c5c3f7d449f39905bff5fd339600bd8",
+      "lines": 66
+    },
+    "type": "MANUAL_COMMAND_NOT_SOURCE_SCHEDULED",
+    "command": "workflow:check",
+    "signature": "workflow:check {--effect-sla-hours=24 : Warn when approved effects wait longer}",
+    "entry_points": [
+      {
+        "path": "backend/app/Modules/Workflow/Console/CheckWorkflowCommand.php",
+        "class": "App\\Modules\\Workflow\\Console\\CheckWorkflowCommand",
+        "method": "handle",
+        "start_line": 24,
+        "end_line": 65
+      }
+    ],
+    "scheduler_registration": [],
+    "queue_contract": false,
+    "queue_config_source": {
+      "path": "backend/config/queue.php",
+      "sha256": "19a5fd7e6244332ed4106cdc2a5a50f9d3e81c65cc3430738d6fc68da1f2e951",
+      "deployed_effective_config": "NOT_READ_OR_TESTED_BY_THIS_AGENT",
+      "note": "Source env/default values and local SQLite settings are not deployment MySQL/worker evidence."
+    },
+    "retry": {
+      "tries": null,
+      "timeout": null,
+      "backoff": null,
+      "backoff_method": null,
+      "failed_callback": null
+    },
+    "authorization": {
+      "source_checks": [],
+      "expectation": "Reauthorize at execution and do not rely on UI/menu visibility, initial enqueue authorization, or a feature gate."
+    },
+    "transaction": [],
+    "locks": [],
+    "dispatches": [],
+    "api_ids": [],
+    "unit_ids": [
+      "R26-BE-1287"
+    ],
+    "execution_preconditions": "NOT_RUN: require isolated synthetic data, approved operator/service actor and effective queue/schedule configuration; no CLI invocation is approved by this inventory.",
+    "status": "NOT_TESTED",
+    "runtime_schedule_or_delivery_evidence": "NONE"
+  },
+  {
+    "id": "R26-JOB-0062",
+    "module": "Workflow",
+    "class": "App\\Modules\\Workflow\\Console\\ReassignWorkflowTasksCommand",
+    "source": {
+      "path": "backend/app/Modules/Workflow/Console/ReassignWorkflowTasksCommand.php",
+      "sha256": "033bd0950ce1cd90a44343f2dea80119baa9bf70df3b86a78692d856885d1cd2",
+      "lines": 25
+    },
+    "type": "MANUAL_COMMAND_NOT_SOURCE_SCHEDULED",
+    "command": "workflow:reassign",
+    "signature": "workflow:reassign {--case= : Limit reassignment to one case id}",
+    "entry_points": [
+      {
+        "path": "backend/app/Modules/Workflow/Console/ReassignWorkflowTasksCommand.php",
+        "class": "App\\Modules\\Workflow\\Console\\ReassignWorkflowTasksCommand",
+        "method": "handle",
+        "start_line": 16,
+        "end_line": 24
+      }
+    ],
+    "scheduler_registration": [],
+    "queue_contract": false,
+    "queue_config_source": {
+      "path": "backend/config/queue.php",
+      "sha256": "19a5fd7e6244332ed4106cdc2a5a50f9d3e81c65cc3430738d6fc68da1f2e951",
+      "deployed_effective_config": "NOT_READ_OR_TESTED_BY_THIS_AGENT",
+      "note": "Source env/default values and local SQLite settings are not deployment MySQL/worker evidence."
+    },
+    "retry": {
+      "tries": null,
+      "timeout": null,
+      "backoff": null,
+      "backoff_method": null,
+      "failed_callback": null
+    },
+    "authorization": {
+      "source_checks": [],
+      "expectation": "Reauthorize at execution and do not rely on UI/menu visibility, initial enqueue authorization, or a feature gate."
+    },
+    "transaction": [],
+    "locks": [],
+    "dispatches": [],
+    "api_ids": [],
+    "unit_ids": [
+      "R26-BE-1288"
+    ],
+    "execution_preconditions": "NOT_RUN: require isolated synthetic data, approved operator/service actor and effective queue/schedule configuration; no CLI invocation is approved by this inventory.",
+    "status": "NOT_TESTED",
+    "runtime_schedule_or_delivery_evidence": "NONE"
+  },
+  {
+    "id": "R26-JOB-0063",
+    "module": "Workflow",
+    "class": "App\\Modules\\Workflow\\Console\\RunDueEffectsCommand",
+    "source": {
+      "path": "backend/app/Modules/Workflow/Console/RunDueEffectsCommand.php",
+      "sha256": "4265bdca1ff1b842e5d46d5f2ddf98e0bfa497ff9e094a363eea972f54975c35",
+      "lines": 52
+    },
+    "type": "MANUAL_COMMAND_NOT_SOURCE_SCHEDULED",
+    "command": "effects:run-due",
+    "signature": "effects:run-due {--limit=100 : Maximum effects to process}",
+    "entry_points": [
+      {
+        "path": "backend/app/Modules/Workflow/Console/RunDueEffectsCommand.php",
+        "class": "App\\Modules\\Workflow\\Console\\RunDueEffectsCommand",
+        "method": "handle",
+        "start_line": 19,
+        "end_line": 51
+      }
+    ],
+    "scheduler_registration": [],
+    "queue_contract": false,
+    "queue_config_source": {
+      "path": "backend/config/queue.php",
+      "sha256": "19a5fd7e6244332ed4106cdc2a5a50f9d3e81c65cc3430738d6fc68da1f2e951",
+      "deployed_effective_config": "NOT_READ_OR_TESTED_BY_THIS_AGENT",
+      "note": "Source env/default values and local SQLite settings are not deployment MySQL/worker evidence."
+    },
+    "retry": {
+      "tries": null,
+      "timeout": null,
+      "backoff": null,
+      "backoff_method": null,
+      "failed_callback": null
+    },
+    "authorization": {
+      "source_checks": [],
+      "expectation": "Reauthorize at execution and do not rely on UI/menu visibility, initial enqueue authorization, or a feature gate."
+    },
+    "transaction": [],
+    "locks": [],
+    "dispatches": [],
+    "api_ids": [],
+    "unit_ids": [
+      "R26-BE-1289"
+    ],
+    "execution_preconditions": "NOT_RUN: require isolated synthetic data, approved operator/service actor and effective queue/schedule configuration; no CLI invocation is approved by this inventory.",
+    "status": "NOT_TESTED",
+    "runtime_schedule_or_delivery_evidence": "NONE"
+  },
+  {
+    "id": "R26-JOB-0064",
+    "module": "Workflow",
+    "class": "App\\Modules\\Workflow\\Console\\SeedWorkflowTemplatesCommand",
+    "source": {
+      "path": "backend/app/Modules/Workflow/Console/SeedWorkflowTemplatesCommand.php",
+      "sha256": "63efdfe95a07a66a95eb5e95e9beff698a0db9f57a6d440a1fb1c0976a66fab2",
+      "lines": 171
+    },
+    "type": "EXCLUDED_DEMO_OR_MIGRATION_COMMAND",
+    "command": "workflow:seed-templates",
+    "signature": "workflow:seed-templates",
+    "entry_points": [
+      {
+        "path": "backend/app/Modules/Workflow/Console/SeedWorkflowTemplatesCommand.php",
+        "class": "App\\Modules\\Workflow\\Console\\SeedWorkflowTemplatesCommand",
+        "method": "handle",
+        "start_line": 21,
+        "end_line": 41
+      }
+    ],
+    "scheduler_registration": [],
+    "queue_contract": false,
+    "queue_config_source": {
+      "path": "backend/config/queue.php",
+      "sha256": "19a5fd7e6244332ed4106cdc2a5a50f9d3e81c65cc3430738d6fc68da1f2e951",
+      "deployed_effective_config": "NOT_READ_OR_TESTED_BY_THIS_AGENT",
+      "note": "Source env/default values and local SQLite settings are not deployment MySQL/worker evidence."
+    },
+    "retry": {
+      "tries": null,
+      "timeout": null,
+      "backoff": null,
+      "backoff_method": null,
+      "failed_callback": null
+    },
+    "authorization": {
+      "source_checks": [],
+      "expectation": "Reauthorize at execution and do not rely on UI/menu visibility, initial enqueue authorization, or a feature gate."
+    },
+    "transaction": [],
+    "locks": [],
+    "dispatches": [],
+    "api_ids": [],
+    "unit_ids": [],
+    "execution_preconditions": "EXCLUDED_FROM_LIVE_RUN: demo seeds, migration rehearsal and fixture provisioning must never execute against the running MySQL.",
+    "status": "NOT_TESTED",
+    "runtime_schedule_or_delivery_evidence": "NONE"
+  },
+  {
+    "id": "R26-JOB-0065",
+    "module": "Shared",
+    "class": "App\\Shared\\Commands\\CommandRunner",
+    "source": {
+      "path": "backend/app/Shared/Commands/CommandRunner.php",
+      "sha256": "a5511fecc713d4ad2a24ca7e03da07dd01f399c3574552362a93ad5c26dba9b2",
+      "lines": 87
+    },
+    "type": "APPLICATION_RUNNER_OR_SCHEDULER",
+    "command": null,
+    "signature": null,
+    "entry_points": [
+      {
+        "path": "backend/app/Shared/Commands/CommandRunner.php",
+        "class": "App\\Shared\\Commands\\CommandRunner",
+        "method": "run",
+        "start_line": 41,
+        "end_line": 86
+      }
+    ],
+    "scheduler_registration": [],
+    "queue_contract": false,
+    "queue_config_source": {
+      "path": "backend/config/queue.php",
+      "sha256": "19a5fd7e6244332ed4106cdc2a5a50f9d3e81c65cc3430738d6fc68da1f2e951",
+      "deployed_effective_config": "NOT_READ_OR_TESTED_BY_THIS_AGENT",
+      "note": "Source env/default values and local SQLite settings are not deployment MySQL/worker evidence."
+    },
+    "retry": {
+      "tries": null,
+      "timeout": null,
+      "backoff": null,
+      "backoff_method": null,
+      "failed_callback": null
+    },
+    "authorization": {
+      "source_checks": [],
+      "expectation": "Reauthorize at execution and do not rely on UI/menu visibility, initial enqueue authorization, or a feature gate."
+    },
+    "transaction": [
+      {
+        "line": 59,
+        "marker": "DB::transaction",
+        "path": "backend/app/Shared/Commands/CommandRunner.php",
+        "method": "run"
+      }
+    ],
+    "locks": [],
+    "dispatches": [],
+    "api_ids": [
+      "R26-API-0004",
+      "R26-API-0005",
+      "R26-API-0006",
+      "R26-API-0007",
+      "R26-API-0008",
+      "R26-API-0009",
+      "R26-API-0011",
+      "R26-API-0012",
+      "R26-API-0013",
+      "R26-API-0413",
+      "R26-API-0414",
+      "R26-API-0415",
+      "R26-API-0416",
+      "R26-API-0417",
+      "R26-API-0418",
+      "R26-API-0419",
+      "R26-API-0421",
+      "R26-API-0424",
+      "R26-API-0426",
+      "R26-API-0427",
+      "R26-API-0431",
+      "R26-API-0432",
+      "R26-API-0433",
+      "R26-API-0434",
+      "R26-API-0435",
+      "R26-API-0451",
+      "R26-API-0452",
+      "R26-API-0453",
+      "R26-API-0454",
+      "R26-API-0455",
+      "R26-API-0456",
+      "R26-API-0457",
+      "R26-API-0458",
+      "R26-API-0459",
+      "R26-API-0460",
+      "R26-API-0462",
+      "R26-API-0463",
+      "R26-API-0464",
+      "R26-API-0466",
+      "R26-API-0467",
+      "R26-API-0468",
+      "R26-API-0469",
+      "R26-API-0470",
+      "R26-API-0471",
+      "R26-API-0473",
+      "R26-API-0474",
+      "R26-API-0475",
+      "R26-API-0476",
+      "R26-API-0478",
+      "R26-API-0480",
+      "R26-API-0484",
+      "R26-API-0485",
+      "R26-API-0487",
+      "R26-API-0488",
+      "R26-API-0489",
+      "R26-API-0490",
+      "R26-API-0491",
+      "R26-API-0492",
+      "R26-API-0493",
+      "R26-API-0494",
+      "R26-API-0495",
+      "R26-API-0498",
+      "R26-API-0512",
+      "R26-API-0514",
+      "R26-API-0515",
+      "R26-API-0516",
+      "R26-API-0519",
+      "R26-API-0520",
+      "R26-API-0521",
+      "R26-API-0522",
+      "R26-API-0523",
+      "R26-API-0524",
+      "R26-API-0525",
+      "R26-API-0526",
+      "R26-API-0540",
+      "R26-API-0543",
+      "R26-API-0544",
+      "R26-API-0545",
+      "R26-API-0546",
+      "R26-API-0547",
+      "R26-API-0548",
+      "R26-API-0549",
+      "R26-API-0550",
+      "R26-API-0551",
+      "R26-API-0552",
+      "R26-API-0553",
+      "R26-API-0554",
+      "R26-API-0556",
+      "R26-API-0557",
+      "R26-API-0558",
+      "R26-API-0560",
+      "R26-API-0562",
+      "R26-API-0563",
+      "R26-API-0564",
+      "R26-API-0566",
+      "R26-API-0575",
+      "R26-API-0582",
+      "R26-API-0583",
+      "R26-API-0597",
+      "R26-API-0598",
+      "R26-API-0599",
+      "R26-API-0601",
+      "R26-API-0602",
+      "R26-API-0603",
+      "R26-API-0604",
+      "R26-API-0605",
+      "R26-API-0606",
+      "R26-API-0607",
+      "R26-API-0608",
+      "R26-API-0609",
+      "R26-API-0610",
+      "R26-API-0612",
+      "R26-API-0613",
+      "R26-API-0614",
+      "R26-API-0615",
+      "R26-API-0616",
+      "R26-API-0617",
+      "R26-API-0618",
+      "R26-API-0619",
+      "R26-API-0620",
+      "R26-API-0621",
+      "R26-API-0622",
+      "R26-API-0623",
+      "R26-API-0624",
+      "R26-API-0625",
+      "R26-API-0626",
+      "R26-API-0627",
+      "R26-API-0628",
+      "R26-API-0629",
+      "R26-API-0630",
+      "R26-API-0631",
+      "R26-API-0632",
+      "R26-API-0640",
+      "R26-API-0649"
+    ],
+    "unit_ids": [
+      "R26-BE-1398"
+    ],
+    "execution_preconditions": "NOT_RUN: require isolated synthetic data, approved operator/service actor and effective queue/schedule configuration; no CLI invocation is approved by this inventory.",
+    "status": "NOT_TESTED",
+    "runtime_schedule_or_delivery_evidence": "NONE"
+  }
+]

@@ -1,0 +1,3569 @@
+{
+  "schema_version": 1,
+  "audit": "R26_20261225_feeb236f",
+  "status": "NOT_TESTED",
+  "dynamic_status": "NOT_TESTED",
+  "reviewed_by": "frontend-inventory/time-read",
+  "note": "Standard slots only43root tuples,51actual events+4pure controls=55owners,0models.7source_property_bindings are independent property callbacks, never invented event/control.5associated root supplements and2dirty hosts with source refs only. All external caller chains HUMAN; no product PASS.",
+  "slots": [
+    {
+      "source_path": "frontend/src/shared/ui/BusinessDatePicker.vue",
+      "line": 45,
+      "column": 5,
+      "tag": "el-date-picker",
+      "unit_local_ids": [
+        "CORECTRL-0001",
+        "CORECTRL-0002"
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/shared/ui/BusinessDatePicker.vue",
+          "start_line": 52,
+          "end_line": 52
+        },
+        {
+          "path": "frontend/src/shared/ui/BusinessDatePicker.vue",
+          "start_line": 45,
+          "end_line": 54
+        },
+        {
+          "path": "frontend/src/shared/ui/BusinessDatePicker.vue",
+          "start_line": 6,
+          "end_line": 19
+        },
+        {
+          "path": "frontend/src/shared/ui/BusinessDatePicker.vue",
+          "start_line": 25,
+          "end_line": 40
+        },
+        {
+          "path": "frontend/src/shared/ui/BusinessDatePicker.vue",
+          "start_line": 53,
+          "end_line": 53
+        },
+        {
+          "path": "frontend/src/shared/ui/BusinessDatePicker.vue",
+          "start_line": 12,
+          "end_line": 23
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/time/travel/components/TravelRequestsPanel.vue",
+          "start_line": 339,
+          "end_line": 365
+        }
+      ],
+      "behavior": "event:update:model-value→CORECTRL-0001：emitValue emits only its update:modelValue channel; null becomes empty string and strings remain calendar strings.；event:change→CORECTRL-0002：emitChange independently emits change; null becomes empty string. It does not emit update or call HTTP itself.",
+      "bindings_reviewed": [
+        {
+          "binding": "event:update:model-value",
+          "unit_local_id": "CORECTRL-0001"
+        },
+        {
+          "binding": "event:change",
+          "unit_local_id": "CORECTRL-0002"
+        }
+      ],
+      "supplemental_unit_local_ids": [],
+      "reviewed_by": "frontend-inventory/time-read",
+      "status": "NOT_TESTED",
+      "review_basis": "EXPLICIT_MANUAL_TUPLE_AND_LITERAL_DIRECTIVE_UNIT_TABLE",
+      "caller_chain_status": "HUMAN",
+      "authority_dimensions": {
+        "page_access": "HUMAN",
+        "menu_visible": "HUMAN",
+        "action_execution": "HUMAN",
+        "object_scope": "HUMAN",
+        "field_ceiling": "HUMAN",
+        "company_clock": "HUMAN",
+        "session_http_contract": "HUMAN",
+        "actual_element_plus_browser": "HUMAN"
+      },
+      "external_dependency_boundary": "Every unit/case/map is NOT_TESTED. Local source review and mechanical integrity are not product PASS. External/shared session, HTTP, company-clock, compiled permission/field/scope, generated contract and actual Element Plus/browser chains remain HUMAN. No business HTTP, DB, browser, product gates, source edits, permission edits or historical PASS were used. Actor is separate from explicit/owning employee; no new business SELF, tenant/SaaS, IAM account creation, money floats or algorithm changes."
+    },
+    {
+      "source_path": "frontend/src/shared/ui/BusinessField.vue",
+      "line": 26,
+      "column": 3,
+      "tag": "el-form-item",
+      "unit_local_ids": [
+        "CORECTRL-0003"
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/shared/ui/BusinessField.vue",
+          "start_line": 26,
+          "end_line": 26
+        },
+        {
+          "path": "frontend/src/shared/ui/BusinessField.vue",
+          "start_line": 26,
+          "end_line": 37
+        },
+        {
+          "path": "frontend/src/shared/ui/BusinessField.vue",
+          "start_line": 7,
+          "end_line": 37
+        },
+        {
+          "path": "frontend/src/shared/ui/BusinessField.vue",
+          "start_line": 40,
+          "end_line": 103
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/time/travel/components/TravelRequestDrawer.vue",
+          "start_line": 199,
+          "end_line": 259
+        }
+      ],
+      "behavior": "control→CORECTRL-0003：True ElFormItem forwards label/prop/rules; content slot/help/error remain associated; span2 collapses in compact layout.",
+      "bindings_reviewed": [
+        {
+          "binding": "control",
+          "unit_local_id": "CORECTRL-0003"
+        }
+      ],
+      "supplemental_unit_local_ids": [],
+      "reviewed_by": "frontend-inventory/time-read",
+      "status": "NOT_TESTED",
+      "review_basis": "EXPLICIT_MANUAL_TUPLE_AND_LITERAL_DIRECTIVE_UNIT_TABLE",
+      "caller_chain_status": "HUMAN",
+      "authority_dimensions": {
+        "page_access": "HUMAN",
+        "menu_visible": "HUMAN",
+        "action_execution": "HUMAN",
+        "object_scope": "HUMAN",
+        "field_ceiling": "HUMAN",
+        "company_clock": "HUMAN",
+        "session_http_contract": "HUMAN",
+        "actual_element_plus_browser": "HUMAN"
+      },
+      "external_dependency_boundary": "Every unit/case/map is NOT_TESTED. Local source review and mechanical integrity are not product PASS. External/shared session, HTTP, company-clock, compiled permission/field/scope, generated contract and actual Element Plus/browser chains remain HUMAN. No business HTTP, DB, browser, product gates, source edits, permission edits or historical PASS were used. Actor is separate from explicit/owning employee; no new business SELF, tenant/SaaS, IAM account creation, money floats or algorithm changes."
+    },
+    {
+      "source_path": "frontend/src/shared/ui/BusinessForm.vue",
+      "line": 57,
+      "column": 3,
+      "tag": "el-form",
+      "unit_local_ids": [
+        "CORECTRL-0004"
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/shared/ui/BusinessForm.vue",
+          "start_line": 67,
+          "end_line": 67
+        },
+        {
+          "path": "frontend/src/shared/ui/BusinessForm.vue",
+          "start_line": 57,
+          "end_line": 89
+        },
+        {
+          "path": "frontend/src/shared/ui/BusinessForm.vue",
+          "start_line": 31,
+          "end_line": 47
+        },
+        {
+          "path": "frontend/src/shared/ui/BusinessForm.vue",
+          "start_line": 53,
+          "end_line": 68
+        },
+        {
+          "path": "frontend/src/shared/ui/BusinessForm.vue",
+          "start_line": 92,
+          "end_line": 156
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/time/travel/components/TravelRequestDrawer.vue",
+          "start_line": 187,
+          "end_line": 207
+        },
+        {
+          "path": "frontend/src/modules/time/travel/components/TravelRequestDrawer.vue",
+          "start_line": 265,
+          "end_line": 282
+        }
+      ],
+      "behavior": "event:submit→CORECTRL-0004：@submit.prevent emits submit; it does not invoke exposed validate. disabled/loading are forwarded to form controls, not a replacement for caller validation/busy guard.",
+      "bindings_reviewed": [
+        {
+          "binding": "event:submit",
+          "unit_local_id": "CORECTRL-0004"
+        }
+      ],
+      "supplemental_unit_local_ids": [],
+      "reviewed_by": "frontend-inventory/time-read",
+      "status": "NOT_TESTED",
+      "review_basis": "EXPLICIT_MANUAL_TUPLE_AND_LITERAL_DIRECTIVE_UNIT_TABLE",
+      "caller_chain_status": "HUMAN",
+      "authority_dimensions": {
+        "page_access": "HUMAN",
+        "menu_visible": "HUMAN",
+        "action_execution": "HUMAN",
+        "object_scope": "HUMAN",
+        "field_ceiling": "HUMAN",
+        "company_clock": "HUMAN",
+        "session_http_contract": "HUMAN",
+        "actual_element_plus_browser": "HUMAN"
+      },
+      "external_dependency_boundary": "Every unit/case/map is NOT_TESTED. Local source review and mechanical integrity are not product PASS. External/shared session, HTTP, company-clock, compiled permission/field/scope, generated contract and actual Element Plus/browser chains remain HUMAN. No business HTTP, DB, browser, product gates, source edits, permission edits or historical PASS were used. Actor is separate from explicit/owning employee; no new business SELF, tenant/SaaS, IAM account creation, money floats or algorithm changes."
+    },
+    {
+      "source_path": "frontend/src/shared/ui/BusinessForm.vue",
+      "line": 77,
+      "column": 11,
+      "tag": "button",
+      "unit_local_ids": [
+        "CORECTRL-0005"
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/shared/ui/BusinessForm.vue",
+          "start_line": 77,
+          "end_line": 77
+        },
+        {
+          "path": "frontend/src/shared/ui/BusinessForm.vue",
+          "start_line": 31,
+          "end_line": 34
+        },
+        {
+          "path": "frontend/src/shared/ui/BusinessForm.vue",
+          "start_line": 37,
+          "end_line": 51
+        },
+        {
+          "path": "frontend/src/shared/ui/BusinessForm.vue",
+          "start_line": 71,
+          "end_line": 83
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/time/travel/components/TravelRequestDrawer.vue",
+          "start_line": 187,
+          "end_line": 207
+        },
+        {
+          "path": "frontend/src/modules/time/travel/components/TravelRequestDrawer.vue",
+          "start_line": 265,
+          "end_line": 282
+        }
+      ],
+      "behavior": "event:click→CORECTRL-0005：Nonempty field-error buttons call focusField(field) and emit that field key; no DOM focus or mutation is guaranteed without receiver.",
+      "bindings_reviewed": [
+        {
+          "binding": "event:click",
+          "unit_local_id": "CORECTRL-0005"
+        }
+      ],
+      "supplemental_unit_local_ids": [],
+      "reviewed_by": "frontend-inventory/time-read",
+      "status": "NOT_TESTED",
+      "review_basis": "EXPLICIT_MANUAL_TUPLE_AND_LITERAL_DIRECTIVE_UNIT_TABLE",
+      "caller_chain_status": "HUMAN",
+      "authority_dimensions": {
+        "page_access": "HUMAN",
+        "menu_visible": "HUMAN",
+        "action_execution": "HUMAN",
+        "object_scope": "HUMAN",
+        "field_ceiling": "HUMAN",
+        "company_clock": "HUMAN",
+        "session_http_contract": "HUMAN",
+        "actual_element_plus_browser": "HUMAN"
+      },
+      "external_dependency_boundary": "Every unit/case/map is NOT_TESTED. Local source review and mechanical integrity are not product PASS. External/shared session, HTTP, company-clock, compiled permission/field/scope, generated contract and actual Element Plus/browser chains remain HUMAN. No business HTTP, DB, browser, product gates, source edits, permission edits or historical PASS were used. Actor is separate from explicit/owning employee; no new business SELF, tenant/SaaS, IAM account creation, money floats or algorithm changes."
+    },
+    {
+      "source_path": "frontend/src/shared/ui/FormDialog.vue",
+      "line": 104,
+      "column": 3,
+      "tag": "ElDialog",
+      "unit_local_ids": [
+        "CORECTRL-0006",
+        "CORECTRL-0007"
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/shared/ui/FormDialog.vue",
+          "start_line": 114,
+          "end_line": 114
+        },
+        {
+          "path": "frontend/src/shared/ui/FormDialog.vue",
+          "start_line": 104,
+          "end_line": 146
+        },
+        {
+          "path": "frontend/src/shared/ui/FormDialog.vue",
+          "start_line": 9,
+          "end_line": 39
+        },
+        {
+          "path": "frontend/src/shared/ui/FormDialog.vue",
+          "start_line": 74,
+          "end_line": 89
+        },
+        {
+          "path": "frontend/src/shared/ui/FormDialog.vue",
+          "start_line": 115,
+          "end_line": 115
+        },
+        {
+          "path": "frontend/src/shared/ui/FormDialog.vue",
+          "start_line": 78,
+          "end_line": 100
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/time/travel/components/TravelRequestsPanel.vue",
+          "start_line": 503,
+          "end_line": 525
+        },
+        {
+          "path": "frontend/src/modules/time/travel/components/TravelExpensesPanel.vue",
+          "start_line": 254,
+          "end_line": 288
+        }
+      ],
+      "behavior": "event:open→CORECTRL-0006：Open calls nextTick focusBody and picks first input/textarea/select/button/tabindex descendant; disabled candidates are not filtered here.；event:closed→CORECTRL-0007：Closed restores captured connected HTMLElement only when parent model is closed; unmount clears target.",
+      "bindings_reviewed": [
+        {
+          "binding": "event:open",
+          "unit_local_id": "CORECTRL-0006"
+        },
+        {
+          "binding": "event:closed",
+          "unit_local_id": "CORECTRL-0007"
+        }
+      ],
+      "supplemental_unit_local_ids": [
+        "CORECTRL-0056"
+      ],
+      "reviewed_by": "frontend-inventory/time-read",
+      "status": "NOT_TESTED",
+      "review_basis": "EXPLICIT_MANUAL_TUPLE_AND_LITERAL_DIRECTIVE_UNIT_TABLE",
+      "caller_chain_status": "HUMAN",
+      "authority_dimensions": {
+        "page_access": "HUMAN",
+        "menu_visible": "HUMAN",
+        "action_execution": "HUMAN",
+        "object_scope": "HUMAN",
+        "field_ceiling": "HUMAN",
+        "company_clock": "HUMAN",
+        "session_http_contract": "HUMAN",
+        "actual_element_plus_browser": "HUMAN"
+      },
+      "external_dependency_boundary": "Every unit/case/map is NOT_TESTED. Local source review and mechanical integrity are not product PASS. External/shared session, HTTP, company-clock, compiled permission/field/scope, generated contract and actual Element Plus/browser chains remain HUMAN. No business HTTP, DB, browser, product gates, source edits, permission edits or historical PASS were used. Actor is separate from explicit/owning employee; no new business SELF, tenant/SaaS, IAM account creation, money floats or algorithm changes."
+    },
+    {
+      "source_path": "frontend/src/shared/ui/FormDialog.vue",
+      "line": 124,
+      "column": 13,
+      "tag": "button",
+      "unit_local_ids": [
+        "CORECTRL-0008"
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/shared/ui/FormDialog.vue",
+          "start_line": 124,
+          "end_line": 124
+        },
+        {
+          "path": "frontend/src/shared/ui/FormDialog.vue",
+          "start_line": 124,
+          "end_line": 126
+        },
+        {
+          "path": "frontend/src/shared/ui/FormDialog.vue",
+          "start_line": 34,
+          "end_line": 49
+        },
+        {
+          "path": "frontend/src/shared/ui/FormDialog.vue",
+          "start_line": 118,
+          "end_line": 133
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/time/travel/components/TravelRequestsPanel.vue",
+          "start_line": 503,
+          "end_line": 525
+        },
+        {
+          "path": "frontend/src/modules/time/travel/components/TravelExpensesPanel.vue",
+          "start_line": 254,
+          "end_line": 288
+        }
+      ],
+      "behavior": "event:click→CORECTRL-0008：Inline button independently emits exact field-error-focus; error entries are caller supplied and filtered.",
+      "bindings_reviewed": [
+        {
+          "binding": "event:click",
+          "unit_local_id": "CORECTRL-0008"
+        }
+      ],
+      "supplemental_unit_local_ids": [],
+      "reviewed_by": "frontend-inventory/time-read",
+      "status": "NOT_TESTED",
+      "review_basis": "EXPLICIT_MANUAL_TUPLE_AND_LITERAL_DIRECTIVE_UNIT_TABLE",
+      "caller_chain_status": "HUMAN",
+      "authority_dimensions": {
+        "page_access": "HUMAN",
+        "menu_visible": "HUMAN",
+        "action_execution": "HUMAN",
+        "object_scope": "HUMAN",
+        "field_ceiling": "HUMAN",
+        "company_clock": "HUMAN",
+        "session_http_contract": "HUMAN",
+        "actual_element_plus_browser": "HUMAN"
+      },
+      "external_dependency_boundary": "Every unit/case/map is NOT_TESTED. Local source review and mechanical integrity are not product PASS. External/shared session, HTTP, company-clock, compiled permission/field/scope, generated contract and actual Element Plus/browser chains remain HUMAN. No business HTTP, DB, browser, product gates, source edits, permission edits or historical PASS were used. Actor is separate from explicit/owning employee; no new business SELF, tenant/SaaS, IAM account creation, money floats or algorithm changes."
+    },
+    {
+      "source_path": "frontend/src/shared/ui/FormDialog.vue",
+      "line": 139,
+      "column": 11,
+      "tag": "el-button",
+      "unit_local_ids": [
+        "CORECTRL-0009"
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/shared/ui/FormDialog.vue",
+          "start_line": 139,
+          "end_line": 139
+        },
+        {
+          "path": "frontend/src/shared/ui/FormDialog.vue",
+          "start_line": 9,
+          "end_line": 39
+        },
+        {
+          "path": "frontend/src/shared/ui/FormDialog.vue",
+          "start_line": 52,
+          "end_line": 72
+        },
+        {
+          "path": "frontend/src/shared/ui/FormDialog.vue",
+          "start_line": 136,
+          "end_line": 144
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/time/travel/components/TravelRequestsPanel.vue",
+          "start_line": 503,
+          "end_line": 525
+        },
+        {
+          "path": "frontend/src/modules/time/travel/components/TravelExpensesPanel.vue",
+          "start_line": 254,
+          "end_line": 288
+        }
+      ],
+      "behavior": "event:click→CORECTRL-0009：Default footer requestClose() blocks hidden/pending/already-confirming closes; clean emits model false, dirty opens confirmation/close-request.",
+      "bindings_reviewed": [
+        {
+          "binding": "event:click",
+          "unit_local_id": "CORECTRL-0009"
+        }
+      ],
+      "supplemental_unit_local_ids": [],
+      "reviewed_by": "frontend-inventory/time-read",
+      "status": "NOT_TESTED",
+      "review_basis": "EXPLICIT_MANUAL_TUPLE_AND_LITERAL_DIRECTIVE_UNIT_TABLE",
+      "caller_chain_status": "HUMAN",
+      "authority_dimensions": {
+        "page_access": "HUMAN",
+        "menu_visible": "HUMAN",
+        "action_execution": "HUMAN",
+        "object_scope": "HUMAN",
+        "field_ceiling": "HUMAN",
+        "company_clock": "HUMAN",
+        "session_http_contract": "HUMAN",
+        "actual_element_plus_browser": "HUMAN"
+      },
+      "external_dependency_boundary": "Every unit/case/map is NOT_TESTED. Local source review and mechanical integrity are not product PASS. External/shared session, HTTP, company-clock, compiled permission/field/scope, generated contract and actual Element Plus/browser chains remain HUMAN. No business HTTP, DB, browser, product gates, source edits, permission edits or historical PASS were used. Actor is separate from explicit/owning employee; no new business SELF, tenant/SaaS, IAM account creation, money floats or algorithm changes."
+    },
+    {
+      "source_path": "frontend/src/shared/ui/FormDialog.vue",
+      "line": 140,
+      "column": 11,
+      "tag": "el-button",
+      "unit_local_ids": [
+        "CORECTRL-0010"
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/shared/ui/FormDialog.vue",
+          "start_line": 140,
+          "end_line": 140
+        },
+        {
+          "path": "frontend/src/shared/ui/FormDialog.vue",
+          "start_line": 140,
+          "end_line": 142
+        },
+        {
+          "path": "frontend/src/shared/ui/FormDialog.vue",
+          "start_line": 9,
+          "end_line": 39
+        },
+        {
+          "path": "frontend/src/shared/ui/FormDialog.vue",
+          "start_line": 136,
+          "end_line": 144
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/time/travel/components/TravelRequestsPanel.vue",
+          "start_line": 503,
+          "end_line": 525
+        },
+        {
+          "path": "frontend/src/modules/time/travel/components/TravelExpensesPanel.vue",
+          "start_line": 254,
+          "end_line": 288
+        }
+      ],
+      "behavior": "event:click→CORECTRL-0010：Default confirm button emits confirm; disabled/loading follow confirmLoading. No automatic validation, persistence or model close.",
+      "bindings_reviewed": [
+        {
+          "binding": "event:click",
+          "unit_local_id": "CORECTRL-0010"
+        }
+      ],
+      "supplemental_unit_local_ids": [],
+      "reviewed_by": "frontend-inventory/time-read",
+      "status": "NOT_TESTED",
+      "review_basis": "EXPLICIT_MANUAL_TUPLE_AND_LITERAL_DIRECTIVE_UNIT_TABLE",
+      "caller_chain_status": "HUMAN",
+      "authority_dimensions": {
+        "page_access": "HUMAN",
+        "menu_visible": "HUMAN",
+        "action_execution": "HUMAN",
+        "object_scope": "HUMAN",
+        "field_ceiling": "HUMAN",
+        "company_clock": "HUMAN",
+        "session_http_contract": "HUMAN",
+        "actual_element_plus_browser": "HUMAN"
+      },
+      "external_dependency_boundary": "Every unit/case/map is NOT_TESTED. Local source review and mechanical integrity are not product PASS. External/shared session, HTTP, company-clock, compiled permission/field/scope, generated contract and actual Element Plus/browser chains remain HUMAN. No business HTTP, DB, browser, product gates, source edits, permission edits or historical PASS were used. Actor is separate from explicit/owning employee; no new business SELF, tenant/SaaS, IAM account creation, money floats or algorithm changes."
+    },
+    {
+      "source_path": "frontend/src/shared/ui/FormDialog.vue",
+      "line": 158,
+      "column": 7,
+      "tag": "el-button",
+      "unit_local_ids": [
+        "CORECTRL-0011"
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/shared/ui/FormDialog.vue",
+          "start_line": 158,
+          "end_line": 158
+        },
+        {
+          "path": "frontend/src/shared/ui/FormDialog.vue",
+          "start_line": 69,
+          "end_line": 72
+        },
+        {
+          "path": "frontend/src/shared/ui/FormDialog.vue",
+          "start_line": 148,
+          "end_line": 161
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/time/travel/components/TravelRequestsPanel.vue",
+          "start_line": 503,
+          "end_line": 525
+        },
+        {
+          "path": "frontend/src/modules/time/travel/components/TravelExpensesPanel.vue",
+          "start_line": 254,
+          "end_line": 288
+        }
+      ],
+      "behavior": "event:click→CORECTRL-0011：keepEditing clears dirtyConfirmOpen and invokes done only if passed function; click event is not treated as done callback.",
+      "bindings_reviewed": [
+        {
+          "binding": "event:click",
+          "unit_local_id": "CORECTRL-0011"
+        }
+      ],
+      "supplemental_unit_local_ids": [],
+      "reviewed_by": "frontend-inventory/time-read",
+      "status": "NOT_TESTED",
+      "review_basis": "EXPLICIT_MANUAL_TUPLE_AND_LITERAL_DIRECTIVE_UNIT_TABLE",
+      "caller_chain_status": "HUMAN",
+      "authority_dimensions": {
+        "page_access": "HUMAN",
+        "menu_visible": "HUMAN",
+        "action_execution": "HUMAN",
+        "object_scope": "HUMAN",
+        "field_ceiling": "HUMAN",
+        "company_clock": "HUMAN",
+        "session_http_contract": "HUMAN",
+        "actual_element_plus_browser": "HUMAN"
+      },
+      "external_dependency_boundary": "Every unit/case/map is NOT_TESTED. Local source review and mechanical integrity are not product PASS. External/shared session, HTTP, company-clock, compiled permission/field/scope, generated contract and actual Element Plus/browser chains remain HUMAN. No business HTTP, DB, browser, product gates, source edits, permission edits or historical PASS were used. Actor is separate from explicit/owning employee; no new business SELF, tenant/SaaS, IAM account creation, money floats or algorithm changes."
+    },
+    {
+      "source_path": "frontend/src/shared/ui/FormDialog.vue",
+      "line": 159,
+      "column": 7,
+      "tag": "el-button",
+      "unit_local_ids": [
+        "CORECTRL-0012"
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/shared/ui/FormDialog.vue",
+          "start_line": 159,
+          "end_line": 159
+        },
+        {
+          "path": "frontend/src/shared/ui/FormDialog.vue",
+          "start_line": 63,
+          "end_line": 72
+        },
+        {
+          "path": "frontend/src/shared/ui/FormDialog.vue",
+          "start_line": 148,
+          "end_line": 161
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/time/travel/components/TravelRequestsPanel.vue",
+          "start_line": 503,
+          "end_line": 525
+        },
+        {
+          "path": "frontend/src/modules/time/travel/components/TravelExpensesPanel.vue",
+          "start_line": 254,
+          "end_line": 288
+        }
+      ],
+      "behavior": "event:click→CORECTRL-0012：discardAndClose requires open/not-pending/confirmation; clears dirty dialog then emits parent model false.",
+      "bindings_reviewed": [
+        {
+          "binding": "event:click",
+          "unit_local_id": "CORECTRL-0012"
+        }
+      ],
+      "supplemental_unit_local_ids": [],
+      "reviewed_by": "frontend-inventory/time-read",
+      "status": "NOT_TESTED",
+      "review_basis": "EXPLICIT_MANUAL_TUPLE_AND_LITERAL_DIRECTIVE_UNIT_TABLE",
+      "caller_chain_status": "HUMAN",
+      "authority_dimensions": {
+        "page_access": "HUMAN",
+        "menu_visible": "HUMAN",
+        "action_execution": "HUMAN",
+        "object_scope": "HUMAN",
+        "field_ceiling": "HUMAN",
+        "company_clock": "HUMAN",
+        "session_http_contract": "HUMAN",
+        "actual_element_plus_browser": "HUMAN"
+      },
+      "external_dependency_boundary": "Every unit/case/map is NOT_TESTED. Local source review and mechanical integrity are not product PASS. External/shared session, HTTP, company-clock, compiled permission/field/scope, generated contract and actual Element Plus/browser chains remain HUMAN. No business HTTP, DB, browser, product gates, source edits, permission edits or historical PASS were used. Actor is separate from explicit/owning employee; no new business SELF, tenant/SaaS, IAM account creation, money floats or algorithm changes."
+    },
+    {
+      "source_path": "frontend/src/shared/ui/FormDrawer.vue",
+      "line": 116,
+      "column": 3,
+      "tag": "ElDrawer",
+      "unit_local_ids": [
+        "CORECTRL-0013",
+        "CORECTRL-0014"
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/shared/ui/FormDrawer.vue",
+          "start_line": 126,
+          "end_line": 126
+        },
+        {
+          "path": "frontend/src/shared/ui/FormDrawer.vue",
+          "start_line": 116,
+          "end_line": 158
+        },
+        {
+          "path": "frontend/src/shared/ui/FormDrawer.vue",
+          "start_line": 9,
+          "end_line": 39
+        },
+        {
+          "path": "frontend/src/shared/ui/FormDrawer.vue",
+          "start_line": 77,
+          "end_line": 97
+        },
+        {
+          "path": "frontend/src/shared/ui/FormDrawer.vue",
+          "start_line": 127,
+          "end_line": 127
+        },
+        {
+          "path": "frontend/src/shared/ui/FormDrawer.vue",
+          "start_line": 86,
+          "end_line": 108
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/time/travel/components/TravelRequestDrawer.vue",
+          "start_line": 187,
+          "end_line": 207
+        },
+        {
+          "path": "frontend/src/modules/time/travel/components/TravelRequestDrawer.vue",
+          "start_line": 274,
+          "end_line": 282
+        },
+        {
+          "path": "frontend/src/modules/time/travel/components/TravelRequestsPanel.vue",
+          "start_line": 468,
+          "end_line": 501
+        }
+      ],
+      "behavior": "event:open→CORECTRL-0013：Open nextTick targets enabled input/textarea/select/button or nonnegative eligible tabindex, with preventScroll.；event:closed→CORECTRL-0014：Closed returns focus to captured connected HTMLElement only after parent model false; unmount clears.",
+      "bindings_reviewed": [
+        {
+          "binding": "event:open",
+          "unit_local_id": "CORECTRL-0013"
+        },
+        {
+          "binding": "event:closed",
+          "unit_local_id": "CORECTRL-0014"
+        }
+      ],
+      "supplemental_unit_local_ids": [
+        "CORECTRL-0058"
+      ],
+      "reviewed_by": "frontend-inventory/time-read",
+      "status": "NOT_TESTED",
+      "review_basis": "EXPLICIT_MANUAL_TUPLE_AND_LITERAL_DIRECTIVE_UNIT_TABLE",
+      "caller_chain_status": "HUMAN",
+      "authority_dimensions": {
+        "page_access": "HUMAN",
+        "menu_visible": "HUMAN",
+        "action_execution": "HUMAN",
+        "object_scope": "HUMAN",
+        "field_ceiling": "HUMAN",
+        "company_clock": "HUMAN",
+        "session_http_contract": "HUMAN",
+        "actual_element_plus_browser": "HUMAN"
+      },
+      "external_dependency_boundary": "Every unit/case/map is NOT_TESTED. Local source review and mechanical integrity are not product PASS. External/shared session, HTTP, company-clock, compiled permission/field/scope, generated contract and actual Element Plus/browser chains remain HUMAN. No business HTTP, DB, browser, product gates, source edits, permission edits or historical PASS were used. Actor is separate from explicit/owning employee; no new business SELF, tenant/SaaS, IAM account creation, money floats or algorithm changes."
+    },
+    {
+      "source_path": "frontend/src/shared/ui/FormDrawer.vue",
+      "line": 136,
+      "column": 13,
+      "tag": "button",
+      "unit_local_ids": [
+        "CORECTRL-0015"
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/shared/ui/FormDrawer.vue",
+          "start_line": 136,
+          "end_line": 136
+        },
+        {
+          "path": "frontend/src/shared/ui/FormDrawer.vue",
+          "start_line": 136,
+          "end_line": 138
+        },
+        {
+          "path": "frontend/src/shared/ui/FormDrawer.vue",
+          "start_line": 34,
+          "end_line": 51
+        },
+        {
+          "path": "frontend/src/shared/ui/FormDrawer.vue",
+          "start_line": 110,
+          "end_line": 112
+        },
+        {
+          "path": "frontend/src/shared/ui/FormDrawer.vue",
+          "start_line": 130,
+          "end_line": 145
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/time/travel/components/TravelRequestDrawer.vue",
+          "start_line": 187,
+          "end_line": 207
+        },
+        {
+          "path": "frontend/src/modules/time/travel/components/TravelRequestDrawer.vue",
+          "start_line": 274,
+          "end_line": 282
+        },
+        {
+          "path": "frontend/src/modules/time/travel/components/TravelRequestsPanel.vue",
+          "start_line": 468,
+          "end_line": 501
+        }
+      ],
+      "behavior": "event:click→CORECTRL-0015：Actual summary button calls focusField and emits exact field key; receiver owns actual field focusing.",
+      "bindings_reviewed": [
+        {
+          "binding": "event:click",
+          "unit_local_id": "CORECTRL-0015"
+        }
+      ],
+      "supplemental_unit_local_ids": [],
+      "reviewed_by": "frontend-inventory/time-read",
+      "status": "NOT_TESTED",
+      "review_basis": "EXPLICIT_MANUAL_TUPLE_AND_LITERAL_DIRECTIVE_UNIT_TABLE",
+      "caller_chain_status": "HUMAN",
+      "authority_dimensions": {
+        "page_access": "HUMAN",
+        "menu_visible": "HUMAN",
+        "action_execution": "HUMAN",
+        "object_scope": "HUMAN",
+        "field_ceiling": "HUMAN",
+        "company_clock": "HUMAN",
+        "session_http_contract": "HUMAN",
+        "actual_element_plus_browser": "HUMAN"
+      },
+      "external_dependency_boundary": "Every unit/case/map is NOT_TESTED. Local source review and mechanical integrity are not product PASS. External/shared session, HTTP, company-clock, compiled permission/field/scope, generated contract and actual Element Plus/browser chains remain HUMAN. No business HTTP, DB, browser, product gates, source edits, permission edits or historical PASS were used. Actor is separate from explicit/owning employee; no new business SELF, tenant/SaaS, IAM account creation, money floats or algorithm changes."
+    },
+    {
+      "source_path": "frontend/src/shared/ui/FormDrawer.vue",
+      "line": 151,
+      "column": 11,
+      "tag": "el-button",
+      "unit_local_ids": [
+        "CORECTRL-0016"
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/shared/ui/FormDrawer.vue",
+          "start_line": 151,
+          "end_line": 151
+        },
+        {
+          "path": "frontend/src/shared/ui/FormDrawer.vue",
+          "start_line": 9,
+          "end_line": 39
+        },
+        {
+          "path": "frontend/src/shared/ui/FormDrawer.vue",
+          "start_line": 55,
+          "end_line": 75
+        },
+        {
+          "path": "frontend/src/shared/ui/FormDrawer.vue",
+          "start_line": 148,
+          "end_line": 156
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/time/travel/components/TravelRequestDrawer.vue",
+          "start_line": 187,
+          "end_line": 207
+        },
+        {
+          "path": "frontend/src/modules/time/travel/components/TravelRequestDrawer.vue",
+          "start_line": 274,
+          "end_line": 282
+        },
+        {
+          "path": "frontend/src/modules/time/travel/components/TravelRequestsPanel.vue",
+          "start_line": 468,
+          "end_line": 501
+        }
+      ],
+      "behavior": "event:click→CORECTRL-0016：Default cancel uses requestClose with open/loading/dirty-confirm guards; dirty requires explicit discard.",
+      "bindings_reviewed": [
+        {
+          "binding": "event:click",
+          "unit_local_id": "CORECTRL-0016"
+        }
+      ],
+      "supplemental_unit_local_ids": [],
+      "reviewed_by": "frontend-inventory/time-read",
+      "status": "NOT_TESTED",
+      "review_basis": "EXPLICIT_MANUAL_TUPLE_AND_LITERAL_DIRECTIVE_UNIT_TABLE",
+      "caller_chain_status": "HUMAN",
+      "authority_dimensions": {
+        "page_access": "HUMAN",
+        "menu_visible": "HUMAN",
+        "action_execution": "HUMAN",
+        "object_scope": "HUMAN",
+        "field_ceiling": "HUMAN",
+        "company_clock": "HUMAN",
+        "session_http_contract": "HUMAN",
+        "actual_element_plus_browser": "HUMAN"
+      },
+      "external_dependency_boundary": "Every unit/case/map is NOT_TESTED. Local source review and mechanical integrity are not product PASS. External/shared session, HTTP, company-clock, compiled permission/field/scope, generated contract and actual Element Plus/browser chains remain HUMAN. No business HTTP, DB, browser, product gates, source edits, permission edits or historical PASS were used. Actor is separate from explicit/owning employee; no new business SELF, tenant/SaaS, IAM account creation, money floats or algorithm changes."
+    },
+    {
+      "source_path": "frontend/src/shared/ui/FormDrawer.vue",
+      "line": 152,
+      "column": 11,
+      "tag": "el-button",
+      "unit_local_ids": [
+        "CORECTRL-0017"
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/shared/ui/FormDrawer.vue",
+          "start_line": 152,
+          "end_line": 152
+        },
+        {
+          "path": "frontend/src/shared/ui/FormDrawer.vue",
+          "start_line": 152,
+          "end_line": 154
+        },
+        {
+          "path": "frontend/src/shared/ui/FormDrawer.vue",
+          "start_line": 9,
+          "end_line": 39
+        },
+        {
+          "path": "frontend/src/shared/ui/FormDrawer.vue",
+          "start_line": 148,
+          "end_line": 156
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/time/travel/components/TravelRequestDrawer.vue",
+          "start_line": 187,
+          "end_line": 207
+        },
+        {
+          "path": "frontend/src/modules/time/travel/components/TravelRequestDrawer.vue",
+          "start_line": 274,
+          "end_line": 282
+        },
+        {
+          "path": "frontend/src/modules/time/travel/components/TravelRequestsPanel.vue",
+          "start_line": 468,
+          "end_line": 501
+        }
+      ],
+      "behavior": "event:click→CORECTRL-0017：Fallback confirm emits confirm; disabled combines confirmLoading and confirmDisabled, unlike dialog's loading-only guard.",
+      "bindings_reviewed": [
+        {
+          "binding": "event:click",
+          "unit_local_id": "CORECTRL-0017"
+        }
+      ],
+      "supplemental_unit_local_ids": [],
+      "reviewed_by": "frontend-inventory/time-read",
+      "status": "NOT_TESTED",
+      "review_basis": "EXPLICIT_MANUAL_TUPLE_AND_LITERAL_DIRECTIVE_UNIT_TABLE",
+      "caller_chain_status": "HUMAN",
+      "authority_dimensions": {
+        "page_access": "HUMAN",
+        "menu_visible": "HUMAN",
+        "action_execution": "HUMAN",
+        "object_scope": "HUMAN",
+        "field_ceiling": "HUMAN",
+        "company_clock": "HUMAN",
+        "session_http_contract": "HUMAN",
+        "actual_element_plus_browser": "HUMAN"
+      },
+      "external_dependency_boundary": "Every unit/case/map is NOT_TESTED. Local source review and mechanical integrity are not product PASS. External/shared session, HTTP, company-clock, compiled permission/field/scope, generated contract and actual Element Plus/browser chains remain HUMAN. No business HTTP, DB, browser, product gates, source edits, permission edits or historical PASS were used. Actor is separate from explicit/owning employee; no new business SELF, tenant/SaaS, IAM account creation, money floats or algorithm changes."
+    },
+    {
+      "source_path": "frontend/src/shared/ui/FormDrawer.vue",
+      "line": 170,
+      "column": 7,
+      "tag": "el-button",
+      "unit_local_ids": [
+        "CORECTRL-0018"
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/shared/ui/FormDrawer.vue",
+          "start_line": 170,
+          "end_line": 170
+        },
+        {
+          "path": "frontend/src/shared/ui/FormDrawer.vue",
+          "start_line": 72,
+          "end_line": 75
+        },
+        {
+          "path": "frontend/src/shared/ui/FormDrawer.vue",
+          "start_line": 160,
+          "end_line": 173
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/time/travel/components/TravelRequestDrawer.vue",
+          "start_line": 187,
+          "end_line": 207
+        },
+        {
+          "path": "frontend/src/modules/time/travel/components/TravelRequestDrawer.vue",
+          "start_line": 274,
+          "end_line": 282
+        },
+        {
+          "path": "frontend/src/modules/time/travel/components/TravelRequestsPanel.vue",
+          "start_line": 468,
+          "end_line": 501
+        }
+      ],
+      "behavior": "event:click→CORECTRL-0018：keepEditing clears only dirty-confirm state, calling done only when function.",
+      "bindings_reviewed": [
+        {
+          "binding": "event:click",
+          "unit_local_id": "CORECTRL-0018"
+        }
+      ],
+      "supplemental_unit_local_ids": [],
+      "reviewed_by": "frontend-inventory/time-read",
+      "status": "NOT_TESTED",
+      "review_basis": "EXPLICIT_MANUAL_TUPLE_AND_LITERAL_DIRECTIVE_UNIT_TABLE",
+      "caller_chain_status": "HUMAN",
+      "authority_dimensions": {
+        "page_access": "HUMAN",
+        "menu_visible": "HUMAN",
+        "action_execution": "HUMAN",
+        "object_scope": "HUMAN",
+        "field_ceiling": "HUMAN",
+        "company_clock": "HUMAN",
+        "session_http_contract": "HUMAN",
+        "actual_element_plus_browser": "HUMAN"
+      },
+      "external_dependency_boundary": "Every unit/case/map is NOT_TESTED. Local source review and mechanical integrity are not product PASS. External/shared session, HTTP, company-clock, compiled permission/field/scope, generated contract and actual Element Plus/browser chains remain HUMAN. No business HTTP, DB, browser, product gates, source edits, permission edits or historical PASS were used. Actor is separate from explicit/owning employee; no new business SELF, tenant/SaaS, IAM account creation, money floats or algorithm changes."
+    },
+    {
+      "source_path": "frontend/src/shared/ui/FormDrawer.vue",
+      "line": 171,
+      "column": 7,
+      "tag": "el-button",
+      "unit_local_ids": [
+        "CORECTRL-0019"
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/shared/ui/FormDrawer.vue",
+          "start_line": 171,
+          "end_line": 171
+        },
+        {
+          "path": "frontend/src/shared/ui/FormDrawer.vue",
+          "start_line": 66,
+          "end_line": 75
+        },
+        {
+          "path": "frontend/src/shared/ui/FormDrawer.vue",
+          "start_line": 160,
+          "end_line": 173
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/time/travel/components/TravelRequestDrawer.vue",
+          "start_line": 187,
+          "end_line": 207
+        },
+        {
+          "path": "frontend/src/modules/time/travel/components/TravelRequestDrawer.vue",
+          "start_line": 274,
+          "end_line": 282
+        },
+        {
+          "path": "frontend/src/modules/time/travel/components/TravelRequestsPanel.vue",
+          "start_line": 468,
+          "end_line": 501
+        }
+      ],
+      "behavior": "event:click→CORECTRL-0019：Discard guards open/loading/confirmation; clears dirty state then emits parent model false.",
+      "bindings_reviewed": [
+        {
+          "binding": "event:click",
+          "unit_local_id": "CORECTRL-0019"
+        }
+      ],
+      "supplemental_unit_local_ids": [],
+      "reviewed_by": "frontend-inventory/time-read",
+      "status": "NOT_TESTED",
+      "review_basis": "EXPLICIT_MANUAL_TUPLE_AND_LITERAL_DIRECTIVE_UNIT_TABLE",
+      "caller_chain_status": "HUMAN",
+      "authority_dimensions": {
+        "page_access": "HUMAN",
+        "menu_visible": "HUMAN",
+        "action_execution": "HUMAN",
+        "object_scope": "HUMAN",
+        "field_ceiling": "HUMAN",
+        "company_clock": "HUMAN",
+        "session_http_contract": "HUMAN",
+        "actual_element_plus_browser": "HUMAN"
+      },
+      "external_dependency_boundary": "Every unit/case/map is NOT_TESTED. Local source review and mechanical integrity are not product PASS. External/shared session, HTTP, company-clock, compiled permission/field/scope, generated contract and actual Element Plus/browser chains remain HUMAN. No business HTTP, DB, browser, product gates, source edits, permission edits or historical PASS were used. Actor is separate from explicit/owning employee; no new business SELF, tenant/SaaS, IAM account creation, money floats or algorithm changes."
+    },
+    {
+      "source_path": "frontend/src/shared/ui/NavigationTabs.vue",
+      "line": 66,
+      "column": 9,
+      "tag": "el-button",
+      "unit_local_ids": [
+        "CORECTRL-0020",
+        "CORECTRL-0021",
+        "CORECTRL-0022"
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/shared/ui/NavigationTabs.vue",
+          "start_line": 73,
+          "end_line": 73
+        },
+        {
+          "path": "frontend/src/shared/ui/NavigationTabs.vue",
+          "start_line": 66,
+          "end_line": 78
+        },
+        {
+          "path": "frontend/src/shared/ui/NavigationTabs.vue",
+          "start_line": 17,
+          "end_line": 29
+        },
+        {
+          "path": "frontend/src/shared/ui/NavigationTabs.vue",
+          "start_line": 52,
+          "end_line": 54
+        },
+        {
+          "path": "frontend/src/shared/ui/NavigationTabs.vue",
+          "start_line": 74,
+          "end_line": 74
+        },
+        {
+          "path": "frontend/src/shared/ui/NavigationTabs.vue",
+          "start_line": 6,
+          "end_line": 15
+        },
+        {
+          "path": "frontend/src/shared/ui/NavigationTabs.vue",
+          "start_line": 75,
+          "end_line": 75
+        },
+        {
+          "path": "frontend/src/shared/ui/NavigationTabs.vue",
+          "start_line": 17,
+          "end_line": 54
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/layouts/AppShell.vue",
+          "start_line": 301,
+          "end_line": 317
+        },
+        {
+          "path": "frontend/src/layouts/AppShell.vue",
+          "start_line": 463,
+          "end_line": 469
+        }
+      ],
+      "behavior": "event:vue:mounted→CORECTRL-0020：setTabRef stores only instanceof HTMLButtonElement; TypeScript cast does not convert component hook payload/VNode to a DOM button.；event:click→CORECTRL-0021：Click directly emits activate(tab.key), not activate() helper; no explicit nextTick focus from this handler.；event:keydown→CORECTRL-0022：Left/right wrap, Home/End choose next tab, prevent default then emit through activate and conditionally focus stored DOM ref; unsupported key ignored.",
+      "bindings_reviewed": [
+        {
+          "binding": "event:vue:mounted",
+          "unit_local_id": "CORECTRL-0020"
+        },
+        {
+          "binding": "event:click",
+          "unit_local_id": "CORECTRL-0021"
+        },
+        {
+          "binding": "event:keydown",
+          "unit_local_id": "CORECTRL-0022"
+        }
+      ],
+      "supplemental_unit_local_ids": [],
+      "reviewed_by": "frontend-inventory/time-read",
+      "status": "NOT_TESTED",
+      "review_basis": "EXPLICIT_MANUAL_TUPLE_AND_LITERAL_DIRECTIVE_UNIT_TABLE",
+      "caller_chain_status": "HUMAN",
+      "authority_dimensions": {
+        "page_access": "HUMAN",
+        "menu_visible": "HUMAN",
+        "action_execution": "HUMAN",
+        "object_scope": "HUMAN",
+        "field_ceiling": "HUMAN",
+        "company_clock": "HUMAN",
+        "session_http_contract": "HUMAN",
+        "actual_element_plus_browser": "HUMAN"
+      },
+      "external_dependency_boundary": "Every unit/case/map is NOT_TESTED. Local source review and mechanical integrity are not product PASS. External/shared session, HTTP, company-clock, compiled permission/field/scope, generated contract and actual Element Plus/browser chains remain HUMAN. No business HTTP, DB, browser, product gates, source edits, permission edits or historical PASS were used. Actor is separate from explicit/owning employee; no new business SELF, tenant/SaaS, IAM account creation, money floats or algorithm changes."
+    },
+    {
+      "source_path": "frontend/src/shared/ui/NavigationTabs.vue",
+      "line": 79,
+      "column": 9,
+      "tag": "el-button",
+      "unit_local_ids": [
+        "CORECTRL-0023"
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/shared/ui/NavigationTabs.vue",
+          "start_line": 85,
+          "end_line": 85
+        },
+        {
+          "path": "frontend/src/shared/ui/NavigationTabs.vue",
+          "start_line": 79,
+          "end_line": 88
+        },
+        {
+          "path": "frontend/src/shared/ui/NavigationTabs.vue",
+          "start_line": 6,
+          "end_line": 15
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/layouts/AppShell.vue",
+          "start_line": 301,
+          "end_line": 317
+        },
+        {
+          "path": "frontend/src/layouts/AppShell.vue",
+          "start_line": 463,
+          "end_line": 469
+        }
+      ],
+      "behavior": "event:click→CORECTRL-0023：Conditional close button emits close(tab.key) with click.stop; it does not emit activation or authorize navigation.",
+      "bindings_reviewed": [
+        {
+          "binding": "event:click",
+          "unit_local_id": "CORECTRL-0023"
+        }
+      ],
+      "supplemental_unit_local_ids": [],
+      "reviewed_by": "frontend-inventory/time-read",
+      "status": "NOT_TESTED",
+      "review_basis": "EXPLICIT_MANUAL_TUPLE_AND_LITERAL_DIRECTIVE_UNIT_TABLE",
+      "caller_chain_status": "HUMAN",
+      "authority_dimensions": {
+        "page_access": "HUMAN",
+        "menu_visible": "HUMAN",
+        "action_execution": "HUMAN",
+        "object_scope": "HUMAN",
+        "field_ceiling": "HUMAN",
+        "company_clock": "HUMAN",
+        "session_http_contract": "HUMAN",
+        "actual_element_plus_browser": "HUMAN"
+      },
+      "external_dependency_boundary": "Every unit/case/map is NOT_TESTED. Local source review and mechanical integrity are not product PASS. External/shared session, HTTP, company-clock, compiled permission/field/scope, generated contract and actual Element Plus/browser chains remain HUMAN. No business HTTP, DB, browser, product gates, source edits, permission edits or historical PASS were used. Actor is separate from explicit/owning employee; no new business SELF, tenant/SaaS, IAM account creation, money floats or algorithm changes."
+    },
+    {
+      "source_path": "frontend/src/shared/ui/NavigationTabs.vue",
+      "line": 91,
+      "column": 5,
+      "tag": "el-button",
+      "unit_local_ids": [
+        "CORECTRL-0024"
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/shared/ui/NavigationTabs.vue",
+          "start_line": 96,
+          "end_line": 96
+        },
+        {
+          "path": "frontend/src/shared/ui/NavigationTabs.vue",
+          "start_line": 91,
+          "end_line": 99
+        },
+        {
+          "path": "frontend/src/shared/ui/NavigationTabs.vue",
+          "start_line": 6,
+          "end_line": 15
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/layouts/AppShell.vue",
+          "start_line": 301,
+          "end_line": 317
+        },
+        {
+          "path": "frontend/src/layouts/AppShell.vue",
+          "start_line": 463,
+          "end_line": 469
+        }
+      ],
+      "behavior": "event:click→CORECTRL-0024：Refresh emits refresh with no payload; AppShell evicts only nonnull active cache key.",
+      "bindings_reviewed": [
+        {
+          "binding": "event:click",
+          "unit_local_id": "CORECTRL-0024"
+        }
+      ],
+      "supplemental_unit_local_ids": [],
+      "reviewed_by": "frontend-inventory/time-read",
+      "status": "NOT_TESTED",
+      "review_basis": "EXPLICIT_MANUAL_TUPLE_AND_LITERAL_DIRECTIVE_UNIT_TABLE",
+      "caller_chain_status": "HUMAN",
+      "authority_dimensions": {
+        "page_access": "HUMAN",
+        "menu_visible": "HUMAN",
+        "action_execution": "HUMAN",
+        "object_scope": "HUMAN",
+        "field_ceiling": "HUMAN",
+        "company_clock": "HUMAN",
+        "session_http_contract": "HUMAN",
+        "actual_element_plus_browser": "HUMAN"
+      },
+      "external_dependency_boundary": "Every unit/case/map is NOT_TESTED. Local source review and mechanical integrity are not product PASS. External/shared session, HTTP, company-clock, compiled permission/field/scope, generated contract and actual Element Plus/browser chains remain HUMAN. No business HTTP, DB, browser, product gates, source edits, permission edits or historical PASS were used. Actor is separate from explicit/owning employee; no new business SELF, tenant/SaaS, IAM account creation, money floats or algorithm changes."
+    },
+    {
+      "source_path": "frontend/src/shared/ui/PageShell.vue",
+      "line": 98,
+      "column": 7,
+      "tag": "el-button",
+      "unit_local_ids": [
+        "CORECTRL-0025"
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/shared/ui/PageShell.vue",
+          "start_line": 98,
+          "end_line": 98
+        },
+        {
+          "path": "frontend/src/shared/ui/PageShell.vue",
+          "start_line": 6,
+          "end_line": 53
+        },
+        {
+          "path": "frontend/src/shared/ui/PageShell.vue",
+          "start_line": 93,
+          "end_line": 99
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/time/travel/pages/TravelWorkspacePage.vue",
+          "start_line": 114,
+          "end_line": 141
+        }
+      ],
+      "behavior": "event:click→CORECTRL-0025：Error state retry emits retry only; supplied request ID/copy remain caller owned and no internal HTTP.",
+      "bindings_reviewed": [
+        {
+          "binding": "event:click",
+          "unit_local_id": "CORECTRL-0025"
+        }
+      ],
+      "supplemental_unit_local_ids": [],
+      "reviewed_by": "frontend-inventory/time-read",
+      "status": "NOT_TESTED",
+      "review_basis": "EXPLICIT_MANUAL_TUPLE_AND_LITERAL_DIRECTIVE_UNIT_TABLE",
+      "caller_chain_status": "HUMAN",
+      "authority_dimensions": {
+        "page_access": "HUMAN",
+        "menu_visible": "HUMAN",
+        "action_execution": "HUMAN",
+        "object_scope": "HUMAN",
+        "field_ceiling": "HUMAN",
+        "company_clock": "HUMAN",
+        "session_http_contract": "HUMAN",
+        "actual_element_plus_browser": "HUMAN"
+      },
+      "external_dependency_boundary": "Every unit/case/map is NOT_TESTED. Local source review and mechanical integrity are not product PASS. External/shared session, HTTP, company-clock, compiled permission/field/scope, generated contract and actual Element Plus/browser chains remain HUMAN. No business HTTP, DB, browser, product gates, source edits, permission edits or historical PASS were used. Actor is separate from explicit/owning employee; no new business SELF, tenant/SaaS, IAM account creation, money floats or algorithm changes."
+    },
+    {
+      "source_path": "frontend/src/shared/ui/PageShell.vue",
+      "line": 105,
+      "column": 7,
+      "tag": "el-button",
+      "unit_local_ids": [
+        "CORECTRL-0026"
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/shared/ui/PageShell.vue",
+          "start_line": 105,
+          "end_line": 105
+        },
+        {
+          "path": "frontend/src/shared/ui/PageShell.vue",
+          "start_line": 6,
+          "end_line": 53
+        },
+        {
+          "path": "frontend/src/shared/ui/PageShell.vue",
+          "start_line": 101,
+          "end_line": 106
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/time/travel/pages/TravelWorkspacePage.vue",
+          "start_line": 114,
+          "end_line": 141
+        }
+      ],
+      "behavior": "event:click→CORECTRL-0026：Forbidden fallback emits go-back; not a local permission evaluator or automatic router fallback.",
+      "bindings_reviewed": [
+        {
+          "binding": "event:click",
+          "unit_local_id": "CORECTRL-0026"
+        }
+      ],
+      "supplemental_unit_local_ids": [],
+      "reviewed_by": "frontend-inventory/time-read",
+      "status": "NOT_TESTED",
+      "review_basis": "EXPLICIT_MANUAL_TUPLE_AND_LITERAL_DIRECTIVE_UNIT_TABLE",
+      "caller_chain_status": "HUMAN",
+      "authority_dimensions": {
+        "page_access": "HUMAN",
+        "menu_visible": "HUMAN",
+        "action_execution": "HUMAN",
+        "object_scope": "HUMAN",
+        "field_ceiling": "HUMAN",
+        "company_clock": "HUMAN",
+        "session_http_contract": "HUMAN",
+        "actual_element_plus_browser": "HUMAN"
+      },
+      "external_dependency_boundary": "Every unit/case/map is NOT_TESTED. Local source review and mechanical integrity are not product PASS. External/shared session, HTTP, company-clock, compiled permission/field/scope, generated contract and actual Element Plus/browser chains remain HUMAN. No business HTTP, DB, browser, product gates, source edits, permission edits or historical PASS were used. Actor is separate from explicit/owning employee; no new business SELF, tenant/SaaS, IAM account creation, money floats or algorithm changes."
+    },
+    {
+      "source_path": "frontend/src/shared/ui/pickers/CasePicker.vue",
+      "line": 144,
+      "column": 5,
+      "tag": "el-select",
+      "unit_local_ids": [
+        "CORECTRL-0027",
+        "CORECTRL-0028"
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/shared/ui/pickers/CasePicker.vue",
+          "start_line": 153,
+          "end_line": 153
+        },
+        {
+          "path": "frontend/src/shared/ui/pickers/CasePicker.vue",
+          "start_line": 144,
+          "end_line": 169
+        },
+        {
+          "path": "frontend/src/shared/ui/pickers/CasePicker.vue",
+          "start_line": 5,
+          "end_line": 19
+        },
+        {
+          "path": "frontend/src/shared/ui/pickers/CasePicker.vue",
+          "start_line": 80,
+          "end_line": 114
+        },
+        {
+          "path": "frontend/src/shared/ui/pickers/CasePicker.vue",
+          "start_line": 126,
+          "end_line": 139
+        },
+        {
+          "path": "frontend/src/shared/ui/pickers/lookups.ts",
+          "start_line": 343,
+          "end_line": 371
+        },
+        {
+          "path": "frontend/src/shared/ui/pickers/lookups.ts",
+          "start_line": 423,
+          "end_line": 428
+        },
+        {
+          "path": "frontend/src/shared/ui/pickers/CasePicker.vue",
+          "start_line": 154,
+          "end_line": 154
+        },
+        {
+          "path": "frontend/src/shared/ui/pickers/CasePicker.vue",
+          "start_line": 17,
+          "end_line": 19
+        },
+        {
+          "path": "frontend/src/shared/ui/pickers/CasePicker.vue",
+          "start_line": 37,
+          "end_line": 55
+        },
+        {
+          "path": "frontend/src/shared/ui/pickers/CasePicker.vue",
+          "start_line": 130,
+          "end_line": 135
+        },
+        {
+          "path": "frontend/src/shared/ui/pickers/CasePicker.vue",
+          "start_line": 144,
+          "end_line": 170
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/RoleScopeEditor.vue",
+          "start_line": 34,
+          "end_line": 53
+        },
+        {
+          "path": "frontend/src/modules/platform/components/RoleScopeEditor.vue",
+          "start_line": 104,
+          "end_line": 112
+        }
+      ],
+      "behavior": "event:visible-change→CORECTRL-0027：Only visible true calls lazy ensureLoaded; first50 and latest sequence own rows/error/busy; closing does not fetch.；event:update:model-value→CORECTRL-0028：emitValue maps null or unsafe/nonpositive integer to null; positive safe integer is emitted. Unknown option is disabled by UI, not an invented model binding.",
+      "bindings_reviewed": [
+        {
+          "binding": "event:visible-change",
+          "unit_local_id": "CORECTRL-0027"
+        },
+        {
+          "binding": "event:update:model-value",
+          "unit_local_id": "CORECTRL-0028"
+        }
+      ],
+      "supplemental_unit_local_ids": [],
+      "reviewed_by": "frontend-inventory/time-read",
+      "status": "NOT_TESTED",
+      "review_basis": "EXPLICIT_MANUAL_TUPLE_AND_LITERAL_DIRECTIVE_UNIT_TABLE",
+      "caller_chain_status": "HUMAN",
+      "authority_dimensions": {
+        "page_access": "HUMAN",
+        "menu_visible": "HUMAN",
+        "action_execution": "HUMAN",
+        "object_scope": "HUMAN",
+        "field_ceiling": "HUMAN",
+        "company_clock": "HUMAN",
+        "session_http_contract": "HUMAN",
+        "actual_element_plus_browser": "HUMAN"
+      },
+      "external_dependency_boundary": "Every unit/case/map is NOT_TESTED. Local source review and mechanical integrity are not product PASS. External/shared session, HTTP, company-clock, compiled permission/field/scope, generated contract and actual Element Plus/browser chains remain HUMAN. No business HTTP, DB, browser, product gates, source edits, permission edits or historical PASS were used. Actor is separate from explicit/owning employee; no new business SELF, tenant/SaaS, IAM account creation, money floats or algorithm changes."
+    },
+    {
+      "source_path": "frontend/src/shared/ui/pickers/CasePicker.vue",
+      "line": 173,
+      "column": 7,
+      "tag": "el-button",
+      "unit_local_ids": [
+        "CORECTRL-0029"
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/shared/ui/pickers/CasePicker.vue",
+          "start_line": 173,
+          "end_line": 173
+        },
+        {
+          "path": "frontend/src/shared/ui/pickers/CasePicker.vue",
+          "start_line": 80,
+          "end_line": 124
+        },
+        {
+          "path": "frontend/src/shared/ui/pickers/CasePicker.vue",
+          "start_line": 171,
+          "end_line": 185
+        },
+        {
+          "path": "frontend/src/shared/ui/pickers/lookups.ts",
+          "start_line": 343,
+          "end_line": 371
+        },
+        {
+          "path": "frontend/src/shared/ui/pickers/lookups.ts",
+          "start_line": 423,
+          "end_line": 428
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/RoleScopeEditor.vue",
+          "start_line": 34,
+          "end_line": 53
+        },
+        {
+          "path": "frontend/src/modules/platform/components/RoleScopeEditor.vue",
+          "start_line": 104,
+          "end_line": 112
+        }
+      ],
+      "behavior": "event:click→CORECTRL-0029：Retry exists only error===error, disabled while loading; empty list reloads first page, otherwise retries next page.",
+      "bindings_reviewed": [
+        {
+          "binding": "event:click",
+          "unit_local_id": "CORECTRL-0029"
+        }
+      ],
+      "supplemental_unit_local_ids": [],
+      "reviewed_by": "frontend-inventory/time-read",
+      "status": "NOT_TESTED",
+      "review_basis": "EXPLICIT_MANUAL_TUPLE_AND_LITERAL_DIRECTIVE_UNIT_TABLE",
+      "caller_chain_status": "HUMAN",
+      "authority_dimensions": {
+        "page_access": "HUMAN",
+        "menu_visible": "HUMAN",
+        "action_execution": "HUMAN",
+        "object_scope": "HUMAN",
+        "field_ceiling": "HUMAN",
+        "company_clock": "HUMAN",
+        "session_http_contract": "HUMAN",
+        "actual_element_plus_browser": "HUMAN"
+      },
+      "external_dependency_boundary": "Every unit/case/map is NOT_TESTED. Local source review and mechanical integrity are not product PASS. External/shared session, HTTP, company-clock, compiled permission/field/scope, generated contract and actual Element Plus/browser chains remain HUMAN. No business HTTP, DB, browser, product gates, source edits, permission edits or historical PASS were used. Actor is separate from explicit/owning employee; no new business SELF, tenant/SaaS, IAM account creation, money floats or algorithm changes."
+    },
+    {
+      "source_path": "frontend/src/shared/ui/pickers/CasePicker.vue",
+      "line": 177,
+      "column": 5,
+      "tag": "el-button",
+      "unit_local_ids": [
+        "CORECTRL-0030"
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/shared/ui/pickers/CasePicker.vue",
+          "start_line": 182,
+          "end_line": 182
+        },
+        {
+          "path": "frontend/src/shared/ui/pickers/CasePicker.vue",
+          "start_line": 177,
+          "end_line": 185
+        },
+        {
+          "path": "frontend/src/shared/ui/pickers/CasePicker.vue",
+          "start_line": 21,
+          "end_line": 35
+        },
+        {
+          "path": "frontend/src/shared/ui/pickers/CasePicker.vue",
+          "start_line": 80,
+          "end_line": 119
+        },
+        {
+          "path": "frontend/src/shared/ui/pickers/lookups.ts",
+          "start_line": 343,
+          "end_line": 371
+        },
+        {
+          "path": "frontend/src/shared/ui/pickers/lookups.ts",
+          "start_line": 423,
+          "end_line": 428
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/RoleScopeEditor.vue",
+          "start_line": 34,
+          "end_line": 53
+        },
+        {
+          "path": "frontend/src/modules/platform/components/RoleScopeEditor.vue",
+          "start_line": 104,
+          "end_line": 112
+        }
+      ],
+      "behavior": "event:click→CORECTRL-0030：canLoadMore gates next page; Map dedup retains prior rows, loading-more guard prevents another current append.",
+      "bindings_reviewed": [
+        {
+          "binding": "event:click",
+          "unit_local_id": "CORECTRL-0030"
+        }
+      ],
+      "supplemental_unit_local_ids": [],
+      "reviewed_by": "frontend-inventory/time-read",
+      "status": "NOT_TESTED",
+      "review_basis": "EXPLICIT_MANUAL_TUPLE_AND_LITERAL_DIRECTIVE_UNIT_TABLE",
+      "caller_chain_status": "HUMAN",
+      "authority_dimensions": {
+        "page_access": "HUMAN",
+        "menu_visible": "HUMAN",
+        "action_execution": "HUMAN",
+        "object_scope": "HUMAN",
+        "field_ceiling": "HUMAN",
+        "company_clock": "HUMAN",
+        "session_http_contract": "HUMAN",
+        "actual_element_plus_browser": "HUMAN"
+      },
+      "external_dependency_boundary": "Every unit/case/map is NOT_TESTED. Local source review and mechanical integrity are not product PASS. External/shared session, HTTP, company-clock, compiled permission/field/scope, generated contract and actual Element Plus/browser chains remain HUMAN. No business HTTP, DB, browser, product gates, source edits, permission edits or historical PASS were used. Actor is separate from explicit/owning employee; no new business SELF, tenant/SaaS, IAM account creation, money floats or algorithm changes."
+    },
+    {
+      "source_path": "frontend/src/shared/ui/pickers/ContractPicker.vue",
+      "line": 102,
+      "column": 5,
+      "tag": "el-select",
+      "unit_local_ids": [
+        "CORECTRL-0031",
+        "CORECTRL-0032"
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/shared/ui/pickers/ContractPicker.vue",
+          "start_line": 110,
+          "end_line": 110
+        },
+        {
+          "path": "frontend/src/shared/ui/pickers/ContractPicker.vue",
+          "start_line": 102,
+          "end_line": 126
+        },
+        {
+          "path": "frontend/src/shared/ui/pickers/ContractPicker.vue",
+          "start_line": 5,
+          "end_line": 15
+        },
+        {
+          "path": "frontend/src/shared/ui/pickers/ContractPicker.vue",
+          "start_line": 47,
+          "end_line": 97
+        },
+        {
+          "path": "frontend/src/shared/ui/pickers/lookups.ts",
+          "start_line": 267,
+          "end_line": 293
+        },
+        {
+          "path": "frontend/src/shared/ui/pickers/lookups.ts",
+          "start_line": 423,
+          "end_line": 428
+        },
+        {
+          "path": "frontend/src/shared/ui/pickers/ContractPicker.vue",
+          "start_line": 111,
+          "end_line": 111
+        },
+        {
+          "path": "frontend/src/shared/ui/pickers/ContractPicker.vue",
+          "start_line": 15,
+          "end_line": 45
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/payroll/components/PayrollConfigPanel.vue",
+          "start_line": 773,
+          "end_line": 790
+        }
+      ],
+      "behavior": "event:visible-change→CORECTRL-0031：Open lazily lists selected employment's contract versions; null employment disables/no load, employee+sequence guards stale results.；event:update:model-value→CORECTRL-0032：Inline update forwards native value, with unknown disabled option; no positive-ID sanitizer or new ownership validation is invented.",
+      "bindings_reviewed": [
+        {
+          "binding": "event:visible-change",
+          "unit_local_id": "CORECTRL-0031"
+        },
+        {
+          "binding": "event:update:model-value",
+          "unit_local_id": "CORECTRL-0032"
+        }
+      ],
+      "supplemental_unit_local_ids": [],
+      "reviewed_by": "frontend-inventory/time-read",
+      "status": "NOT_TESTED",
+      "review_basis": "EXPLICIT_MANUAL_TUPLE_AND_LITERAL_DIRECTIVE_UNIT_TABLE",
+      "caller_chain_status": "HUMAN",
+      "authority_dimensions": {
+        "page_access": "HUMAN",
+        "menu_visible": "HUMAN",
+        "action_execution": "HUMAN",
+        "object_scope": "HUMAN",
+        "field_ceiling": "HUMAN",
+        "company_clock": "HUMAN",
+        "session_http_contract": "HUMAN",
+        "actual_element_plus_browser": "HUMAN"
+      },
+      "external_dependency_boundary": "Every unit/case/map is NOT_TESTED. Local source review and mechanical integrity are not product PASS. External/shared session, HTTP, company-clock, compiled permission/field/scope, generated contract and actual Element Plus/browser chains remain HUMAN. No business HTTP, DB, browser, product gates, source edits, permission edits or historical PASS were used. Actor is separate from explicit/owning employee; no new business SELF, tenant/SaaS, IAM account creation, money floats or algorithm changes."
+    },
+    {
+      "source_path": "frontend/src/shared/ui/pickers/ContractPicker.vue",
+      "line": 129,
+      "column": 7,
+      "tag": "el-button",
+      "unit_local_ids": [
+        "CORECTRL-0033"
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/shared/ui/pickers/ContractPicker.vue",
+          "start_line": 129,
+          "end_line": 129
+        },
+        {
+          "path": "frontend/src/shared/ui/pickers/ContractPicker.vue",
+          "start_line": 47,
+          "end_line": 68
+        },
+        {
+          "path": "frontend/src/shared/ui/pickers/ContractPicker.vue",
+          "start_line": 127,
+          "end_line": 136
+        },
+        {
+          "path": "frontend/src/shared/ui/pickers/lookups.ts",
+          "start_line": 267,
+          "end_line": 293
+        },
+        {
+          "path": "frontend/src/shared/ui/pickers/lookups.ts",
+          "start_line": 423,
+          "end_line": 428
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/payroll/components/PayrollConfigPanel.vue",
+          "start_line": 773,
+          "end_line": 790
+        }
+      ],
+      "behavior": "event:click→CORECTRL-0033：Error retry calls load directly; no loading disable on this native button, while owning parent/sequence guard still applies.",
+      "bindings_reviewed": [
+        {
+          "binding": "event:click",
+          "unit_local_id": "CORECTRL-0033"
+        }
+      ],
+      "supplemental_unit_local_ids": [],
+      "reviewed_by": "frontend-inventory/time-read",
+      "status": "NOT_TESTED",
+      "review_basis": "EXPLICIT_MANUAL_TUPLE_AND_LITERAL_DIRECTIVE_UNIT_TABLE",
+      "caller_chain_status": "HUMAN",
+      "authority_dimensions": {
+        "page_access": "HUMAN",
+        "menu_visible": "HUMAN",
+        "action_execution": "HUMAN",
+        "object_scope": "HUMAN",
+        "field_ceiling": "HUMAN",
+        "company_clock": "HUMAN",
+        "session_http_contract": "HUMAN",
+        "actual_element_plus_browser": "HUMAN"
+      },
+      "external_dependency_boundary": "Every unit/case/map is NOT_TESTED. Local source review and mechanical integrity are not product PASS. External/shared session, HTTP, company-clock, compiled permission/field/scope, generated contract and actual Element Plus/browser chains remain HUMAN. No business HTTP, DB, browser, product gates, source edits, permission edits or historical PASS were used. Actor is separate from explicit/owning employee; no new business SELF, tenant/SaaS, IAM account creation, money floats or algorithm changes."
+    },
+    {
+      "source_path": "frontend/src/shared/ui/pickers/DepartmentPicker.vue",
+      "line": 131,
+      "column": 5,
+      "tag": "el-tree-select",
+      "unit_local_ids": [
+        "CORECTRL-0034",
+        "CORECTRL-0035"
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/shared/ui/pickers/DepartmentPicker.vue",
+          "start_line": 145,
+          "end_line": 145
+        },
+        {
+          "path": "frontend/src/shared/ui/pickers/DepartmentPicker.vue",
+          "start_line": 131,
+          "end_line": 154
+        },
+        {
+          "path": "frontend/src/shared/ui/pickers/DepartmentPicker.vue",
+          "start_line": 14,
+          "end_line": 24
+        },
+        {
+          "path": "frontend/src/shared/ui/pickers/DepartmentPicker.vue",
+          "start_line": 31,
+          "end_line": 99
+        },
+        {
+          "path": "frontend/src/shared/ui/pickers/DepartmentPicker.vue",
+          "start_line": 114,
+          "end_line": 122
+        },
+        {
+          "path": "frontend/src/shared/ui/pickers/lookups.ts",
+          "start_line": 205,
+          "end_line": 234
+        },
+        {
+          "path": "frontend/src/shared/ui/pickers/lookups.ts",
+          "start_line": 423,
+          "end_line": 428
+        },
+        {
+          "path": "frontend/src/shared/ui/pickers/DepartmentPicker.vue",
+          "start_line": 146,
+          "end_line": 146
+        },
+        {
+          "path": "frontend/src/shared/ui/pickers/DepartmentPicker.vue",
+          "start_line": 24,
+          "end_line": 24
+        },
+        {
+          "path": "frontend/src/shared/ui/pickers/DepartmentPicker.vue",
+          "start_line": 31,
+          "end_line": 81
+        },
+        {
+          "path": "frontend/src/shared/ui/pickers/DepartmentPicker.vue",
+          "start_line": 124,
+          "end_line": 147
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/time/travel/components/TravelRequestsPanel.vue",
+          "start_line": 339,
+          "end_line": 365
+        },
+        {
+          "path": "frontend/src/modules/platform/components/RoleScopeEditor.vue",
+          "start_line": 46,
+          "end_line": 49
+        },
+        {
+          "path": "frontend/src/modules/platform/components/RoleScopeEditor.vue",
+          "start_line": 104,
+          "end_line": 110
+        }
+      ],
+      "behavior": "event:visible-change→CORECTRL-0034：Only open invokes lazy full-tree load; exclusion/ACTIVE-only selectable and historical echo are local presentation, not server grant.；event:update:model-value→CORECTRL-0035：Inline native value emitted unchanged; excluded-subtree watcher may separately clear selected descendant. No event-level ID sanitizer or permission evaluator.",
+      "bindings_reviewed": [
+        {
+          "binding": "event:visible-change",
+          "unit_local_id": "CORECTRL-0034"
+        },
+        {
+          "binding": "event:update:model-value",
+          "unit_local_id": "CORECTRL-0035"
+        }
+      ],
+      "supplemental_unit_local_ids": [
+        "CORECTRL-0060"
+      ],
+      "reviewed_by": "frontend-inventory/time-read",
+      "status": "NOT_TESTED",
+      "review_basis": "EXPLICIT_MANUAL_TUPLE_AND_LITERAL_DIRECTIVE_UNIT_TABLE",
+      "caller_chain_status": "HUMAN",
+      "authority_dimensions": {
+        "page_access": "HUMAN",
+        "menu_visible": "HUMAN",
+        "action_execution": "HUMAN",
+        "object_scope": "HUMAN",
+        "field_ceiling": "HUMAN",
+        "company_clock": "HUMAN",
+        "session_http_contract": "HUMAN",
+        "actual_element_plus_browser": "HUMAN"
+      },
+      "external_dependency_boundary": "Every unit/case/map is NOT_TESTED. Local source review and mechanical integrity are not product PASS. External/shared session, HTTP, company-clock, compiled permission/field/scope, generated contract and actual Element Plus/browser chains remain HUMAN. No business HTTP, DB, browser, product gates, source edits, permission edits or historical PASS were used. Actor is separate from explicit/owning employee; no new business SELF, tenant/SaaS, IAM account creation, money floats or algorithm changes."
+    },
+    {
+      "source_path": "frontend/src/shared/ui/pickers/DepartmentPicker.vue",
+      "line": 158,
+      "column": 7,
+      "tag": "el-button",
+      "unit_local_ids": [
+        "CORECTRL-0036"
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/shared/ui/pickers/DepartmentPicker.vue",
+          "start_line": 158,
+          "end_line": 158
+        },
+        {
+          "path": "frontend/src/shared/ui/pickers/DepartmentPicker.vue",
+          "start_line": 83,
+          "end_line": 99
+        },
+        {
+          "path": "frontend/src/shared/ui/pickers/DepartmentPicker.vue",
+          "start_line": 155,
+          "end_line": 161
+        },
+        {
+          "path": "frontend/src/shared/ui/pickers/lookups.ts",
+          "start_line": 205,
+          "end_line": 234
+        },
+        {
+          "path": "frontend/src/shared/ui/pickers/lookups.ts",
+          "start_line": 423,
+          "end_line": 428
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/time/travel/components/TravelRequestsPanel.vue",
+          "start_line": 339,
+          "end_line": 365
+        },
+        {
+          "path": "frontend/src/modules/platform/components/RoleScopeEditor.vue",
+          "start_line": 46,
+          "end_line": 49
+        },
+        {
+          "path": "frontend/src/modules/platform/components/RoleScopeEditor.vue",
+          "start_line": 104,
+          "end_line": 110
+        }
+      ],
+      "behavior": "event:click→CORECTRL-0036：Any error exposes direct load retry, including forbidden, without native loading-disable property; no server grant bypass.",
+      "bindings_reviewed": [
+        {
+          "binding": "event:click",
+          "unit_local_id": "CORECTRL-0036"
+        }
+      ],
+      "supplemental_unit_local_ids": [],
+      "reviewed_by": "frontend-inventory/time-read",
+      "status": "NOT_TESTED",
+      "review_basis": "EXPLICIT_MANUAL_TUPLE_AND_LITERAL_DIRECTIVE_UNIT_TABLE",
+      "caller_chain_status": "HUMAN",
+      "authority_dimensions": {
+        "page_access": "HUMAN",
+        "menu_visible": "HUMAN",
+        "action_execution": "HUMAN",
+        "object_scope": "HUMAN",
+        "field_ceiling": "HUMAN",
+        "company_clock": "HUMAN",
+        "session_http_contract": "HUMAN",
+        "actual_element_plus_browser": "HUMAN"
+      },
+      "external_dependency_boundary": "Every unit/case/map is NOT_TESTED. Local source review and mechanical integrity are not product PASS. External/shared session, HTTP, company-clock, compiled permission/field/scope, generated contract and actual Element Plus/browser chains remain HUMAN. No business HTTP, DB, browser, product gates, source edits, permission edits or historical PASS were used. Actor is separate from explicit/owning employee; no new business SELF, tenant/SaaS, IAM account creation, money floats or algorithm changes."
+    },
+    {
+      "source_path": "frontend/src/shared/ui/pickers/EmployeePicker.vue",
+      "line": 196,
+      "column": 5,
+      "tag": "el-select",
+      "unit_local_ids": [
+        "CORECTRL-0037",
+        "CORECTRL-0038"
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/shared/ui/pickers/EmployeePicker.vue",
+          "start_line": 208,
+          "end_line": 208
+        },
+        {
+          "path": "frontend/src/shared/ui/pickers/EmployeePicker.vue",
+          "start_line": 196,
+          "end_line": 224
+        },
+        {
+          "path": "frontend/src/shared/ui/pickers/EmployeePicker.vue",
+          "start_line": 5,
+          "end_line": 28
+        },
+        {
+          "path": "frontend/src/shared/ui/pickers/EmployeePicker.vue",
+          "start_line": 42,
+          "end_line": 105
+        },
+        {
+          "path": "frontend/src/shared/ui/pickers/EmployeePicker.vue",
+          "start_line": 107,
+          "end_line": 151
+        },
+        {
+          "path": "frontend/src/shared/ui/pickers/EmployeePicker.vue",
+          "start_line": 163,
+          "end_line": 191
+        },
+        {
+          "path": "frontend/src/shared/ui/pickers/lookups.ts",
+          "start_line": 171,
+          "end_line": 203
+        },
+        {
+          "path": "frontend/src/shared/ui/pickers/lookups.ts",
+          "start_line": 423,
+          "end_line": 428
+        },
+        {
+          "path": "frontend/src/shared/ui/pickers/EmployeePicker.vue",
+          "start_line": 209,
+          "end_line": 209
+        },
+        {
+          "path": "frontend/src/shared/ui/pickers/EmployeePicker.vue",
+          "start_line": 26,
+          "end_line": 28
+        },
+        {
+          "path": "frontend/src/shared/ui/pickers/EmployeePicker.vue",
+          "start_line": 42,
+          "end_line": 83
+        },
+        {
+          "path": "frontend/src/shared/ui/pickers/EmployeePicker.vue",
+          "start_line": 153,
+          "end_line": 185
+        },
+        {
+          "path": "frontend/src/shared/ui/pickers/EmployeePicker.vue",
+          "start_line": 196,
+          "end_line": 233
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/time/travel/components/TravelRequestDrawer.vue",
+          "start_line": 199,
+          "end_line": 207
+        }
+      ],
+      "behavior": "event:visible-change→CORECTRL-0037：First visible true lazy-loads first50 in supplied date/purpose/org/status; list/hydration use separate sequences. Initial hydration watcher is not immediate.；event:update:model-value→CORECTRL-0038：Selected cache contains known chosen employees; multiple+scalar number becomes one-element array, otherwise original scalar/array/null forwarded. 403 presentation scrubs known labels.",
+      "bindings_reviewed": [
+        {
+          "binding": "event:visible-change",
+          "unit_local_id": "CORECTRL-0037"
+        },
+        {
+          "binding": "event:update:model-value",
+          "unit_local_id": "CORECTRL-0038"
+        }
+      ],
+      "supplemental_unit_local_ids": [
+        "CORECTRL-0061"
+      ],
+      "reviewed_by": "frontend-inventory/time-read",
+      "status": "NOT_TESTED",
+      "review_basis": "EXPLICIT_MANUAL_TUPLE_AND_LITERAL_DIRECTIVE_UNIT_TABLE",
+      "caller_chain_status": "HUMAN",
+      "authority_dimensions": {
+        "page_access": "HUMAN",
+        "menu_visible": "HUMAN",
+        "action_execution": "HUMAN",
+        "object_scope": "HUMAN",
+        "field_ceiling": "HUMAN",
+        "company_clock": "HUMAN",
+        "session_http_contract": "HUMAN",
+        "actual_element_plus_browser": "HUMAN"
+      },
+      "external_dependency_boundary": "Every unit/case/map is NOT_TESTED. Local source review and mechanical integrity are not product PASS. External/shared session, HTTP, company-clock, compiled permission/field/scope, generated contract and actual Element Plus/browser chains remain HUMAN. No business HTTP, DB, browser, product gates, source edits, permission edits or historical PASS were used. Actor is separate from explicit/owning employee; no new business SELF, tenant/SaaS, IAM account creation, money floats or algorithm changes."
+    },
+    {
+      "source_path": "frontend/src/shared/ui/pickers/EmployeePicker.vue",
+      "line": 228,
+      "column": 7,
+      "tag": "el-button",
+      "unit_local_ids": [
+        "CORECTRL-0039"
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/shared/ui/pickers/EmployeePicker.vue",
+          "start_line": 228,
+          "end_line": 228
+        },
+        {
+          "path": "frontend/src/shared/ui/pickers/EmployeePicker.vue",
+          "start_line": 85,
+          "end_line": 132
+        },
+        {
+          "path": "frontend/src/shared/ui/pickers/EmployeePicker.vue",
+          "start_line": 226,
+          "end_line": 234
+        },
+        {
+          "path": "frontend/src/shared/ui/pickers/lookups.ts",
+          "start_line": 171,
+          "end_line": 203
+        },
+        {
+          "path": "frontend/src/shared/ui/pickers/lookups.ts",
+          "start_line": 423,
+          "end_line": 428
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/time/travel/components/TravelRequestDrawer.vue",
+          "start_line": 199,
+          "end_line": 207
+        }
+      ],
+      "behavior": "event:click→CORECTRL-0039：Any error has retry to list load, disabled while loading; ordinary and forbidden copy differ, recovery does not establish permission.",
+      "bindings_reviewed": [
+        {
+          "binding": "event:click",
+          "unit_local_id": "CORECTRL-0039"
+        }
+      ],
+      "supplemental_unit_local_ids": [],
+      "reviewed_by": "frontend-inventory/time-read",
+      "status": "NOT_TESTED",
+      "review_basis": "EXPLICIT_MANUAL_TUPLE_AND_LITERAL_DIRECTIVE_UNIT_TABLE",
+      "caller_chain_status": "HUMAN",
+      "authority_dimensions": {
+        "page_access": "HUMAN",
+        "menu_visible": "HUMAN",
+        "action_execution": "HUMAN",
+        "object_scope": "HUMAN",
+        "field_ceiling": "HUMAN",
+        "company_clock": "HUMAN",
+        "session_http_contract": "HUMAN",
+        "actual_element_plus_browser": "HUMAN"
+      },
+      "external_dependency_boundary": "Every unit/case/map is NOT_TESTED. Local source review and mechanical integrity are not product PASS. External/shared session, HTTP, company-clock, compiled permission/field/scope, generated contract and actual Element Plus/browser chains remain HUMAN. No business HTTP, DB, browser, product gates, source edits, permission edits or historical PASS were used. Actor is separate from explicit/owning employee; no new business SELF, tenant/SaaS, IAM account creation, money floats or algorithm changes."
+    },
+    {
+      "source_path": "frontend/src/shared/ui/pickers/PayrollRunPicker.vue",
+      "line": 187,
+      "column": 5,
+      "tag": "el-select",
+      "unit_local_ids": [
+        "CORECTRL-0040",
+        "CORECTRL-0041"
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/shared/ui/pickers/PayrollRunPicker.vue",
+          "start_line": 196,
+          "end_line": 196
+        },
+        {
+          "path": "frontend/src/shared/ui/pickers/PayrollRunPicker.vue",
+          "start_line": 187,
+          "end_line": 212
+        },
+        {
+          "path": "frontend/src/shared/ui/pickers/PayrollRunPicker.vue",
+          "start_line": 5,
+          "end_line": 19
+        },
+        {
+          "path": "frontend/src/shared/ui/pickers/PayrollRunPicker.vue",
+          "start_line": 21,
+          "end_line": 58
+        },
+        {
+          "path": "frontend/src/shared/ui/pickers/PayrollRunPicker.vue",
+          "start_line": 87,
+          "end_line": 162
+        },
+        {
+          "path": "frontend/src/shared/ui/pickers/PayrollRunPicker.vue",
+          "start_line": 172,
+          "end_line": 182
+        },
+        {
+          "path": "frontend/src/shared/ui/pickers/lookups.ts",
+          "start_line": 373,
+          "end_line": 421
+        },
+        {
+          "path": "frontend/src/shared/ui/pickers/lookups.ts",
+          "start_line": 423,
+          "end_line": 428
+        },
+        {
+          "path": "frontend/src/shared/ui/pickers/PayrollRunPicker.vue",
+          "start_line": 197,
+          "end_line": 197
+        },
+        {
+          "path": "frontend/src/shared/ui/pickers/PayrollRunPicker.vue",
+          "start_line": 17,
+          "end_line": 19
+        },
+        {
+          "path": "frontend/src/shared/ui/pickers/PayrollRunPicker.vue",
+          "start_line": 40,
+          "end_line": 58
+        },
+        {
+          "path": "frontend/src/shared/ui/pickers/PayrollRunPicker.vue",
+          "start_line": 164,
+          "end_line": 170
+        },
+        {
+          "path": "frontend/src/shared/ui/pickers/PayrollRunPicker.vue",
+          "start_line": 187,
+          "end_line": 213
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/RoleScopeEditor.vue",
+          "start_line": 34,
+          "end_line": 53
+        },
+        {
+          "path": "frontend/src/modules/platform/components/RoleScopeEditor.vue",
+          "start_line": 104,
+          "end_line": 112
+        }
+      ],
+      "behavior": "event:visible-change→CORECTRL-0040：Visible true lazy-loads first50; immediate selected-detail hydration has separate sequence and no inferred payroll command.；event:update:model-value→CORECTRL-0041：emitValue rejects UNKNOWN row and maps null/invalid nonpositive unsafe IDs to null; only permitted known option is accepted in UI.",
+      "bindings_reviewed": [
+        {
+          "binding": "event:visible-change",
+          "unit_local_id": "CORECTRL-0040"
+        },
+        {
+          "binding": "event:update:model-value",
+          "unit_local_id": "CORECTRL-0041"
+        }
+      ],
+      "supplemental_unit_local_ids": [],
+      "reviewed_by": "frontend-inventory/time-read",
+      "status": "NOT_TESTED",
+      "review_basis": "EXPLICIT_MANUAL_TUPLE_AND_LITERAL_DIRECTIVE_UNIT_TABLE",
+      "caller_chain_status": "HUMAN",
+      "authority_dimensions": {
+        "page_access": "HUMAN",
+        "menu_visible": "HUMAN",
+        "action_execution": "HUMAN",
+        "object_scope": "HUMAN",
+        "field_ceiling": "HUMAN",
+        "company_clock": "HUMAN",
+        "session_http_contract": "HUMAN",
+        "actual_element_plus_browser": "HUMAN"
+      },
+      "external_dependency_boundary": "Every unit/case/map is NOT_TESTED. Local source review and mechanical integrity are not product PASS. External/shared session, HTTP, company-clock, compiled permission/field/scope, generated contract and actual Element Plus/browser chains remain HUMAN. No business HTTP, DB, browser, product gates, source edits, permission edits or historical PASS were used. Actor is separate from explicit/owning employee; no new business SELF, tenant/SaaS, IAM account creation, money floats or algorithm changes."
+    },
+    {
+      "source_path": "frontend/src/shared/ui/pickers/PayrollRunPicker.vue",
+      "line": 216,
+      "column": 7,
+      "tag": "el-button",
+      "unit_local_ids": [
+        "CORECTRL-0042"
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/shared/ui/pickers/PayrollRunPicker.vue",
+          "start_line": 216,
+          "end_line": 216
+        },
+        {
+          "path": "frontend/src/shared/ui/pickers/PayrollRunPicker.vue",
+          "start_line": 87,
+          "end_line": 115
+        },
+        {
+          "path": "frontend/src/shared/ui/pickers/PayrollRunPicker.vue",
+          "start_line": 150,
+          "end_line": 158
+        },
+        {
+          "path": "frontend/src/shared/ui/pickers/PayrollRunPicker.vue",
+          "start_line": 214,
+          "end_line": 228
+        },
+        {
+          "path": "frontend/src/shared/ui/pickers/lookups.ts",
+          "start_line": 373,
+          "end_line": 421
+        },
+        {
+          "path": "frontend/src/shared/ui/pickers/lookups.ts",
+          "start_line": 423,
+          "end_line": 428
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/RoleScopeEditor.vue",
+          "start_line": 34,
+          "end_line": 53
+        },
+        {
+          "path": "frontend/src/modules/platform/components/RoleScopeEditor.vue",
+          "start_line": 104,
+          "end_line": 112
+        }
+      ],
+      "behavior": "event:click→CORECTRL-0042：Only ordinary error has retry, disabled while loading; empty rows first-page reload, nonempty rows next-page retry.",
+      "bindings_reviewed": [
+        {
+          "binding": "event:click",
+          "unit_local_id": "CORECTRL-0042"
+        }
+      ],
+      "supplemental_unit_local_ids": [],
+      "reviewed_by": "frontend-inventory/time-read",
+      "status": "NOT_TESTED",
+      "review_basis": "EXPLICIT_MANUAL_TUPLE_AND_LITERAL_DIRECTIVE_UNIT_TABLE",
+      "caller_chain_status": "HUMAN",
+      "authority_dimensions": {
+        "page_access": "HUMAN",
+        "menu_visible": "HUMAN",
+        "action_execution": "HUMAN",
+        "object_scope": "HUMAN",
+        "field_ceiling": "HUMAN",
+        "company_clock": "HUMAN",
+        "session_http_contract": "HUMAN",
+        "actual_element_plus_browser": "HUMAN"
+      },
+      "external_dependency_boundary": "Every unit/case/map is NOT_TESTED. Local source review and mechanical integrity are not product PASS. External/shared session, HTTP, company-clock, compiled permission/field/scope, generated contract and actual Element Plus/browser chains remain HUMAN. No business HTTP, DB, browser, product gates, source edits, permission edits or historical PASS were used. Actor is separate from explicit/owning employee; no new business SELF, tenant/SaaS, IAM account creation, money floats or algorithm changes."
+    },
+    {
+      "source_path": "frontend/src/shared/ui/pickers/PayrollRunPicker.vue",
+      "line": 220,
+      "column": 5,
+      "tag": "el-button",
+      "unit_local_ids": [
+        "CORECTRL-0043"
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/shared/ui/pickers/PayrollRunPicker.vue",
+          "start_line": 225,
+          "end_line": 225
+        },
+        {
+          "path": "frontend/src/shared/ui/pickers/PayrollRunPicker.vue",
+          "start_line": 220,
+          "end_line": 228
+        },
+        {
+          "path": "frontend/src/shared/ui/pickers/PayrollRunPicker.vue",
+          "start_line": 21,
+          "end_line": 38
+        },
+        {
+          "path": "frontend/src/shared/ui/pickers/PayrollRunPicker.vue",
+          "start_line": 87,
+          "end_line": 115
+        },
+        {
+          "path": "frontend/src/shared/ui/pickers/PayrollRunPicker.vue",
+          "start_line": 150,
+          "end_line": 153
+        },
+        {
+          "path": "frontend/src/shared/ui/pickers/lookups.ts",
+          "start_line": 373,
+          "end_line": 421
+        },
+        {
+          "path": "frontend/src/shared/ui/pickers/lookups.ts",
+          "start_line": 423,
+          "end_line": 428
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/RoleScopeEditor.vue",
+          "start_line": 34,
+          "end_line": 53
+        },
+        {
+          "path": "frontend/src/modules/platform/components/RoleScopeEditor.vue",
+          "start_line": 104,
+          "end_line": 112
+        }
+      ],
+      "behavior": "event:click→CORECTRL-0043：Pagination guard/dedup appends next page while selected hydrated row is retained and latest list sequence owns state.",
+      "bindings_reviewed": [
+        {
+          "binding": "event:click",
+          "unit_local_id": "CORECTRL-0043"
+        }
+      ],
+      "supplemental_unit_local_ids": [],
+      "reviewed_by": "frontend-inventory/time-read",
+      "status": "NOT_TESTED",
+      "review_basis": "EXPLICIT_MANUAL_TUPLE_AND_LITERAL_DIRECTIVE_UNIT_TABLE",
+      "caller_chain_status": "HUMAN",
+      "authority_dimensions": {
+        "page_access": "HUMAN",
+        "menu_visible": "HUMAN",
+        "action_execution": "HUMAN",
+        "object_scope": "HUMAN",
+        "field_ceiling": "HUMAN",
+        "company_clock": "HUMAN",
+        "session_http_contract": "HUMAN",
+        "actual_element_plus_browser": "HUMAN"
+      },
+      "external_dependency_boundary": "Every unit/case/map is NOT_TESTED. Local source review and mechanical integrity are not product PASS. External/shared session, HTTP, company-clock, compiled permission/field/scope, generated contract and actual Element Plus/browser chains remain HUMAN. No business HTTP, DB, browser, product gates, source edits, permission edits or historical PASS were used. Actor is separate from explicit/owning employee; no new business SELF, tenant/SaaS, IAM account creation, money floats or algorithm changes."
+    },
+    {
+      "source_path": "frontend/src/shared/ui/pickers/PositionPicker.vue",
+      "line": 103,
+      "column": 5,
+      "tag": "el-select",
+      "unit_local_ids": [
+        "CORECTRL-0044",
+        "CORECTRL-0045"
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/shared/ui/pickers/PositionPicker.vue",
+          "start_line": 114,
+          "end_line": 114
+        },
+        {
+          "path": "frontend/src/shared/ui/pickers/PositionPicker.vue",
+          "start_line": 103,
+          "end_line": 128
+        },
+        {
+          "path": "frontend/src/shared/ui/pickers/PositionPicker.vue",
+          "start_line": 5,
+          "end_line": 15
+        },
+        {
+          "path": "frontend/src/shared/ui/pickers/PositionPicker.vue",
+          "start_line": 42,
+          "end_line": 98
+        },
+        {
+          "path": "frontend/src/shared/ui/pickers/lookups.ts",
+          "start_line": 236,
+          "end_line": 265
+        },
+        {
+          "path": "frontend/src/shared/ui/pickers/lookups.ts",
+          "start_line": 423,
+          "end_line": 428
+        },
+        {
+          "path": "frontend/src/shared/ui/pickers/PositionPicker.vue",
+          "start_line": 115,
+          "end_line": 115
+        },
+        {
+          "path": "frontend/src/shared/ui/pickers/PositionPicker.vue",
+          "start_line": 15,
+          "end_line": 40
+        },
+        {
+          "path": "frontend/src/shared/ui/pickers/PositionPicker.vue",
+          "start_line": 85,
+          "end_line": 93
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/talent/recruiting/components/RequisitionFormDrawer.vue",
+          "start_line": 258,
+          "end_line": 282
+        }
+      ],
+      "behavior": "event:visible-change→CORECTRL-0044：Native disabled without department; open uses lazy first50/asOf and department+sequence guards. Parent/date change clears selection and may eagerly reload.；event:update:model-value→CORECTRL-0045：Inline native ID/null forwarded; selected known cache/unknown disabled fallback does not independently validate server scope.",
+      "bindings_reviewed": [
+        {
+          "binding": "event:visible-change",
+          "unit_local_id": "CORECTRL-0044"
+        },
+        {
+          "binding": "event:update:model-value",
+          "unit_local_id": "CORECTRL-0045"
+        }
+      ],
+      "supplemental_unit_local_ids": [
+        "CORECTRL-0062"
+      ],
+      "reviewed_by": "frontend-inventory/time-read",
+      "status": "NOT_TESTED",
+      "review_basis": "EXPLICIT_MANUAL_TUPLE_AND_LITERAL_DIRECTIVE_UNIT_TABLE",
+      "caller_chain_status": "HUMAN",
+      "authority_dimensions": {
+        "page_access": "HUMAN",
+        "menu_visible": "HUMAN",
+        "action_execution": "HUMAN",
+        "object_scope": "HUMAN",
+        "field_ceiling": "HUMAN",
+        "company_clock": "HUMAN",
+        "session_http_contract": "HUMAN",
+        "actual_element_plus_browser": "HUMAN"
+      },
+      "external_dependency_boundary": "Every unit/case/map is NOT_TESTED. Local source review and mechanical integrity are not product PASS. External/shared session, HTTP, company-clock, compiled permission/field/scope, generated contract and actual Element Plus/browser chains remain HUMAN. No business HTTP, DB, browser, product gates, source edits, permission edits or historical PASS were used. Actor is separate from explicit/owning employee; no new business SELF, tenant/SaaS, IAM account creation, money floats or algorithm changes."
+    },
+    {
+      "source_path": "frontend/src/shared/ui/pickers/PositionPicker.vue",
+      "line": 131,
+      "column": 7,
+      "tag": "el-button",
+      "unit_local_ids": [
+        "CORECTRL-0046"
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/shared/ui/pickers/PositionPicker.vue",
+          "start_line": 131,
+          "end_line": 131
+        },
+        {
+          "path": "frontend/src/shared/ui/pickers/PositionPicker.vue",
+          "start_line": 42,
+          "end_line": 64
+        },
+        {
+          "path": "frontend/src/shared/ui/pickers/PositionPicker.vue",
+          "start_line": 129,
+          "end_line": 136
+        },
+        {
+          "path": "frontend/src/shared/ui/pickers/lookups.ts",
+          "start_line": 236,
+          "end_line": 265
+        },
+        {
+          "path": "frontend/src/shared/ui/pickers/lookups.ts",
+          "start_line": 423,
+          "end_line": 428
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/talent/recruiting/components/RequisitionFormDrawer.vue",
+          "start_line": 258,
+          "end_line": 282
+        }
+      ],
+      "behavior": "event:click→CORECTRL-0046：Any error retry calls load directly; unlike native select, load itself has no null-department guard. No invented loading-disable property.",
+      "bindings_reviewed": [
+        {
+          "binding": "event:click",
+          "unit_local_id": "CORECTRL-0046"
+        }
+      ],
+      "supplemental_unit_local_ids": [],
+      "reviewed_by": "frontend-inventory/time-read",
+      "status": "NOT_TESTED",
+      "review_basis": "EXPLICIT_MANUAL_TUPLE_AND_LITERAL_DIRECTIVE_UNIT_TABLE",
+      "caller_chain_status": "HUMAN",
+      "authority_dimensions": {
+        "page_access": "HUMAN",
+        "menu_visible": "HUMAN",
+        "action_execution": "HUMAN",
+        "object_scope": "HUMAN",
+        "field_ceiling": "HUMAN",
+        "company_clock": "HUMAN",
+        "session_http_contract": "HUMAN",
+        "actual_element_plus_browser": "HUMAN"
+      },
+      "external_dependency_boundary": "Every unit/case/map is NOT_TESTED. Local source review and mechanical integrity are not product PASS. External/shared session, HTTP, company-clock, compiled permission/field/scope, generated contract and actual Element Plus/browser chains remain HUMAN. No business HTTP, DB, browser, product gates, source edits, permission edits or historical PASS were used. Actor is separate from explicit/owning employee; no new business SELF, tenant/SaaS, IAM account creation, money floats or algorithm changes."
+    },
+    {
+      "source_path": "frontend/src/shared/ui/pickers/SalarySchemePicker.vue",
+      "line": 90,
+      "column": 5,
+      "tag": "el-select",
+      "unit_local_ids": [
+        "CORECTRL-0047",
+        "CORECTRL-0048"
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/shared/ui/pickers/SalarySchemePicker.vue",
+          "start_line": 98,
+          "end_line": 98
+        },
+        {
+          "path": "frontend/src/shared/ui/pickers/SalarySchemePicker.vue",
+          "start_line": 90,
+          "end_line": 114
+        },
+        {
+          "path": "frontend/src/shared/ui/pickers/SalarySchemePicker.vue",
+          "start_line": 5,
+          "end_line": 14
+        },
+        {
+          "path": "frontend/src/shared/ui/pickers/SalarySchemePicker.vue",
+          "start_line": 23,
+          "end_line": 85
+        },
+        {
+          "path": "frontend/src/shared/ui/pickers/lookups.ts",
+          "start_line": 295,
+          "end_line": 318
+        },
+        {
+          "path": "frontend/src/shared/ui/pickers/lookups.ts",
+          "start_line": 423,
+          "end_line": 428
+        },
+        {
+          "path": "frontend/src/shared/ui/pickers/SalarySchemePicker.vue",
+          "start_line": 99,
+          "end_line": 99
+        },
+        {
+          "path": "frontend/src/shared/ui/pickers/SalarySchemePicker.vue",
+          "start_line": 14,
+          "end_line": 46
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/payroll/components/PayrollConfigPanel.vue",
+          "start_line": 799,
+          "end_line": 808
+        }
+      ],
+      "behavior": "event:visible-change→CORECTRL-0047：Lazy scheme directory uses ACTIVE and inclusive calendar effective bounds, local sequence/asOf invalidation; no payroll publication.；event:update:model-value→CORECTRL-0048：Native value/null forwarded; unknown row disabled. No rule calculation, money conversion or automatic scheme publication.",
+      "bindings_reviewed": [
+        {
+          "binding": "event:visible-change",
+          "unit_local_id": "CORECTRL-0047"
+        },
+        {
+          "binding": "event:update:model-value",
+          "unit_local_id": "CORECTRL-0048"
+        }
+      ],
+      "supplemental_unit_local_ids": [],
+      "reviewed_by": "frontend-inventory/time-read",
+      "status": "NOT_TESTED",
+      "review_basis": "EXPLICIT_MANUAL_TUPLE_AND_LITERAL_DIRECTIVE_UNIT_TABLE",
+      "caller_chain_status": "HUMAN",
+      "authority_dimensions": {
+        "page_access": "HUMAN",
+        "menu_visible": "HUMAN",
+        "action_execution": "HUMAN",
+        "object_scope": "HUMAN",
+        "field_ceiling": "HUMAN",
+        "company_clock": "HUMAN",
+        "session_http_contract": "HUMAN",
+        "actual_element_plus_browser": "HUMAN"
+      },
+      "external_dependency_boundary": "Every unit/case/map is NOT_TESTED. Local source review and mechanical integrity are not product PASS. External/shared session, HTTP, company-clock, compiled permission/field/scope, generated contract and actual Element Plus/browser chains remain HUMAN. No business HTTP, DB, browser, product gates, source edits, permission edits or historical PASS were used. Actor is separate from explicit/owning employee; no new business SELF, tenant/SaaS, IAM account creation, money floats or algorithm changes."
+    },
+    {
+      "source_path": "frontend/src/shared/ui/pickers/SalarySchemePicker.vue",
+      "line": 117,
+      "column": 7,
+      "tag": "el-button",
+      "unit_local_ids": [
+        "CORECTRL-0049"
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/shared/ui/pickers/SalarySchemePicker.vue",
+          "start_line": 117,
+          "end_line": 117
+        },
+        {
+          "path": "frontend/src/shared/ui/pickers/SalarySchemePicker.vue",
+          "start_line": 48,
+          "end_line": 63
+        },
+        {
+          "path": "frontend/src/shared/ui/pickers/SalarySchemePicker.vue",
+          "start_line": 115,
+          "end_line": 122
+        },
+        {
+          "path": "frontend/src/shared/ui/pickers/lookups.ts",
+          "start_line": 295,
+          "end_line": 318
+        },
+        {
+          "path": "frontend/src/shared/ui/pickers/lookups.ts",
+          "start_line": 423,
+          "end_line": 428
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/payroll/components/PayrollConfigPanel.vue",
+          "start_line": 799,
+          "end_line": 808
+        }
+      ],
+      "behavior": "event:click→CORECTRL-0049：Any error retries directory load, no native loading-disable, using same active/effective mapping and latest sequence.",
+      "bindings_reviewed": [
+        {
+          "binding": "event:click",
+          "unit_local_id": "CORECTRL-0049"
+        }
+      ],
+      "supplemental_unit_local_ids": [],
+      "reviewed_by": "frontend-inventory/time-read",
+      "status": "NOT_TESTED",
+      "review_basis": "EXPLICIT_MANUAL_TUPLE_AND_LITERAL_DIRECTIVE_UNIT_TABLE",
+      "caller_chain_status": "HUMAN",
+      "authority_dimensions": {
+        "page_access": "HUMAN",
+        "menu_visible": "HUMAN",
+        "action_execution": "HUMAN",
+        "object_scope": "HUMAN",
+        "field_ceiling": "HUMAN",
+        "company_clock": "HUMAN",
+        "session_http_contract": "HUMAN",
+        "actual_element_plus_browser": "HUMAN"
+      },
+      "external_dependency_boundary": "Every unit/case/map is NOT_TESTED. Local source review and mechanical integrity are not product PASS. External/shared session, HTTP, company-clock, compiled permission/field/scope, generated contract and actual Element Plus/browser chains remain HUMAN. No business HTTP, DB, browser, product gates, source edits, permission edits or historical PASS were used. Actor is separate from explicit/owning employee; no new business SELF, tenant/SaaS, IAM account creation, money floats or algorithm changes."
+    },
+    {
+      "source_path": "frontend/src/shared/ui/SearchField.vue",
+      "line": 16,
+      "column": 3,
+      "tag": "el-form-item",
+      "unit_local_ids": [
+        "CORECTRL-0050"
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/shared/ui/SearchField.vue",
+          "start_line": 16,
+          "end_line": 16
+        },
+        {
+          "path": "frontend/src/shared/ui/SearchField.vue",
+          "start_line": 16,
+          "end_line": 18
+        },
+        {
+          "path": "frontend/src/shared/ui/SearchField.vue",
+          "start_line": 2,
+          "end_line": 18
+        },
+        {
+          "path": "frontend/src/shared/ui/SearchField.vue",
+          "start_line": 21,
+          "end_line": 57
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/time/travel/components/TravelRequestsPanel.vue",
+          "start_line": 339,
+          "end_line": 365
+        }
+      ],
+      "behavior": "control→CORECTRL-0050：True form item receives label/prop/labelWidth; content owns full width and no local model/event/API.",
+      "bindings_reviewed": [
+        {
+          "binding": "control",
+          "unit_local_id": "CORECTRL-0050"
+        }
+      ],
+      "supplemental_unit_local_ids": [],
+      "reviewed_by": "frontend-inventory/time-read",
+      "status": "NOT_TESTED",
+      "review_basis": "EXPLICIT_MANUAL_TUPLE_AND_LITERAL_DIRECTIVE_UNIT_TABLE",
+      "caller_chain_status": "HUMAN",
+      "authority_dimensions": {
+        "page_access": "HUMAN",
+        "menu_visible": "HUMAN",
+        "action_execution": "HUMAN",
+        "object_scope": "HUMAN",
+        "field_ceiling": "HUMAN",
+        "company_clock": "HUMAN",
+        "session_http_contract": "HUMAN",
+        "actual_element_plus_browser": "HUMAN"
+      },
+      "external_dependency_boundary": "Every unit/case/map is NOT_TESTED. Local source review and mechanical integrity are not product PASS. External/shared session, HTTP, company-clock, compiled permission/field/scope, generated contract and actual Element Plus/browser chains remain HUMAN. No business HTTP, DB, browser, product gates, source edits, permission edits or historical PASS were used. Actor is separate from explicit/owning employee; no new business SELF, tenant/SaaS, IAM account creation, money floats or algorithm changes."
+    },
+    {
+      "source_path": "frontend/src/shared/ui/SearchPanel.vue",
+      "line": 68,
+      "column": 3,
+      "tag": "el-form",
+      "unit_local_ids": [
+        "CORECTRL-0051"
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/shared/ui/SearchPanel.vue",
+          "start_line": 73,
+          "end_line": 73
+        },
+        {
+          "path": "frontend/src/shared/ui/SearchPanel.vue",
+          "start_line": 68,
+          "end_line": 97
+        },
+        {
+          "path": "frontend/src/shared/ui/SearchPanel.vue",
+          "start_line": 30,
+          "end_line": 64
+        },
+        {
+          "path": "frontend/src/shared/ui/SearchPanel.vue",
+          "start_line": 68,
+          "end_line": 76
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/time/travel/components/TravelRequestsPanel.vue",
+          "start_line": 339,
+          "end_line": 365
+        }
+      ],
+      "behavior": "event:submit→CORECTRL-0051：@submit.prevent calls query: whitelist normalization drops null/undefined/empty string, retains0/false, emits update then query; no internal HTTP/busy guard.",
+      "bindings_reviewed": [
+        {
+          "binding": "event:submit",
+          "unit_local_id": "CORECTRL-0051"
+        }
+      ],
+      "supplemental_unit_local_ids": [],
+      "reviewed_by": "frontend-inventory/time-read",
+      "status": "NOT_TESTED",
+      "review_basis": "EXPLICIT_MANUAL_TUPLE_AND_LITERAL_DIRECTIVE_UNIT_TABLE",
+      "caller_chain_status": "HUMAN",
+      "authority_dimensions": {
+        "page_access": "HUMAN",
+        "menu_visible": "HUMAN",
+        "action_execution": "HUMAN",
+        "object_scope": "HUMAN",
+        "field_ceiling": "HUMAN",
+        "company_clock": "HUMAN",
+        "session_http_contract": "HUMAN",
+        "actual_element_plus_browser": "HUMAN"
+      },
+      "external_dependency_boundary": "Every unit/case/map is NOT_TESTED. Local source review and mechanical integrity are not product PASS. External/shared session, HTTP, company-clock, compiled permission/field/scope, generated contract and actual Element Plus/browser chains remain HUMAN. No business HTTP, DB, browser, product gates, source edits, permission edits or historical PASS were used. Actor is separate from explicit/owning employee; no new business SELF, tenant/SaaS, IAM account creation, money floats or algorithm changes."
+    },
+    {
+      "source_path": "frontend/src/shared/ui/SearchPanel.vue",
+      "line": 79,
+      "column": 7,
+      "tag": "el-button",
+      "unit_local_ids": [
+        "CORECTRL-0052"
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/shared/ui/SearchPanel.vue",
+          "start_line": 79,
+          "end_line": 79
+        },
+        {
+          "path": "frontend/src/shared/ui/SearchPanel.vue",
+          "start_line": 79,
+          "end_line": 87
+        },
+        {
+          "path": "frontend/src/shared/ui/SearchPanel.vue",
+          "start_line": 68,
+          "end_line": 95
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/time/travel/components/TravelRequestsPanel.vue",
+          "start_line": 339,
+          "end_line": 365
+        }
+      ],
+      "behavior": "control→CORECTRL-0052：Actual query button has native-type submit and loading, no explicit model/event binding; browser form submit belongs to CORECTRL-0051.",
+      "bindings_reviewed": [
+        {
+          "binding": "control",
+          "unit_local_id": "CORECTRL-0052"
+        }
+      ],
+      "supplemental_unit_local_ids": [],
+      "reviewed_by": "frontend-inventory/time-read",
+      "status": "NOT_TESTED",
+      "review_basis": "EXPLICIT_MANUAL_TUPLE_AND_LITERAL_DIRECTIVE_UNIT_TABLE",
+      "caller_chain_status": "HUMAN",
+      "authority_dimensions": {
+        "page_access": "HUMAN",
+        "menu_visible": "HUMAN",
+        "action_execution": "HUMAN",
+        "object_scope": "HUMAN",
+        "field_ceiling": "HUMAN",
+        "company_clock": "HUMAN",
+        "session_http_contract": "HUMAN",
+        "actual_element_plus_browser": "HUMAN"
+      },
+      "external_dependency_boundary": "Every unit/case/map is NOT_TESTED. Local source review and mechanical integrity are not product PASS. External/shared session, HTTP, company-clock, compiled permission/field/scope, generated contract and actual Element Plus/browser chains remain HUMAN. No business HTTP, DB, browser, product gates, source edits, permission edits or historical PASS were used. Actor is separate from explicit/owning employee; no new business SELF, tenant/SaaS, IAM account creation, money floats or algorithm changes."
+    },
+    {
+      "source_path": "frontend/src/shared/ui/SearchPanel.vue",
+      "line": 88,
+      "column": 7,
+      "tag": "el-button",
+      "unit_local_ids": [
+        "CORECTRL-0053"
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/shared/ui/SearchPanel.vue",
+          "start_line": 92,
+          "end_line": 92
+        },
+        {
+          "path": "frontend/src/shared/ui/SearchPanel.vue",
+          "start_line": 88,
+          "end_line": 95
+        },
+        {
+          "path": "frontend/src/shared/ui/SearchPanel.vue",
+          "start_line": 30,
+          "end_line": 64
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/time/travel/components/TravelRequestsPanel.vue",
+          "start_line": 339,
+          "end_line": 365
+        }
+      ],
+      "behavior": "event:click→CORECTRL-0053：Reset deep-clones defaults with structuredClone(toRaw) then JSON fallback, normalizes and emits update then reset; pending reset disabled.",
+      "bindings_reviewed": [
+        {
+          "binding": "event:click",
+          "unit_local_id": "CORECTRL-0053"
+        }
+      ],
+      "supplemental_unit_local_ids": [],
+      "reviewed_by": "frontend-inventory/time-read",
+      "status": "NOT_TESTED",
+      "review_basis": "EXPLICIT_MANUAL_TUPLE_AND_LITERAL_DIRECTIVE_UNIT_TABLE",
+      "caller_chain_status": "HUMAN",
+      "authority_dimensions": {
+        "page_access": "HUMAN",
+        "menu_visible": "HUMAN",
+        "action_execution": "HUMAN",
+        "object_scope": "HUMAN",
+        "field_ceiling": "HUMAN",
+        "company_clock": "HUMAN",
+        "session_http_contract": "HUMAN",
+        "actual_element_plus_browser": "HUMAN"
+      },
+      "external_dependency_boundary": "Every unit/case/map is NOT_TESTED. Local source review and mechanical integrity are not product PASS. External/shared session, HTTP, company-clock, compiled permission/field/scope, generated contract and actual Element Plus/browser chains remain HUMAN. No business HTTP, DB, browser, product gates, source edits, permission edits or historical PASS were used. Actor is separate from explicit/owning employee; no new business SELF, tenant/SaaS, IAM account creation, money floats or algorithm changes."
+    },
+    {
+      "source_path": "frontend/src/shared/ui/WorkspaceTabs.vue",
+      "line": 9,
+      "column": 3,
+      "tag": "el-tabs",
+      "unit_local_ids": [
+        "CORECTRL-0054"
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/shared/ui/WorkspaceTabs.vue",
+          "start_line": 12,
+          "end_line": 12
+        },
+        {
+          "path": "frontend/src/shared/ui/WorkspaceTabs.vue",
+          "start_line": 9,
+          "end_line": 21
+        },
+        {
+          "path": "frontend/src/shared/ui/WorkspaceTabs.vue",
+          "start_line": 2,
+          "end_line": 13
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/time/travel/pages/TravelWorkspacePage.vue",
+          "start_line": 133,
+          "end_line": 156
+        }
+      ],
+      "behavior": "event:update:model-value→CORECTRL-0054：Controlled el-tabs receives parent model; native update emits String($event), not permission/navigation evaluation.",
+      "bindings_reviewed": [
+        {
+          "binding": "event:update:model-value",
+          "unit_local_id": "CORECTRL-0054"
+        }
+      ],
+      "supplemental_unit_local_ids": [],
+      "reviewed_by": "frontend-inventory/time-read",
+      "status": "NOT_TESTED",
+      "review_basis": "EXPLICIT_MANUAL_TUPLE_AND_LITERAL_DIRECTIVE_UNIT_TABLE",
+      "caller_chain_status": "HUMAN",
+      "authority_dimensions": {
+        "page_access": "HUMAN",
+        "menu_visible": "HUMAN",
+        "action_execution": "HUMAN",
+        "object_scope": "HUMAN",
+        "field_ceiling": "HUMAN",
+        "company_clock": "HUMAN",
+        "session_http_contract": "HUMAN",
+        "actual_element_plus_browser": "HUMAN"
+      },
+      "external_dependency_boundary": "Every unit/case/map is NOT_TESTED. Local source review and mechanical integrity are not product PASS. External/shared session, HTTP, company-clock, compiled permission/field/scope, generated contract and actual Element Plus/browser chains remain HUMAN. No business HTTP, DB, browser, product gates, source edits, permission edits or historical PASS were used. Actor is separate from explicit/owning employee; no new business SELF, tenant/SaaS, IAM account creation, money floats or algorithm changes."
+    },
+    {
+      "source_path": "frontend/src/shared/ui/WorkspaceTabs.vue",
+      "line": 14,
+      "column": 5,
+      "tag": "el-tab-pane",
+      "unit_local_ids": [
+        "CORECTRL-0055"
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/shared/ui/WorkspaceTabs.vue",
+          "start_line": 14,
+          "end_line": 14
+        },
+        {
+          "path": "frontend/src/shared/ui/WorkspaceTabs.vue",
+          "start_line": 14,
+          "end_line": 20
+        },
+        {
+          "path": "frontend/src/shared/ui/WorkspaceTabs.vue",
+          "start_line": 2,
+          "end_line": 20
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/time/travel/pages/TravelWorkspacePage.vue",
+          "start_line": 133,
+          "end_line": 156
+        }
+      ],
+      "behavior": "control→CORECTRL-0055：Each actual pane forwards key/name/label/disabled from caller tabs; has no own actual template model/event.",
+      "bindings_reviewed": [
+        {
+          "binding": "control",
+          "unit_local_id": "CORECTRL-0055"
+        }
+      ],
+      "supplemental_unit_local_ids": [],
+      "reviewed_by": "frontend-inventory/time-read",
+      "status": "NOT_TESTED",
+      "review_basis": "EXPLICIT_MANUAL_TUPLE_AND_LITERAL_DIRECTIVE_UNIT_TABLE",
+      "caller_chain_status": "HUMAN",
+      "authority_dimensions": {
+        "page_access": "HUMAN",
+        "menu_visible": "HUMAN",
+        "action_execution": "HUMAN",
+        "object_scope": "HUMAN",
+        "field_ceiling": "HUMAN",
+        "company_clock": "HUMAN",
+        "session_http_contract": "HUMAN",
+        "actual_element_plus_browser": "HUMAN"
+      },
+      "external_dependency_boundary": "Every unit/case/map is NOT_TESTED. Local source review and mechanical integrity are not product PASS. External/shared session, HTTP, company-clock, compiled permission/field/scope, generated contract and actual Element Plus/browser chains remain HUMAN. No business HTTP, DB, browser, product gates, source edits, permission edits or historical PASS were used. Actor is separate from explicit/owning employee; no new business SELF, tenant/SaaS, IAM account creation, money floats or algorithm changes."
+    }
+  ],
+  "source_property_bindings": [
+    {
+      "source_path": "frontend/src/shared/ui/FormDialog.vue",
+      "property_name": "before-close",
+      "property_line": 112,
+      "property_syntax": ":before-close=\"requestClose\"",
+      "host_source_ref": {
+        "path": "frontend/src/shared/ui/FormDialog.vue",
+        "start_line": 104,
+        "end_line": 116
+      },
+      "associated_root_tuple": {
+        "source_path": "frontend/src/shared/ui/FormDialog.vue",
+        "line": 104,
+        "column": 3,
+        "tag": "ElDialog"
+      },
+      "unit_local_id": "CORECTRL-0056",
+      "definition_refs": [
+        {
+          "path": "frontend/src/shared/ui/FormDialog.vue",
+          "start_line": 112,
+          "end_line": 112
+        },
+        {
+          "path": "frontend/src/shared/ui/FormDialog.vue",
+          "start_line": 104,
+          "end_line": 116
+        },
+        {
+          "path": "frontend/src/shared/ui/FormDialog.vue",
+          "start_line": 52,
+          "end_line": 72
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/time/travel/components/TravelRequestsPanel.vue",
+          "start_line": 503,
+          "end_line": 525
+        },
+        {
+          "path": "frontend/src/modules/time/travel/components/TravelExpensesPanel.vue",
+          "start_line": 254,
+          "end_line": 288
+        }
+      ],
+      "behavior": "Actual native before-close passes requestClose(done); clean closes and invokes done, while hidden/loading/already-confirming guarded; dirty prompts without done.",
+      "classification": "SOURCE_PROPERTY_CALLBACK_NOT_AST_BINDING",
+      "reviewed_by": "frontend-inventory/time-read",
+      "status": "NOT_TESTED",
+      "caller_chain_status": "HUMAN"
+    },
+    {
+      "source_path": "frontend/src/shared/ui/FormDialog.vue",
+      "property_name": "before-close",
+      "property_line": 150,
+      "property_syntax": ":before-close=\"keepEditing\"",
+      "host_source_ref": {
+        "path": "frontend/src/shared/ui/FormDialog.vue",
+        "start_line": 148,
+        "end_line": 161
+      },
+      "associated_root_tuple": null,
+      "unit_local_id": "CORECTRL-0057",
+      "definition_refs": [
+        {
+          "path": "frontend/src/shared/ui/FormDialog.vue",
+          "start_line": 150,
+          "end_line": 150
+        },
+        {
+          "path": "frontend/src/shared/ui/FormDialog.vue",
+          "start_line": 148,
+          "end_line": 161
+        },
+        {
+          "path": "frontend/src/shared/ui/FormDialog.vue",
+          "start_line": 69,
+          "end_line": 72
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/time/travel/components/TravelRequestsPanel.vue",
+          "start_line": 503,
+          "end_line": 525
+        },
+        {
+          "path": "frontend/src/modules/time/travel/components/TravelExpensesPanel.vue",
+          "start_line": 254,
+          "end_line": 288
+        }
+      ],
+      "behavior": "Actual dirty el-dialog before-close uses keepEditing(done), not requestClose; only dirty confirmation resets and optional function done runs.",
+      "classification": "SOURCE_PROPERTY_CALLBACK_NOT_AST_BINDING",
+      "reviewed_by": "frontend-inventory/time-read",
+      "status": "NOT_TESTED",
+      "caller_chain_status": "HUMAN"
+    },
+    {
+      "source_path": "frontend/src/shared/ui/FormDrawer.vue",
+      "property_name": "before-close",
+      "property_line": 124,
+      "property_syntax": ":before-close=\"requestClose\"",
+      "host_source_ref": {
+        "path": "frontend/src/shared/ui/FormDrawer.vue",
+        "start_line": 116,
+        "end_line": 128
+      },
+      "associated_root_tuple": {
+        "source_path": "frontend/src/shared/ui/FormDrawer.vue",
+        "line": 116,
+        "column": 3,
+        "tag": "ElDrawer"
+      },
+      "unit_local_id": "CORECTRL-0058",
+      "definition_refs": [
+        {
+          "path": "frontend/src/shared/ui/FormDrawer.vue",
+          "start_line": 124,
+          "end_line": 124
+        },
+        {
+          "path": "frontend/src/shared/ui/FormDrawer.vue",
+          "start_line": 116,
+          "end_line": 128
+        },
+        {
+          "path": "frontend/src/shared/ui/FormDrawer.vue",
+          "start_line": 55,
+          "end_line": 75
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/time/travel/components/TravelRequestDrawer.vue",
+          "start_line": 187,
+          "end_line": 207
+        },
+        {
+          "path": "frontend/src/modules/time/travel/components/TravelRequestDrawer.vue",
+          "start_line": 274,
+          "end_line": 282
+        },
+        {
+          "path": "frontend/src/modules/time/travel/components/TravelRequestsPanel.vue",
+          "start_line": 468,
+          "end_line": 501
+        }
+      ],
+      "behavior": "Actual main before-close requestClose(done) shares local closure function but owns an independent native callback unit, not cancel-click UID.",
+      "classification": "SOURCE_PROPERTY_CALLBACK_NOT_AST_BINDING",
+      "reviewed_by": "frontend-inventory/time-read",
+      "status": "NOT_TESTED",
+      "caller_chain_status": "HUMAN"
+    },
+    {
+      "source_path": "frontend/src/shared/ui/FormDrawer.vue",
+      "property_name": "before-close",
+      "property_line": 162,
+      "property_syntax": ":before-close=\"keepEditing\"",
+      "host_source_ref": {
+        "path": "frontend/src/shared/ui/FormDrawer.vue",
+        "start_line": 160,
+        "end_line": 173
+      },
+      "associated_root_tuple": null,
+      "unit_local_id": "CORECTRL-0059",
+      "definition_refs": [
+        {
+          "path": "frontend/src/shared/ui/FormDrawer.vue",
+          "start_line": 162,
+          "end_line": 162
+        },
+        {
+          "path": "frontend/src/shared/ui/FormDrawer.vue",
+          "start_line": 160,
+          "end_line": 173
+        },
+        {
+          "path": "frontend/src/shared/ui/FormDrawer.vue",
+          "start_line": 72,
+          "end_line": 75
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/time/travel/components/TravelRequestDrawer.vue",
+          "start_line": 187,
+          "end_line": 207
+        },
+        {
+          "path": "frontend/src/modules/time/travel/components/TravelRequestDrawer.vue",
+          "start_line": 274,
+          "end_line": 282
+        },
+        {
+          "path": "frontend/src/modules/time/travel/components/TravelRequestsPanel.vue",
+          "start_line": 468,
+          "end_line": 501
+        }
+      ],
+      "behavior": "Dirty el-dialog before-close resets dirty-confirm state and optional done, retaining main controlled drawer.",
+      "classification": "SOURCE_PROPERTY_CALLBACK_NOT_AST_BINDING",
+      "reviewed_by": "frontend-inventory/time-read",
+      "status": "NOT_TESTED",
+      "caller_chain_status": "HUMAN"
+    },
+    {
+      "source_path": "frontend/src/shared/ui/pickers/DepartmentPicker.vue",
+      "property_name": "filter-node-method",
+      "property_line": 139,
+      "property_syntax": ":filter-node-method=\"filterNode\"",
+      "host_source_ref": {
+        "path": "frontend/src/shared/ui/pickers/DepartmentPicker.vue",
+        "start_line": 131,
+        "end_line": 147
+      },
+      "associated_root_tuple": {
+        "source_path": "frontend/src/shared/ui/pickers/DepartmentPicker.vue",
+        "line": 131,
+        "column": 5,
+        "tag": "el-tree-select"
+      },
+      "unit_local_id": "CORECTRL-0060",
+      "definition_refs": [
+        {
+          "path": "frontend/src/shared/ui/pickers/DepartmentPicker.vue",
+          "start_line": 139,
+          "end_line": 139
+        },
+        {
+          "path": "frontend/src/shared/ui/pickers/DepartmentPicker.vue",
+          "start_line": 131,
+          "end_line": 147
+        },
+        {
+          "path": "frontend/src/shared/ui/pickers/DepartmentPicker.vue",
+          "start_line": 105,
+          "end_line": 112
+        },
+        {
+          "path": "frontend/src/shared/ui/pickers/lookups.ts",
+          "start_line": 205,
+          "end_line": 234
+        },
+        {
+          "path": "frontend/src/shared/ui/pickers/lookups.ts",
+          "start_line": 423,
+          "end_line": 428
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/time/travel/components/TravelRequestsPanel.vue",
+          "start_line": 339,
+          "end_line": 365
+        },
+        {
+          "path": "frontend/src/modules/platform/components/RoleScopeEditor.vue",
+          "start_line": 46,
+          "end_line": 49
+        },
+        {
+          "path": "frontend/src/modules/platform/components/RoleScopeEditor.vue",
+          "start_line": 104,
+          "end_line": 110
+        }
+      ],
+      "behavior": "Local filter trims/lowercases keyword and checks label/code/fullPath; it is not a visible-change event or directory request.",
+      "classification": "SOURCE_PROPERTY_CALLBACK_NOT_AST_BINDING",
+      "reviewed_by": "frontend-inventory/time-read",
+      "status": "NOT_TESTED",
+      "caller_chain_status": "HUMAN"
+    },
+    {
+      "source_path": "frontend/src/shared/ui/pickers/EmployeePicker.vue",
+      "property_name": "remote-method",
+      "property_line": 204,
+      "property_syntax": ":remote-method=\"search\"",
+      "host_source_ref": {
+        "path": "frontend/src/shared/ui/pickers/EmployeePicker.vue",
+        "start_line": 196,
+        "end_line": 210
+      },
+      "associated_root_tuple": {
+        "source_path": "frontend/src/shared/ui/pickers/EmployeePicker.vue",
+        "line": 196,
+        "column": 5,
+        "tag": "el-select"
+      },
+      "unit_local_id": "CORECTRL-0061",
+      "definition_refs": [
+        {
+          "path": "frontend/src/shared/ui/pickers/EmployeePicker.vue",
+          "start_line": 204,
+          "end_line": 204
+        },
+        {
+          "path": "frontend/src/shared/ui/pickers/EmployeePicker.vue",
+          "start_line": 196,
+          "end_line": 210
+        },
+        {
+          "path": "frontend/src/shared/ui/pickers/EmployeePicker.vue",
+          "start_line": 107,
+          "end_line": 132
+        },
+        {
+          "path": "frontend/src/shared/ui/pickers/EmployeePicker.vue",
+          "start_line": 144,
+          "end_line": 151
+        },
+        {
+          "path": "frontend/src/shared/ui/pickers/EmployeePicker.vue",
+          "start_line": 163,
+          "end_line": 191
+        },
+        {
+          "path": "frontend/src/shared/ui/pickers/lookups.ts",
+          "start_line": 171,
+          "end_line": 203
+        },
+        {
+          "path": "frontend/src/shared/ui/pickers/lookups.ts",
+          "start_line": 423,
+          "end_line": 428
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/time/travel/components/TravelRequestDrawer.vue",
+          "start_line": 199,
+          "end_line": 207
+        }
+      ],
+      "behavior": "Actual remote-method calls search, stores q and debounces300ms; parent/unmount cancels timer and list sequence guards result.",
+      "classification": "SOURCE_PROPERTY_CALLBACK_NOT_AST_BINDING",
+      "reviewed_by": "frontend-inventory/time-read",
+      "status": "NOT_TESTED",
+      "caller_chain_status": "HUMAN"
+    },
+    {
+      "source_path": "frontend/src/shared/ui/pickers/PositionPicker.vue",
+      "property_name": "remote-method",
+      "property_line": 110,
+      "property_syntax": ":remote-method=\"search\"",
+      "host_source_ref": {
+        "path": "frontend/src/shared/ui/pickers/PositionPicker.vue",
+        "start_line": 103,
+        "end_line": 116
+      },
+      "associated_root_tuple": {
+        "source_path": "frontend/src/shared/ui/pickers/PositionPicker.vue",
+        "line": 103,
+        "column": 5,
+        "tag": "el-select"
+      },
+      "unit_local_id": "CORECTRL-0062",
+      "definition_refs": [
+        {
+          "path": "frontend/src/shared/ui/pickers/PositionPicker.vue",
+          "start_line": 110,
+          "end_line": 110
+        },
+        {
+          "path": "frontend/src/shared/ui/pickers/PositionPicker.vue",
+          "start_line": 103,
+          "end_line": 116
+        },
+        {
+          "path": "frontend/src/shared/ui/pickers/PositionPicker.vue",
+          "start_line": 42,
+          "end_line": 64
+        },
+        {
+          "path": "frontend/src/shared/ui/pickers/PositionPicker.vue",
+          "start_line": 76,
+          "end_line": 98
+        },
+        {
+          "path": "frontend/src/shared/ui/pickers/lookups.ts",
+          "start_line": 236,
+          "end_line": 265
+        },
+        {
+          "path": "frontend/src/shared/ui/pickers/lookups.ts",
+          "start_line": 423,
+          "end_line": 428
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/talent/recruiting/components/RequisitionFormDrawer.vue",
+          "start_line": 258,
+          "end_line": 282
+        }
+      ],
+      "behavior": "Actual remote-method debounces300ms q and uses current department/sequence. Parent watcher invalidates/reloads but does not explicitly cancel timer; unmount does.",
+      "classification": "SOURCE_PROPERTY_CALLBACK_NOT_AST_BINDING",
+      "reviewed_by": "frontend-inventory/time-read",
+      "status": "NOT_TESTED",
+      "caller_chain_status": "HUMAN"
+    }
+  ]
+}

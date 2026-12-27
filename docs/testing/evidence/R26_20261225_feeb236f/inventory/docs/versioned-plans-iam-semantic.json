@@ -1,0 +1,4716 @@
+{
+  "reviewer": "iam-inventory",
+  "scope": "Exactly 25 owner-manifest V2.4–V2.7 semantic-prerequisite plan candidates; primary docs/Accepted ADRs and unversioned followups are separate owners.",
+  "input_manifest": {
+    "path": "docs/testing/evidence/R26_20261225_feeb236f/inventory/data/source-files.json",
+    "sha256_at_selection": "b03f79cfabc7b8755fe6578a2031d1725a3482082e19353935433c9500b62940",
+    "filter": "document_index[].semantic_prerequisite_kind == 'V2_4_TO_V2_7_EFFECTIVE_PLAN_CANDIDATE'",
+    "sha256_at_final_validation": "ab8b99e69ced85a22195d7a65ff01cf7ef3d3d3475f2b09635fede6ea2559275",
+    "selection_membership_stable": true
+  },
+  "complete": true,
+  "source_count": 25,
+  "full_count": 25,
+  "not_full_count": 0,
+  "full_review_lines": 24939,
+  "observed_unpruned_lines": 24939,
+  "review_policy": "Actual continuous unpruned text observations only, each chunk <=100 lines. Machine bytes/hashes/headings/AST do not expand FULL coverage.",
+  "semantic_prerequisite_only": true,
+  "changes_functional_denominator": false,
+  "runtime_status": "NOT_TESTED",
+  "runtime_api_browser_db_mutations": 0,
+  "R26_PASS": 0,
+  "precedence_policy": "Direct request and AGENTS precede Accepted current ADR/design. Later effective narrow plans refine only their named concerns; no blanket timestamp supersession or reactivation of employee self-service.",
+  "safe_execution_policy": "Read text and write this inventory JSON only. Never execute plan code fences, tests, gate commands, install/seed/migrations, deployments, browser/API/DB or real-account/MFA/breakglass actions.",
+  "sources": [
+    {
+      "path": "docs/superpowers/plans/2026-11-28-v2-4-implementation-master-plan.md",
+      "sha256": "d640b4f3cf080beced303c6adce40372f08ed0f867023f73b486f16b82499410",
+      "line_count": 1256,
+      "bytes": 93904,
+      "reviewer": "iam-inventory",
+      "review_mode": "FULL_SEMANTIC",
+      "full": true,
+      "observed_ranges": [
+        [
+          1,
+          1256
+        ]
+      ],
+      "unpruned_chunks": [
+        [
+          1,
+          100
+        ],
+        [
+          101,
+          125
+        ],
+        [
+          126,
+          150
+        ],
+        [
+          151,
+          175
+        ],
+        [
+          176,
+          200
+        ],
+        [
+          201,
+          300
+        ],
+        [
+          301,
+          400
+        ],
+        [
+          401,
+          500
+        ],
+        [
+          501,
+          600
+        ],
+        [
+          601,
+          700
+        ],
+        [
+          701,
+          800
+        ],
+        [
+          801,
+          900
+        ],
+        [
+          901,
+          1000
+        ],
+        [
+          1001,
+          1100
+        ],
+        [
+          1101,
+          1200
+        ],
+        [
+          1201,
+          1256
+        ]
+      ],
+      "semantic_summary": "V2.4 implementation dependency/acceptance baseline: protected capability routes; atomic versioned role/page/action writes; per-object allowed_actions; explicit owner ports; immutable effective-dated contract/compensation/Time/payroll facts; evidence-driven T18/T19 completion. Historical self-service and SELF business flows are not current authority.",
+      "semantic_constraints": [
+        {
+          "lines": [
+            17,
+            27
+          ],
+          "constraint": "Direct request/AGENTS/confirmed Requirement+Design precede this plan; core ownership/state/acceptance deviations require explicit Plan deviation rather than silent redesign."
+        },
+        {
+          "lines": [
+            29,
+            49
+          ],
+          "constraint": "Implementation requires observed RED, minimum GREEN, adjacent contracts and recorded actual verification; task COMPLETE is not global GO."
+        },
+        {
+          "lines": [
+            161,
+            173
+          ],
+          "constraint": "Single-company; integer minor money/Decimal; UTC timestamps plus company business date; every nonpublic v1 guarded; side effects idempotent+transaction+audit; one owner/table and Contracts only; forward-only migrations; preserve immutable history and unresolved required inputs; no inferred test/MCP PASS."
+        },
+        {
+          "lines": [
+            223,
+            234
+          ],
+          "constraint": "Old baseline 171 capabilities and historical leave COMPANY anchor correction are dated test-drift context, not a current catalog denominator or permission expansion."
+        },
+        {
+          "lines": [
+            275,
+            288
+          ],
+          "constraint": "Clean installation writes installation state/necessary IAM metadata and unique initial administrator, no employees/payroll/demo; sync preserves custom roles/grants; readiness checks install/migrations/admin without credentials."
+        },
+        {
+          "lines": [
+            328,
+            338
+          ],
+          "constraint": "Code-owned PageActionCatalog and generated parity; atomic pages+capabilities+expected_version+reason+idempotency, per-page mapping/anchor/profile validation, auth_version bump and 409 on stale; per-object capability+anchor+state projection, frontend never permission truth."
+        },
+        {
+          "lines": [
+            382,
+            434
+          ],
+          "constraint": "Contract agreed terms and execution compensation distinct; same employment/date/currency/version, no overlap or silent old-row overwrite; effective future versions excluded, P3 field cropping; ambiguous old terms unresolved."
+        },
+        {
+          "lines": [
+            473,
+            476
+          ],
+          "constraint": "Lifecycle is sole onboarding command facade; approval Effect and Payroll command port create same-subject draft compensation, actor account is not implicit employee subject."
+        },
+        {
+          "lines": [
+            520,
+            569
+          ],
+          "constraint": "Time closure freezes immutable version/hash and blocks required missing facts and all closed-period mutations; leave payroll treatment versioned and reversals append signed daily facts with effect/outcome sync."
+        },
+        {
+          "lines": [
+            608,
+            612
+          ],
+          "constraint": "PAY versus TIMEOFF mutually exclusive, append-only timeoff ledger and conflict-checked travel facts; payroll consumes only closed facts, not live punches or TIMEOFF as wages."
+        },
+        {
+          "lines": [
+            651,
+            660
+          ],
+          "constraint": "Snapshot freezes per-employee compensation/scheme/rule/benefit/performance/closed Time provenance; missing required facts BLOCKED and prohibit review/approval; members and capabilities separate; fake adapters are not final Benefit/Performance integration evidence."
+        },
+        {
+          "lines": [
+            701,
+            705
+          ],
+          "constraint": "Restricted rule AST, no eval/network/files/DB/clock/random; validate depth/nodes/cycles/unknown variables/division/overflow; only immutable published versions enter snapshots."
+        },
+        {
+          "lines": [
+            749,
+            799
+          ],
+          "constraint": "Payroll blockers prevent financial progression; publication/disbursement independent, close requires both; members separately assigned; split effective-dated compensation segments, period taxes/benefits once."
+        },
+        {
+          "lines": [
+            835,
+            884
+          ],
+          "constraint": "Signed append-only YTD and cumulative corrections use prior effective deltas, preserve original payslips; multi-plan benefit reversals append and do not drift published snapshots; confidential amounts field-cropped."
+        },
+        {
+          "lines": [
+            927,
+            973
+          ],
+          "constraint": "Only published/approved period-matched performance inputs enter Payroll; Offer/onboarding through owner port; real enrollment/checkin/attempt source; notification receipt governs SENT and open/read reauthorize current audience/published payslip; reports/export crop actual allowed fields."
+        },
+        {
+          "lines": [
+            1017,
+            1023
+          ],
+          "constraint": "Exact string/BigInt money and server allowed_actions/error-state/context-preservation rules remain useful. The old workspace self-payslip route is historical and cannot authorize current employee self-service."
+        },
+        {
+          "lines": [
+            1051,
+            1118
+          ],
+          "constraint": "155/458 historical tracking is baseline coverage, not current R26 function denominator. Real closed-loop MCP and clean install/upgrade/restore require actual separate evidence; plan completion or listed gates never imply GO."
+        },
+        {
+          "lines": [
+            1162,
+            1256
+          ],
+          "constraint": "All AC/flows/boundaries/gates are acceptance obligations/checklists only, not tests performed by this review. Missing actual evidence means NOT RUN/NO-GO; do not reintroduce the old self-service end of flow."
+        }
+      ],
+      "supersession": [
+        {
+          "lines": [
+            19,
+            27
+          ],
+          "relation": "AGENTS/direct request and current confirmed Requirement/Accepted ADR precedence over this plan."
+        },
+        {
+          "relation": "Historical V2.4 self-payslip/employee portal intent superseded by AGENTS rules12–13/19 and V2.5 management-only requirements; retain account security/history, not business SELF portal.",
+          "source_line_ranges": [
+            [
+              143,
+              144
+            ],
+            [
+              1014,
+              1021
+            ],
+            [
+              1041,
+              1044
+            ],
+            [
+              1187,
+              1187
+            ]
+          ]
+        },
+        {
+          "lines": [
+            74,
+            97
+          ],
+          "relation": "Status table, logs and task cards are historical and partly inconsistent (e.g. T05/T07/T09/T11–T15 cards remain PENDING while table COMPLETE); no historical claim is R26 execution evidence."
+        }
+      ],
+      "safe_execution_boundaries": [
+        {
+          "lines": [
+            240,
+            255
+          ],
+          "boundary": "Test/gate code fence describes historical implementation work; not executed during this source-only inventory."
+        },
+        {
+          "lines": [
+            259,
+            308
+          ],
+          "boundary": "No install, seeder/demo, sync or readiness runtime operation authorized by reading this plan; do not expose credentials or alter actual administrator."
+        },
+        {
+          "lines": [
+            1077,
+            1133
+          ],
+          "boundary": "No real-stack build/deploy/migrate:fresh/seed/restore/browser acceptance executed; immutable history and real-account restrictions stay in force."
+        }
+      ],
+      "disposition": "FULL_SOURCE_SEMANTIC_BASELINE_WITH_EXPLICIT_CURRENT_PRECEDENCE; ALL_RUNTIME_NOT_TESTED",
+      "runtime_status": "NOT_TESTED",
+      "discarded_pruned_attempts": [
+        [
+          101,
+          200
+        ]
+      ]
+    },
+    {
+      "path": "docs/superpowers/plans/2026-11-28-v2-5-remediation-implementation-plan.md",
+      "sha256": "6cda8fc3f3560949ba41cdfc9761e1939cbf5cfcd7fb0936d4588c99379373ce",
+      "line_count": 2492,
+      "bytes": 138138,
+      "reviewer": "iam-inventory",
+      "review_mode": "FULL_SEMANTIC",
+      "full": true,
+      "observed_ranges": [
+        [
+          1,
+          2492
+        ]
+      ],
+      "unpruned_chunks": [
+        [
+          1,
+          50
+        ],
+        [
+          51,
+          100
+        ],
+        [
+          101,
+          150
+        ],
+        [
+          151,
+          200
+        ],
+        [
+          201,
+          300
+        ],
+        [
+          301,
+          400
+        ],
+        [
+          401,
+          500
+        ],
+        [
+          501,
+          600
+        ],
+        [
+          601,
+          700
+        ],
+        [
+          701,
+          800
+        ],
+        [
+          801,
+          900
+        ],
+        [
+          901,
+          1000
+        ],
+        [
+          1001,
+          1100
+        ],
+        [
+          1101,
+          1200
+        ],
+        [
+          1201,
+          1300
+        ],
+        [
+          1301,
+          1400
+        ],
+        [
+          1401,
+          1500
+        ],
+        [
+          1501,
+          1600
+        ],
+        [
+          1601,
+          1700
+        ],
+        [
+          1701,
+          1800
+        ],
+        [
+          1801,
+          1900
+        ],
+        [
+          1901,
+          1925
+        ],
+        [
+          1926,
+          1950
+        ],
+        [
+          1951,
+          1975
+        ],
+        [
+          1976,
+          2000
+        ],
+        [
+          2001,
+          2100
+        ],
+        [
+          2101,
+          2200
+        ],
+        [
+          2201,
+          2300
+        ],
+        [
+          2301,
+          2400
+        ],
+        [
+          2401,
+          2492
+        ]
+      ],
+      "semantic_summary": "V25 management-backoffice remediation replaces employee portal with explicit scoped subjects and account-independent employees, secure versioned domain imports and shared Element Plus UI, preserving V24 business algorithms/history. Final historical NO-GO retains an unresolved E01–E28 reference; no historical check is current R26 execution.",
+      "semantic_constraints": [
+        {
+          "lines": [
+            3,
+            43
+          ],
+          "constraint": "Opening WAITING APPROVAL/baseline is historical, not current execution approval. No SaaS/portal/destructive reset/raw cross-domain write/fake success/hidden bypass; actor and subject separate."
+        },
+        {
+          "lines": [
+            47,
+            82
+          ],
+          "constraint": "21 modules/37 routes/1081+162 candidates and clean/upgraded checks are dated obligations, not current denominator. Playwright --list is collection, synthetic upgrade not clean proof."
+        },
+        {
+          "lines": [
+            110,
+            164
+          ],
+          "constraint": "One owning module/service per write; raw migration target CLI-only. V24 portal explicitly retired; account security retained; compensation pending not zero; actor==subject management is not self approval."
+        },
+        {
+          "lines": [
+            170,
+            314
+          ],
+          "constraint": "Exact-revision clean/upgrade provenance, immutable history and Accepted ADR/AGENTS. Routes/OpenAPI/action/generated/negative tests atomic in owning steps; no stubs or auto-SELF-to-COMPANY elevation."
+        },
+        {
+          "lines": [
+            318,
+            473
+          ],
+          "constraint": "One local Element Plus/token system, no CDN/second UI library. AST audit/owned exceptions, shared state/overlay/form/table contracts, dirty-close/focus/duplicate protection,422/409/403 handling; no global el-* reset."
+        },
+        {
+          "lines": [
+            477,
+            578
+          ],
+          "constraint": "Lazy scoped pickers preserve leading-zero employee numbers and business labels; cancellation/pagination/dependent clears; no manual-ID fallback. Server rechecks scope/status/date/contract ownership/scheme."
+        },
+        {
+          "lines": [
+            582,
+            726
+          ],
+          "constraint": "Platform job/row spine and backend versioned template limits reject formulas/macros/links/invalid columns. Zero-business-write preview binds actor/file/schema/scope/expiry. Hash/idempotent commit/retry reauthorizes/revalidates and calls owner service, explicit per-row partial results; private safe errors; zero IAM users."
+        },
+        {
+          "lines": [
+            730,
+            831
+          ],
+          "constraint": "Employment-independent management workspace, no personal business fields. Forward-only SELF grant retirement after replacement, no COMPANY escalation; preserve users/employments/history/audit and intrinsic iam.session.manage SELF."
+        },
+        {
+          "lines": [
+            835,
+            941
+          ],
+          "constraint": "Owning onboarding/lifecycle, effective/date scoped refs and contractual compensation pending blocks not zero. Archive/history and downstream immutable payroll remain; employee creation/import never provisions IAM."
+        },
+        {
+          "lines": [
+            945,
+            1050
+          ],
+          "constraint": "Time explicit subject or persisted-record-derived subject, subject-change clears stale preview. Anti-self-approval separate; closed periods, PAY/TIMEOFF, travel conflicts/reversals/history preserved."
+        },
+        {
+          "lines": [
+            1054,
+            1142
+          ],
+          "constraint": "Payroll arithmetic/state/rules/snapshots unchanged. Distinct published management payslip route/capability, run/employee/field scope and export reauth; hidden amounts never zero; missing inputs block."
+        },
+        {
+          "lines": [
+            1146,
+            1239
+          ],
+          "constraint": "Published performance mapping only; idempotent candidate conversion/no automatic account; training no login needed. Employee notice audience distinct from actual user receipts; no fake receipt or payroll notification amounts; target reauth."
+        },
+        {
+          "lines": [
+            1243,
+            1381
+          ],
+          "constraint": "Scope/field/as-of before aggregates, unavailable metrics not zero, export/import-history reauth. Actual browser beyond --list, FAIL/BLOCKED/NOT RUN explicit, approved adjustments and complete-evidence-only GO."
+        },
+        {
+          "lines": [
+            1415,
+            1663
+          ],
+          "constraint": "Step-complete/gate/API/browser claims are historical source statements; deferred/failing UI/browser gates explicit, not fresh R26 PASS. Lazy imports and retirement preserve authorization/history."
+        },
+        {
+          "lines": [
+            1694,
+            1809
+          ],
+          "constraint": "Contractual fallback and explicit compensation pending preserved. Historical retained Time SELF text1759/1776 cannot override current AGENTS ban on business SELF or restore portal."
+        },
+        {
+          "lines": [
+            1827,
+            1938
+          ],
+          "constraint": "Historical row-P3 payslip/run membership, projected benefit references, immutable published performance, real-account receipt distinction, ID-only notifications and generic-plus-domain import auth remain constraints, not runtime proof."
+        },
+        {
+          "lines": [
+            1993,
+            2118
+          ],
+          "constraint": "Checkboxes/code fences are not executed. Clean/upgrade/backup/real stack evidence separate; missing checks not PASS. New scope/dependency/migration/capability/business change requires approval."
+        },
+        {
+          "lines": [
+            2124,
+            2285
+          ],
+          "constraint": "Explicit approved Step2 sequencing defers operations to owning Steps6–10, atomically guarded routes/OpenAPI/actions/tests, no501 stubs. Historical commit/counts not current denominator."
+        },
+        {
+          "lines": [
+            2337,
+            2492
+          ],
+          "constraint": "Documented58-test clean+upgrade at2fe5963d and22 gates not current evidence. E01–E28 unresolved, TLS packaging exception and50 runtime-pending candidates retained. Final historical NO-GO not overwritten by step PASS or automatically R26 blocker."
+        }
+      ],
+      "supersession": [
+        {
+          "source_line_ranges": [
+            [
+              151,
+              164
+            ],
+            [
+              768,
+              797
+            ]
+          ],
+          "supersedes": "V24 employee portal/SELF business product assumptions",
+          "effective_rule": "V25 explicit management subjects/account-independent employees and current AGENTS11–13."
+        },
+        {
+          "lines": [
+            2124,
+            2157
+          ],
+          "supersedes": "Original Step2 all future contracts before routes",
+          "effective_rule": "Explicit approved sequencing to owning Steps6–10; atomic routes/OpenAPI/tests/actions, no501 placeholders."
+        },
+        {
+          "source_line_ranges": [
+            [
+              1759,
+              1777
+            ],
+            [
+              1827,
+              1834
+            ]
+          ],
+          "supersedes": "No blanket timestamp precedence",
+          "effective_rule": "Current AGENTS bans new business SELF/portal; historical retained routes do not authorize restoration."
+        },
+        {
+          "source_line_ranges": [
+            [
+              2341,
+              2396
+            ],
+            [
+              2477,
+              2492
+            ]
+          ],
+          "supersedes": "Earlier code-complete/executed-check PASS as final GO",
+          "effective_rule": "Final historical NO-GO retains unresolved E01–E28 and pending candidates, not R26 runtime proof."
+        }
+      ],
+      "safe_execution_boundaries": [
+        "Only source reads and this JSON write; plan commands remain inert.",
+        "No app boot, API/browser/DB mutation, role/user/grant/session/MFA/breakglass, seed/install/migration/import/payroll/approval/deploy actions.",
+        "Historical clean/upgrade synthetic proof is not present deployment proof or task approval; immutable-history and current approved scope required for any future action."
+      ],
+      "disposition": "FULL_TEXT_SEMANTIC_PREREQUISITE_REVIEWED_NOT_RUNTIME_TESTED",
+      "runtime_status": "NOT_TESTED",
+      "discarded_pruned_attempts": [
+        [
+          1901,
+          2000
+        ]
+      ]
+    },
+    {
+      "path": "docs/superpowers/plans/2026-11-29-v25-e04-e06-implementation.md",
+      "sha256": "6d934a637c676586916d5083fde55a62e4d10f77ca62bc58d7f85071261ede3a",
+      "line_count": 1387,
+      "bytes": 60030,
+      "reviewer": "iam-inventory",
+      "review_mode": "FULL_SEMANTIC",
+      "full": true,
+      "observed_ranges": [
+        [
+          1,
+          1387
+        ]
+      ],
+      "unpruned_chunks": [
+        [
+          1,
+          100
+        ],
+        [
+          101,
+          200
+        ],
+        [
+          201,
+          300
+        ],
+        [
+          301,
+          400
+        ],
+        [
+          401,
+          500
+        ],
+        [
+          501,
+          600
+        ],
+        [
+          601,
+          700
+        ],
+        [
+          701,
+          800
+        ],
+        [
+          801,
+          900
+        ],
+        [
+          901,
+          1000
+        ],
+        [
+          1001,
+          1100
+        ],
+        [
+          1101,
+          1200
+        ],
+        [
+          1201,
+          1300
+        ],
+        [
+          1301,
+          1387
+        ]
+      ],
+      "semantic_summary": "V2.5 narrow E04/E06 implementation candidate: active-grade validation and mode/hash/blank-clear/whitelisted owning update imports, with historical real-gate/review prerequisites only.",
+      "semantic_constraints": [
+        {
+          "lines": [
+            5,
+            25
+          ],
+          "constraint": "Narrow grade+create/update nine-domain import plan; Platform jobmode/resolver/hash and domain-only whitelist writer. Explicit management actor/subject/no businessSELF/no accountprovisioning, forward migration/integer money/oneUI/dependency prohibition, absent evidence BLOCKED not PASS."
+        },
+        {
+          "lines": [
+            29,
+            302
+          ],
+          "constraint": "Mode defaultcreate/exactenum propagates upload/template/context/job/preview/hash/API/generatedclient/wizard; modebound preview prevents switching intent. Contract context plainstring avoids Platformmodel dependency (49), contrary illustrative145 modelimport not adopted as architectural permission."
+        },
+        {
+          "lines": [
+            306,
+            442
+          ],
+          "constraint": "Shared absent/value/clear intent: trim blank unchanged in update, reserved__CLEAR__ only update nullable, required clear rejects; typed stable errors. Interface/code sketches illustrative, not current implementation proof."
+        },
+        {
+          "lines": [
+            446,
+            558
+          ],
+          "constraint": "Grade read-only catalogue active exactcode/nulloptional used manualcreate/update and importnormalize before command; unknown/inactive422/rowerror zero preview/businesswrites."
+        },
+        {
+          "lines": [
+            560,
+            761
+          ],
+          "constraint": "Employee update only person legal_name/email/mobile via PeopleDirectory+PersonService TX/lock/allowlist/audit, blankpreserve/clearoptional/nochanges skip, never IAMaccounts. Department codeexists/name+manager only/own OrgUnitService, parent/type/dates rejected not updatable."
+        },
+        {
+          "lines": [
+            765,
+            927
+          ],
+          "constraint": "Position title/grade/headcount only; contract DRAFT only valid_to/notes, noemployee/type/start mutation; candidate profile only/unconverted guard. Stableexistingkey/domainownlookup+writer, whitelist/zerochangesskip, preview diff."
+        },
+        {
+          "lines": [
+            929,
+            1028
+          ],
+          "constraint": "Punch stable sourcekey/time/source activeemployment; leaveopening ledger append ADJUST/REVERSE not historymutation; compensation blocked when calculated/published snapshotreferences; benefit appendversion/no reversedtransaction update. Integer fields/clearintent visible/reauth+revalidate execution by AGENTS."
+        },
+        {
+          "lines": [
+            1032,
+            1142
+          ],
+          "constraint": "Duplicate businesskeys across one updatefile rejected beforecommit. Preview clearrows+hash and UI explicitclear confirmation; client UI not substitute server enforcement."
+        },
+        {
+          "lines": [
+            1146,
+            1230
+          ],
+          "constraint": "Real browser grade/update/blankpreserve/confirmedclear downstream assertions required; source demo fixtures/credentials/runner commands inert and no realPII. Collection/unit output not real acceptance."
+        },
+        {
+          "lines": [
+            1233,
+            1387
+          ],
+          "constraint": "HistoricalE01–28/full22gate/clean+upgrade rebuild/SHA/no-skips/review/GO/mergepush instructions remain unexecuted; samplePASS rows not evidence, absent rowsBLOCKED/NO-GO. Older baselines/counts are not R26 denominator/fullgate requirement."
+        }
+      ],
+      "supersession": [
+        {
+          "source_line_ranges": [
+            [
+              5,
+              11
+            ],
+            [
+              1233,
+              1247
+            ]
+          ],
+          "relation": "Explicit E04/E06 design and parent V2.5 acceptance linkage; narrow update detail, not blanket latest-date replacement/authorization to execute."
+        },
+        {
+          "source_line_ranges": [
+            [
+              15,
+              20
+            ],
+            [
+              1337,
+              1346
+            ]
+          ],
+          "relation": "Management/no-account/one-owner rules refine earlier SELF/portal examples; current AGENTS intrinsic session/history/forward migration remains binding."
+        }
+      ],
+      "safe_execution_boundaries": [
+        "Read text/write this inventory JSON only; all PHP/TS/SQL/gates/seed/browser/docker/merge/push commands inert.",
+        "No helperfixtures/credentials/source edits or browser/API/DB/business/IAM/session mutations; illustrative PASS/expectedtests not runtime evidence."
+      ],
+      "disposition": "FULL_TEXT_SEMANTIC_PREREQUISITE_ONLY_NOT_RUNTIME_EVIDENCE",
+      "runtime_status": "NOT_TESTED"
+    },
+    {
+      "path": "docs/superpowers/plans/2026-11-30-v25-sidebar-group-indentation-implementation-plan.md",
+      "sha256": "fa4f70b556e11169a0dea628620a27eeb79879f0d39eb1480350fb9a3435aca2",
+      "line_count": 701,
+      "bytes": 32592,
+      "reviewer": "iam-inventory",
+      "review_mode": "FULL_SEMANTIC",
+      "full": true,
+      "observed_ranges": [
+        [
+          1,
+          701
+        ]
+      ],
+      "unpruned_chunks": [
+        [
+          1,
+          100
+        ],
+        [
+          101,
+          200
+        ],
+        [
+          201,
+          300
+        ],
+        [
+          301,
+          400
+        ],
+        [
+          401,
+          500
+        ],
+        [
+          501,
+          600
+        ],
+        [
+          601,
+          700
+        ],
+        [
+          701,
+          701
+        ]
+      ],
+      "semantic_summary": "Approved narrowly scoped V2.5 sidebar CSS geometry plan, explicit realconfig adjustment and historical skipped fullgate; no IAM/menu semantics change.",
+      "semantic_constraints": [
+        {
+          "lines": [
+            5,
+            50
+          ],
+          "constraint": "Explicit approved visual-only baseline/child indentation,17group IA/registry/order/overrides/route/backend/API/auth unchanged. Scoped ElementPlus wrapper only/design tokens/no dependencies/globalreset/nativebutton or unrelatedgitignore edit; realgeometry<=1px and mobile/collapsed preserved."
+        },
+        {
+          "lines": [
+            54,
+            118
+          ],
+          "constraint": "Historic37pages/26menus/17groups and capability-only localnav/me-menus-notconsumed describes this baseline not current V27. Real DOM wrapper shrink geometry/historical injection not current R26 observation; unconditionalfix rejects collapsed misalign."
+        },
+        {
+          "lines": [
+            120,
+            157
+          ],
+          "constraint": "Explicit mini jsdomstub→Playwright geometry and mockfile→realconfig path adjustment due actual401proxy/sessionredirect. Production scope remains CSSonly, stale smokeSELF assertions not fixed/restored; served working-treeCSS vs oldbuiltimage distinction."
+        },
+        {
+          "lines": [
+            163,
+            396
+          ],
+          "constraint": "Real ElementPlus desktop/collapsed/mobile geometry regression, scoped not-collapsed wrapper and collapsedmobile override only; no template/authorization change. Embedded login/demo/source commands illustrative inert."
+        },
+        {
+          "lines": [
+            400,
+            518
+          ],
+          "constraint": "Focusedstatic/build and old22fullgate/realstack/auth-matrix instructions historical. Missingcredentials/environment BLOCKED, mock/layout not realrole matrix or deployedproof."
+        },
+        {
+          "lines": [
+            522,
+            628
+          ],
+          "constraint": "OnlyCSS+geometryspec plusplan/explicitadjustment; unrelatedgitignore excluded. Executionlog historical753+3timeouts/12rerun,3geometry/build not currenttests. Explicituserinstruction skippedfullgate627–628 overrides earlierfullgate step, not PASS."
+        },
+        {
+          "lines": [
+            630,
+            701
+          ],
+          "constraint": "Historicalfrontend/nginxdeploy and3geometry checks not currentexecution. Checkedlabels698–700 expressly mark rolematrix/releasebrowser NOTRUN; geometry does not subsume authorization acceptance. Other checklist unchecked/PASSsample cannot upgrade R26."
+        }
+      ],
+      "supersession": [
+        {
+          "source_line_ranges": [
+            [
+              120,
+              140
+            ],
+            [
+              627,
+              628
+            ],
+            [
+              683,
+              700
+            ]
+          ],
+          "relation": "Expressly replaces mini jsdom/mockgeometry test location with realconfig and records user-skipped fullgate/NOTRUN matrices; production scope unchanged. Checkedboxes do not override explicit NOTRUN."
+        },
+        {
+          "lines": [
+            15,
+            40
+          ],
+          "relation": "No permission/menuoverride/registry contract supersession authorized; original17group claim baseline only, V27 catalog/projection explicit successors separately govern."
+        }
+      ],
+      "safe_execution_boundaries": [
+        "Text read/single JSONwrite only; all CSS/test/browser/login/credential/deploy/gate/git commands inert.",
+        "No source/shell/browser/API/DB/business/IAM/session/MFA/breakglass mutation, historical geometry/test/deploy not R26 evidence."
+      ],
+      "disposition": "FULL_TEXT_SEMANTIC_PREREQUISITE_ONLY_NOT_RUNTIME_EVIDENCE",
+      "runtime_status": "NOT_TESTED"
+    },
+    {
+      "path": "docs/superpowers/plans/2026-11-30-v26-form-search-dialog-remediation-implementation-plan.md",
+      "sha256": "1cf9389956e9fb1270d9295808385aa9e395befccf4d4cf73c70a8b93248631c",
+      "line_count": 1712,
+      "bytes": 89728,
+      "reviewer": "iam-inventory",
+      "review_mode": "FULL_SEMANTIC",
+      "full": true,
+      "observed_ranges": [
+        [
+          1,
+          1712
+        ]
+      ],
+      "unpruned_chunks": [
+        [
+          1,
+          100
+        ],
+        [
+          101,
+          200
+        ],
+        [
+          201,
+          300
+        ],
+        [
+          301,
+          400
+        ],
+        [
+          401,
+          500
+        ],
+        [
+          501,
+          600
+        ],
+        [
+          601,
+          700
+        ],
+        [
+          701,
+          800
+        ],
+        [
+          801,
+          900
+        ],
+        [
+          901,
+          1000
+        ],
+        [
+          1001,
+          1100
+        ],
+        [
+          1101,
+          1200
+        ],
+        [
+          1201,
+          1300
+        ],
+        [
+          1301,
+          1400
+        ],
+        [
+          1401,
+          1500
+        ],
+        [
+          1501,
+          1600
+        ],
+        [
+          1601,
+          1700
+        ],
+        [
+          1701,
+          1712
+        ]
+      ],
+      "semantic_summary": "Actual-baseline V2.6 sharedform/search/drawer remediation with explicit fullUI residual reconciliation, no backend/IAM semantics change and real E2E BLOCKED.",
+      "semantic_constraints": [
+        {
+          "lines": [
+            5,
+            87
+          ],
+          "constraint": "SharedSearch/Form/Overlay/compactpicker remediation37actualroutes+directcomponents only; preserve API/page/cap/testids/idempotency/integer money/Timesubject, no backend/contracts/DB/migrations/roles/calculation/secondUI/history loss. Explicitquery/reset only; inline complexsettings/import/approval exceptions and loginhydration. Nofullgate/full37pixel/201mechanical rewrite."
+        },
+        {
+          "lines": [
+            93,
+            169
+          ],
+          "constraint": "Actualfe5a6c0c baseline refines fullUIplan completionclaims for explicitrequest/label residuals. OnepaddingownerADR0041; localrules/handasterisk preserved knownrisk, not covertvalidation redesign. Historic37/201 counts notR26denominator."
+        },
+        {
+          "lines": [
+            175,
+            355
+          ],
+          "constraint": "RealElFormItem/custompicker/date auditcoverage, fieldcontent scopedwidth/height andcontaineractualwidth singlecolumn/span fallback; unchangedpublicprops, no callsite requirednewprops/globalreset. Sourceassertions do not provecomputedlayout/errors/upload."
+        },
+        {
+          "lines": [
+            359,
+            444
+          ],
+          "constraint": "DepartmentPicker singleclosedline/nativefilter name/code/fullPath; retain firstopenlazy/readonlyhistory/excludesubtree/errors/IDs and all5picker props. No directoryload/autoselect across IAM."
+        },
+        {
+          "lines": [
+            448,
+            560
+          ],
+          "constraint": "Reporting/Workflow/Notices/Benefits explicitdraft/applied/query/reset once; reportdefaults fromdefinition/fullrunpayload beforeAPI; Workflowview remainsnav, notification clientfilter currentaccount only no crossaccountAPI."
+        },
+        {
+          "lines": [
+            564,
+            731
+          ],
+          "constraint": "PeopleTimePayrollUserscalendar appliedpagination/queryonce preservebusinessdate defaults/contract60day, Timesubjectempty onlyauthorizedteamread, concretewrite/month/balance/correction/schedule/register/settle. No managementselfdefault; payslipempty error retained. Localdepartmenttree/previousnextyearnav exceptions not implicitbusinesswatchers."
+        },
+        {
+          "lines": [
+            736,
+            881
+          ],
+          "constraint": "Benefits/RoleCRUD/Menu-display simpleforms standarddialog/drawer owner APIs/idempotency/versions/errors/canManage unchanged; complexrolepage/action/scope/field editors remaininline. Menuoverrides notauthorization. V27 explicitcatalog successor separately governs old endpoints."
+        },
+        {
+          "lines": [
+            885,
+            1046
+          ],
+          "constraint": "Shiftnewversion/disable/schedule/members/requirements/candidate7forms standardoverlay, inlineRule/Closing/candidatepipeline retained; preserveownerAPI/confirmation/convertedrecord/idempotency/negative422/history no IAMprovision."
+        },
+        {
+          "lines": [
+            1050,
+            1203
+          ],
+          "constraint": "Travelintegercents/settlementonetarget frozenPAY/fileprogressaudits/loading closeguard andcompatunusedoldTravel retainedstructuralonly. Sharedoverlay solebodypadding notdeletebusinesscardspacing, close/focus/errors not independentlocalmodal."
+        },
+        {
+          "lines": [
+            1207,
+            1359
+          ],
+          "constraint": "Realstack geometry/actionwindowrequest counts1920/1440/640/existingauth; missingpassword→explicitBLOCKED/skips no fabricatedproof. Focusedtests/build/audits andscopeexpansionadjustment requireactuals notok:true/screenshot alone. Allcommandscredentials inert."
+        },
+        {
+          "lines": [
+            1363,
+            1594
+          ],
+          "constraint": "Historicchangedfiles/checklists do not currentsourceproof; preserve0false/appliedpagination/lazy300ms staleguard/readonlyhistrefs/emptywrite422/security. ExplicitNOTCHANGEDbackend, NOTRUNfullgate/fullroutespixel/201mechanical/DBmigrationcontract edits."
+        },
+        {
+          "lines": [
+            1598,
+            1712
+          ],
+          "constraint": "Historicalexecutionlog786tests/static/buildPASS ≠currentR26. Step12BAD_CREDENTIALS/8skips/noevidenceBLOCKED, noexpired/fakeauth; Adjustment1onlycontractexpiry radio replacesselect inSearchField explicitquery; Adjustment2 expresslywithdraws expectedrealPASS untillegalauth."
+        }
+      ],
+      "supersession": [
+        {
+          "lines": [
+            163,
+            169
+          ],
+          "relation": "Explicitly reconciles named fullUI conformance plan against fe5a6c0c actual residuals; scope onlyform/search/overlays, not wholesale version/date precedence."
+        },
+        {
+          "lines": [
+            1700,
+            1705
+          ],
+          "relation": "Explicit Adjustment1 replaces onlycontractexpiry el-select byel-radio-group; SearchField/queryreset semantics preserved."
+        },
+        {
+          "source_line_ranges": [
+            [
+              13,
+              13
+            ],
+            [
+              1670,
+              1671
+            ],
+            [
+              1692,
+              1694
+            ],
+            [
+              1707,
+              1712
+            ]
+          ],
+          "relation": "Explicit realE2EBLOCKED/skipped/noevidence overrides expectedPASS; fullgate explicitlyNOTRUN and notrequired, oldstaticPASS notruntime/R26."
+        }
+      ],
+      "safe_execution_boundaries": [
+        "Readtext/single JSONwrite only; embeddedtest/audit/Playwright/login/credential commands notexecuted and placeholders literal.",
+        "No frontend/backend/source/contract/dependency/DB/business/IAM/user/role/session/MFA/breakglass/deployment operation; no historicalPASS promoted."
+      ],
+      "disposition": "FULL_TEXT_SEMANTIC_PREREQUISITE_ONLY_NOT_RUNTIME_EVIDENCE",
+      "runtime_status": "NOT_TESTED"
+    },
+    {
+      "path": "docs/superpowers/plans/2026-11-30-v26-full-ui-conformance-implementation-plan.md",
+      "sha256": "809dc9fd36c56e350ef7567692d9a926467b55a499261c2930759af8f23cd9e4",
+      "line_count": 1268,
+      "bytes": 70853,
+      "reviewer": "iam-inventory",
+      "review_mode": "FULL_SEMANTIC",
+      "full": true,
+      "observed_ranges": [
+        [
+          1,
+          1268
+        ]
+      ],
+      "unpruned_chunks": [
+        [
+          1,
+          100
+        ],
+        [
+          101,
+          200
+        ],
+        [
+          201,
+          300
+        ],
+        [
+          301,
+          400
+        ],
+        [
+          401,
+          500
+        ],
+        [
+          501,
+          600
+        ],
+        [
+          601,
+          700
+        ],
+        [
+          701,
+          800
+        ],
+        [
+          801,
+          900
+        ],
+        [
+          901,
+          1000
+        ],
+        [
+          1001,
+          1100
+        ],
+        [
+          1101,
+          1200
+        ],
+        [
+          1201,
+          1268
+        ]
+      ],
+      "semantic_summary": "Explicit named V2.6 UI scope extension with one sharedsearch/form and unifiedmovemententry; no IAM/business behavior expansion, historical completion separately reconciled byformsearch successor.",
+      "semantic_constraints": [
+        {
+          "lines": [
+            5,
+            65
+          ],
+          "constraint": "Explicit broad UIonly extension namedV26root exclusions; one sharedSearch/Form path/zhCN/copy/6independentlifecycle caps onlyentrymerge. No IAM/businessSELF/scopefield/API/DB/owner/state/money/Timesubject change; nofullgate/full37visual/pixel baseline."
+        },
+        {
+          "lines": [
+            69,
+            299
+          ],
+          "constraint": "Historic100files/417labels/201SFC/5search andold36/37counts baselinestatistics notR26denominator; 6managecaps independentof lifecycle.case.read, maprawenum displayonly; actualownerAPI retained."
+        },
+        {
+          "lines": [
+            301,
+            359
+          ],
+          "constraint": "SharedElFormItem realprop/rules/error/help no rewriteverifiedbehavior; ImportWizardonlylabels no uploadpreviewcommit changes. Narrowfile/tag/reason/owner/expiry auditwhitelist not directorywideescape; checkbox/uploadsemantic exceptions."
+        },
+        {
+          "lines": [
+            363,
+            409
+          ],
+          "constraint": "Singleemployee-move-open onlyallowednotarchived; explicit currentemployee prefill,6allowedKinds filter/defaultfirst valid, no page/readimpliedgrant; approvalswithdraw fieldstructureonly."
+        },
+        {
+          "lines": [
+            413,
+            527
+          ],
+          "constraint": "Searchdraft/applied/queryreset once/pageURL/serverparams preserved; separatecontractledger/template; localtreefilter andstatechips exceptions. Trainingdependent selections/lazypickers/read-onlyillegalstates preserved, no stealthAPI."
+        },
+        {
+          "lines": [
+            531,
+            655
+          ],
+          "constraint": "People/Platform realownerform fields preservevalidation/errororder/history/idempotency/permissions/anchors/calculation; separatebenefitforms/parameterlevelstable andoriginalauth/workflow writes unchanged. Login/passwordnative exception narrow."
+        },
+        {
+          "lines": [
+            659,
+            786
+          ],
+          "constraint": "Talentperformance/Offerconversion/trainingoutcomes andTimepoliciesmoney/subjectstate unaffected; dynamicfields notmechanical; Timesubjectemptyteamread only, explicitwrite/month/balance/correction/settlement."
+        },
+        {
+          "lines": [
+            790,
+            903
+          ],
+          "constraint": "PayrollP3mask/allowedactions/AST/version/dialogownership andReportingexportfield/Contracts preserved; copyzhCN rawenum mapping onlyno keychange, technicalids/Offer/YTD allowed withexplicitrules."
+        },
+        {
+          "lines": [
+            907,
+            1002
+          ],
+          "constraint": "AdjustonlybrokenDOMlocators no deletevalidbusiness assertions; updateguidelines/root byappend scopedextension/NOTRUN, preservehistoricalplan conclusions. Auditok alone notactualfunctional/runtimeproof."
+        },
+        {
+          "lines": [
+            1006,
+            1268
+          ],
+          "constraint": "Historicchangedfiles/776unit/copy3PASS/completion logs andreporttemplate notcurrentfacts.1195–1202 explicitlyNOTRUNfullgate/full37browser/pixel/backend, backendadjustmentrequiresaffectedchecks. Uncheckedcriteria noPASS."
+        }
+      ],
+      "supersession": [
+        {
+          "lines": [
+            26,
+            34
+          ],
+          "relation": "Explicitly expands namedV26root frontendUI exclusions only; no backend/auth/state/datamodel change, no generalnewest-date precedence."
+        },
+        {
+          "lines": [
+            978,
+            989
+          ],
+          "relation": "Requiresappend root executionrecord/UIguidelines scope, notrewrite historicalconclusions."
+        },
+        {
+          "source_line_ranges": [
+            [
+              438,
+              442
+            ],
+            [
+              501,
+              507
+            ],
+            [
+              1222,
+              1228
+            ]
+          ],
+          "relation": "Namedform-search-dialog plan163–169 explicitlyreconciles residualautoqueries/labels atactualfe5a6c0c; it narrowsfollowup actions andexpiry adjustment, does notturnoldcompletion intoR26PASS."
+        }
+      ],
+      "safe_execution_boundaries": [
+        "Readtext/single JSONonly; alltest/audit/build/commands illustrative inert, notimplementation.",
+        "No source/contract/IAM/role/user/employee/session/MFA/DB/business/deploy/history deletion; nofullgate/visual/runtime invoked."
+      ],
+      "disposition": "FULL_TEXT_SEMANTIC_PREREQUISITE_ONLY_NOT_RUNTIME_EVIDENCE",
+      "runtime_status": "NOT_TESTED"
+    },
+    {
+      "path": "docs/superpowers/plans/2026-11-30-v26-remediation-implementation-plan.md",
+      "sha256": "4d326d105b8cb90110f8ded8fe0c0c6ec392517c946603902ec5a3962bda7888",
+      "line_count": 1541,
+      "bytes": 63015,
+      "reviewer": "iam-inventory",
+      "review_mode": "FULL_SEMANTIC",
+      "full": true,
+      "observed_ranges": [
+        [
+          1,
+          1541
+        ]
+      ],
+      "unpruned_chunks": [
+        [
+          1,
+          100
+        ],
+        [
+          101,
+          200
+        ],
+        [
+          201,
+          300
+        ],
+        [
+          301,
+          400
+        ],
+        [
+          401,
+          500
+        ],
+        [
+          501,
+          600
+        ],
+        [
+          601,
+          700
+        ],
+        [
+          701,
+          800
+        ],
+        [
+          801,
+          900
+        ],
+        [
+          901,
+          1000
+        ],
+        [
+          1001,
+          1100
+        ],
+        [
+          1101,
+          1200
+        ],
+        [
+          1201,
+          1300
+        ],
+        [
+          1301,
+          1325
+        ],
+        [
+          1326,
+          1350
+        ],
+        [
+          1351,
+          1375
+        ],
+        [
+          1376,
+          1400
+        ],
+        [
+          1401,
+          1500
+        ],
+        [
+          1501,
+          1541
+        ]
+      ],
+      "semantic_summary": "V26 root-cause remediation refines V25 display-only navigation, shared typed search/form/lazy-picker/overlay contracts, management read-versus-write subjects, scoped travel ID detail and real owner-provided reporting projections. Its named full-UI extension is separate; no business SELF restoration, authorization expansion or full gate:all requirement.",
+      "semantic_constraints": [
+        {
+          "lines": [
+            7,
+            27
+          ],
+          "constraint": "Approved14-root-cause/main-loop scope, not mechanical198-file/37-route full matrix. No authorization expansion, business/production/history deletion, merged migration edit, second UI/CDN or business SELF. Owning Contracts, integer money, UTC/company business date, atomic OpenAPI and NOT RUN explicit."
+        },
+        {
+          "lines": [
+            35,
+            101
+          ],
+          "constraint": "Keep page_code/capability/URL independent of grouping; query may be empty but write subject mandatory. Scoped travel detail byID>100, real dashboard0/unconfigured/forbidden distinct. Focused gates not runtime/full matrix evidence."
+        },
+        {
+          "lines": [
+            109,
+            250
+          ],
+          "constraint": "Source-described preexisting menus/groups/picker/Time/reporting defaults are baseline, not current source findings. Frontend permissions derive session page catalog; Reporting consumes owner Contracts, not raw cross-module tables."
+        },
+        {
+          "lines": [
+            258,
+            324
+          ],
+          "constraint": "Menu merge employee/movement and workflow system is display-only. Replace role page selection by menu-group with explicit page_code sets, preserve before/after page/action sets and old URLs; no permissions granted by grouping."
+        },
+        {
+          "lines": [
+            328,
+            505
+          ],
+          "constraint": "Search typed draft/applied whitelist preserves0/false/date tuple, explicit query/reset emits once and resets page; no blanket trim. BusinessForm/Field true ElFormItem prop/rules/errors, left labels and responsive spans, compatible caller contracts."
+        },
+        {
+          "lines": [
+            509,
+            562
+          ],
+          "constraint": "One overlay padding/scroll owner, fixed header/footer, unified X/Esc/mask/cancel dirty-close, busy close lock, focus restoration, errors in body, existing events preserved."
+        },
+        {
+          "lines": [
+            566,
+            659
+          ],
+          "constraint": "Five lazy pickers first-open only, stale-response guard and selected label cache. AuthVersion/user/asOf/scope-aware caches, parent clears, scoped contractversions and active/historical options; no forged label or403 name leak."
+        },
+        {
+          "lines": [
+            663,
+            832
+          ],
+          "constraint": "Travel filter subject independent of explicit registration subject; persisted change subject locked, idempotency unchanged. Empty employee reads scoped ledger; detail byID with live scope/notfound403/404, guarded route/OpenAPI/requiredApis/negative tests atomic; reuse Workflow port, no invented report cap."
+        },
+        {
+          "lines": [
+            836,
+            913
+          ],
+          "constraint": "Management Time empty-subject scoped ledgers/rules only; month/calendar/correction/balance/settlement require explicit subject unless separately owner-approved range endpoint. Month-end asOf, no fake aggregate support or writes without subject. Historical SELF compatibility cannot override current ban."
+        },
+        {
+          "lines": [
+            917,
+            1044
+          ],
+          "constraint": "Movement prefill only from employee detail record, never actor employment; preserve payload/approval/idempotency and status/capability visibility. Explicit query/reset once, no unapproved employee-status filter; recruitment directory load once."
+        },
+        {
+          "lines": [
+            1048,
+            1169
+          ],
+          "constraint": "Semantic dashboard cards/real PayrollCost and RecruitmentFunnel owner directories. Published payroll only, distinct candidates, integer monetary projection, current reporting row/field scope; preserve0/unconfigured/forbidden and actual Contract signature, no business algorithm change."
+        },
+        {
+          "lines": [
+            1173,
+            1255
+          ],
+          "constraint": "Single layout owner/token hover, stable route identity no query remount/duplicate requests, Suspense/error boundary retained, partial renders body. Expanded AST/style negative audit and owned expiry exceptions, not full route visual proof."
+        },
+        {
+          "lines": [
+            1259,
+            1308
+          ],
+          "constraint": "Explicit superseded old top-label/permanent picker/page1480 conventions; Accepted ADR0041 documents display/authority and layout ownership. Docs must not claim unimplemented scope or add full gate requirement."
+        },
+        {
+          "lines": [
+            1404,
+            1531
+          ],
+          "constraint": "Historical targeted execution log and unchecked flows are not R26 tests. Full gate:all, full role/browser/visual matrix explicitly NOT RUN; original mechanical migration/status filters out of scope, not silently PASS."
+        },
+        {
+          "lines": [
+            1535,
+            1541
+          ],
+          "constraint": "Explicit user-approved named full-UI conformance extension broadens only search/form/entry/copy UI. Referenced plan controls detailed extension;776 tests/build/audit and backend-no-change are historical claims, all listed NOT RUN retained."
+        }
+      ],
+      "supersession": [
+        {
+          "source_line_ranges": [
+            [
+              1277,
+              1291
+            ],
+            [
+              447,
+              480
+            ]
+          ],
+          "supersedes": "Old V25/05-UI top labels, permanent pickers and legacy page1480 layout on V26 named surfaces",
+          "effective_rule": "ADR0041/currentAGENTS18 shared SearchPanel/Field, BusinessForm/Field, lazy pickers and single layout owner; not authorization changes."
+        },
+        {
+          "lines": [
+            1535,
+            1541
+          ],
+          "supersedes": "Original exclusion of project-wide search/form mechanical UI conformance only where named approved extension applies",
+          "effective_rule": "2026-11-30-v26-full-ui-conformance-implementation-plan.md supplies detailed UI-only extension; no blanket timestamp supersession/full-gate obligation."
+        },
+        {
+          "source_line_ranges": [
+            [
+              884,
+              893
+            ],
+            [
+              1439,
+              1441
+            ]
+          ],
+          "supersedes": "No restoration permission from historical SELF compatibility text",
+          "effective_rule": "Current AGENTS11–13/19 prohibits employee portal/new business SELF, preserves explicit management subjects and intrinsic session SELF."
+        }
+      ],
+      "safe_execution_boundaries": [
+        "Only read plan and write this inventory; code examples/tests/gates/build/grep remain inert text.",
+        "No route/UI/business edits, app boot, API/browser/DB/user/role/MFA/seed/import/migration/payroll/approval/deploy mutations.",
+        "Real scoped closed-loop evidence, current authorized synthetic data and owner Contracts required for any future execution; historical focused gates not R26 PASS."
+      ],
+      "disposition": "FULL_TEXT_SEMANTIC_PREREQUISITE_REVIEWED_NOT_RUNTIME_TESTED",
+      "runtime_status": "NOT_TESTED"
+    },
+    {
+      "path": "docs/superpowers/plans/2026-11-30-v27-iam-permission-remediation-implementation-plan.md",
+      "sha256": "75fab7de15d59adbe4342ea2690699900236704c1e912cbd7c8f1d8754c943e3",
+      "line_count": 2589,
+      "bytes": 178949,
+      "reviewer": "iam-inventory",
+      "review_mode": "FULL_SEMANTIC",
+      "full": true,
+      "observed_ranges": [
+        [
+          1,
+          2589
+        ]
+      ],
+      "unpruned_chunks": [
+        [
+          1,
+          100
+        ],
+        [
+          101,
+          200
+        ],
+        [
+          201,
+          300
+        ],
+        [
+          301,
+          400
+        ],
+        [
+          401,
+          500
+        ],
+        [
+          501,
+          600
+        ],
+        [
+          601,
+          700
+        ],
+        [
+          701,
+          800
+        ],
+        [
+          801,
+          900
+        ],
+        [
+          901,
+          1000
+        ],
+        [
+          1001,
+          1100
+        ],
+        [
+          1101,
+          1200
+        ],
+        [
+          1201,
+          1300
+        ],
+        [
+          1301,
+          1400
+        ],
+        [
+          1401,
+          1500
+        ],
+        [
+          1501,
+          1600
+        ],
+        [
+          1601,
+          1700
+        ],
+        [
+          1701,
+          1800
+        ],
+        [
+          1801,
+          1900
+        ],
+        [
+          1901,
+          1925
+        ],
+        [
+          1926,
+          1950
+        ],
+        [
+          1951,
+          1975
+        ],
+        [
+          1976,
+          2000
+        ],
+        [
+          2001,
+          2100
+        ],
+        [
+          2101,
+          2200
+        ],
+        [
+          2201,
+          2300
+        ],
+        [
+          2301,
+          2350
+        ],
+        [
+          2351,
+          2400
+        ],
+        [
+          2401,
+          2450
+        ],
+        [
+          2451,
+          2500
+        ],
+        [
+          2501,
+          2510
+        ],
+        [
+          2511,
+          2520
+        ],
+        [
+          2521,
+          2530
+        ],
+        [
+          2531,
+          2540
+        ],
+        [
+          2541,
+          2550
+        ],
+        [
+          2551,
+          2589
+        ]
+      ],
+      "semantic_summary": "V2.7 root: one compiled whitelist and DB-published catalog, independent page/menu/action/scope/fields, one atomic role/binding materializer, stable history/current-version revocation and real bounded evidence. IAM UTC and named workbench successors expressly refine original examples only.",
+      "semantic_constraints": [
+        {
+          "lines": [
+            5,
+            31
+          ],
+          "constraint": "One IAM/evaluator/catalog/writer, code-owned whitelist and protected SUPER_ADMIN alone wildcard; last usable admin/history/business algorithms preserved. No portal/MFA force/full gate. Line30 ADR0043 IAM UTC half-open DATE overrides offset examples, not business DATE."
+        },
+        {
+          "lines": [
+            39,
+            186
+          ],
+          "constraint": "Four entry resources real lifecycle/current-version/optimistic rollback/actual actor ceiling. Empty role/multi-anchor/source preservation. Historic37/147/82/8 and WAITING headers not current counts/approval; employment_user_links is sole employee link."
+        },
+        {
+          "lines": [
+            194,
+            424
+          ],
+          "constraint": "ADR0042 explicitly replaces named legacy runtime/template/wildcard rules. Forward-only IAM schema, anchor_mode/key uniqueness, stable binding windows/history and duplicate preflight abort; no destructive execution."
+        },
+        {
+          "lines": [
+            428,
+            643
+          ],
+          "constraint": "Compile exact OpenAPI/registry/PHP contract and real PAGE/SERVICE/INTERNAL/DEPRECATED/NO_UI dispositions, no fake UI. Sync dry-run0writes/one publication TX preserves custom metadata/grants; new DRAFT/no autogrant. Seed missing only, SYSTEM_ADMIN explicit IAM not wildcard/salary/bank."
+        },
+        {
+          "lines": [
+            647,
+            838
+          ],
+          "constraint": "Deny unknown/retired capability even wildcard; active page/parent/action and current version only. Visibility not deep-link permission. Retain actual-anchor/field/window/source tuples, no max/first merge. Materializer single replay preserves manual/CLI/breakglass; actor ceiling and last-admin locks."
+        },
+        {
+          "lines": [
+            841,
+            922
+          ],
+          "constraint": "Page immutable registered identity; real publish/active parent, disable retains grants but denies runtime; protected/referenced resources retire not delete. Version/idempotency/CSRF/catalog/audit atomic; legacy menu writes410/read same owner."
+        },
+        {
+          "lines": [
+            926,
+            1025
+          ],
+          "constraint": "Capability executable identity/risk/scope/field max immutable, nonimplemented DRAFT/protected recovery; activate no resurrection. Registered relation replace no autogrant; orphan removal preview/explicit confirm/TX/rebuild, shared legitimate use preserved."
+        },
+        {
+          "lines": [
+            1029,
+            1159
+          ],
+          "constraint": "Empty role/copy no members/ordinary edit/SUPER_ADMIN guard. Page-requiredread/action/actualanchor/field/window save one lock/version/catalog/idempotency TX/replay, no orphan actions; any invalid item all rollback. Legacy split retirement requires integrated replacement."
+        },
+        {
+          "lines": [
+            1163,
+            1288
+          ],
+          "constraint": "Account optional employment/no employee/default role/trusted privileged flag; sensitive ops revoke sessions/last-admin. Stable full-replacement binding ids/multiple roles/scopes/windows/history, actor/overlap checks, one TX/replay; role members same service max50. Same server preview no impersonation. Offset examples overridden by30."
+        },
+        {
+          "lines": [
+            1292,
+            1377
+          ],
+          "constraint": "Fixed table/numeric widths opt-in IAM only with other auto/string compatibility, shared drawer and canonical action/page session. Real scoped Case/Payroll pickers, no manual-ID fallback/second query/auth truth."
+        },
+        {
+          "lines": [
+            1381,
+            1563
+          ],
+          "constraint": "Independent page/permission deep-link identities, explicit shared workbench UI successor. Real API/metadata/relation/session refresh. Role tree prepares read/page/action draft, explicit high-risk confirmation and node scopes/fields/multi-anchor atomic save; no autowrite grant. Historic38 not R26 denominator."
+        },
+        {
+          "lines": [
+            1567,
+            1663
+          ],
+          "constraint": "Per-instance binding one PUT and server preview sources, no simulated login. Canonical menu display/page guard independent, hidden deep link allowed; stale403 refresh clears sensitive caches/export links. Actions use server row allowed_actions and existing state machine."
+        },
+        {
+          "lines": [
+            1667,
+            1782
+          ],
+          "constraint": "Only disposition-named existing business controls/real owner export CSV/scope/field/audit handlers, no fake exports/new SELF/default grants. Current role/user/version/windows for consumers, preserve audience/definitions/Payroll SoD."
+        },
+        {
+          "lines": [
+            1786,
+            1891
+          ],
+          "constraint": "Inert migration/install: isolated-copy backup/writepause/preflight mapping/unknown-reference blockers/reconciliation; preserve IDs/business/history, one SUPER_ADMIN/repeat no reset/demo. Shared production apply prohibited; real lock/restore evidence distinct from fixtures."
+        },
+        {
+          "lines": [
+            2043,
+            2167
+          ],
+          "constraint": "Unchecked NOT RUN never PASS/GO; real isolated browser/DB smallest allow-deny loop not collection/typecheck/build. Full gate/E01-32/21modules/visual/production apply explicitly excluded."
+        },
+        {
+          "lines": [
+            2171,
+            2203
+          ],
+          "constraint": "Historical focused PASS coexists review FAIL/BLOCKED and exact-lock/autoload provenance issues, not current R26. Exact Step15 counts250/150/92/8 and30 live NO_UI reconciliation; APIs not unique keys. Tested replacement/caller first, retire old writes in same integrated change."
+        },
+        {
+          "lines": [
+            2226,
+            2401
+          ],
+          "constraint": "Named adjustments for ownership/registration/generated artifacts/settings.read/fixtures only. Compile publication versus published runtime; exact method/path page/aux-read/action and service ownership ACTIVE only. Wildcard/concrete tuples separate; legacy boundary repairs one writer/replay/actual anchor/window."
+        },
+        {
+          "lines": [
+            2403,
+            2505
+          ],
+          "constraint": "MANUAL/CATALOG provenance/protected ancestors/parent/cycles, shared preview/apply/TX lock/first-publication conflict and manual preservation. Explicit SYSTEM_ADMIN page grant remains cap x page gate. Exact-autoload not mixed-checkout proof; active grants/recovery protections coherent."
+        },
+        {
+          "lines": [
+            2506,
+            2526
+          ],
+          "constraint": "Preview change_type secondary auth/write parity; permission reader alone cannot inspect ROLE/USER grants. Same-TX orphan role lock/version bump blocks resurrection. Configured DB actions never silently rematerialize on sync; effective-user windows, preview0businesswrites."
+        },
+        {
+          "lines": [
+            2528,
+            2589
+          ],
+          "constraint": "Archived adjustments not new proof. Role references via owning Contracts not raw foreign tables; existing {id}=rolecode and action cap retained. Coupled generated counts/artifacts/additive page preset only, no blanket later-date supersession or weakened page gate."
+        }
+      ],
+      "supersession": [
+        {
+          "lines": [
+            7,
+            7
+          ],
+          "relation": "Explicit2026-12-04 workbench successor controls sidebar/workspace/role/user preview, keeps independent /system/pages and /system/permissions admission; not blanket later-plan supremacy."
+        },
+        {
+          "lines": [
+            30,
+            30
+          ],
+          "relation": "Accepted ADR0043 UTC YYYY-MM-DD IAM half-open [valid_from,valid_to) replaces offset/RFC3339 bindings and authorization-preview dates throughout; does not redefine owning business DATE."
+        },
+        {
+          "source_line_ranges": [
+            [
+              194,
+              256
+            ],
+            [
+              544,
+              643
+            ]
+          ],
+          "relation": "ADR0042 expressly replaces named legacy runtime catalog/template/SYSTEM_ADMIN wildcard/menu-overrides writer; intrinsic session SELF/history protected."
+        },
+        {
+          "source_line_ranges": [
+            [
+              2194,
+              2203
+            ],
+            [
+              2541,
+              2552
+            ]
+          ],
+          "relation": "Exact disposition reconciliation and tested replacement/caller first refine early stale-count/immediate410 examples; original capability/path contracts explicitly retained."
+        },
+        {
+          "source_line_ranges": [
+            [
+              2499,
+              2526
+            ]
+          ],
+          "relation": "Shared preview/writer parity, orphan version locks and configured DB relations refine earlier rematerialization/weak-preview assumptions."
+        }
+      ],
+      "safe_execution_boundaries": [
+        "Read text and write only this inventory JSON; all code fences/tests/gates/schema/install/seed/sync/migrate/help/runtime examples remain inert.",
+        "No business/role/user/session/MFA/breakglass/catalog mutations or browser/API/DB/runtime; historical reports are not current R26 evidence.",
+        "Current AGENTS/Accepted ADR and explicitly named successors govern; no business SELF/silent grants/raw foreign writes/new verification scripts."
+      ],
+      "disposition": "FULL_TEXT_SEMANTIC_PREREQUISITE_ONLY_NOT_RUNTIME_EVIDENCE",
+      "runtime_status": "NOT_TESTED"
+    },
+    {
+      "path": "docs/superpowers/plans/2026-12-01-v26-form-spacing-and-layout-conformance-implementation-plan.md",
+      "sha256": "30d74a8049a5c4c9ba705802ae3d028f7431e8adbc2b1b27790daae4c845716f",
+      "line_count": 601,
+      "bytes": 43939,
+      "reviewer": "iam-inventory",
+      "review_mode": "FULL_SEMANTIC",
+      "full": true,
+      "observed_ranges": [
+        [
+          1,
+          601
+        ]
+      ],
+      "unpruned_chunks": [
+        [
+          1,
+          100
+        ],
+        [
+          101,
+          200
+        ],
+        [
+          201,
+          300
+        ],
+        [
+          301,
+          400
+        ],
+        [
+          401,
+          500
+        ],
+        [
+          501,
+          600
+        ],
+        [
+          601,
+          601
+        ]
+      ],
+      "semantic_summary": "Named V2.6 geometry ownership correction, conditionalPayrollchange unexecutedbrowserBLOCKED and fullunitFAIL explicitly preserved.",
+      "semantic_constraints": [
+        {
+          "lines": [
+            5,
+            50
+          ],
+          "constraint": "UIgeometryonly one.main-contentouterpadding/PageShellbodygap/BusinessFormfieldlayout/Overlayfooter; sharedtokens/ElPlusonly, scopedCSS/noglobalreset. NoAPI/queryrules/permissions/routes/data/history/fullgate/full37migration; missinglegalcredentialsBLOCKED."
+        },
+        {
+          "lines": [
+            54,
+            154
+          ],
+          "constraint": "Eightnamedrootselectorpadding/18PageShell/86footer201SFC historiccounts notdenominator. Narrowauditrules preserveinternalcards/panelpadding notallpx hardgate; alreadyoktruecannotprovelayout."
+        },
+        {
+          "lines": [
+            156,
+            252
+          ],
+          "constraint": "SharedPageShellvertical16pxtokengap defaultslot semantics preserved; only8rootsduplicatepaddingremoved noAppShell/main.css changes; callerinternalgap/partialstates unchanged."
+        },
+        {
+          "lines": [
+            254,
+            302
+          ],
+          "constraint": "ContractDrawer BusinessFormcolumns1 directfields preserveorder/props/error/help/businessdates/submit; removeonlyfixedformgrid andthreeinvalidspan2, preservelegalrenewalcomparisondl2columns."
+        },
+        {
+          "lines": [
+            304,
+            345
+          ],
+          "constraint": "Default/customoverlayfooter onecontentwrappergap8px onlydirectElPlusbuttonmargin reset; fullwidthsummary/spacebetween/loadingcallbacks closeguard remain;86callersnotbulkexpandwithoutadjustment."
+        },
+        {
+          "lines": [
+            347,
+            441
+          ],
+          "constraint": "Payrollactionspacing modification conditionalon realcomputedrect/style measurement; existingparent12pxgap notstaticbug. Threepages1920/1440/640 realauth/routes/ownerpermissions unchanged; absenceBLOCKED, classnames/fixturesnotgeometry. No commit/push/deploywithoutseparateinstruction."
+        },
+        {
+          "lines": [
+            445,
+            528
+          ],
+          "constraint": "TrackedUItests/routescomponents only; allquerypagination/permissions/fielderrors/payrollactions remain; no fullgate/backend/full37visual requirement."
+        },
+        {
+          "lines": [
+            532,
+            595
+          ],
+          "constraint": "Historical22audit/79targeted andbuild/typecheck PASS notR26. Fullunit124files796passes +24unhandledElSelectrecursiveerrors=FAILexit1, reproducedunchangedmain. 13browserallskippedmissingpassword=BLOCKED/no geometry; PayrollPayslipsPanelnotmodified, no skipPASS."
+        },
+        {
+          "lines": [
+            597,
+            601
+          ],
+          "constraint": "ExplicituserapprovedStep4 correction removesinvalidthreefieldspan2 butretainsrenewalsummarydoublegrid; originaltestdraftmustnotbanlegaldisplaygrid."
+        }
+      ],
+      "supersession": [
+        {
+          "lines": [
+            601,
+            601
+          ],
+          "relation": "ExplicitapprovedStep4 adjustment refinestest/span removal, notauth/businesscontract revision."
+        },
+        {
+          "source_line_ranges": [
+            [
+              574,
+              574
+            ],
+            [
+              581,
+              595
+            ]
+          ],
+          "relation": "HistoricStep6Completed meansspecadded only; explicit13skipBLOCKED overridesany completion-as-realgeometry inference, fullunitpasscount doesnotoverrideexit1FAIL."
+        }
+      ],
+      "safe_execution_boundaries": [
+        "Textreview/singleJSONonly; no tests/browser/login/service/env/credential/setup/deploy/git executed.",
+        "Preservepasswordliterally; no source/CSS/UI/DB/IAM mutations or runtimeevidence claimed."
+      ],
+      "disposition": "FULL_TEXT_SEMANTIC_PREREQUISITE_ONLY_NOT_RUNTIME_EVIDENCE",
+      "runtime_status": "NOT_TESTED"
+    },
+    {
+      "path": "docs/superpowers/plans/2026-12-01-v26-search-width-and-contract-date-hint-implementation-plan.md",
+      "sha256": "c3ee050192604ccad241f1d2b00727e22ff9b4612daa15951c82e361e6fa6ae8",
+      "line_count": 611,
+      "bytes": 31175,
+      "reviewer": "iam-inventory",
+      "review_mode": "FULL_SEMANTIC",
+      "full": true,
+      "observed_ranges": [
+        [
+          1,
+          611
+        ]
+      ],
+      "unpruned_chunks": [
+        [
+          1,
+          25
+        ],
+        [
+          26,
+          50
+        ],
+        [
+          51,
+          75
+        ],
+        [
+          76,
+          100
+        ],
+        [
+          101,
+          150
+        ],
+        [
+          151,
+          200
+        ],
+        [
+          201,
+          250
+        ],
+        [
+          251,
+          300
+        ],
+        [
+          301,
+          350
+        ],
+        [
+          351,
+          400
+        ],
+        [
+          401,
+          450
+        ],
+        [
+          451,
+          500
+        ],
+        [
+          501,
+          550
+        ],
+        [
+          551,
+          600
+        ],
+        [
+          601,
+          611
+        ]
+      ],
+      "semantic_summary": "Explicit narrow rejection ofsinglefield fullrowoverride andcontractdisplayhint removal while serverbusinessdate/authorizations preserved; collection not realgeometry.",
+      "semantic_constraints": [
+        {
+          "lines": [
+            5,
+            55
+          ],
+          "constraint": "OnlySearchPanelexisting3/2/1responsivegrid ownership; removeonechildspanfullrow nofixedpx. Contractdisplayhintonly removal, everyasOf/as_ofserverbusinessdate/API/metadata/defaults/pagination/queryreset/auth unchanged. Nofullgate, legalrealstackabsenceBLOCKED."
+        },
+        {
+          "lines": [
+            59,
+            100
+          ],
+          "constraint": "Explicitconfirmedrequirementrejects oldlonechildcomment; historical30panels28files notdenominator. ContractasOf initiallytodayBusinessDate thenserveras_of, ownercallsunchanged; preserveemptycopy and genuinebusinessdate/freshness othermodules."
+        },
+        {
+          "lines": [
+            104,
+            192
+          ],
+          "constraint": "Removeonlylonechildfullrowrule/comment keepgrid/containerbreakpoints/props/events/whitelist/label/formcontent100%; sourceassertionnotproofcomputedlayout."
+        },
+        {
+          "lines": [
+            195,
+            329
+          ],
+          "constraint": "Removeonlytwoasofspans/deadstyles andexpirySearchPanelflex override; scanallopeningtags notfirstonly. Preserveconst/serverasOf/requestargs/emptycontext andthreequeryreset handlers, outertoolbarlayoutnotinternalgrid."
+        },
+        {
+          "lines": [
+            331,
+            418
+          ],
+          "constraint": "Realgeometrydesktop/mobile bound<half,leftlabel,nooverflow; expiry radio/queryreset preserveone request; environmentauth/principalabsenceBLOCKED nofakeauth. Embeddeddemo password andcommands inert."
+        },
+        {
+          "lines": [
+            421,
+            531
+          ],
+          "constraint": "Affectedgates/checklists notruntimeclaim; shared30panelimpact notfullpixelhardgate. No backend/OpenAPI/permission/migration/generatedAPI changed; tracking/PlanAdjustmentbeforeextraedits."
+        },
+        {
+          "lines": [
+            535,
+            601
+          ],
+          "constraint": "Historic30/36targetedPASS/buildaudit201 notR26. Fullunit123files789pass+24unhandledElSelectrecursionexit1 explicitlyFAIL; collectiononlytest8of9 notbrowserPASS. Realrunmissingauthstorage/passwordBLOCKED, mockPAGE_NOT_GRANTEDBLOCKED; fullvisualmatrixNOTRUN."
+        },
+        {
+          "lines": [
+            605,
+            611
+          ],
+          "constraint": "NoPlanAdjustment/noauthworkaround: unavailablelegalcontractsession cannotbe fixedbyunplannedpermission orcredentialchanges."
+        }
+      ],
+      "supersession": [
+        {
+          "lines": [
+            89,
+            91
+          ],
+          "relation": "ExplicitconfirmedrequirementreplacesoldSearchPanellonechild fullrowcomment only, no newestdate blanket."
+        },
+        {
+          "source_line_ranges": [
+            [
+              579,
+              579
+            ],
+            [
+              591,
+              601
+            ]
+          ],
+          "relation": "Completedmeanssource/test additions; explicitFAIL/BLOCKED/NOTRUN overridesinferencefromtestcount/collectionPASS."
+        }
+      ],
+      "safe_execution_boundaries": [
+        "Readtextonly/singleJSONwrite, noauth/env/collection/test/browser/mock/runtime/deploy orsourcechange.",
+        "Preserveallpasswordplaceholdersliteral; cannot grantpage orfabricatestorage toavoidBLOCKED."
+      ],
+      "disposition": "FULL_TEXT_SEMANTIC_PREREQUISITE_ONLY_NOT_RUNTIME_EVIDENCE",
+      "runtime_status": "NOT_TESTED"
+    },
+    {
+      "path": "docs/superpowers/plans/2026-12-01-v27-remaining-iam-remediation-plan.md",
+      "sha256": "54c14c5d5decbe63b5ea77e6ef5290255fbe0eb939ffb1ea0f764118964150f8",
+      "line_count": 166,
+      "bytes": 23799,
+      "reviewer": "iam-inventory",
+      "review_mode": "FULL_SEMANTIC",
+      "full": true,
+      "observed_ranges": [
+        [
+          1,
+          166
+        ]
+      ],
+      "unpruned_chunks": [
+        [
+          1,
+          25
+        ],
+        [
+          26,
+          50
+        ],
+        [
+          51,
+          75
+        ],
+        [
+          76,
+          100
+        ],
+        [
+          101,
+          125
+        ],
+        [
+          126,
+          150
+        ],
+        [
+          151,
+          166
+        ]
+      ],
+      "semantic_summary": "Narrow IAM UTC-date remaining-writer plan; blocked-by-default provenance/cutover, one DATE evaluator and real MySQL/serial contracts.",
+      "semantic_constraints": [
+        {
+          "lines": [
+            5,
+            22
+          ],
+          "constraint": "IAM strict UTC date/half-open/null via additive shadows then single evaluator. No company/browser date for IAM membership/eligibility/audiences; other business DATE/reportasof/security instant unchanged. No full gate/matrix/productionapply/scheduler claim, cutover precedes routes."
+        },
+        {
+          "lines": [
+            34,
+            43
+          ],
+          "constraint": "Approved isolated/restorable source/fingerprint/sessionUTC/lineage/normalizedkeys and per-principal daily tuple diff required; unknown/sentinel/collision/unapproveddelta BLOCKED. Owner+Product/Security durable approval not synthetic fixture."
+        },
+        {
+          "lines": [
+            45,
+            78
+          ],
+          "constraint": "Exact DATE rejects datetime/offset/whitespace/end<=start. Pure mapper finite366day old-predicate equivalence [UTC_DATE(f),ceilUTC_day(t)); SQLNULL or verified ROLE provenance only openend.2038/unknown/unrepresentable REVIEW_REQUIRED, not approval."
+        },
+        {
+          "lines": [
+            80,
+            103
+          ],
+          "constraint": "Forward-only anonymous nullable DATE shadows preserve rawtimestamps. No tighten/switch/writes until all mapped/reconciled/approved. Null/date snapshot/cache/current consumers consistent UTC; no dualreader/sentinel resurrection or stale/revoked current."
+        },
+        {
+          "lines": [
+            105,
+            127
+          ],
+          "constraint": "Stable full-set bindings/SoDackaudit/sorted current locks/oneTX/history/lastadmin. New routes await lock/shared gates; legacy410 or same-owner replacement. Historical42039b87/MySQL8.4.13 35identities557assertions and checked races are not current R26 evidence."
+        },
+        {
+          "lines": [
+            129,
+            140
+          ],
+          "constraint": "Notice current target AND frozen snapshot, metadata teaser not content grant. OwnerTX/rowlock/liveauth/state checks; unknown restore/snapshot provenance failclosed, no current-membership fallback/merged migration edits. SQLite not MySQLRR/lockproof; external blockers need genuine evidence."
+        },
+        {
+          "lines": [
+            142,
+            158
+          ],
+          "constraint": "Serial implemented route/OpenAPI/action/TS DATE/SoD/sparsePATCH/activation/negative contracts together, old writer retirement after replacement. Migration225REVIEW_REQUIRED/0approved historical; no productioninspection/apply/mergeP1; exact-source PARTIAL/BLOCKED not blanket complete."
+        },
+        {
+          "lines": [
+            160,
+            166
+          ],
+          "constraint": "ADR0043 narrow IAM companydate/RFC3339 exception only. Bounded audit timestamps until approved DATEcutover; future activation needs separate scheduler plan; sibling dirty sources not presumed integrated."
+        }
+      ],
+      "supersession": [
+        {
+          "source_line_ranges": [
+            [
+              15,
+              19
+            ],
+            [
+              160,
+              166
+            ]
+          ],
+          "relation": "Accepted ADR0043 narrows original IAM companydate/offset contract only, preserves ordinary People/Organization/business/report dates and securityTTL."
+        },
+        {
+          "lines": [
+            119,
+            127
+          ],
+          "relation": "Explicit Task7 implementation/evidence pointer to2026-12-04 authorization-ceiling-R07 localization; historic same-source MySQL not current R26 run."
+        }
+      ],
+      "safe_execution_boundaries": [
+        "Text read and single inventory JSON write only; all embedded test/migration/sync/seed/runtime commands inert.",
+        "No browser/API/DB/role/user/session/MFA/breakglass/business mutations; historical claims not current R26 evidence."
+      ],
+      "disposition": "FULL_TEXT_SEMANTIC_PREREQUISITE_ONLY_NOT_RUNTIME_EVIDENCE",
+      "runtime_status": "NOT_TESTED"
+    },
+    {
+      "path": "docs/superpowers/plans/2026-12-01-v27-utc-iam-remediation-execution-plan.md",
+      "sha256": "b25f97616600501f971f0799178a9af8c5877aa93dbf1adf9c1f173c04023757",
+      "line_count": 14,
+      "bytes": 771,
+      "reviewer": "iam-inventory",
+      "review_mode": "FULL_SEMANTIC",
+      "full": true,
+      "observed_ranges": [
+        [
+          1,
+          14
+        ]
+      ],
+      "unpruned_chunks": [
+        [
+          1,
+          14
+        ]
+      ],
+      "semantic_summary": "Entire UTC draft explicitly SUPERSEDED, not executable.",
+      "semantic_constraints": [
+        {
+          "lines": [
+            1,
+            14
+          ],
+          "constraint": "Do not implement: inclusive-end error retired; remaining-IAM plan/ADR0043/design strict YYYY-MM-DD/serverUTC/half-open first-inactive end/same endpoints reject. Unknown timestamp/day provenance blocks migration/new routes."
+        }
+      ],
+      "supersession": [
+        {
+          "lines": [
+            1,
+            14
+          ],
+          "relation": "Entire draft expressly superseded by2026-12-01-v27-remaining-iam-remediation-plan.md; no effective task remains."
+        }
+      ],
+      "safe_execution_boundaries": [
+        "Text read and single inventory JSON write only; all embedded test/migration/sync/seed/runtime commands inert.",
+        "No browser/API/DB/role/user/session/MFA/breakglass/business mutations; historical claims not current R26 evidence."
+      ],
+      "disposition": "FULL_TEXT_SEMANTIC_PREREQUISITE_ONLY_NOT_RUNTIME_EVIDENCE",
+      "runtime_status": "NOT_TESTED"
+    },
+    {
+      "path": "docs/superpowers/plans/2026-12-02-v27-iam-code-mysql84-implementation-plan.md",
+      "sha256": "d3ed5757d07d4777ca5f226b22987419e495b204a678b012e776388de43cf454",
+      "line_count": 746,
+      "bytes": 99182,
+      "reviewer": "iam-inventory",
+      "review_mode": "FULL_SEMANTIC",
+      "full": true,
+      "observed_ranges": [
+        [
+          1,
+          746
+        ]
+      ],
+      "unpruned_chunks": [
+        [
+          1,
+          50
+        ],
+        [
+          51,
+          100
+        ],
+        [
+          101,
+          150
+        ],
+        [
+          151,
+          200
+        ],
+        [
+          201,
+          250
+        ],
+        [
+          251,
+          300
+        ],
+        [
+          301,
+          350
+        ],
+        [
+          351,
+          400
+        ],
+        [
+          401,
+          450
+        ],
+        [
+          451,
+          500
+        ],
+        [
+          501,
+          550
+        ],
+        [
+          551,
+          600
+        ],
+        [
+          601,
+          625
+        ],
+        [
+          626,
+          650
+        ],
+        [
+          651,
+          675
+        ],
+        [
+          676,
+          700
+        ],
+        [
+          701,
+          710
+        ],
+        [
+          711,
+          720
+        ],
+        [
+          721,
+          730
+        ],
+        [
+          731,
+          740
+        ],
+        [
+          741,
+          746
+        ]
+      ],
+      "semantic_summary": "StrictIAMUTCdates/additivefiveshadows andownerRolelocks inisolatedMySQL8.4; explicitfollowupreconciliation separateshistoricalPASS, R07waitBLOCKED, PHPStanFAIL andGET-only DTOadjustment.",
+      "semantic_constraints": [
+        {
+          "lines": [
+            5,
+            59
+          ],
+          "constraint": "SingleIAM/catalog/evaluator/servertruth. ADR0043 IAMstrictUTCdate halfopen/nullunbounded/expiryfirstinvalid, notdomainbusinessdate orTTL. NewuniquedisposableMySQL8.4only,nopersistent/reset/fullgate/E01–32/full21/fullbrowser/productionapply. SyntheticacceptancenotproductionGO."
+        },
+        {
+          "lines": [
+            101,
+            186
+          ],
+          "constraint": "Deployreadonlypreflight beforeallmigration/install; unknown/application/migrationhistory/partial/timeouts/defaultidentity failclosed, notnewempty. Testownrunid+Dockerlabelsverifiedcleanup only; no existingfactoryhr/mysql-data/PHPStudy clearorDDL."
+        },
+        {
+          "lines": [
+            188,
+            269
+          ],
+          "constraint": "Classifyeverydateconsumer; PrincipalemploymentIAMUTC vs Notice/Peopleexplicitbusinessdate separated. Strictdate rejectsRFC3339/offset/timewhitespace/sameday, roleexpiryclipfirstinvalid; samehelper allruntime/list/preview/guards; unknownsentinel provenanceREVIEW_REQUIRED, noglobalCompanyBusinessDate substitution."
+        },
+        {
+          "lines": [
+            271,
+            312
+          ],
+          "constraint": "Anonymousforward-only5nullableDATEshadows, nofill/NOTNULL/dualreadwrite/runtimecutover. ConsistentUTCreadonlypreflight approvedcompletehashrowmanifest, collision/unknown/active-daymismatch zeroTXwrites; syntheticfixture notownerapproval, oldrawsourceimmutable."
+        },
+        {
+          "lines": [
+            314,
+            358
+          ],
+          "constraint": "Allmutableownerwriters canonicalsortRolelock/recheckstate/UTCexpiry beforedomainwrite; RolethenUser sameasHTTP, alreadyboundinsideTX; Workflowimmutablecodeversion verify, Noticeexistinglive+frozenbusinesssemantics. IAMneverwriteownertables; unknownstatic/historydispositionblocked. Real2processbarrierwaitproof notSQLite/queryorder/cache."
+        },
+        {
+          "lines": [
+            360,
+            441
+          ],
+          "constraint": "Serveractions/risk/grantsource/scopeBINDINGexactkey/FIXEDrealanchor andrecursivemenutree, groupsdisplayonly. Independentpage/menu/deeplink/backendauth. Highrisk/P0P1notbulk; sharedgrants retainedifotherpage/serviceowner. CompiledcanonicalOpenAPI DATEonlyIAM fields, notsession/MFA/NoticeTTL; no newAPIexceptapprovedGETDTO."
+        },
+        {
+          "lines": [
+            443,
+            511
+          ],
+          "constraint": "RecordactualversionUTC/RR/twoconnectionIDs/expectedidentities zero skips; environmentBLOCKED faultFAIL. Appenddate/HEAD/sourcehashscope no commitmergepush orunsupportedhistoricalPASS/productionGO."
+        },
+        {
+          "lines": [
+            515,
+            699
+          ],
+          "constraint": "Namedfollowupchangedfiletableiscanonicalcomplete vs originalscopedsubset. Explicitreconciliationlatest7edd24/285harness16/0/0DIRTY_NOT_A_CLEAN_COMMIT notR26proof; R07realservicewaitBLOCKEDobserver1142 despite raw8+oldservice8success. Scopedbackend216/2584/preview25 only, fullPHPStan26diagnosticsFAIL no baselineattribution; UIfullgroupNOTRUN, grantnull liveBLOCKED."
+        },
+        {
+          "lines": [
+            703,
+            729
+          ],
+          "constraint": "HistoricalStep1–9 complete/log preservednotrerun. FollowupR08identityverifier ≠ productionR08reconciliation; R09/R10syntheticnotownerrealdata; Step8R12PARTIAL/R07BLOCKED andproductionNOGO overridesoverallPASSinference."
+        },
+        {
+          "lines": [
+            731,
+            746
+          ],
+          "constraint": "ExplicitPA-FU-GET-DTO approvedexistingGETpreviewgrant/roleobjects only; actionsgrantobjectalias+stringaction_codes, POSTpreview/me.actions unchanged. roles.valid_to null real vs grants.valid_to NOTNULLstorageblocked, no mockednull/schemachange asproof."
+        }
+      ],
+      "supersession": [
+        {
+          "lines": [
+            517,
+            517
+          ],
+          "relation": "Explicitnamedfollowup§4 replacesoriginalscopedchangedfilessubset ascompleteinventory only."
+        },
+        {
+          "source_line_ranges": [
+            [
+              612,
+              646
+            ],
+            [
+              724,
+              729
+            ]
+          ],
+          "relation": "Namedprecorrection6a vs postcorrection9d vslatest7edd evidence; history preserved but exactcurrentstatusprevents rawservicePASS⇒realwaitPASS orsynthetic⇒production."
+        },
+        {
+          "lines": [
+            733,
+            738
+          ],
+          "relation": "ApprovednamedfollowupStep7 GETDTO narrowexceptionto originalnoAPIchange, POSTpreview/me.actions/permissiondecisionunchanged."
+        }
+      ],
+      "safe_execution_boundaries": [
+        "Inventoryreadonly anduniqueJSON; allsourceDocker/DB/migration/PHPUnit/generator/git/test commands inert.",
+        "No cleanup/restore/backfill/cutover/apply/approval orRole/IAMaccount/MFA/breakglass changes; sourcecontainsrunids notnewexecutionpermission."
+      ],
+      "disposition": "FULL_TEXT_SEMANTIC_PREREQUISITE_ONLY_NOT_RUNTIME_EVIDENCE",
+      "runtime_status": "NOT_TESTED"
+    },
+    {
+      "path": "docs/superpowers/plans/2026-12-02-v27-iam-remaining-remediation-implementation-plan.md",
+      "sha256": "983d5195c0198a36a0578718140d112e7a496b9ee6450f4644c3ea932f23fc17",
+      "line_count": 1268,
+      "bytes": 75054,
+      "reviewer": "iam-inventory",
+      "review_mode": "FULL_SEMANTIC",
+      "full": true,
+      "observed_ranges": [
+        [
+          1,
+          1268
+        ]
+      ],
+      "unpruned_chunks": [
+        [
+          1,
+          100
+        ],
+        [
+          101,
+          200
+        ],
+        [
+          201,
+          300
+        ],
+        [
+          301,
+          400
+        ],
+        [
+          401,
+          500
+        ],
+        [
+          501,
+          600
+        ],
+        [
+          601,
+          700
+        ],
+        [
+          701,
+          800
+        ],
+        [
+          801,
+          900
+        ],
+        [
+          901,
+          1000
+        ],
+        [
+          1001,
+          1050
+        ],
+        [
+          1051,
+          1100
+        ],
+        [
+          1101,
+          1200
+        ],
+        [
+          1201,
+          1268
+        ]
+      ],
+      "semantic_summary": "Remainingcanonicalatomicuser-role bindings/lifecycle andgranularcapability/sourceactions, with three explicitapproveddependency/readpreview/noUI corrections; no productionorfullgate evidence.",
+      "semantic_constraints": [
+        {
+          "lines": [
+            5,
+            66
+          ],
+          "constraint": "OneIAM/catalog/evaluator/writer, atomicbindingTX/history. Baselinehistoricalmerge17V26commits beforeimplementation, notcurrentmergepermission. StrictUTCdatehalfopen/null, currenttimestampmidnightnotDATEcutover; nofullgate/E01–32/21matrix/fullbrowser/productionapply orbusinessalgorithms. Page/menu/actionindependent,ordinarynowildcard/lastadminprotected."
+        },
+        {
+          "lines": [
+            72,
+            214
+          ],
+          "constraint": "Namedfiveconflicts+sixautomerge semanticreview: V26Form/Search/Overlay +V27catalog/action/session. Hideworkspace in shellnotprojectiondenial; canonicalmenus/landingPath/action403 projectionrefreshretained. Gitcommands historicalplaninert."
+        },
+        {
+          "lines": [
+            216,
+            342
+          ],
+          "constraint": "CanonicalGET/PUTrolebindings capabilityguard+strictcompiledownership samebatch. Wholecandidate≤50 stablebindingULID/version/catalogreason/scopeparameters/SoD locks, allfailsrollback. LegacyPOST/DELETE410zerohistorydelete, compatibilityGETsameprojection. SharedUTC current/state/revoked/auth_version/nullend, sentinellegacyreadonly notnew."
+        },
+        {
+          "lines": [
+            344,
+            465
+          ],
+          "constraint": "Emptyrolecreate zeropages/grants/members. Detail/memberhistory andbatch≤50sorteduserlocks oneouterTX/replayonce reuseUserRoleBindingService nosecondwriter. Separatelifecyclestatus, previewimpact/lastadmin; userpickerlazyaccountnotemployee. AuthorizationGETcanonical, 409/422keepsdraft."
+        },
+        {
+          "lines": [
+            467,
+            571
+          ],
+          "constraint": "ExplicitIAMaccountcreate independentemployee/noautobusinessrole, displaynamepersist/serverprivilegedonly. Disable/enable/reset/revokesessions separateguards/audits: resetversion+materialize+revoke secretsneverreturned, revokeonlysessionsnoversion/rolechange. StrictdateoncePUT notfrontloops. Allpasswordplaceholderliteral."
+        },
+        {
+          "lines": [
+            573,
+            675
+          ],
+          "constraint": "Granularroute/command/UI samecapability, read≠create/delete. Anonymouscompatibilitybridge preservesoldhistoryonlyequivalentmanage grants, no ordinarywildcard andbinding.manage notassignroles. RolememberGETrole.read+user.read; userpreviewreadnotwriteaction."
+        },
+        {
+          "lines": [
+            677,
+            829
+          ],
+          "constraint": "Actualbutton/API/capabilitycompiledaction whitelist; ownerCSVreusefilteredlist+row/fieldscope/audit independentexport notpageread. Retirementforwardpreservesexistingroles equivalents, leavealiases410zero-write. Source-derivedcounts onlyafteractualimplementation; nofakepagebuttons/gapdeletion."
+        },
+        {
+          "lines": [
+            831,
+            961
+          ],
+          "constraint": "Canonicalgenerator only source-ownedcontracts, realHTTPtests notdirectcontroller, nohandeditexpectedcounts/generatedartifacts. Applyfailclosed225REVIEW_REQUIRED/0approved, no shared/staging/productionconnect/reset orshadow/locks evidenceinference."
+        },
+        {
+          "lines": [
+            965,
+            1185
+          ],
+          "constraint": "Changedtracking anduncheckedverification areplanrequirementsnotR26runtime. Original1168notexecutedyet/uncheckedhistorynotPASS; unknownextraowner/API/mapping stopsforadjustment, no productionGO."
+        },
+        {
+          "lines": [
+            1189,
+            1213
+          ],
+          "constraint": "ExplicitapprovedStep2earliermanifest/registry/generation toavoidPAGE_OWNER_UNKNOWN beforecontroller, noRequireCapabilityweakening; onlyrolebindingownerAPI/actiondependency move, restSteps5–7retained."
+        },
+        {
+          "lines": [
+            1215,
+            1233
+          ],
+          "constraint": "Explicitapprovedpreviewread correction: GETpermissions-preview staysrequiredApis+iam.user.read/canRead, notPAGE_ACTION/newwrite. Other lifecyclePAGE_ACTIONretained."
+        },
+        {
+          "lines": [
+            1235,
+            1268
+          ],
+          "constraint": "ExplicitapprovedtransferEmploymentLegalEntity noactualMovementDetailbutton =>SERVICE_ACTIONreasonowner/API retained, overridesinitialninepromotion. Actual38pageactions/12noUIservices sourcegenerated notmanualfixed30/9/11count. Selfreviewuncheckednotexecutionevidence."
+        }
+      ],
+      "supersession": [
+        {
+          "lines": [
+            1189,
+            1213
+          ],
+          "relation": "ApprovedStep2contracts/action/registry/generators movesnamedStep5/7dependencyearlieronly, noauthbypass."
+        },
+        {
+          "lines": [
+            1215,
+            1233
+          ],
+          "relation": "ApprovedGETpreview isrequiredAPI+canRead, replacesStep4system.users.preview writeactionproposal."
+        },
+        {
+          "lines": [
+            1235,
+            1253
+          ],
+          "relation": "ApprovedactualnoUI transfer retainsSERVICE_ACTION overridesStep6promotionandold9/11assumption, final38/12 source-derived."
+        }
+      ],
+      "safe_execution_boundaries": [
+        "OnlytextanduniqueJSON; no gitmerge/test/generator/legacyroute/apply/runtime execution orfunctionalchanges.",
+        "MFA/credentials/roleassign/users/DB/migrations/browser/deploy areinert; no approvals fabricated fromhistoricplanlog."
+      ],
+      "disposition": "FULL_TEXT_SEMANTIC_PREREQUISITE_ONLY_NOT_RUNTIME_EVIDENCE",
+      "runtime_status": "NOT_TESTED"
+    },
+    {
+      "path": "docs/superpowers/plans/2026-12-02-v27-iam-remediation-follow-up-implementation-plan.md",
+      "sha256": "07356b1ad6e5ea689751a51d15385dbfd904de26b8fd2615e47108e17ef2e355",
+      "line_count": 651,
+      "bytes": 81006,
+      "reviewer": "iam-inventory",
+      "review_mode": "FULL_SEMANTIC",
+      "full": true,
+      "observed_ranges": [
+        [
+          1,
+          651
+        ]
+      ],
+      "unpruned_chunks": [
+        [
+          1,
+          50
+        ],
+        [
+          51,
+          100
+        ],
+        [
+          101,
+          150
+        ],
+        [
+          151,
+          200
+        ],
+        [
+          201,
+          250
+        ],
+        [
+          251,
+          300
+        ],
+        [
+          301,
+          350
+        ],
+        [
+          351,
+          400
+        ],
+        [
+          401,
+          450
+        ],
+        [
+          451,
+          500
+        ],
+        [
+          501,
+          550
+        ],
+        [
+          551,
+          600
+        ],
+        [
+          601,
+          610
+        ],
+        [
+          611,
+          620
+        ],
+        [
+          621,
+          630
+        ],
+        [
+          631,
+          640
+        ],
+        [
+          641,
+          650
+        ],
+        [
+          651,
+          651
+        ]
+      ],
+      "semantic_summary": "Namedfollow-up with explicitlatest42039b87 R07/R11 syntheticproof andPA5temporaryobserver/PA6nullablecompleteinterval correction; preserveolderblocked/dirtyrunsandproductionNO-GO.",
+      "semantic_constraints": [
+        {
+          "lines": [
+            5,
+            62
+          ],
+          "constraint": "OneIAM/mapper/TX/gate, strictUTC vsdomainbusiness/TTL unchanged. ExplicitcurrentR07/R11=42039b87 run485d879... replacesold7edd/a1ac observerblockedgrantNULLhistory; 35/35/557 currentisolatedsynthetic notR26/production. No businesswriter/statechange ornewAPI/capability; GETonlyDTO."
+        },
+        {
+          "lines": [
+            64,
+            141
+          ],
+          "constraint": "POSTsecondaryauthUTCseparatedfromroutecapfixture; preservedpayload/middleware. Mapperexplicitcurrentruntime predicate forbidsnonmidnightextraday; unknown2038nottrueNULL. Preflight/backfill ownwriteconnectionUTC/RR readablebeforeanysourcequery/lock/shadowwrite, failurezero."
+        },
+        {
+          "lines": [
+            143,
+            179
+          ],
+          "constraint": "RootschemaUUID matchedactualLaravelwritePDO/driver/configcache/env samebootstrap, MySQLonlybeforegate, persistentAPI/workersafterinstall. Unknown/existing/partial/timeoutfailclosed; firstinstall/probe nofullstackparity. ResetrefusedbeforeanyDocker perPA3 notDROP permission."
+        },
+        {
+          "lines": [
+            181,
+            257
+          ],
+          "constraint": "ExactRolekey twoindependentconnectionwaits+realentrykernel/CLI/CommandRunner, canonicalguard/MFA/CSRF. NoAllowAll/sleep/mislabeleddirectservice/fixtureoverwrite. SortedownerRolelocks/inactivevsinuse vsreferences exactterminalstates, noorphans. R08independentidentityJUnitrejectempty/missing/substitute/skip/error/incomplete beforePASS; old24manifestnotlatest35."
+        },
+        {
+          "lines": [
+            259,
+            330
+          ],
+          "constraint": "TrueMySQL sentinel/active-day negatives requireexactdifferentblocker andimmutabletimestamp/shadows. GETgrants/actions=objects+action_codesstrings/roleobjects typedOpenAPI, POST/me.actionsstringunchanged. EarlierNOTNULLgrantblocker historicalsupersededPA6; mocknullable ≠ liveSQL/JSONnull evidence."
+        },
+        {
+          "lines": [
+            332,
+            500
+          ],
+          "constraint": "Appendnamedprovenanceimmutablehistory andtrackedfiletable onlyactualdeliverables. Ignoredrawlogs/dockerinfo/handoffs/runfolder notallfiles; cleancommitevidence separatefromdirtysnapshot/runstartheads/sourcehashes. ScopedPHP/UI gates notindependentproductionaudit."
+        },
+        {
+          "lines": [
+            502,
+            549
+          ],
+          "constraint": "Focused216/2584,preview25,OpenAPIwarnings16/buildchunk1200 preservednotwholePASS. FreshfullPHPStan5diagnosticsFAIL noindependentbaseline; old26/33history. No fullgate/E01–32/21module/fullvisualneed, no prodreset/mapping/backup/backfill/cutover proof."
+        },
+        {
+          "lines": [
+            551,
+            586
+          ],
+          "constraint": "ExplicitPA1 historicdevBoost allowednotinventoryinstall. PA2 rejectouterLaravel/PDOtransaction; checkUTC/RR thenpinNEXTTXRR andverifywritePDO, noPROCESS/INNODB_TRX; defaultRRalone notactualRRproof. PA4realIAMPUTnotledger-idempotent vsWorkflow/NoticeCommandRunner replay; PA3 projectUUID/labels notexclusive destructionproof."
+        },
+        {
+          "lines": [
+            588,
+            594
+          ],
+          "constraint": "PA5 explicittemporaryrun-accountreadonlyP_S3tables observerpermission scopedtoowneddisposableDB replacesoldnoobservergrantblocker, notproductionaccountprivilege. PA6 anonymousforwardnullableauthority.valid_to +complete[valid_from,null)delegationrequirescurrentavailablegrantcoversstartandopenend; latestrealR07/R11 proof source42039b87."
+        },
+        {
+          "lines": [
+            596,
+            651
+          ],
+          "constraint": "HistoricalRED/GREEN/gates/checkpoints/hashes remaininert/sourceowned. Explicitheader/PA5–6 currentR07/R11 takesprecedence overoldfinalreconciliation642/645/650 negativeclaims only; notretroactiveoldPASScorrection orproductionNO-GOoverride."
+        }
+      ],
+      "supersession": [
+        {
+          "source_line_ranges": [
+            [
+              11,
+              42
+            ],
+            [
+              588,
+              594
+            ]
+          ],
+          "relation": "Explicitcurrentrun485d87942039b87 andPA5/6 supersedeoldR07denial+R11grantNOTNULLblocker inoriginalcodeplanandownhistoricalSteps4/7reconciliation, onlynamedisolatedscope."
+        },
+        {
+          "lines": [
+            563,
+            569
+          ],
+          "relation": "ApprovedPA2 strengthensactualTXRR beyonddefaultsessionRR; pin-nextTX/rejectouterTX notextraDBpermission."
+        },
+        {
+          "lines": [
+            571,
+            584
+          ],
+          "relation": "PA4IAMPUTnotledgeridempotent correctsStep4assumption; PA3resetalwaysrefusedbeforeDocker replacesconditionalresetdraft."
+        },
+        {
+          "lines": [
+            547,
+            547
+          ],
+          "relation": "Explicit5fullPHPStanFAIL/old26and33historical updatescheckpointcountnotFAIL⇒PASS."
+        }
+      ],
+      "safe_execution_boundaries": [
+        "ReadsourceandwriteuniqueinventoryJSONonly; allDocker/Composer/Artisan/tests/cleanup/observerGRANT/schemacommands remaininert.",
+        "HistoricapprovaldoesnotauthorizeinventoryDB/IAM/MFA/breakglass/deploychanges; no ownerdata/evidence/denominator mutation."
+      ],
+      "disposition": "FULL_TEXT_SEMANTIC_PREREQUISITE_ONLY_NOT_RUNTIME_EVIDENCE",
+      "runtime_status": "NOT_TESTED"
+    },
+    {
+      "path": "docs/superpowers/plans/2026-12-04-v27-acceptance-audit-remediation-implementation-plan.md",
+      "sha256": "38bf7cf4ecd7c7293dfe9cd153b86fff0bf29e24317537c45153d5c9dfca4faf",
+      "line_count": 581,
+      "bytes": 57158,
+      "reviewer": "iam-inventory",
+      "review_mode": "FULL_SEMANTIC",
+      "full": true,
+      "observed_ranges": [
+        [
+          1,
+          581
+        ]
+      ],
+      "unpruned_chunks": [
+        [
+          1,
+          50
+        ],
+        [
+          51,
+          100
+        ],
+        [
+          101,
+          150
+        ],
+        [
+          151,
+          200
+        ],
+        [
+          201,
+          250
+        ],
+        [
+          251,
+          300
+        ],
+        [
+          301,
+          350
+        ],
+        [
+          351,
+          400
+        ],
+        [
+          401,
+          425
+        ],
+        [
+          426,
+          450
+        ],
+        [
+          451,
+          475
+        ],
+        [
+          476,
+          500
+        ],
+        [
+          501,
+          525
+        ],
+        [
+          526,
+          550
+        ],
+        [
+          551,
+          575
+        ],
+        [
+          576,
+          581
+        ]
+      ],
+      "semantic_summary": "Acceptanceaudit explicitassigned-case firstinstall grant+bindinggeneration/nameP1/ownerContracts andtargetedgovernance; historicalscopedintegration notwholegate/R26proof.",
+      "semantic_constraints": [
+        {
+          "lines": [
+            5,
+            38
+          ],
+          "constraint": "Namedmainbaseline/integrationaudit; preserveoneIAM/writer/ownerContracts, immutableWorkflow/People/Notice/payrollhistory, actor≠subject andemployment≠IAM. NoSELF/SaaS/newcatalog/sharedUIrewrite/production/fullmatrix. Oldhealth/347paths/445ops notR26."
+        },
+        {
+          "lines": [
+            42,
+            72
+          ],
+          "constraint": "Readbindinghistory by(binding_id,auth_version), currentidentityunique/currentwrite only, duplicateSAMEgenerationstillreject; PUTstablebinding/version/catalog andsameupperbound/SoD TX. DTOgenerationnotdeletehistory orreinterpretoldidentity."
+        },
+        {
+          "lines": [
+            74,
+            110
+          ],
+          "constraint": "Existingnoassignee failurebecomes409WORKFLOW_ASSIGNEE_UNRESOLVED consistentclients/reason/requestid/retry, preserve422/404/500/503 andatomiczeroextra case/task/decision, notchangeWorkflowstate/approvalalgorithm."
+        },
+        {
+          "lines": [
+            112,
+            152
+          ],
+          "constraint": "Accepted0046prereq for explicitHR_ADMINworkflow.case.decide CASE/P1assigned_case. Missinganchoridinvalid vs explicitNULL+serverkey, onlycompiledsixdefaultROLEtemplates/currentnodes/livependingtasks+validbinding. DeriveactualcaseID grants viaexistingevaluator/sharedreadContracts runtime/principal/preview; nomanagedscopeautogrant/cacheonlyauthversion/newpermissionpath. FixedCASEunchanged; installationnoemployee/adminonly, readinessaggregatebusinessdiagnosisdoesnotforce503."
+        },
+        {
+          "lines": [
+            154,
+            183
+          ],
+          "constraint": "Peopleencryptedonboardingowner batchonlyafterLifecyclecase/object+fieldP1authorization; validatecase→draft association andcurrentpage pagination, minnameonly notgenericdecryptedpayload, employmentpriority/emptyandhistorysafe. Formsmodel/apierrorpaths preserve; defaulttitlelimiteddisplayconversion noimmutabletitleoverride."
+        },
+        {
+          "lines": [
+            185,
+            210
+          ],
+          "constraint": "Adapterunknownmoney staysundefined vsrealinteger0, nofloat; rolesfromserverrolecodes separateprivilegedflag, noemployeecontract=>null notfakeACTIVE. Searchnocurrentproductioncall notdeleteservicepermission."
+        },
+        {
+          "lines": [
+            212,
+            244
+          ],
+          "constraint": "Chinesecompiledmetadata exactolddefaultonly preservecustom names/codes/rights; previewcapaggregation retainsdifferentgrantprovenance/scope/fields/dates. Notice managedafter-save vsallreader independentapplication/effect snapshot, batchWorkflowContractnotcrosswrites. Budgetexactintegerparse/null/zero/decimalbounds; currentvsotherSessions noauthchanges. Local360geometrymeasurebeforechange notglobalUIrewrite."
+        },
+        {
+          "lines": [
+            246,
+            500
+          ],
+          "constraint": "Audit34IDs currentbuilddispositions andscopeprovenance/history; adjustments explicitlyP1lifecycle_case/newSharedHealthboundary/actualCASEgate/liveapproval/detail andsixmerges, nooldbaselineautoPASS. Actualchangedtable vsplanned targets;132sourcefilescafcbaseline onlyhistoricrecord."
+        },
+        {
+          "lines": [
+            502,
+            570
+          ],
+          "constraint": "HistoricalscopedrealChromium/MySQLRedisfirstemployee/notice/identitygenerations notR26runtime. FullPHPUnitFAIL2420(102fail28error), VitestFAIL920/16, Pint/PHPStanFAIL, uiprimitives/modulesFAIL, selectedPlaywrightFAIL10/4 despitebaselinecomparison;16contractwarnings47negative+7scan preserved. Fullgate/production/fullMySQLnotrun."
+        },
+        {
+          "lines": [
+            571,
+            581
+          ],
+          "constraint": "Explicitlatestcafc843cintegration supersedesdaf0baseline scoped200/7580+8files96/build/contract/realordinaryapproval same-session only. WholePHPUnit/Vitest/PlaywrightpostlatestNOTRUN, notinheritoldbaselinePASS orfullcoverage."
+        }
+      ],
+      "supersession": [
+        {
+          "lines": [
+            128,
+            132
+          ],
+          "relation": "AcceptedADR0046requirednamedassigned_case explicitmode refinesfixedCASE-only bootstrap, onlyregisteredHR_ADMIN/sixnodes/P1/currenttasks—notbroadNULLanchors."
+        },
+        {
+          "lines": [
+            491,
+            500
+          ],
+          "relation": "NamedPlanAdjustments preciseP1name/objectgate/sharedContracts, historicalinlinecompatibility andcafcmerge/ADR0046 onlylistedchanges."
+        },
+        {
+          "lines": [
+            571,
+            581
+          ],
+          "relation": "Explicitcafc843c latestintegration replacesdaf0originalbaseline scope, latestfullgateNOTRUN preservesoldFAILhistory."
+        },
+        {
+          "source_line_ranges": [
+            [
+              124,
+              138
+            ],
+            [
+              168,
+              170
+            ]
+          ],
+          "relation": "Later independently child-FULL ADR0049:6 explicitly Amends46, generalizing code-resolved assigned_case grants beyond HR_ADMIN-only. Fixed/null/member rules and employee_name P1 need actual object authorization; missing legacy dynamic marker never becomes a concrete grant. ADR0046:31/33 later12-08 owner review forbids actual actor or represented principal self-approval even for administrators/proxies; this specific Workflow invariant refines0024 old administrator warn-continue, not all capabilities globally."
+        }
+      ],
+      "safe_execution_boundaries": [
+        "Textinventoryonly; install/account/roles/session/MFA/DB/browser/API/Playwright/migration/generator/git sourcecommands inert.",
+        "Historicalactualcase/person/requestidentifiers nevercredentials ornewseed; no business/IAM/production mutations ortestPASSclaims."
+      ],
+      "disposition": "FULL_TEXT_SEMANTIC_PREREQUISITE_ONLY_NOT_RUNTIME_EVIDENCE",
+      "runtime_status": "NOT_TESTED"
+    },
+    {
+      "path": "docs/superpowers/plans/2026-12-04-v27-iam-authorization-ceiling-r07-evidence-localization-implementation-plan.md",
+      "sha256": "e4a6be19029f908500c0b714b9dc71b27301273b80eec48ac0d7d1c343bbe1c2",
+      "line_count": 318,
+      "bytes": 53335,
+      "reviewer": "iam-inventory",
+      "review_mode": "FULL_SEMANTIC",
+      "full": true,
+      "observed_ranges": [
+        [
+          1,
+          318
+        ]
+      ],
+      "unpruned_chunks": [
+        [
+          1,
+          25
+        ],
+        [
+          26,
+          50
+        ],
+        [
+          51,
+          75
+        ],
+        [
+          76,
+          100
+        ],
+        [
+          101,
+          125
+        ],
+        [
+          126,
+          150
+        ],
+        [
+          151,
+          175
+        ],
+        [
+          176,
+          200
+        ],
+        [
+          201,
+          225
+        ],
+        [
+          226,
+          250
+        ],
+        [
+          251,
+          275
+        ],
+        [
+          276,
+          300
+        ],
+        [
+          301,
+          318
+        ]
+      ],
+      "semantic_summary": "Explicit42039b87 completeinterval ceiling/currentread+revision lockordering/stablecatalogguard/localizedmetadata; finalisolated35/557 andtargetedbrowser notR26/release.",
+      "semantic_constraints": [
+        {
+          "lines": [
+            3,
+            48
+          ],
+          "constraint": "Explicitfinal42039b87/code+historydaf0/ee592 distinct; oneUTCinstance/fullsamebindingcapanchorfieldwindow guard, ownerTX/references/immutablebusinesshistory. Syntheticisolatedonly; noSELF/newIAM/businessalgorithms/production/fullmatrix. Parallelacceptanceaudit namedmerge sharedcontracts notblanketnewestdate."
+        },
+        {
+          "lines": [
+            52,
+            73
+          ],
+          "constraint": "Structuralroledefinitionbothnull validity checkonlyexistingrolegrant, actualinstance requiresparsedstart>=currentactiveholderstart, holderNULLendcoversopenend elsetargetbounded<=holderend; singleholdercoversall. Earlystart403reason+targetuserrole/authversion/rowversion/audit0effects vs same-startlivePUT SQLandpreviewJSONnull withrealMFA/CSRF/provenance."
+        },
+        {
+          "lines": [
+            75,
+            95
+          ],
+          "constraint": "R07 exact8rolePRIMARYX-record realwaits, HTTPROLE_INACTIVE vs Workflow/NoticeROLE_REFERENCE_INACTIVE; writerfirstROLE_IN_USE/REFERENCED, ownerJSONactualrole+currentstablebinding/authversion retainhistory. CLI2distincttargets/replay exactsourcecounts notduplicatealias. RealRRsnapshot expiry/assign conflicts, currentreadinsideownerTX, revisions→sortedroles→sortedusers beforewrite; no user→newrolelock. LastSUPER_ADMIN2race onefailsandactualrecoverablelogin."
+        },
+        {
+          "lines": [
+            97,
+            105
+          ],
+          "constraint": "Accepted0045 +anonymousIAMguard=id1initializedmigration only. ExistingwriteTX/writePDO guard→revision/currentread→role/page etc, supersede+insertatomicuniqueversion. Cachedleasefastconflict notcorrectness; exactexecutionreentrant/nototherFiber/samePDO, sharedrealleasecacheconnection inisolatedrace; rollback/releases nooldownerreleasesnewlease. Fourrealwaitinitialpublish/expiredlease/stale-retry/rollback exactlatestpublishednoresidue."
+        },
+        {
+          "lines": [
+            107,
+            124
+          ],
+          "constraint": "Localizedmetadata onlyfixedsnapshot exactPHPstrcmpold-name-and-purpose-pair+lockingcompare, preserveupdated_at/customname/module/status/relations/history. Compiled14roles notchanginggrants; actualemployee-detail code. Existingreadrole_names/dateupdated/permissioninclude pageoptions intersectioncompiledroutewhitelist, publishednamepriority/unpublishednamefallbackdoesnotpermission. Lazyresponserace+APItypes nofrontendauthorizationselector."
+        },
+        {
+          "lines": [
+            125,
+            148
+          ],
+          "constraint": "FreshsyntheticseparateBrowserContext realauth/MFA/session/CSRF noexistingdevserver/persistentDB. Fourviewports/fivescenarios20screenshots realAPI403/200 notfullE31. Independentexact24old+11new=35caseidentitymanifest +strictJUnit/noerror/skips/extra/substitute; finalsamecommit/runinputs/head/images actualUTC/RR/writerPDO,8roles4catalogwaits cleanup. Sourcechange relevantlooprerun vsdoc-onlynotblanketRerun."
+        },
+        {
+          "lines": [
+            150,
+            278
+          ],
+          "constraint": "Checkedlist/table99actualdiffdeliverables andsanitizedevidence notauthorizationtoexecute/allrawlogs. Generation/build/scopedtestsgates distinguishfalsepositive/no-runtimeclaims; no releaseT20/T21/T22 map fromR07/R11."
+        },
+        {
+          "lines": [
+            280,
+            297
+          ],
+          "constraint": "Explicit42039b87 finalrun485d879a73be9604a60c0ebc35/557 cleanstart,8+4waits, scoped480/13086+13/145/Vitest68 andbrowser497d094...1/20screens currentonlyhistoricalsourceevidence. Pint/PHPStan/UI FAIL independentlybaseline1/5/15; production/fullE01–32/21matrix/E31/fullPlaywright/fullgate NOTRUN/NO-GO."
+        },
+        {
+          "lines": [
+            301,
+            318
+          ],
+          "constraint": "Namedadjustments historicSQLite-schema SELFretirementtestnotprodrollback; DELETErealHTTP outerRolelockBEFORECommandRunner idempotency read fix staleRR, domainsstayownerread notscanalllocks. Test-created2authority cleanup afterworkers toavoidDATEcountpollution notshareddata deletion. parent_namebeforefilter/page pagination; rolecode/UItechnicalidentity unchanged."
+        }
+      ],
+      "supersession": [
+        {
+          "lines": [
+            138,
+            148
+          ],
+          "relation": "Explicit24old+11new35 andlatest42039 currentR07/R11+Task7 supersedeearlier24/285 andobserverdenial/NOTNULLclaims onlynamedcode/evidence."
+        },
+        {
+          "lines": [
+            303,
+            310
+          ],
+          "relation": "NamedrealHTTPDELETE lockbeforeidempotencysnapshot andcatalogworkeradjustments refinepriorR07 directdelete/historicalRR evidence, same8identities/owners."
+        },
+        {
+          "lines": [
+            92,
+            104
+          ],
+          "relation": "Revision-awarewriters lockrevision firstthenroles/users; purelifecycle/CLI/domainrolesfirst. Refinesearlierrole-first generalordering foractualintersectingwriters, notglobalTXchange."
+        }
+      ],
+      "safe_execution_boundaries": [
+        "Read-only semanticinventory; grant/Docker/DB/schema/fixtures/MFA/browser/generators/runtime tests/cleanup/gitcommands inert.",
+        "HistoricalisolatedPASS doesnotalterR26functionaldenominator orproductionNO-GO; runtime0/NOT_TESTED/R26PASS0."
+      ],
+      "disposition": "FULL_TEXT_SEMANTIC_PREREQUISITE_ONLY_NOT_RUNTIME_EVIDENCE",
+      "runtime_status": "NOT_TESTED"
+    },
+    {
+      "path": "docs/superpowers/plans/2026-12-04-v27-r07-r11-completion-implementation-plan.md",
+      "sha256": "4cadb3968fa9847d2282c61d3a7fb2f80f69ba8046945c5974a6edff6037750a",
+      "line_count": 2072,
+      "bytes": 94696,
+      "reviewer": "iam-inventory",
+      "review_mode": "FULL_SEMANTIC",
+      "full": true,
+      "observed_ranges": [
+        [
+          1,
+          2072
+        ]
+      ],
+      "unpruned_chunks": [
+        [
+          1,
+          50
+        ],
+        [
+          51,
+          100
+        ],
+        [
+          101,
+          150
+        ],
+        [
+          151,
+          200
+        ],
+        [
+          201,
+          300
+        ],
+        [
+          301,
+          400
+        ],
+        [
+          401,
+          500
+        ],
+        [
+          501,
+          600
+        ],
+        [
+          601,
+          700
+        ],
+        [
+          701,
+          800
+        ],
+        [
+          801,
+          900
+        ],
+        [
+          901,
+          1000
+        ],
+        [
+          1001,
+          1100
+        ],
+        [
+          1101,
+          1200
+        ],
+        [
+          1201,
+          1300
+        ],
+        [
+          1301,
+          1400
+        ],
+        [
+          1401,
+          1500
+        ],
+        [
+          1501,
+          1600
+        ],
+        [
+          1601,
+          1700
+        ],
+        [
+          1701,
+          1800
+        ],
+        [
+          1801,
+          1850
+        ],
+        [
+          1851,
+          1900
+        ],
+        [
+          1901,
+          1950
+        ],
+        [
+          1951,
+          2000
+        ],
+        [
+          2001,
+          2025
+        ],
+        [
+          2026,
+          2050
+        ],
+        [
+          2051,
+          2072
+        ]
+      ],
+      "semantic_summary": "R07temporaryisolatedobserver+realrolelock8identity; R11NULLend-to-end plusnamedlatercompleteintervalhardening. Current42039/35/557 vsold24/299 preserved, productionNO-GO.",
+      "semantic_constraints": [
+        {
+          "lines": [
+            5,
+            47
+          ],
+          "constraint": "ApprovalhistoricallylimitedtemporaryreadonlythreeP_SSELECT+anonymousnullableauthority.valid_to inownisolatedrun, existingkernel/auth/MFA/CSRF/WorkflowNoticeCommandRunner, noPROCESS/SUPER/INNODB_TRX/prod/fixedsleep/sharedSYS_ADMINcollision. NoticeCOMPANYneedsactualsyntheticemployment/businessdatesnapshot; employeesneverautoaccount. CLIcodeownedroleonlyfinite366/30days, notNULLproof."
+        },
+        {
+          "lines": [
+            77,
+            175
+          ],
+          "constraint": "Forwardanonymousnewnullablemigrationonlyauthorityvalid_to, nomergedmigrationedit; historicaldownpinsNULLto2038sentinel example notforward-production/rollbackapproval. SQLNULL/schemafunctionalityneedrealMySQL notSQLitegate."
+        },
+        {
+          "lines": [
+            179,
+            529
+          ],
+          "constraint": "PlannerpreservesNULLandrole-expiryfirstinvalidUTCmidnight; dedupNULLlater, signaturesdistinguishNULL, SnapshotarrayNULL, repository/BindingGrant/cache/coverage nullsafe withoutbusinessclockchange. Historical holderCoversValidity482–507 (especially494–498 open-end branch) is not the final complete interval: named31852–73/PA6 requiresstart>=holderstartsamecurrentusablebinding, structuralbothnullonlydefinition."
+        },
+        {
+          "lines": [
+            534,
+            723
+          ],
+          "constraint": "LiveactualPUTrolebindings+GETpreview requireactualmaterializedROLErow/currentauthversion/source_role andbothroles/grantsSQLJSONNULL notemptypayload; openendactor ownusablecap/anchor/profile/window. Syntheticobserver script grants/readbacks3tablesfailclosed, self-testnotrealwaitproof. Embeddedgrant/script/credentialsinertnotinventorypermission."
+        },
+        {
+          "lines": [
+            727,
+            1462
+          ],
+          "constraint": "Test-onlyatomicbarrier fixedready/locked/release/result explicitfailure/reason; exactroleSQLmatchernotuser_roles. RealKernel202MFAchallenge/stepup/loginandCSRF rejectmissingsession, ownfixtureonly noexistingcredentialstorage. HistoricalRoleAdminService-onlydeleter1435–1443 refinedby318303 realHTTPDELETEouterRolelockbeforeCommandRunnerread; same8identities notsecondownerwriter."
+        },
+        {
+          "lines": [
+            1466,
+            1868
+          ],
+          "constraint": "Twoactualworkerconnections exactroles.PRIMARY.RECORD.X requester/blocker andkey beforeunpause; writerfirstROLE_IN_USE/REFERENCED byactualownerreference, deletefirstHTTPROLE_INACTIVE/WorkflowNoticeROLE_REFERENCE_INACTIVE; noorphans/historypreserved. HistoricalCLI-v-deleteimpossiblePROTECTEDprelock soapproved2038–2051CLIvsCLI2cases, notweakenprotection. Cleanupcodeisownsyntheticonly/inert."
+        },
+        {
+          "lines": [
+            1879,
+            1976
+          ],
+          "constraint": "Oldb3e31a historical24/299+R07filter8/54 and60/493+5/9 remainassociatedowncommits, notcurrent42039 norR26. OldmanifestCLIidentitiescorrectednotweakenexact24. OldscopePint/PHPStanPASS andfrontend/fullgateNOTRUNdistinctwholecurrentFAIL."
+        },
+        {
+          "lines": [
+            1978,
+            2072
+          ],
+          "constraint": "Current1981–1986 explicitly42039b87/485d87935/557, affected480/13086; original24keptasownsourcehistory. PAworktreevendorrealcopy avoidswrongautoload; barrierunitrelocation; regexactualGRANTnotprose; topfunctionmatcher; runonlyephemeralAPP_KEY; P_STHREAD_IDmappedPROCESSLIST_IDandquotedLOCK_DATA. Source/runtimeclaimsnotR26/prodNO-GO."
+        }
+      ],
+      "supersession": [
+        {
+          "lines": [
+            1978,
+            1986
+          ],
+          "relation": "Explicitlatest42039/485d87935identities557 supersedesold1934–1976b3e31a24/299onlynamedR07/R11 evidence, oldhistorynotrewritten."
+        },
+        {
+          "lines": [
+            2038,
+            2051
+          ],
+          "relation": "ApprovedCLIvsCLI2cells replacehistoricalCLIvsDELETE impossibleprotectedprelock, HTTP/Workflow/Noticebothordersremain."
+        },
+        {
+          "lines": [
+            482,
+            507
+          ],
+          "relation": "End-onlyopenendguardexamplehistorical, same-current-holdercompleteSTART+END supersededby12-04ceiling/localization52–73 andfollowupPA6."
+        }
+      ],
+      "safe_execution_boundaries": [
+        "OnlysemanticreadandoneJSONwrite; embeddedMySQL/GRANT/migrations/MFA/browser/fixtures/cleanup/gitcommands neverexecuted.",
+        "FreshmetadataFULLnotruntimeacceptance; realisolatedsourcehistoricalPASSnotproduction/R26functionaldenominator."
+      ],
+      "disposition": "FULL_TEXT_SEMANTIC_PREREQUISITE_ONLY_NOT_RUNTIME_EVIDENCE",
+      "runtime_status": "NOT_TESTED"
+    },
+    {
+      "path": "docs/superpowers/plans/2026-12-04-v27-system-management-workbench-implementation-plan.md",
+      "sha256": "2580fbc3684e996793117a73385aa3a97a436768fefa98c0068304507281546b",
+      "line_count": 541,
+      "bytes": 57152,
+      "reviewer": "iam-inventory",
+      "review_mode": "FULL_SEMANTIC",
+      "full": true,
+      "observed_ranges": [
+        [
+          1,
+          541
+        ]
+      ],
+      "unpruned_chunks": [
+        [
+          1,
+          50
+        ],
+        [
+          51,
+          100
+        ],
+        [
+          101,
+          150
+        ],
+        [
+          151,
+          200
+        ],
+        [
+          201,
+          250
+        ],
+        [
+          251,
+          300
+        ],
+        [
+          301,
+          325
+        ],
+        [
+          326,
+          350
+        ],
+        [
+          351,
+          375
+        ],
+        [
+          376,
+          400
+        ],
+        [
+          401,
+          425
+        ],
+        [
+          426,
+          450
+        ],
+        [
+          451,
+          475
+        ],
+        [
+          476,
+          500
+        ],
+        [
+          501,
+          525
+        ],
+        [
+          526,
+          541
+        ]
+      ],
+      "semantic_summary": "NamedconfirmedMiniPlan workbench/one-close/one-tree/menu-onlymerge retainsoriginalpage/actiongates; two-pageatomicmove andcurrentread guards; scopedhistoricalproofnotwholeR26.",
+      "semantic_constraints": [
+        {
+          "lines": [
+            3,
+            56
+          ],
+          "constraint": "ConfirmedMiniPlan baseline8d51855 workbenchonlynamedUItwoentries/fourtabsrefinement, independent5runtimeADR42+catalogguard45retained. Samebindingmultipleinstance/stablebindingID/UTC/history/atomicPUT, previewasyncsequenceperuser+closedsequenceinvalidated noA/Bleak."
+        },
+        {
+          "lines": [
+            58,
+            119
+          ],
+          "constraint": "SharedFormDrawer/FormDialogoneclose-decision request vsclose-transition/closedfocus, realdirtysnapshot/submitguard preserveNoticeconsumers. Onepublishedrealparentdirectorytree+compiledassignablepages, directoryselectiondisplayonly; page/action preparesreviewabledraftviewgrant notautomaticwrite. Fullhiddenselection/sharedcap preserved, singleversionedPUT/currentguard, highriskcancelnochange, 409draftpreserved."
+        },
+        {
+          "lines": [
+            121,
+            172
+          ],
+          "constraint": "Menuonlyafterindividualpage+menuauthorization choosevisible system-pageselseownlegacyroute, bothhiddennone/authorizedhiddenrouteaccessible. Customnamepriorityandactualemptymenusauthoritativenofallback. TwooriginalpageIDsand13action/API/cappairs maintained, selectedpagepermissionreadallowedwithoutfullsystem-permissionspagegrant butfullcatalogstillownpagegate. Fouraccountmatrix mustrealHTTP notscreenshotsalone."
+        },
+        {
+          "lines": [
+            174,
+            236
+          ],
+          "constraint": "move_from optionalexistingPUT/preview usescompiledmethodpathcap exacttwo-pageidentity, CatalogPublicationLock stablepages+revision/currentread, sourceRETIRED targetpublished, twoexpectedversions+currentcatalog. Lastownerpage-lossfailrollback, otherservice/pagegrants/historypreserved, oneTX2versions1revision+2pageaudit. Read/preview/write guards+MFA notnewrolewriter. NewcompiledownershiprequiresnamedAdjustmentapproval+contract/generatedactions."
+        },
+        {
+          "lines": [
+            238,
+            465
+          ],
+          "constraint": "Actualdiff/evidencepathsnotrawruntimeproof. ApprovedAdjustments1 move-previewiam.permission.read+iam.page.bind-permission distinctordinaryPAGE;2 page-onlycontextnotwholecatalog;4missingmenuscompatvsactualempty;5nodecandidatesexactpage;6replayreauthbeforeidempotency pluscurrentreadinsideguard andretiredrelationaudit;7localgeometry/clone scalar snapshotnoauthorizationchange."
+        },
+        {
+          "lines": [
+            466,
+            541
+          ],
+          "constraint": "Historicalscoped241Vitest/271PHP19573/35MySQL617+targetedChromium1/24geometry reportedownsource8d51855+diff. FullVitest957/970FAIL independently13samefailbaseline, moduleauditFAIL/fullPint2/PHPStan7FAIL, notfullPASS. Explicit376/539 targetbindingold/newsessionchain, all13HTTPactions, X/Esc/mask gesturesNOTRUN; baselineworktreenotcleaned541. InventoryruntimeNOTTESTED/R26PASS0."
+        }
+      ],
+      "supersession": [
+        {
+          "lines": [
+            3,
+            22
+          ],
+          "relation": "ConfirmedMiniPlan namedtwoUIentry/fourtabs replacementonly, fiveIAMruntimechecks/Accepted42+45 retained; notblanketV27planreplacement."
+        },
+        {
+          "lines": [
+            426,
+            457
+          ],
+          "relation": "Approvedmove-previewguard andpage-onlycontext/replaycurrentread refineordinaryPAGEpreview/initialworkspace assumptions, preservefullcatalogoriginalpageidentity."
+        }
+      ],
+      "safe_execution_boundaries": [
+        "Semanticread-only; embeddedtests/build/generators/migrations/catalogsync/browser/cleanupcommandsinert.",
+        "Source8d51855+diff/scopedPASS/FAIL/NOTRUNdonotproveR26orproduction; nochangeddenominator/runtime0."
+      ],
+      "disposition": "FULL_TEXT_SEMANTIC_PREREQUISITE_ONLY_NOT_RUNTIME_EVIDENCE",
+      "runtime_status": "NOT_TESTED"
+    },
+    {
+      "path": "docs/superpowers/plans/2026-12-04-v27-system-management-workbench-mini-plan.md",
+      "sha256": "7912a6d296a65b35d628f1240889871890fc32fdb2639b200256a5836bc0428c",
+      "line_count": 154,
+      "bytes": 23836,
+      "reviewer": "iam-inventory",
+      "review_mode": "FULL_SEMANTIC",
+      "full": true,
+      "observed_ranges": [
+        [
+          1,
+          154
+        ]
+      ],
+      "unpruned_chunks": [
+        [
+          1,
+          25
+        ],
+        [
+          26,
+          50
+        ],
+        [
+          51,
+          75
+        ],
+        [
+          76,
+          100
+        ],
+        [
+          101,
+          125
+        ],
+        [
+          126,
+          154
+        ]
+      ],
+      "semantic_summary": "Named workbench UI mini plan: one role tree/merged sidebar and workspace, independent runtime page/action identities and atomic registered relation move; source explicitly unexecuted.",
+      "semantic_constraints": [
+        {
+          "lines": [
+            3,
+            19
+          ],
+          "constraint": "Historic8d51855b investigation/screenshot hypotheses not current runtime proof. Stable user bindings/server preview and stale-account response boundary; double-close requires real reproduction."
+        },
+        {
+          "lines": [
+            21,
+            44
+          ],
+          "constraint": "Only named UI/contracts/projection; reuse same role/binding/lastadmin/date/catalog/PayrollWorkflow owners. Explicit old two-entry/four-tabs UI succession; five ADR0042 decisions remain, directory ancestor-derived not persistent grant/batchauth. Move exact compiled method+path+capability."
+        },
+        {
+          "lines": [
+            48,
+            62
+          ],
+          "constraint": "Shared forms/pickers/stable instance keys, scope/field/source kept distinct. User-id/request sequence guard and preview close-only. One shared confirmation X/Esc/mask/Cancel/transition, dirtysnapshot/busy/focus; no duplicate local modal."
+        },
+        {
+          "lines": [
+            64,
+            72
+          ],
+          "constraint": "Real published directory/assignable codes/stable parents, search preserves full draft/ancestors. Click prepares explicit page/read/action legal scopefield/highrisk candidate, directory no downward grants. Preserve shared/service grants; one version/catalog/idempotency full PUT,409 keeps draft; committed-refreshfail not resubmit."
+        },
+        {
+          "lines": [
+            74,
+            102
+          ],
+          "constraint": "Projection at most one visible sidebar entry, both prefer pages; hidden deep links remain. Two auditable page IDs/read/actions independent; page-side configure does not need permission-page grant, permission-only context cannot page-read. Same workspace not auth merge; original action matrix unchanged."
+        },
+        {
+          "lines": [
+            104,
+            112
+          ],
+          "constraint": "Registered relation options/metadataPATCH distinct. move_from one current-version source+target/catalog PUT/exact compiled APIcap/orderedlock/liveauth/impact. Source RETIRED not delete, orphan page holders block until explicit role repair; shared/service grants preserved. Two pages/one revision/audit oneTX,409/fault/replay no partial writes."
+        },
+        {
+          "lines": [
+            114,
+            154
+          ],
+          "constraint": "Require same-source synthetic real MySQL/browser role/move/four-account allowdeny/version/DB/audit and focused gates, not inference. Stage explicitly code/contractgen/browser/MySQL/gates NOT RUN."
+        }
+      ],
+      "supersession": [
+        {
+          "lines": [
+            42,
+            44
+          ],
+          "relation": "Explicit named two-entry/four-tab UI successor to original V27/UIguidelines only; ADR0042 five runtime decisions persist."
+        },
+        {
+          "lines": [
+            152,
+            154
+          ],
+          "relation": "Mini plan static stage not implementation proof; full2026-12-04 workbench implementation plan separately reviewed, no blanket date supersession."
+        }
+      ],
+      "safe_execution_boundaries": [
+        "Read text and this inventory JSON write only; all test/generation/seed/catalog/MySQL/browser examples inert.",
+        "No business/IAM/runtime/API/DB/browser/session/MFA/breakglass mutations or R26 PASS inference."
+      ],
+      "disposition": "FULL_TEXT_SEMANTIC_PREREQUISITE_ONLY_NOT_RUNTIME_EVIDENCE",
+      "runtime_status": "NOT_TESTED"
+    },
+    {
+      "path": "docs/superpowers/plans/2026-12-05-v27-frontend-business-permission-implementation-plan.md",
+      "sha256": "f399e84216f451ddc90d68a773a6a44cc38be4c89245b5f0d5b71e197acdf55d",
+      "line_count": 404,
+      "bytes": 45250,
+      "reviewer": "iam-inventory",
+      "review_mode": "FULL_SEMANTIC",
+      "full": true,
+      "observed_ranges": [
+        [
+          1,
+          404
+        ]
+      ],
+      "unpruned_chunks": [
+        [
+          1,
+          50
+        ],
+        [
+          51,
+          100
+        ],
+        [
+          101,
+          150
+        ],
+        [
+          151,
+          200
+        ],
+        [
+          201,
+          250
+        ],
+        [
+          251,
+          300
+        ],
+        [
+          301,
+          325
+        ],
+        [
+          326,
+          350
+        ],
+        [
+          351,
+          375
+        ],
+        [
+          376,
+          400
+        ],
+        [
+          401,
+          404
+        ]
+      ],
+      "semantic_summary": "SeparatecompiledUIoperations implyonlyownpage andpreserveexistingbackendauthority; atomicUIrolechoices+SoDfeedback. Updatedmodule/MySQLreportsbutbrowserNOTRUN andAccepted47approvalprerequisite/historyretained.",
+      "semantic_constraints": [
+        {
+          "lines": [
+            5,
+            38
+          ],
+          "constraint": "OneIAMwriter+compiledUIoperationcatalog+sameatomicrolePUT/projection. UIoperationimpliesonlyownpublishedpage, nootheroperation/page/backendcap/scope/field. Fiveauthorizationdecisionsremainindependent, directoriesdisplayonly, noautoprovisioning/businessSELF/forcedMFA/SaaS/payrollorWorkflowchange; prerequisiteuserconfirmation+Accepted47 notProposeddesign."
+        },
+        {
+          "lines": [
+            54,
+            137
+          ],
+          "constraint": "Inventoryactualpage/consumerbusinesscontrolsvsgenericinfrastructure, codecatalogstableonehash TS/PHP/JSON/SQL andunknown/duplicate/stale/ownerMismatchfailclosed. ForwardanonymousIAM-owned2tablesonlycompiledmetadata+exactroleoperationpairs, noAPI/scope/scriptcolumns, syncsameguardtransactionretainRETIREDaudit."
+        },
+        {
+          "lines": [
+            139,
+            192
+          ],
+          "constraint": "ExistingatomicrolePUT extendsui_permissions: omittedoldclientpreservesuirows, explicitemptyclears; omittedcapabilitiespreservescaprows, oldexplicitfullvalidation/replacementretained; pagesexplicitreplacement. Currentcatalog/version/rolelocks beforefullatomicvalidation/write/materialization/oneaudit. effective_pages=publishednon-directory intersect(explicitpages unionactivegrantedoperationownpages); required_read_code notimplicitfrontendgrant butAPImeaningretained."
+        },
+        {
+          "lines": [
+            194,
+            289
+          ],
+          "constraint": "uiCanexactpermission/operation anduiCanPagefromcurrent/v1/meprojectiononly; errors/loadingnopermissivefallback. Businessconsumersnohandler/payload/import/statechange; missingoperationhide, backendcapdenialunchanged. Ordinaryworkspaceonlybusinesslabels/resourceTABSECTION/registeredoperations; technicaldataauditsurfaceauthorizedseparately. NewGET+PUTsamecapguards/OpenAPI/actionartifacts, treeexplicitpagesnotpersistderivedpages, 409draft+ChineseToast."
+        },
+        {
+          "lines": [
+            291,
+            332
+          ],
+          "constraint": "SoDretryonlyserverSOD_RISK_NOT_ACKNOWLEDGED; firstfalse thenconfirmedidenticaldraft/version/idempotencytrue, not422assumedallSoD. Other422/403/409/network/5xxvisiblefeedback/requestidretainfields/draft; noackzeroeffects. CodeSUPERexplicitallpublishedUIrows notwildcard, ordinarytypedexplicitpresets/unconfiguredempty; noemployees/users/sessionsorhistorychange."
+        },
+        {
+          "lines": [
+            334,
+            365
+          ],
+          "constraint": "Updatedscopedexecutionreportsisolated3228355d36MySQL629/exact36JUnitidentities, IAM403/6956/Install8/87/Workflow24/128/Lifecycle8/71/projection30/224/affectedVitest80plus54. BrowserfullclosureNOTRUN; fullPHPUnit/frontendunit/lint/buildNOTRUN inuserscopedturn; PHPStan7FAIL/archWorkflowPayroll1FAIL. SourcehistorynotindependentR26runtimeevidence."
+        },
+        {
+          "lines": [
+            367,
+            404
+          ],
+          "constraint": "Historicaldocumentstage373–404consistency/self-reviewawaitapprovalrecordcoexistsupdatedcheckedexecution334–365; notinventapprovalfromcheckboxes, noterasehistoricalfailed/unrunresults. ADR47Acceptedgateexplicit402 separatelyverify, noimplementationorwholegateassertioninsemanticinventory."
+        }
+      ],
+      "supersession": [
+        {
+          "lines": [
+            147,
+            185
+          ],
+          "relation": "NamedADR47boundaryrevisesearlierpage/capUIcoupling: exactoperationownpageonly, noimplicitbackendreadgrant. Legacyomissionpreservationstillthisplan, later277proposedfirstlaunchrequiredarraysnotauto-effective."
+        },
+        {
+          "lines": [
+            345,
+            365
+          ],
+          "relation": "Updateduserscopedmoduleverificationexplicitbrowser/fullrepositoryNOTRUN overridesanygenericexpectedPASSforTask11/12; historicaldocumentstagefooterretainednotexecutionapproval."
+        },
+        {
+          "lines": [
+            139,
+            192
+          ],
+          "relation": "Independent child FULL ADR0047:5/9/97–100 confirms Accepted rollout compatibility, but later Accepted ADR0048:3/5/62 explicitly amends47 sections4–6: final expected_version, catalog_version, pages and ui_permissions are required (omission422). Only capabilities remains optional-preserve. Keep this source rollout statement historical, never infer a second writer from47 older route wording;48:27/38 points to the existing /v1/roles/{id}/authorization."
+        }
+      ],
+      "safe_execution_boundaries": [
+        "OnlyfullsemanticreadingandoneJSONupdate; embeddedgenerators/SQL/migrations/tests/browser/roleassignmentseedcommandsnotexecuted.",
+        "SourceclaimsnotR26PASS, noactualsession/MFA/DBorbusinessmutation; AcceptedADR/userapprovalseparatemissingprerequisitecannotbeinvented."
+      ],
+      "disposition": "FULL_TEXT_SEMANTIC_PREREQUISITE_ONLY_NOT_RUNTIME_EVIDENCE",
+      "runtime_status": "NOT_TESTED"
+    },
+    {
+      "path": "docs/superpowers/plans/2026-12-05-v27-page-permission-remediation-implementation-plan.md",
+      "sha256": "46e27343b239bf43aa3a4edc16e4b3071263945740fa2e790c8a4f93b5ed64fb",
+      "line_count": 277,
+      "bytes": 37670,
+      "reviewer": "iam-inventory",
+      "review_mode": "FULL_SEMANTIC",
+      "full": true,
+      "observed_ranges": [
+        [
+          1,
+          277
+        ]
+      ],
+      "unpruned_chunks": [
+        [
+          1,
+          50
+        ],
+        [
+          51,
+          100
+        ],
+        [
+          101,
+          150
+        ],
+        [
+          151,
+          200
+        ],
+        [
+          201,
+          225
+        ],
+        [
+          226,
+          250
+        ],
+        [
+          251,
+          277
+        ]
+      ],
+      "semantic_summary": "Historical first-launch confirmation-gated UI-resource plan: final mandatory full-replace pages/UI, node impact/revocation/recovery and directory/detail/selection semantics. Its own runtime lists remain NOT RUN; independent later Accepted48 header supplies named architecture approval, not execution evidence.",
+      "semantic_constraints": [
+        {
+          "lines": [
+            5,
+            36
+          ],
+          "constraint": "Firstlaunchproposal待产品确认13/main6bf2dd35; Accepted48records47§4–6revisionrequired, notautomaticlaterdatedeffectivecontract. SameIAMcodeownedcompiledUIbusinesscontrol+guard/RR/currentrevision→sortedcatalog/role/user singlewriter, backendcap/scope/profile/MFA/SoDindependent. RoleGETfullconsistentpage_codes/ui_permissions, PUTbotharraysrequiredexplicitEmptyclearfirstlaunch, omittedcapabilitiespreservelegacytechnicalrows."
+        },
+        {
+          "lines": [
+            40,
+            80
+          ],
+          "constraint": "Readconsistentrole/currentcatalogselectionenablesdraftonlywhencomplete; copyonlyavailablepreciseUIchoicesnoinvalids/membertransfer. IAM-onlyforwardconfigured+metadataoverrides, compoundpermissionoperationnodeownership. Previewreadonlypermission.read+page.bind, realcurrentroleimpacthash→oneatomicreplace+revokerolechoices/version/audit, recoveryadminoperationsprotected; restorationnotrevivegrants. Dryrun/syncpreserveadminoverrides/discontinuedhistory."
+        },
+        {
+          "lines": [
+            82,
+            128
+          ],
+          "constraint": "UI_nodesactualparent/detail_of/logicalmenunotlabelauth; knownDIRECTORYcodeownedentrynav.directory.entry.sha256(pagecode)/read consumedAppShell, grantsdirectoryonly+activeancestorsnotdescendants. Detailoperationownerdetail+declaredlistentry notsiblings, activepublishedwhitelist. Hiddenmenuallowdeeplink, APIdenyUI-onlycapability. Newlistchildrouteinheritsoriginalsystem-pages identity; fastswitchlatestsequence/draftclosecheck/completeconfiguredsnapshot, 409retainform."
+        },
+        {
+          "lines": [
+            131,
+            187
+          ],
+          "constraint": "CompletepublishedtreeRoleTreeIndexnotfilteredview: parentselectexplicitlyexpandscurrentexactpage+operationtargets, individualoperationnoimplicitotheroperation; directoryentryonce/perbranch. Controlledchecked/mixed/unchecked/disabled, clearentireindexedbranchnotfilteredportion, otherbranches/multiple-roleeffectiveunions preserved. Persistonlyexactarrays expected/catalogversions, sourceofderivedancestordisplay."
+        },
+        {
+          "lines": [
+            189,
+            204
+          ],
+          "constraint": "Explicitfirstinstallfinalseeds38pages/17directories/26logicalmenus/55nodes notwholeacceptance; REGISTERED/INFRASTRUCTURE/INTRINSIC consumercoverage incldynamicsharedmaps, nozero-consumerpermission. Newcodeconsumer/page requiresdeterministicmanifest+seed+negativeauditsamechange, SUPERrecoveryandpayrollapproverUIexplicit noemployeeaccountcreation."
+        },
+        {
+          "lines": [
+            206,
+            277
+          ],
+          "constraint": "AllimplementationandrealenvironmentchecksNOTRUN276, confirmationfirstTask0. SyntheticrealHTTP/MySQL/browserrequiredownshort-livedseparateemptyfixture identity/health beforerun; exactJUnitlistupdatedifcaseaddition, realpositive+negativeUI/API/DB/SoDsamekeyoneaudit. Noexecutingembeddedrunner/MFAenv/seed/cleanup/build; noPASSfromproposedvectorsornamedbaselineFAIL."
+        }
+      ],
+      "supersession": [
+        {
+          "lines": [
+            13,
+            49
+          ],
+          "relation": "ProposedADR48§4–6changes47(directoryentry/details/parentselection/revoke), status待产品确认 notdate-basedeffectiveacceptance; do notsilentlyreplaceearlierapproved47."
+        },
+        {
+          "lines": [
+            29,
+            35
+          ],
+          "relation": "Firstlaunchrequirescompleteui_permissions/pagesreplaces404legacyomissioncompatONLYonceconfirmedcontract; stillsamePUT/backendcapsemantics."
+        },
+        {
+          "source_line_ranges": [
+            [
+              13,
+              35
+            ],
+            [
+              276,
+              277
+            ]
+          ],
+          "relation": "Plan status待产品确认 is its historical record. Child independently FULL ADR0048:3Accepted12-05/5Amends47 sections4–6/62 mandatory pages+UI+versions resolves the architecture prerequisite; neither that header nor this old footer proves implementation or real HTTP/MySQL/browser execution."
+        }
+      ],
+      "safe_execution_boundaries": [
+        "Onlysemanticinventory; allfixture/seed/SQL/migration/catalogpublish/session/MFA/browser/cleanup/testcommandsinert.",
+        "FirstlaunchemptyDBproposalnotpermissiontodeleteexistingusers/history/audit/businessdata; sourceNOTRUNandapprovalgatekeptseparatefromFULLreading."
+      ],
+      "disposition": "FULL_TEXT_SEMANTIC_PREREQUISITE_ONLY_NOT_RUNTIME_EVIDENCE",
+      "runtime_status": "NOT_TESTED"
+    },
+    {
+      "path": "docs/superpowers/plans/2026-12-06-v27-role-scope-ownership-remediation-implementation-plan.md",
+      "sha256": "0d0042274970a65979ecd42c33556c56977496fc977b132fff9b7f72b3bf263a",
+      "line_count": 1221,
+      "bytes": 77584,
+      "reviewer": "iam-inventory",
+      "review_mode": "FULL_SEMANTIC",
+      "full": true,
+      "observed_ranges": [
+        [
+          1,
+          1221
+        ]
+      ],
+      "unpruned_chunks": [
+        [
+          1,
+          50
+        ],
+        [
+          51,
+          100
+        ],
+        [
+          101,
+          150
+        ],
+        [
+          151,
+          200
+        ],
+        [
+          201,
+          250
+        ],
+        [
+          251,
+          300
+        ],
+        [
+          301,
+          350
+        ],
+        [
+          351,
+          400
+        ],
+        [
+          401,
+          500
+        ],
+        [
+          501,
+          600
+        ],
+        [
+          601,
+          700
+        ],
+        [
+          701,
+          800
+        ],
+        [
+          801,
+          900
+        ],
+        [
+          901,
+          950
+        ],
+        [
+          951,
+          1000
+        ],
+        [
+          1001,
+          1050
+        ],
+        [
+          1051,
+          1100
+        ],
+        [
+          1101,
+          1150
+        ],
+        [
+          1151,
+          1200
+        ],
+        [
+          1201,
+          1221
+        ]
+      ],
+      "semantic_summary": "NamedADR49§4b BINDINGretirement→roleFIXED/DYNAMIC, approvedfunctionalentrychangebutactualCASE/runmembers/compiledactorceilingkept; declarationNULLnotobjectgrant, realclosedloopNOTRUN.",
+      "semantic_constraints": [
+        {
+          "lines": [
+            5,
+            20
+          ],
+          "constraint": "TargetoneIAMscopeownershiproleFIXEDconcrete/DYNAMICcodeonlyassigned_case/assigned_run, removeBINDINGanduser_role_anchorsnopermanentcompatpath; forwardanonymousmigrationNOTeditingmerged. Notlaunchedrebuildclaim19notpermissionhere/productiontoeraseusers/business/audit/authorityhistories; employeesremainbusinesssubjects notaccounts."
+        },
+        {
+          "lines": [
+            24,
+            126
+          ],
+          "constraint": "ExplicitapprovedA78 removesHR_ADMIN/workflow.case.decidehardcoding andinjectsbydynamicdeclaration, RECRUITERread403→200/HR_SPECIALISTdecidecurrentassignedcase, actualdomainmembershipfiltersunchanged. B–H accuracycorrections notbusinessapproval: oldPOSTrolewrites410/deadcode, FIXED430/293noactualanchor0 soseedconcretefirstnotassumedexisting; parametersallOfmemberDTO."
+        },
+        {
+          "lines": [
+            130,
+            306
+          ],
+          "constraint": "Singlecurrentroledefinitionrange includingmultipleORGanchors, userbindingsonlyrole+UTCvalidity+reason/stableID; preservedversion/catalog/SoD/lastSUPER/sessions/history. FIXEDrequiresID/typeidentity, noemptytemplateplaceholder; DYNAMICcodewhitelistmatchtype/nullID, duplicategrantuniqueidentityretainsmultirow OR. Scope/profilecompiledceilingsnotweakenedbyownershipmove."
+        },
+        {
+          "lines": [
+            325,
+            400
+          ],
+          "constraint": "AssignedRunAuthorityusesPayrollownerMembershipContract andcapability-specificmemberfilter, notallprepared/reviewed/approved/publishedactorsautoapprove. AssignedCaseAuthoritypurestructureDYNAMICCASE/null/P1 withactualcurrentmembers/object; source_role actualrole nothardcode. Noobjectmembersharing/acrossuserinheritance; dynamicdeclarationnotconcreteobjectgrant."
+        },
+        {
+          "lines": [
+            402,
+            569
+          ],
+          "constraint": "Deletebindingparameterswrite/read/snapshot/planner/modelbranches withnewanonymousdropmigrationonly, historyreadonlyscopeDTO/clientadditionalfieldsstrict; userreplacementstillatomic/dateoverlap/perrolewindow/roleexpiry/actorceiling notresolvedrequestparams. Wholecurrentrolecapanchors+profile checkedbeforebindingwrite, narroweractor403; oldroutes410; readscopeonlysamebindings/DTOmembersinheritance."
+        },
+        {
+          "lines": [
+            573,
+            744
+          ],
+          "constraint": "SeedscreateconcreteactiverootorgthroughOrganizationContract orROLE_TEMPLATE_ANCHOR_UNRESOLVED failclosed, noFIXEDnullID/dynamicunlisted key. RoleUI ownsrangepicker/multipleexact(anchor_type,anchor_id) rows, DYNAMICreadonlytextnopicker; user/memberdrawersscope-readonly+samebindings/validity/SoD/version, protected/nonassignabledisabled andhistoryretained. Embeddedmigrate:fresh notexecutionpermission."
+        },
+        {
+          "lines": [
+            746,
+            900
+          ],
+          "constraint": "Pageiconnameinline-flexscopedonly noElglobalreset; historicaldraftgeometry10→0 notexecutionretest. NewAccepted49mustexplicitlysupersede48§4b scope-bindingownershiponly, notwholeADR/page/compiledauthorization orownerbusinesslogic; sameAPI/contracts/generatednegativetests."
+        },
+        {
+          "lines": [
+            909,
+            1145
+          ],
+          "constraint": "Actualchangedfiles/execution showpermits taskScopedchangebeyondinitialcode, declarationsNULLanchorfunctiononly. Historical452IAM7560/65Vitest/build+contractfocusedPASS; fullPHPUnit2540/37errors108failFAILvsold2545/37/113, PHPStan6FAIL/archWorkflowPayroll1FAIL/lint534warnFAIL/contracts8FAIL. RealMySQLBLOCKEDmissingrunID, freshseed/browsergeometry/realtwodepartment/RECRUITERHTTP andDBadmincheckNOTRUN. NoR26runtimeproof."
+        },
+        {
+          "lines": [
+            1153,
+            1221
+          ],
+          "constraint": "ApprovedPA1 furtherremovespermits taskScopedfilter (sourceflagretained) andemitsNULLanchoronlyfunctionalentry; constrainempty→1=0, allowsactualmember anddomainvisibleQueryremain. Workflowtemplatemetadatareadnowpermitteddocumentedobservablechange—notpayrollWorkflowstate/algorithm. PA2validatorsoleauthoritymachine422, PA3OrganizationContractnoxdomainpayrollread, PA4deadtesthook, PA5LFrestored notnewbusinessscope."
+        }
+      ],
+      "supersession": [
+        {
+          "source_line_ranges": [
+            [
+              265,
+              271
+            ],
+            [
+              874,
+              889
+            ],
+            [
+              979,
+              981
+            ]
+          ],
+          "relation": "Explicit49supersede48§4b oldbindinginstancescopeownershipONLY; earlier1242first-round7/18/115–128bindingmodelnotfinal forscope, otherpage/UI/compiledsecurityunchanged."
+        },
+        {
+          "lines": [
+            1153,
+            1195
+          ],
+          "relation": "ApprovedPA1 correctsinitialA59–88incomplete403cause: removesfunctiontaskScopedgate, declarationnullanchorallowsfunctionnotobject, retainsmemberquery/constrain/allows."
+        },
+        {
+          "source_line_ranges": [
+            [
+              24,
+              126
+            ],
+            [
+              887,
+              889
+            ],
+            [
+              1153,
+              1195
+            ]
+          ],
+          "relation": "Child independently FULL ADR0049:5Supersedes only48 section4b/6Amends46/52–61 code assigned_case and assigned_run/93–94 capability-specific run membership corroborates this named role-scope refinement. NULLanchor declarations permit feature access only, never satisfy object allows or revive business SELF. More-specific ADR0046:33 current owner anti-self-approval guard remains after role generalization."
+        }
+      ],
+      "safe_execution_boundaries": [
+        "SemanticFULLonly; migration/drop/reseed/deletions/realDB/MFA/browser/case/rolewrites embeddedinert, onlyoneinventoryJSONchanged.",
+        "Source452focusedPASSandfullFAIL/historicaldraftbrowsercannotprovecurrentR26; firstlaunchrebuildneverauthorizeshistorycleanup."
+      ],
+      "disposition": "FULL_TEXT_SEMANTIC_PREREQUISITE_ONLY_NOT_RUNTIME_EVIDENCE",
+      "runtime_status": "NOT_TESTED"
+    },
+    {
+      "path": "docs/superpowers/plans/2026-12-06-v27-system-management-first-round-remediation-implementation-plan.md",
+      "sha256": "38e183465d8b40dd66efaf2850559bafe5f5f44c43ef1d2766af95253d7f193a",
+      "line_count": 1242,
+      "bytes": 50950,
+      "reviewer": "iam-inventory",
+      "review_mode": "FULL_SEMANTIC",
+      "full": true,
+      "observed_ranges": [
+        [
+          1,
+          1242
+        ]
+      ],
+      "unpruned_chunks": [
+        [
+          1,
+          50
+        ],
+        [
+          51,
+          100
+        ],
+        [
+          101,
+          150
+        ],
+        [
+          151,
+          200
+        ],
+        [
+          201,
+          300
+        ],
+        [
+          301,
+          400
+        ],
+        [
+          401,
+          500
+        ],
+        [
+          501,
+          600
+        ],
+        [
+          601,
+          700
+        ],
+        [
+          701,
+          800
+        ],
+        [
+          801,
+          900
+        ],
+        [
+          901,
+          1000
+        ],
+        [
+          1001,
+          1050
+        ],
+        [
+          1051,
+          1100
+        ],
+        [
+          1101,
+          1150
+        ],
+        [
+          1151,
+          1200
+        ],
+        [
+          1201,
+          1242
+        ]
+      ],
+      "semantic_summary": "Historical first-round directory-display, technical-entry, CUSTOM display-only UI and Toast changes. BINDING stage is expressly superseded only by ADR49 role-scope ownership; real HTTP/MySQL/browser remained NOT RUN.",
+      "semantic_constraints": [
+        {
+          "lines": [
+            5,
+            54
+          ],
+          "constraint": "Seven first-round UI defects only: one IAM writer and guarded routes, synthetic directory entry remains an internal grant target, technical relationships remain at their original separately authorized surface. CUSTOM UI pairs never grant backend capabilities, object scope or fields. This stage expressly retains BINDING and binding parameters; later named ADR49 retirement is a limited supersession, not a second model."
+        },
+        {
+          "lines": [
+            60,
+            267
+          ],
+          "constraint": "Filter synthetic directory entries by stable identity, not labels. Keep the entry target in the complete branch index with real directory operations, clear/save behavior and menu projection. The nonfunctional illustration at223–228 is not implementation proof; the subsequent stable-key filter is the required behavior. Never delete directory grant data."
+        },
+        {
+          "lines": [
+            271,
+            459
+          ],
+          "constraint": "Local page name layout/title and non-locator node permission entry; existing permission-read/bind gates remain. Remove only the page-management technical-relations mount, never its component/API or original SystemPermissionsPage entry. Initial display:flex example is later corrected to inline-flex in the named scope-ownership plan; component assertions alone do not prove viewport geometry."
+        },
+        {
+          "lines": [
+            463,
+            735
+          ],
+          "constraint": "Named CUSTOM UI-only extension with forward origin migration, globally unique keys/exact operations, no mixing into compiled keys or cross-node grants. Same catalog/version transaction, active parent chain, impact hash/recovery blockers and atomic revoke/audit remain. Independent child FULL Accepted48:47 section4a expressly excludes CUSTOM from compiled UI whitelist/sync retirement, only controlling actual frontend exact-pair consumers. It never grants backend API/capability, AuthorityBinding, scope or field ceiling; unconsumed keys are labeled and are not control-coverage proof."
+        },
+        {
+          "lines": [
+            739,
+            1028
+          ],
+          "constraint": "Separate load/action errors with Chinese Toast, field errors, drafts, no duplicate submit and existing SoD confirmation. At this historical stage shared scope dialog edits the same binding parameters and backend writer, not a new authorization path. Later ADR49 explicitly removes that model; do not restore parameters for compatibility. Contracts/generated artifacts track UI origin and read metadata, not API permission authority."
+        },
+        {
+          "lines": [
+            1032,
+            1242
+          ],
+          "constraint": "Changed-file and completed-step claims coexist with unchecked real-flow lists. Historical focused frontend94/backend111, full frontend139files1065, typecheck/build/Pint and contract gates reported PASS; PHPStan6 and arch1 remain failures with baseline attribution. Real MySQL8.4 HTTP loop, Playwright and dedicated page geometry are explicitly NOT RUN1235; source reports are not R26 runtime evidence."
+        }
+      ],
+      "supersession": [
+        {
+          "source_line_ranges": [
+            [
+              7,
+              18
+            ],
+            [
+              115,
+              128
+            ],
+            [
+              825,
+              966
+            ],
+            [
+              987,
+              998
+            ],
+            [
+              1221,
+              1225
+            ]
+          ],
+          "relation": "Named role-scope-ownership plan265–271/887–889 and final display plan1062–1077 retire BINDING/user_role_anchors; this first-round preservation statement is historical, not a current compatibility mandate."
+        },
+        {
+          "lines": [
+            303,
+            331
+          ],
+          "relation": "Later role-scope plan746–805 replaces block flex with inline-flex for sibling expand icon; limited geometry change, not authorization."
+        },
+        {
+          "lines": [
+            1208,
+            1235
+          ],
+          "relation": "Independent child FULL ADR0048:3/5/35/47 confirms a specifically named CUSTOM frontend-only exception to general compiled UI publication, not a backend exception. Source implementation/unit claims alone still cannot establish actual consumer control or the explicitly unrun MySQL/browser loop."
+        }
+      ],
+      "safe_execution_boundaries": [
+        "Only full semantic inventory; embedded migration, SQL, custom permission CRUD, role writes, tests, browser and cleanup commands remain inert.",
+        "CUSTOM is UI display metadata, not an exception to compiled backend guards. Do not infer approval, generated consumer coverage, or runtime PASS from completed checkboxes."
+      ],
+      "disposition": "FULL_TEXT_SEMANTIC_PREREQUISITE_ONLY_NOT_RUNTIME_EVIDENCE",
+      "runtime_status": "NOT_TESTED"
+    },
+    {
+      "path": "docs/superpowers/plans/2026-12-07-v27-role-authorization-display-remediation-implementation-plan.md",
+      "sha256": "6d1c2ccec51fb26be07cedf44b0911ea0d173e631618dec7b2c5ad198552df1d",
+      "line_count": 1126,
+      "bytes": 42838,
+      "reviewer": "iam-inventory",
+      "review_mode": "FULL_SEMANTIC",
+      "full": true,
+      "observed_ranges": [
+        [
+          1,
+          1126
+        ]
+      ],
+      "unpruned_chunks": [
+        [
+          1,
+          50
+        ],
+        [
+          51,
+          100
+        ],
+        [
+          101,
+          150
+        ],
+        [
+          151,
+          200
+        ],
+        [
+          201,
+          250
+        ],
+        [
+          251,
+          300
+        ],
+        [
+          301,
+          400
+        ],
+        [
+          401,
+          500
+        ],
+        [
+          501,
+          600
+        ],
+        [
+          601,
+          700
+        ],
+        [
+          701,
+          800
+        ],
+        [
+          801,
+          900
+        ],
+        [
+          901,
+          950
+        ],
+        [
+          951,
+          1000
+        ],
+        [
+          1001,
+          1050
+        ],
+        [
+          1051,
+          1100
+        ],
+        [
+          1101,
+          1126
+        ]
+      ],
+      "semantic_summary": "Latest named UI refinement filters only the server assignable set, preserves saved hidden pages, and removes user-assignment scope presentation while keeping role-owned authority and DTOs. Browser remains NOT RUN; lint/architecture remain baseline FAIL.",
+      "semantic_constraints": [
+        {
+          "lines": [
+            5,
+            58
+          ],
+          "constraint": "Display-only filtering uses existing server assignable_page_codes, never path/menu names or a second catalog/evaluator. Fixed login/forbidden/not-found/workspace/account/base/public are excluded, but actual system-pages/roles/users/audit/settings remain assignable; excluding all /system requires separate confirmed adjustment. No database/backend/contract/preset writes. User assignment hides scope only; role-owned scope DTO stays."
+        },
+        {
+          "lines": [
+            64,
+            114
+          ],
+          "constraint": "Business tree previously ignored assignable_page_codes used by technical tree. Original authorization page_codes remain the save source. Strict binding DTO still requires scope; generated canonical projection is retained. Existing IAM fragment parameters drift is identified but out of this plan, not authority to restore BINDING."
+        },
+        {
+          "lines": [
+            244,
+            431
+          ],
+          "constraint": "Filter ui_nodes before buildRoleTree/index, keep only ancestor directories with assignable descendants. Preserve generic selection, synthetic-entry concealment and existing emitted data. A nonempty production ui_nodes list filtered to zero must not cause fallback. Optional predicate absence preserves compatibility only; production sole caller supplies it. Hidden saved fixed page codes are round-tripped during ordinary full replace; direct API semantics are unchanged, not server-side immutability."
+        },
+        {
+          "lines": [
+            435,
+            659
+          ],
+          "constraint": "Delete only DraftBinding scope copies, user assignment scope column/text/helper/style. Retain UserRoleRow.scope, RoleChoice.scope, isScope and strict DTO, role catalog mapping and same relationship/date/reason/version payload. Do not delete role-member scope summaries, change SoD/session/audit, or reintroduce parameters or binding-scope ownership."
+        },
+        {
+          "lines": [
+            663,
+            948
+          ],
+          "constraint": "UI guideline now says role authority is configured at the role, never binding. Repair stale real E2E selectors to existing Element Plus role-select, keep page/UI pair/PUT/SoD/Toast assertions. Collection and mocks are not authenticated browser evidence; no full gate:all mandate or unplanned baseline repairs."
+        },
+        {
+          "lines": [
+            950,
+            1046
+          ],
+          "constraint": "Historical executed scoped evidence reports89 Vitest and56 PHPUnit/1917assertions, typecheck/build/directed lint and contracts PASS. Full lint FAIL532 existing warnings and architecture FAIL1 Workflow/Payroll boundary with claimed main baseline, not PASS. Real browser only2listed; actual E2E explicitly NOT RUN1021/1046 because services/environment unavailable. This inventory executes none."
+        },
+        {
+          "lines": [
+            1054,
+            1096
+          ],
+          "constraint": "Named user-confirmed cleanup removes2 obsolete BINDING tests after3a381f0c retirement; retain array-anchor snapshot case, never compatibility production path. Baseline lint/architecture failures recorded, not silently repaired or excused as a passing gate."
+        }
+      ],
+      "supersession": [
+        {
+          "lines": [
+            19,
+            46
+          ],
+          "relation": "Limited presentation refinement of role-scope-ownership plan user assignment summaries; role-member scope display, role FIXED/DYNAMIC model, backend scope projection and writer are unchanged."
+        },
+        {
+          "lines": [
+            1054,
+            1077
+          ],
+          "relation": "Explicit retirement of obsolete BINDING tests follows named3a381f0c/ADR49; no restoration of first-round parameter dialog model."
+        },
+        {
+          "lines": [
+            31,
+            44
+          ],
+          "relation": "Filtering governs visible grant choices only, not a broad /system exclusion or a new backend fixed-page retention invariant."
+        }
+      ],
+      "safe_execution_boundaries": [
+        "Read-only semantic inventory only: no role/page/grant writes, seeds, account/MFA actions, tests, browsers, services, migrations, baseline worktrees or cleanup.",
+        "Historical unit/build/collection outcomes stay scoped; direct API risks and unrun authenticated browser behavior cannot be promoted to PASS."
+      ],
+      "disposition": "FULL_TEXT_SEMANTIC_PREREQUISITE_ONLY_NOT_RUNTIME_EVIDENCE",
+      "runtime_status": "NOT_TESTED"
+    }
+  ],
+  "validation": {
+    "kind": "STATIC_READING_INTEGRITY_NOT_RUNTIME_GATE",
+    "source_identity_join_count": 25,
+    "current_source_metadata_matches_manifest_and_inventory": true,
+    "full_text_unique_lines": 24939,
+    "recorded_unpruned_chunk_count": 387,
+    "max_chunk_span": 100,
+    "continuous_exact_partitions": true,
+    "semantic_and_supersession_references_in_bounds": true,
+    "runtime_executed": false
+  }
+}

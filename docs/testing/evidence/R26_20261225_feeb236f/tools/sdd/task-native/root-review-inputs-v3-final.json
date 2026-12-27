@@ -1,0 +1,238 @@
+{
+  "status": "V3_REVIEW_COMPLETE_FAKE_COMPONENT_ONLY",
+  "generated_at_utc": "2026-12-26T06:11:14.163Z",
+  "no_commits": true,
+  "head": "190ee518fa6a6a109241bcc2c8033b7f05e0a0c4",
+  "base": {
+    "helper": {
+      "path": "docs/testing/evidence/R26_20261225_feeb236f/tools/mcp-session.cjs",
+      "sha256": "0345a4b38081c69e3ef4ee8232bb485e9ab2abfd6369ce6a9ebf32d48970f576",
+      "bytes": 13314,
+      "mtime_utc": "2026-12-26T03:46:55.955Z"
+    },
+    "test": {
+      "path": "docs/testing/evidence/R26_20261225_feeb236f/tools/mcp-session.test.cjs",
+      "sha256": "b6a723eb15c81691f542a7f3a1fd5f045afe1acd5ef7ed27172f85262ed284ac",
+      "bytes": 27104,
+      "mtime_utc": "2026-12-26T03:48:51.254Z"
+    },
+    "native_files_absent": true
+  },
+  "v1_reviewed": {
+    "native_helper": {
+      "path": "docs/testing/evidence/R26_20261225_feeb236f/tools/sdd/task-native/after-native-session.cjs",
+      "sha256": "6dbc803e567203bab9b665318a4722a7757e19ce237eaf124f7f5e11696aa618",
+      "bytes": 9764,
+      "mtime_utc": "2026-12-26T05:20:00.636Z"
+    },
+    "native_test": {
+      "path": "docs/testing/evidence/R26_20261225_feeb236f/tools/sdd/task-native/after-native-session.test.cjs",
+      "sha256": "c015757773d9fcff7efdf60ac5a17c49cc8aa21e414b11c145c0d2c14d97ebae",
+      "bytes": 35698,
+      "mtime_utc": "2026-12-26T05:20:00.650Z"
+    }
+  },
+  "v2_reviewed": {
+    "helper": {
+      "path": "docs/testing/evidence/R26_20261225_feeb236f/tools/native-session.cjs",
+      "sha256": "a44caa8637f8c382b6fc722bf4cf1dd04f433df4ea632cc9fa0fd99c8b7c724e",
+      "bytes": 11988,
+      "mtime_utc": "2026-12-26T05:46:19.814Z"
+    },
+    "test": {
+      "path": "docs/testing/evidence/R26_20261225_feeb236f/tools/native-session.test.cjs",
+      "sha256": "2047e3b7aaef3837df251ce34fc853c0f62a67ebf85a9f0c3b29413d77207fb8",
+      "bytes": 46596,
+      "mtime_utc": "2026-12-26T05:44:06.487Z"
+    },
+    "package": {
+      "path": "docs/testing/evidence/R26_20261225_feeb236f/tools/sdd/task-native/review-package-v2.md",
+      "sha256": "55bc5340db9ecec9bc32a09c316b29976b8a2efea7e389cba1e3c997e6d52b55",
+      "bytes": 110501,
+      "mtime_utc": "2026-12-26T05:48:43.391Z"
+    }
+  },
+  "current": {
+    "native_helper": {
+      "path": "docs/testing/evidence/R26_20261225_feeb236f/tools/native-session.cjs",
+      "sha256": "a44caa8637f8c382b6fc722bf4cf1dd04f433df4ea632cc9fa0fd99c8b7c724e",
+      "bytes": 11988,
+      "mtime_utc": "2026-12-26T05:46:19.814Z"
+    },
+    "native_test": {
+      "path": "docs/testing/evidence/R26_20261225_feeb236f/tools/native-session.test.cjs",
+      "sha256": "ba91f3f840fda49f96f9a1a9162d23b4ad70db23063067fa004e5baedb13cc32",
+      "bytes": 49738,
+      "mtime_utc": "2026-12-26T06:09:01.179Z"
+    },
+    "frozen_helper": {
+      "path": "docs/testing/evidence/R26_20261225_feeb236f/tools/mcp-session.cjs",
+      "sha256": "0345a4b38081c69e3ef4ee8232bb485e9ab2abfd6369ce6a9ebf32d48970f576",
+      "bytes": 13314,
+      "mtime_utc": "2026-12-26T03:46:55.955Z"
+    },
+    "frozen_test": {
+      "path": "docs/testing/evidence/R26_20261225_feeb236f/tools/mcp-session.test.cjs",
+      "sha256": "b6a723eb15c81691f542a7f3a1fd5f045afe1acd5ef7ed27172f85262ed284ac",
+      "bytes": 27104,
+      "mtime_utc": "2026-12-26T03:48:51.254Z"
+    }
+  },
+  "snapshots_v3": {
+    "after_helper": {
+      "path": "docs/testing/evidence/R26_20261225_feeb236f/tools/sdd/task-native/after-native-session-v3.cjs",
+      "sha256": "a44caa8637f8c382b6fc722bf4cf1dd04f433df4ea632cc9fa0fd99c8b7c724e",
+      "bytes": 11988,
+      "mtime_utc": "2026-12-26T05:46:19.814Z"
+    },
+    "after_test": {
+      "path": "docs/testing/evidence/R26_20261225_feeb236f/tools/sdd/task-native/after-native-session-test-v3.cjs",
+      "sha256": "ba91f3f840fda49f96f9a1a9162d23b4ad70db23063067fa004e5baedb13cc32",
+      "bytes": 49738,
+      "mtime_utc": "2026-12-26T06:09:01.179Z"
+    },
+    "pre_fix_adapter": {
+      "path": "docs/testing/evidence/R26_20261225_feeb236f/tools/sdd/task-native/provenance-red-v3/native-session.cjs",
+      "sha256": "6dbc803e567203bab9b665318a4722a7757e19ce237eaf124f7f5e11696aa618",
+      "bytes": 9764,
+      "mtime_utc": "2026-12-26T06:09:16.612Z"
+    },
+    "provenance_test": {
+      "path": "docs/testing/evidence/R26_20261225_feeb236f/tools/sdd/task-native/provenance-red-v3/native-session.test.cjs",
+      "sha256": "ba91f3f840fda49f96f9a1a9162d23b4ad70db23063067fa004e5baedb13cc32",
+      "bytes": 49738,
+      "mtime_utc": "2026-12-26T06:09:16.854Z"
+    },
+    "provenance_mcp": {
+      "path": "docs/testing/evidence/R26_20261225_feeb236f/tools/sdd/task-native/provenance-red-v3/mcp-session.cjs",
+      "sha256": "0345a4b38081c69e3ef4ee8232bb485e9ab2abfd6369ce6a9ebf32d48970f576",
+      "bytes": 13314,
+      "mtime_utc": "2026-12-26T06:09:16.750Z"
+    }
+  },
+  "report": {
+    "path": "docs/testing/evidence/R26_20261225_feeb236f/tools/sdd/task-native/report.md",
+    "sha256": "0c342508c7701a80f4fad0aed2c5259ffdf63f52e3e6e4b931029dcdd4a0e62d",
+    "bytes": 24306,
+    "mtime_utc": "2026-12-26T06:10:31.060Z"
+  },
+  "amendments": {
+    "path": "docs/testing/evidence/R26_20261225_feeb236f/tools/sdd/task-native/amendments.md",
+    "sha256": "f0cd4864a3e1438c8f8a9d9719e3e44b8e8b9ea6b1f7e48fb0492555c56186d1",
+    "bytes": 1358,
+    "mtime_utc": "2026-12-26T05:47:54.933Z"
+  },
+  "brief": {
+    "path": "docs/testing/evidence/R26_20261225_feeb236f/tools/sdd/task-native/brief.md",
+    "sha256": "fb19e3970447d7a82524af23301f288e251a67fc270d688a2651eab3b0363d1b",
+    "bytes": 11376,
+    "mtime_utc": "2026-12-26T04:16:53.540Z"
+  },
+  "logs": [
+    {
+      "path": "docs/testing/evidence/R26_20261225_feeb236f/tools/sdd/task-native/review-fix-red-provenance.log",
+      "sha256": "095d66b247ed167731b3626f7839e53454b46e0985b54b110fb1ecfc20e90ed3",
+      "bytes": 21200,
+      "mtime_utc": "2026-12-26T06:09:18.206Z",
+      "summary": "47 tests/33 pass/14 fail/TEST_EXIT=1; in-band PRE+POST hashes"
+    },
+    {
+      "path": "docs/testing/evidence/R26_20261225_feeb236f/tools/sdd/task-native/review-fix2-green-focused.log",
+      "sha256": "0c5460978b9a538346280134bfd174823161e0d1a7df3a2836e0fec2422c8e81",
+      "bytes": 9630,
+      "mtime_utc": "2026-12-26T06:09:48.128Z",
+      "summary": "47/47 exit0"
+    },
+    {
+      "path": "docs/testing/evidence/R26_20261225_feeb236f/tools/sdd/task-native/review-fix2-combined-green.log",
+      "sha256": "0f28b8313617f590e44a46eb532ef993cb6f886aa3f13dc68e0c6b5f3c4f2e5d",
+      "bytes": 16692,
+      "mtime_utc": "2026-12-26T06:09:49.620Z",
+      "summary": "84/84 exit0"
+    },
+    {
+      "path": "docs/testing/evidence/R26_20261225_feeb236f/tools/sdd/task-native/review-fix2-syntax.log",
+      "sha256": "1115abcb849fc32982d67c43a57618a27b9ebc9fd90115fc339752aed53378d8",
+      "bytes": 40,
+      "mtime_utc": "2026-12-26T06:09:48.733Z",
+      "summary": "helper0/test0"
+    },
+    {
+      "path": "docs/testing/evidence/R26_20261225_feeb236f/tools/sdd/task-native/review-fix-green-focused.log",
+      "sha256": "7329bbe5726e89c6ee67015906aaed7fc8b1d3c2d8b5eb24d29c963c2c046be2",
+      "bytes": 9181,
+      "mtime_utc": "2026-12-26T05:46:56.808Z",
+      "summary": "45/45 exit0 v2"
+    },
+    {
+      "path": "docs/testing/evidence/R26_20261225_feeb236f/tools/sdd/task-native/review-fix-combined-green.log",
+      "sha256": "ca82caded0208b29cb937ea8879e14d60888a36ca6748be910892d0299804289",
+      "bytes": 16241,
+      "mtime_utc": "2026-12-26T05:46:57.984Z",
+      "summary": "82/82 exit0 v2"
+    }
+  ],
+  "v2_verdicts": {
+    "quality": "APPROVED 0C/0I/9M",
+    "spec": "COMPLIANT 0C/2I/3M"
+  },
+  "v3_followthrough": {
+    "important_I1": "review-fix-red-provenance.log in-band PRE/POST hashes for pre-fix adapter and final test",
+    "important_I2": "two real inherited revokeOwnSession timeout tests success and hang paths; contextClosed/browserClosed false during calls"
+  },
+  "fix_status": "DONE_WITH_CONCERNS",
+  "independent_v3_review_pending": false,
+  "TASK3_FROZEN_UNCHANGED": true,
+  "real_integration_run": false,
+  "real_browser_launch": false,
+  "product_PASS": 0,
+  "product_FAIL": 0,
+  "finalized_at_utc": "2026-12-26T06:23:05.697Z",
+  "v3_verdicts": {
+    "spec": {
+      "verdict": "COMPLIANT",
+      "critical": 0,
+      "important": 0,
+      "minor": 3
+    },
+    "quality": {
+      "verdict": "APPROVED",
+      "critical": 0,
+      "important": 0,
+      "minor": 9
+    }
+  },
+  "verdicts_file": {
+    "path": "docs/testing/evidence/R26_20261225_feeb236f/tools/sdd/task-native/verdicts-v3.md",
+    "sha256": "923d8a2a51c218ebd320f82164ccd58efe9d1b320b474e59b460ba1199376419",
+    "bytes": 4772,
+    "mtime_utc": "2026-12-26T06:23:05.712Z"
+  },
+  "unchanged_reviewed_files": {
+    "adapter": {
+      "path": "docs/testing/evidence/R26_20261225_feeb236f/tools/native-session.cjs",
+      "sha256": "a44caa8637f8c382b6fc722bf4cf1dd04f433df4ea632cc9fa0fd99c8b7c724e",
+      "bytes": 11988,
+      "mtime_utc": "2026-12-26T05:46:19.814Z"
+    },
+    "test": {
+      "path": "docs/testing/evidence/R26_20261225_feeb236f/tools/native-session.test.cjs",
+      "sha256": "ba91f3f840fda49f96f9a1a9162d23b4ad70db23063067fa004e5baedb13cc32",
+      "bytes": 49738,
+      "mtime_utc": "2026-12-26T06:09:01.179Z"
+    },
+    "report": {
+      "path": "docs/testing/evidence/R26_20261225_feeb236f/tools/sdd/task-native/report.md",
+      "sha256": "0c342508c7701a80f4fad0aed2c5259ffdf63f52e3e6e4b931029dcdd4a0e62d",
+      "bytes": 24306,
+      "mtime_utc": "2026-12-26T06:10:31.060Z"
+    },
+    "package_v3": {
+      "path": "docs/testing/evidence/R26_20261225_feeb236f/tools/sdd/task-native/review-package-v3.md",
+      "sha256": "3c494cbc2f9655b4f1b8b496987825682f6ed5c0915bf28b21defc430f9db1f1",
+      "bytes": 72930,
+      "mtime_utc": "2026-12-26T06:11:14.341Z"
+    }
+  },
+  "overall_status": "IN_PROGRESS / NOT_ACCEPTED"
+}

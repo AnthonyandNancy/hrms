@@ -1,0 +1,16 @@
+{
+  "task": "R26-SHARED-1",
+  "runtimeStarted": false,
+  "files": [
+    {
+      "path": "docs/testing/evidence/R26_20261225_feeb236f/tools/mcp-session.cjs",
+      "bytes": 11056,
+      "sha256": "6a710ca4ce0a6fd95577ffa58250454a684924dab598fb3805d96928dc7a331d"
+    },
+    {
+      "path": "docs/testing/evidence/R26_20261225_feeb236f/tools/mcp-session.test.cjs",
+      "bytes": 6669,
+      "sha256": "d9e0f3ddbfa730cce229e754228aa1c80deacddd1fd2cbbf92320e7076a6cac9"
+    }
+  ]
+}

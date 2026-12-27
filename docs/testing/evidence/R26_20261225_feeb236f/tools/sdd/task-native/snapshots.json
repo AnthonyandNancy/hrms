@@ -1,0 +1,35 @@
+{
+  "generated_at": "2026-12-26T04:25:21.180Z",
+  "files": {
+    "native-session.test.cjs": {
+      "sha256": "2dbea22865eeb945eadfe0f125d4acf4ac15c149ef3207fcd462bf0a635ff046",
+      "bytes": 32173,
+      "mtime_utc": "2026-12-26T04:25:07.304Z"
+    },
+    "mcp-session.cjs": {
+      "sha256": "0345a4b38081c69e3ef4ee8232bb485e9ab2abfd6369ce6a9ebf32d48970f576",
+      "bytes": 13314,
+      "mtime_utc": "2026-12-26T03:46:55.955Z"
+    },
+    "mcp-session.test.cjs": {
+      "sha256": "b6a723eb15c81691f542a7f3a1fd5f045afe1acd5ef7ed27172f85262ed284ac",
+      "bytes": 27104,
+      "mtime_utc": "2026-12-26T03:48:51.254Z"
+    },
+    "native-transport-design.md": {
+      "sha256": "9b901fb1892761e67602646395630639563d6281d88835c1f6917a548b58a651",
+      "bytes": 4815,
+      "mtime_utc": "2026-12-26T00:00:11.004Z"
+    },
+    "native-transport-implementation-plan.md": {
+      "sha256": "55e141ccfa2681b521db8992686c0fc71fe17ced8a7620ca9e404fb3f8277085",
+      "bytes": 16480,
+      "mtime_utc": "2026-12-26T00:11:56.573Z"
+    },
+    "sdd/task-native/brief.md": {
+      "sha256": "fb19e3970447d7a82524af23301f288e251a67fc270d688a2651eab3b0363d1b",
+      "bytes": 11376,
+      "mtime_utc": "2026-12-26T04:16:53.540Z"
+    }
+  }
+}

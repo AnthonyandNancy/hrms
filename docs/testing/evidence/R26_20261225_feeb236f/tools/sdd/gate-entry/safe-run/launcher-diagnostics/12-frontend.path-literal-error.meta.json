@@ -1,0 +1,18 @@
+{
+  "entry": 12,
+  "gate": "frontend:lint",
+  "cwd": "D:\\code\\ai\\factoryHR",
+  "command": "pnpm lint",
+  "argv": [
+    "D:Develop\nvm\nodejspnpm.cmd",
+    "lint"
+  ],
+  "start_utc": "2026-12-26T04:12:14.949Z",
+  "end_utc": "2026-12-26T04:12:14.950Z",
+  "exit_code": null,
+  "error": "EINVAL",
+  "signal": null,
+  "stdout_bytes": 0,
+  "stderr_bytes": 0,
+  "launcher_note": "Resolved the bundled pnpm.cmd directly to avoid cmd.exe quoting; pnpm lint invokes the same package script. No --fix or other flags added."
+}

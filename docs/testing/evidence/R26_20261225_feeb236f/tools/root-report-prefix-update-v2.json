@@ -1,0 +1,25 @@
+{
+  "generated_at_utc": "2026-12-26T02:09:36.771Z",
+  "before_sha256": "e84895551a17dfe299e52de3771a81104db6cdde616bd6cb25c2be206d4a4564",
+  "after_sha256": "ebf619a112f50d6a020e0432924de626b6ae3c265f8ea9e5c3685111dd3f68e5",
+  "changed_current_R26_lines": [
+    54,
+    55,
+    57,
+    58,
+    59,
+    60,
+    61,
+    66,
+    68,
+    139,
+    151
+  ],
+  "END153_tail_sha256": "1cea918e34fa98810f4eac0c8d9eb854227f4d645e20fe5ea437acb52fe85a02",
+  "canonical167_body_sha256": "835398ca2edcd312e03aa0f87591fe42a443af0f0267b7604b0403002546cf77",
+  "split_lines": 13228,
+  "history_unchanged": true,
+  "raw_metadata_not_product_PASS": true,
+  "product_runtime": 0,
+  "status": "IN_PROGRESS_NOT_ACCEPTED"
+}

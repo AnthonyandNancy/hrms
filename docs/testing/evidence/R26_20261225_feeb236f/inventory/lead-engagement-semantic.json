@@ -1,0 +1,883 @@
+{
+  "run": "R26_20261225_feeb236f",
+  "generated_at": "2026-12-25T17:55:06.448Z",
+  "scope": "Engagement",
+  "completion": "FULL_SOURCE_READ",
+  "business_execution": "NOT_TESTED",
+  "reviewed_files": [
+    {
+      "path": "backend/app/Modules/Engagement/Contracts/CurrentNoticeActor.php",
+      "sha256": "7299c279223539fa660bf84a19fed90c95063519a75ee766eab05e7ae277b805",
+      "lines": 12,
+      "full": true,
+      "review_mode": "FULL_SEMANTIC",
+      "observed_ranges": [
+        [
+          1,
+          12
+        ]
+      ],
+      "semantic_summary": "Server-authenticated Principal only; no client actor selector",
+      "reviewer": "lead",
+      "evidence": "functions.read complete source output including End of file; hashes alone are not reading evidence"
+    },
+    {
+      "path": "backend/app/Modules/Engagement/Contracts/ExternalNotificationChannel.php",
+      "sha256": "e00e5771d2ff6854ee9a873b39bb555968f6f33a6aecc09651c467ec48b509f3",
+      "lines": 22,
+      "full": true,
+      "review_mode": "FULL_SEMANTIC",
+      "observed_ranges": [
+        [
+          1,
+          22
+        ]
+      ],
+      "semantic_summary": "IDs-only payload and provider receipt; void is not delivery proof",
+      "reviewer": "lead",
+      "evidence": "functions.read complete source output including End of file; hashes alone are not reading evidence"
+    },
+    {
+      "path": "backend/app/Modules/Engagement/Contracts/MigrationRoleReferenceReader.php",
+      "sha256": "ce78abe16b54fc13dc062257e7b76dd8989293e410a0ab68a69ac5d9780d7d90",
+      "lines": 11,
+      "full": true,
+      "review_mode": "FULL_SEMANTIC",
+      "observed_ranges": [
+        [
+          1,
+          11
+        ]
+      ],
+      "semantic_summary": "Read-only migration role reference DTO",
+      "reviewer": "lead",
+      "evidence": "functions.read complete source output including End of file; hashes alone are not reading evidence"
+    },
+    {
+      "path": "backend/app/Modules/Engagement/Contracts/NoticeApprovalPort.php",
+      "sha256": "4f501ec1c6d8080b7c1a222e8c84a48185c7c6262f6d6f8b99e28e28ae16fdce",
+      "lines": 61,
+      "full": true,
+      "review_mode": "FULL_SEMANTIC",
+      "observed_ranges": [
+        [
+          1,
+          61
+        ]
+      ],
+      "semantic_summary": "Code-owned template, submitted notice case, exact notice-case ownership and authoritative case status",
+      "reviewer": "lead",
+      "evidence": "functions.read complete source output including End of file; hashes alone are not reading evidence"
+    },
+    {
+      "path": "backend/app/Modules/Engagement/Contracts/NoticePublicationDispatcher.php",
+      "sha256": "ee58ce93f185a58e87db77474b1881a050a8baff8a7f4de4b8d868da0226f197",
+      "lines": 10,
+      "full": true,
+      "review_mode": "FULL_SEMANTIC",
+      "observed_ranges": [
+        [
+          1,
+          10
+        ]
+      ],
+      "semantic_summary": "Exact notice revision queue input",
+      "reviewer": "lead",
+      "evidence": "functions.read complete source output including End of file; hashes alone are not reading evidence"
+    },
+    {
+      "path": "backend/app/Modules/Engagement/Contracts/NoticeWorkspaceDirectory.php",
+      "sha256": "3e70b254e644936f16ff7d45d228ca38a43926f9a820a22f49b717e72c6ba3da",
+      "lines": 17,
+      "full": true,
+      "review_mode": "FULL_SEMANTIC",
+      "observed_ranges": [
+        [
+          1,
+          17
+        ]
+      ],
+      "semantic_summary": "Own-user workspace projection, no IAM direct Engagement table read",
+      "reviewer": "lead",
+      "evidence": "functions.read complete source output including End of file; hashes alone are not reading evidence"
+    },
+    {
+      "path": "backend/app/Modules/Engagement/Contracts/RoleReferenceReader.php",
+      "sha256": "9996a491b70a30090e490aaf40c1ab520486ce350407617b91a2dad32d10811e",
+      "lines": 10,
+      "full": true,
+      "review_mode": "FULL_SEMANTIC",
+      "observed_ranges": [
+        [
+          1,
+          10
+        ]
+      ],
+      "semantic_summary": "Read-only role reference count",
+      "reviewer": "lead",
+      "evidence": "functions.read complete source output including End of file; hashes alone are not reading evidence"
+    },
+    {
+      "path": "backend/app/Modules/Engagement/Models/Notice.php",
+      "sha256": "15d18d634756214fbac58c4a0daaf65073e4001cee76fbccd4d167c89d4183d7",
+      "lines": 146,
+      "full": true,
+      "review_mode": "FULL_SEMANTIC",
+      "observed_ranges": [
+        [
+          1,
+          146
+        ]
+      ],
+      "semantic_summary": "Seven notice states, immutable timestamp casts; exact aggregate/revision provenance; created hook only Engagement Notice/NoticeAggregate",
+      "reviewer": "lead",
+      "evidence": "functions.read complete source output including End of file; hashes alone are not reading evidence"
+    },
+    {
+      "path": "backend/app/Modules/Engagement/Models/NoticeAggregate.php",
+      "sha256": "3a6ee013a7f544dbe061cda188c1749a554b3b5934f6af3e8b237fb5ddef1037",
+      "lines": 69,
+      "full": true,
+      "review_mode": "FULL_SEMANTIC",
+      "observed_ranges": [
+        [
+          1,
+          69
+        ]
+      ],
+      "semantic_summary": "Nonincrementing stable identity; current revision pointer, trash fields and historical revisions",
+      "reviewer": "lead",
+      "evidence": "functions.read complete source output including End of file; hashes alone are not reading evidence"
+    },
+    {
+      "path": "backend/app/Modules/Engagement/Models/NoticeAcknowledgement.php",
+      "sha256": "38cefdc60de0b2c42ba8544247dcdf8748a8e5df5a6218d7a4ec6594eb037635",
+      "lines": 37,
+      "full": true,
+      "review_mode": "FULL_SEMANTIC",
+      "observed_ranges": [
+        [
+          1,
+          37
+        ]
+      ],
+      "semantic_summary": "Exact notice/user acknowledgement, distinct from reminder/notification delivery",
+      "reviewer": "lead",
+      "evidence": "functions.read complete source output including End of file; hashes alone are not reading evidence"
+    },
+    {
+      "path": "backend/app/Modules/Engagement/Models/NoticeAudienceSnapshot.php",
+      "sha256": "46e4e42768a1f9398b9a64223653775fa85fbb66920b5ce9cec6db14467873c5",
+      "lines": 33,
+      "full": true,
+      "review_mode": "FULL_SEMANTIC",
+      "observed_ranges": [
+        [
+          1,
+          33
+        ]
+      ],
+      "semantic_summary": "Publication-frozen notice/user recipient set; no live re-resolution for later read/reminder/export",
+      "reviewer": "lead",
+      "evidence": "functions.read complete source output including End of file; hashes alone are not reading evidence"
+    },
+    {
+      "path": "backend/app/Modules/Engagement/Models/NoticePublicationIntent.php",
+      "sha256": "1c6e7de519a51571e70ff42833d5e01d8b1a01bbf65851da1dc6487d80cf2225",
+      "lines": 80,
+      "full": true,
+      "review_mode": "FULL_SEMANTIC",
+      "observed_ranges": [
+        [
+          1,
+          80
+        ]
+      ],
+      "semantic_summary": "Scheduling authorization evidence, actor auth version, expiry, revision and attempt states",
+      "reviewer": "lead",
+      "evidence": "functions.read complete source output including End of file; hashes alone are not reading evidence"
+    },
+    {
+      "path": "backend/app/Modules/Engagement/Models/NoticeReminder.php",
+      "sha256": "a2cc21ecdb936869dc4e94eba5b594ede5e6ffb6c571a896e763e16cbe107101",
+      "lines": 47,
+      "full": true,
+      "review_mode": "FULL_SEMANTIC",
+      "observed_ranges": [
+        [
+          1,
+          47
+        ]
+      ],
+      "semantic_summary": "Request evidence, not acknowledgement; nullable linked notification",
+      "reviewer": "lead",
+      "evidence": "functions.read complete source output including End of file; hashes alone are not reading evidence"
+    },
+    {
+      "path": "backend/app/Modules/Engagement/Models/NoticeTemplate.php",
+      "sha256": "19dd5598354e822d08f60d528e0820b147223345975209df9f2adf4898413d04",
+      "lines": 50,
+      "full": true,
+      "review_mode": "FULL_SEMANTIC",
+      "observed_ranges": [
+        [
+          1,
+          50
+        ]
+      ],
+      "semantic_summary": "Append-only versioned body/variables, published template not rewritten",
+      "reviewer": "lead",
+      "evidence": "functions.read complete source output including End of file; hashes alone are not reading evidence"
+    },
+    {
+      "path": "backend/app/Modules/Engagement/Models/Notification.php",
+      "sha256": "3088a359d637fa4c479704c6eeaf666b56b8aea916a124e012bcce124d99804c",
+      "lines": 44,
+      "full": true,
+      "review_mode": "FULL_SEMANTIC",
+      "observed_ranges": [
+        [
+          1,
+          44
+        ]
+      ],
+      "semantic_summary": "Own-user in-app ID-only event payload, read timestamp and dedup event key",
+      "reviewer": "lead",
+      "evidence": "functions.read complete source output including End of file; hashes alone are not reading evidence"
+    },
+    {
+      "path": "backend/app/Modules/Engagement/Providers/EngagementServiceProvider.php",
+      "sha256": "1901aa2f3ac03b44656bc874658c319745b2c9bb5ef412af6a7baaddbda74bf5",
+      "lines": 124,
+      "full": true,
+      "review_mode": "FULL_SEMANTIC",
+      "observed_ranges": [
+        [
+          1,
+          124
+        ]
+      ],
+      "semantic_summary": "Ports for People/IAM/Workflow/Platform/Reporting/Payroll; default external channel unavailable, no real delivery binding found",
+      "reviewer": "lead",
+      "evidence": "functions.read complete source output including End of file; hashes alone are not reading evidence"
+    },
+    {
+      "path": "backend/app/Modules/Engagement/Adapters/NoticeApprovalWorkflowAdapter.php",
+      "sha256": "12723a1c3f66596e98a4e4a4a9ca5d5ffbb0a1bd527d0ac61004af444890abc3",
+      "lines": 132,
+      "full": true,
+      "review_mode": "FULL_SEMANTIC",
+      "observed_ranges": [
+        [
+          1,
+          132
+        ]
+      ],
+      "semantic_summary": "Standard HR_ADMIN notice template; exact subject ownership before decision; case snapshot authoritative",
+      "reviewer": "lead",
+      "evidence": "functions.read complete source output including End of file; hashes alone are not reading evidence"
+    },
+    {
+      "path": "backend/app/Modules/Engagement/Services/UnavailableExternalNotificationChannel.php",
+      "sha256": "8b9c23f8d609fa953a3006f2e69604900edf4a50f1436fd7471aaafc091ebb23",
+      "lines": 28,
+      "full": true,
+      "review_mode": "FULL_SEMANTIC",
+      "observed_ranges": [
+        [
+          1,
+          28
+        ]
+      ],
+      "semantic_summary": "Explicit FAILED NO_PROVIDER_CONFIGURED receipt, no fabricated delivery success",
+      "reviewer": "lead",
+      "evidence": "functions.read complete source output including End of file; hashes alone are not reading evidence"
+    },
+    {
+      "path": "backend/app/Modules/Engagement/Services/EloquentNoticeWorkspaceDirectory.php",
+      "sha256": "495b1414eca591de5ea33006ec0be09862be093ab58db0d73f02250e9b1ab4bf",
+      "lines": 66,
+      "full": true,
+      "review_mode": "FULL_SEMANTIC",
+      "observed_ranges": [
+        [
+          1,
+          66
+        ]
+      ],
+      "semantic_summary": "Published current untrashed revisions, exact own-user snapshots, ALL-or-ack filter, bounded 1..20 limit; targeted unread notice exclusion candidate",
+      "reviewer": "lead",
+      "evidence": "functions.read complete source output including End of file; hashes alone are not reading evidence"
+    },
+    {
+      "path": "backend/app/Modules/Engagement/Services/EloquentRoleReferenceReader.php",
+      "sha256": "c0c3abbe492d22cf8bef824760a577293078adb2511f8545915ff04f665d9cf0",
+      "lines": 22,
+      "full": true,
+      "review_mode": "FULL_SEMANTIC",
+      "observed_ranges": [
+        [
+          1,
+          22
+        ]
+      ],
+      "semantic_summary": "Engagement-owned notice JSON read-only role references, case normalized",
+      "reviewer": "lead",
+      "evidence": "functions.read complete source output including End of file; hashes alone are not reading evidence"
+    },
+    {
+      "path": "backend/app/Modules/Engagement/Services/MigrationRoleReferenceReaderService.php",
+      "sha256": "de28477d55d4632da7f885def36e25f6ee86c989234107804c75dd611602dd94",
+      "lines": 47,
+      "full": true,
+      "review_mode": "FULL_SEMANTIC",
+      "observed_ranges": [
+        [
+          1,
+          47
+        ]
+      ],
+      "semantic_summary": "Own-table schema guarded raw read only, exact ROLE filtering/canonical code and reference count",
+      "reviewer": "lead",
+      "evidence": "functions.read complete source output including End of file; hashes alone are not reading evidence"
+    },
+    {
+      "path": "backend/app/Modules/Engagement/Services/NoticeMetadataPresenter.php",
+      "sha256": "571bf9bb8457c06599c49a3716e99588bc99be1bb214d1615fe84fc02ccf5eae",
+      "lines": 69,
+      "full": true,
+      "review_mode": "FULL_SEMANTIC",
+      "observed_ranges": [
+        [
+          1,
+          69
+        ]
+      ],
+      "semantic_summary": "Author via IAM port; actual vs planned publication provenance, source clock and prior state evidence",
+      "reviewer": "lead",
+      "evidence": "functions.read complete source output including End of file; hashes alone are not reading evidence"
+    },
+    {
+      "path": "backend/app/Modules/Engagement/Services/NoticeRecipientDirectory.php",
+      "sha256": "bd305a39311ac85c5108b25aac4d3307289016d706dfb3319d2894494b27390d",
+      "lines": 74,
+      "full": true,
+      "review_mode": "FULL_SEMANTIC",
+      "observed_ranges": [
+        [
+          1,
+          74
+        ]
+      ],
+      "semantic_summary": "Read-only People/IAM contract joins; missing facts remain null, actual names require evidence masking",
+      "reviewer": "lead",
+      "evidence": "functions.read complete source output including End of file; hashes alone are not reading evidence"
+    },
+    {
+      "path": "backend/app/Modules/Engagement/Services/QueueNoticePublicationDispatcher.php",
+      "sha256": "5aad0b637c0140a5659cc8296ba129b8257ccf85958ab0b4797b23010f365b4e",
+      "lines": 42,
+      "full": true,
+      "review_mode": "FULL_SEMANTIC",
+      "observed_ranges": [
+        [
+          1,
+          42
+        ]
+      ],
+      "semantic_summary": "AfterCommit exact intent lookup; current revision planned UTC timestamp and bounded delay",
+      "reviewer": "lead",
+      "evidence": "functions.read complete source output including End of file; hashes alone are not reading evidence"
+    },
+    {
+      "path": "backend/app/Modules/Engagement/Jobs/PublishScheduledNoticeJob.php",
+      "sha256": "ccf67185f609d090ef2b9b34633c0d5249055aaec354e39dd478250f82d2a528",
+      "lines": 49,
+      "full": true,
+      "review_mode": "FULL_SEMANTIC",
+      "observed_ranges": [
+        [
+          1,
+          49
+        ]
+      ],
+      "semantic_summary": "Unique notice/revision/planned-time key, bounded tries/timeout; scheduler handles actual authority",
+      "reviewer": "lead",
+      "evidence": "functions.read complete source output including End of file; hashes alone are not reading evidence"
+    },
+    {
+      "path": "backend/app/Modules/Engagement/Adapters/PayslipPublicationNotifierAdapter.php",
+      "sha256": "f11b9dfa4791799985ab94a5d60746fc633079055de127e02893f98afd698a25",
+      "lines": 22,
+      "full": true,
+      "review_mode": "FULL_SEMANTIC",
+      "observed_ranges": [
+        [
+          1,
+          22
+        ]
+      ],
+      "semantic_summary": "AfterCommit Payroll seam delegates only run ID; cannot fabricate upstream emission",
+      "reviewer": "lead",
+      "evidence": "functions.read complete source output including End of file; hashes alone are not reading evidence"
+    },
+    {
+      "path": "backend/app/Modules/Engagement/Adapters/ReportSubscriptionNotifierAdapter.php",
+      "sha256": "caf469d085a79b03d4318dc073ecfd2b5a3f4254b5944fd3b170d2a9ca9453a9",
+      "lines": 29,
+      "full": true,
+      "review_mode": "FULL_SEMANTIC",
+      "observed_ranges": [
+        [
+          1,
+          29
+        ]
+      ],
+      "semantic_summary": "Recipient and execution IDs only, deterministic execution event key",
+      "reviewer": "lead",
+      "evidence": "functions.read complete source output including End of file; hashes alone are not reading evidence"
+    },
+    {
+      "path": "backend/app/Modules/Engagement/Console/SeedEngagementWorkflowTemplatesCommand.php",
+      "sha256": "0ec8b71968c200c1b7ef19e32cdd340d765fc6717c062919023773d503ef3e63",
+      "lines": 23,
+      "full": true,
+      "review_mode": "FULL_SEMANTIC",
+      "observed_ranges": [
+        [
+          1,
+          23
+        ]
+      ],
+      "semantic_summary": "Explicit code-owned approval-template seeder; read only, not executed",
+      "reviewer": "lead",
+      "evidence": "functions.read complete source output including End of file; hashes alone are not reading evidence"
+    },
+    {
+      "path": "backend/app/Modules/Engagement/Services/NotificationService.php",
+      "sha256": "3dca3ebe5229631e3bc7029d686b6db6d8f622a88cfad01216e58b092f4a51c2",
+      "lines": 374,
+      "full": true,
+      "review_mode": "FULL_SEMANTIC",
+      "observed_ranges": [
+        [
+          1,
+          374
+        ]
+      ],
+      "observed_tool_ranges": [
+        [
+          1,
+          130
+        ],
+        [
+          131,
+          260
+        ],
+        [
+          261,
+          374
+        ]
+      ],
+      "semantic_summary": "ID-only payload shape; inbox and PENDING ledger reservation transaction; afterCommit claim/send/receipt completion; own user exact notification ID; live target reauthorization on every list/read",
+      "reviewer": "lead",
+      "evidence": "Complete functions.read output; NoticeService pruned 234-302 specifically repaired by 230-314"
+    },
+    {
+      "path": "backend/app/Modules/Engagement/Services/PayslipNotificationService.php",
+      "sha256": "8403f2d1b26b254597a33cb3573ac20c0856099d33a132050f4bb5a327432295",
+      "lines": 71,
+      "full": true,
+      "review_mode": "FULL_SEMANTIC",
+      "observed_ranges": [
+        [
+          1,
+          71
+        ]
+      ],
+      "observed_tool_ranges": [
+        [
+          1,
+          71
+        ]
+      ],
+      "semantic_summary": "Published run read contract only; exact employment-to-user resolution; only first resolved user chosen; no compensation for an upstream missing publication event",
+      "reviewer": "lead",
+      "evidence": "Complete functions.read output; NoticeService pruned 234-302 specifically repaired by 230-314"
+    },
+    {
+      "path": "backend/app/Modules/Engagement/Services/NoticeAudienceService.php",
+      "sha256": "e55b9ccaded5a73d4231061618ca41e27e30ad1a7bd16b85e90478a4eaa286fc",
+      "lines": 253,
+      "full": true,
+      "review_mode": "FULL_SEMANTIC",
+      "observed_ranges": [
+        [
+          1,
+          253
+        ]
+      ],
+      "observed_tool_ranges": [
+        [
+          1,
+          130
+        ],
+        [
+          131,
+          253
+        ]
+      ],
+      "semantic_summary": "ALL/ORG/ROLE resolution; ORG business effective date, ROLE current UTC authorization date; active-user filtering, structural codes and role-reference locking; real ALL recipients excluded from dynamic writes",
+      "reviewer": "lead",
+      "evidence": "Complete functions.read output; NoticeService pruned 234-302 specifically repaired by 230-314"
+    },
+    {
+      "path": "backend/app/Modules/Engagement/Services/NoticeAccessPolicy.php",
+      "sha256": "1fc2e5c58668483ffd376d7d8b4ed1702f2c0eed2e04e20df4f08cd30467cfc9",
+      "lines": 267,
+      "full": true,
+      "review_mode": "FULL_SEMANTIC",
+      "observed_ranges": [
+        [
+          1,
+          267
+        ]
+      ],
+      "observed_tool_ranges": [
+        [
+          1,
+          140
+        ],
+        [
+          141,
+          267
+        ]
+      ],
+      "semantic_summary": "Manage/publish creator or frozen Authorizer; current target intersect frozen recipient; UTC IAM and business-day separation; current untrashed revision for ack; capability and object scope independent",
+      "reviewer": "lead",
+      "evidence": "Complete functions.read output; NoticeService pruned 234-302 specifically repaired by 230-314"
+    },
+    {
+      "path": "backend/app/Modules/Engagement/Services/NoticeService.php",
+      "sha256": "6b764c349551a7cba3825504c30c7fe91ab6ef1283553763d00131accc806595",
+      "lines": 622,
+      "full": true,
+      "review_mode": "FULL_SEMANTIC",
+      "observed_ranges": [
+        [
+          1,
+          622
+        ]
+      ],
+      "observed_tool_ranges": [
+        [
+          1,
+          160
+        ],
+        [
+          161,
+          233
+        ],
+        [
+          230,
+          314
+        ],
+        [
+          303,
+          320
+        ],
+        [
+          321,
+          480
+        ],
+        [
+          481,
+          622
+        ]
+      ],
+      "semantic_summary": "Transactional new/current DRAFT writes; content validation; read-only audience count preview; row scope before pagination; immutable publication revisions; own-user idempotent ack; current aggregate retract; workflow case status authoritative",
+      "reviewer": "lead",
+      "evidence": "Complete functions.read output; NoticeService pruned 234-302 specifically repaired by 230-314"
+    },
+    {
+      "path": "backend/app/Modules/Engagement/Services/NoticePublicationScheduler.php",
+      "sha256": "021a5bab0e799e380cf4a008982f5ab03a2a3f87eb80daddad687041c40708d8",
+      "lines": 383,
+      "full": true,
+      "review_mode": "FULL_SEMANTIC",
+      "observed_ranges": [
+        [
+          1,
+          383
+        ]
+      ],
+      "observed_tool_ranges": [
+        [
+          1,
+          130
+        ],
+        [
+          131,
+          260
+        ],
+        [
+          261,
+          383
+        ]
+      ],
+      "semantic_summary": "Authenticated human session/auth-version scheduling; exact approved notice/revision/case; durable binding evidence and afterCommit dispatch; initiator/auth-version cancellation; nonhuman execution reauthorization and failed intent evidence",
+      "reviewer": "lead",
+      "evidence": "Complete functions.read output; NoticeService pruned 234-302 specifically repaired by 230-314"
+    },
+    {
+      "path": "backend/app/Modules/Engagement/Http/Controllers/NotificationController.php",
+      "sha256": "49dd499ea7684c1d84968c7154ff7e3e473503c48388cadccfa563a1b0fc0bde",
+      "lines": 34,
+      "full": true,
+      "review_mode": "FULL_SEMANTIC",
+      "observed_ranges": [
+        [
+          1,
+          34
+        ]
+      ],
+      "observed_tool_ranges": [
+        [
+          1,
+          34
+        ]
+      ],
+      "semantic_summary": "Principal server resolved; list and read delegate exact own-user service; normal ApiResponse",
+      "reviewer": "lead",
+      "evidence": "Complete functions.read output; NoticeService pruned 234-302 specifically repaired by 230-314"
+    },
+    {
+      "path": "backend/app/Modules/Engagement/Services/NoticeGovernanceService.php",
+      "sha256": "ba4a38e165bc293be9150baabde49041bf26cd153965bcdf7c936527f3791948",
+      "lines": 1324,
+      "full": true,
+      "review_mode": "FULL_SEMANTIC",
+      "observed_ranges": [
+        [
+          1,
+          1324
+        ]
+      ],
+      "observed_tool_ranges": [
+        [
+          1,
+          100
+        ],
+        [
+          101,
+          200
+        ],
+        [
+          201,
+          300
+        ],
+        [
+          301,
+          400
+        ],
+        [
+          401,
+          500
+        ],
+        [
+          501,
+          600
+        ],
+        [
+          601,
+          700
+        ],
+        [
+          701,
+          800
+        ],
+        [
+          801,
+          900
+        ],
+        [
+          901,
+          1000
+        ],
+        [
+          1001,
+          1100
+        ],
+        [
+          1101,
+          1200
+        ],
+        [
+          1201,
+          1300
+        ],
+        [
+          1301,
+          1324
+        ]
+      ],
+      "semantic_summary": "Current untrashed revision transaction; Workflow opens and decides canonical notice approval case; published status idempotence and immutable audience snapshot; own-target notification reservation; current frozen recipient ack/reminder ledger; export whitelist and sensitive audit; append-only versioned template; scoped history; archived list pagination; recoverable aggregate trash preserving state",
+      "reviewer": "lead",
+      "evidence": "Every recorded functions.read segment presented without middle pruning"
+    },
+    {
+      "path": "backend/app/Modules/Engagement/Http/Controllers/NoticeController.php",
+      "sha256": "979455143873822dfa2e4d82a35457c1a775405ebc77d7b9b50250c765522ca7",
+      "lines": 259,
+      "full": true,
+      "review_mode": "FULL_SEMANTIC",
+      "observed_ranges": [
+        [
+          1,
+          259
+        ]
+      ],
+      "observed_tool_ranges": [
+        [
+          1,
+          90
+        ],
+        [
+          91,
+          180
+        ],
+        [
+          181,
+          259
+        ]
+      ],
+      "semantic_summary": "Five list filters, seven states, q120 and page1..100; body/title max20000/200; camel/snake aliases; structural ORG/ROLE IDs; preview is read-only with principal scope; create/update/retract and own ack use CommandRunner Idempotency-Key; payload resource IDs never trusted as principals",
+      "reviewer": "lead",
+      "evidence": "Every recorded functions.read segment presented without middle pruning"
+    },
+    {
+      "path": "backend/app/Modules/Engagement/Http/Controllers/NoticeGovernanceController.php",
+      "sha256": "c391d66cbbe25714c69fa725cc7cd24ecc2802425aa16abec115e320563fe4e8",
+      "lines": 566,
+      "full": true,
+      "review_mode": "FULL_SEMANTIC",
+      "observed_ranges": [
+        [
+          1,
+          566
+        ]
+      ],
+      "observed_tool_ranges": [
+        [
+          1,
+          80
+        ],
+        [
+          81,
+          160
+        ],
+        [
+          161,
+          240
+        ],
+        [
+          241,
+          320
+        ],
+        [
+          321,
+          400
+        ],
+        [
+          401,
+          480
+        ],
+        [
+          481,
+          560
+        ],
+        [
+          561,
+          566
+        ]
+      ],
+      "semantic_summary": "Explicit request validation and command envelopes for submit/decision/publish/revision/remind/template/archive/restore/trash; live audience as_of; bounded reads projection; comma whitelist export; schedule and cancel immutable initiator authorization; all idempotent commands use native request header",
+      "reviewer": "lead",
+      "evidence": "Every recorded functions.read segment presented without middle pruning"
+    }
+  ],
+  "remaining_files": [],
+  "counts": {
+    "total_files": 38,
+    "full_files": 38,
+    "full_lines": 5529,
+    "models_full": 8,
+    "browser_logins": 0,
+    "business_writes": 0,
+    "product_pass": 0,
+    "product_fail": 0
+  },
+  "static_risks": [
+    {
+      "id": "LEAD-ENG-STATIC-001",
+      "status": "UNVERIFIED",
+      "source": "Services/EloquentNoticeWorkspaceDirectory.php:43-50",
+      "observation": "Own-user frozen recipient membership is required, but targeted ROLE/ORG notices additionally require prior acknowledgement; unread targeted notices may be excluded from workspace",
+      "safe_verification": "New owned notice, only explicit owned recipients; no ALL audience or seeded recipient dispatch; actual notice publish/approval prerequisites still to audit"
+    },
+    {
+      "id": "LEAD-ENG-STATIC-002",
+      "status": "UNVERIFIED",
+      "observation": "PAID to payslip publication preserves PAID, Payroll publication bridge emits only changed PUBLISHED run state; Engagement contract has no compensation; publishedForRun directory does not exclude PAID",
+      "source": "Payroll PublicationBridge23-41; ApprovalService177-233; PublicationService107-175; EloquentPayslipNotificationDirectory44-63; Engagement adapters and PayslipNotificationService29-35",
+      "safe_verification": "Normal payroll lock/calculate/publish company-wide snapshot hazard BLOCKED; no real PAID execution or fabricated DB facts"
+    },
+    {
+      "id": "LEAD-ENG-STATIC-003",
+      "status": "UNVERIFIED",
+      "observation": "No-employment normal concrete COMPANY notice manager/publisher has only SELF fallback in policy: concrete grant type mismatch; creator shortcuts do not repair creation audience preview",
+      "source": "NoticeAccessPolicy51-54,74,132-149; NoticeService38-95,104-124; NoticeController50-67; IAM CapabilityAuthorizer258-291,860-877",
+      "safe_verification": "Only new noLink ordinary COMPANY actor and new own audience; first count preview with no business write; no SUPER wildcard as substitute"
+    },
+    {
+      "id": "LEAD-ENG-STATIC-004",
+      "status": "UNVERIFIED",
+      "observation": "Archived pagination applies database forPage before policy filter and returns total=count(current page items), not total authorized rows; even two owned rows with page_size1 may expose incorrect total",
+      "source": "NoticeGovernanceService908-924; NoticeGovernanceController391-409; canonical ProjectionResult pagination contract",
+      "safe_verification": "Two own DRAFT notices with own ORG audience, archive via normal API, no publication or notifications; no existing notices; total and consecutive pages independently asserted"
+    },
+    {
+      "id": "LEAD-ENG-STATIC-005",
+      "status": "UNVERIFIED",
+      "observation": "Audience scope policy can accept mixed ORG A/B after one allowed org. Proposed preview path has no CommandRunner write; whether all selected audience targets must be authorized requires explicit contract closure",
+      "source": "NoticeAccessPolicy36-77; NoticeService104-124; NoticeController50-67",
+      "safe_verification": "Contract pending; only new ORG A/B and own subjects, first preview counts; no cross-target publication or real people"
+    }
+  ],
+  "caller_closure": "Engagement internal classes and normal controllers fully read; cross-module authorization and Workflow contracts explicitly linked; atom-level route/field join and runtime cases still NOT_TESTED",
+  "source_questions": [
+    {
+      "id": "LEAD-ENG-QUESTION-001",
+      "status": "UNVERIFIED",
+      "source": "NoticeAccessPolicy51-54,74,132-149",
+      "question": "Unlinked COMPANY management actor with ROLE audience has only SELF fallback; IAM matching-anchor compensation still being verified",
+      "source_closure": "COMPLETE",
+      "resolution": "IAM allows258-291, matchingAnchorType860-877: ordinary COMPANY only exact COMPANY target; wildcard COMPANY special case does not establish ordinary grant behavior. Creator shortcuts cannot repair pre-create audience scope; no-employment fixed COMPANY actor safe preview is pending."
+    },
+    {
+      "id": "LEAD-ENG-QUESTION-002",
+      "status": "UNVERIFIED",
+      "source": "PayslipNotificationService47-49",
+      "question": "Normal IAM explicitly permits multiple IDENTITY links per employment; People audience port must still be confirmed to return all of them",
+      "source_closure": "COMPLETE",
+      "resolution": "Normal explicit IDENTITY links may share employment; EloquentNoticeAudienceDirectory33-48 returns all unique sorted identity users, not users.person_id; PayslipNotificationService48-49 takes only resolved[0]. Product notification obligation and runtime remain pending."
+    }
+  ],
+  "safety_notes": [
+    "Governance audience preview may return live recipientUserIds: only owned audience, ID-only public evidence.",
+    "Template append publishes configuration without a delete API: immutable own template versions may remain; do not create merely for setup.",
+    "Notice archive/trash retains immutable aggregate, revisions, approvals, acks, reminders and audit; never raw SQL cleanup.",
+    "Scheduled cancellation and execution require initiator auth_version; cancellation only SCHEDULED/FAILED; pending queue jobs are not global-cleared.",
+    "Current IAM authorization date is UTC; business query date is company timezone. Mere Reporting UTC current authorization usage is not a defect."
+  ]
+}

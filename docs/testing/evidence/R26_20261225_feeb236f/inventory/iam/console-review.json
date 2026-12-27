@@ -1,0 +1,357 @@
+{
+  "reviewer": "iam-inventory/iam-grant-review",
+  "review_mode": "SOURCE_ONLY_CONSOLE_INVENTORY",
+  "scope": "The independently delegated 14 IAM Console PHP files; separate from this reviewer's completed 23-file grant-review.json.",
+  "files": [
+    {
+      "path": "backend/app/Modules/IAM/Console/Commands/AccessReviewCommand.php",
+      "sha256": "bc5f758ec616d78ae004c5b94a50c3809e896cd49c185d33e85f25de2ce7bf79",
+      "line_count": 82,
+      "full_observed": true,
+      "review_mode": "SOURCE_FULL",
+      "observed_ranges": [[1, 82]],
+      "semantic_summary": "Reviewed the whole report command. Quarter is syntax-validated but is only an output label. The unused-high-risk section selects catalogue high/critical capability codes, bindings created more than 90 days ago and current UTC date validity; it does not measure use or filter current principal authorization generation. SoD groups date-effective capability codes by principal. The command emits a report, not an authorization decision, and makes no local write. No report or principal data was retrieved.",
+      "methods_checked": ["handle"]
+    },
+    {
+      "path": "backend/app/Modules/IAM/Console/Commands/BindRoleCommand.php",
+      "sha256": "4e6beed736233ada1bcd76d7874cbda6ecddb6c92fe0a27ed63657f7d2728840",
+      "line_count": 175,
+      "full_observed": true,
+      "review_mode": "SOURCE_FULL",
+      "observed_ranges": [[1, 175]],
+      "semantic_summary": "Reviewed the trusted installer CLI assignment path, not an ordinary role-administration API. It requires a known user and code-owned template, limits SUPER_ADMIN to 30 days and other templates to 366 days, uses UTC day boundaries and clamps the requested end to role expiry. One retrying transaction locks the ACTIVE nonexpired role and user. A current-generation ACTIVE unrevoked assignment covering today is an idempotent no-op. A new assignment and template-derived CLI authority rows are followed by AuthorizationSnapshot replay. The direct template authority rows use null anchor id and key zero; compiled role reconstruction is a separate replay dependency. No CLI assignment, permission change or breakglass operation was executed.",
+      "methods_checked": ["handle"]
+    },
+    {
+      "path": "backend/app/Modules/IAM/Console/Commands/InstallCommand.php",
+      "sha256": "ea22b9e159bad0aa4b82b1e8236fec76e3611779f5a9350957cd97b7054ae109",
+      "line_count": 266,
+      "full_observed": true,
+      "review_mode": "SOURCE_FULL",
+      "observed_ranges": [[1, 266]],
+      "semantic_summary": "Reviewed all production-birth preflight, reference-data steps, administrator creation, bounded SUPER_ADMIN assignment, baseline verification, optional MFA, feature selection, completion audit and failure/resume handling. Required company/administrator strings and a 12-character minimum supplied credential are checked before the first write; an existing installation owned by another administrator name is rejected. Organization bootstrap and other modules are reached through contracts or their commands, not foreign table writes. Production skips synthetic payroll parameters. Existing administrator firstOrCreate preserves its prior account fields rather than proving login readiness. Steps are individually resumable, not one global transaction; a nonzero subcommand stops the run and preserves existing rows. MFA is conditional, with no enrollment when disabled; the enabled branch would print generated enrollment/recovery material. No installer, configuration lookup, enrollment or secret output was executed.",
+      "methods_checked": ["handle", "printReport", "runStep"]
+    },
+    {
+      "path": "backend/app/Modules/IAM/Console/Commands/InstallReport.php",
+      "sha256": "d1a30184ecf821063940967a435e5f19f1b53841c48fc440eff82c3cfa832fc0",
+      "line_count": 39,
+      "full_observed": true,
+      "review_mode": "SOURCE_FULL",
+      "observed_ranges": [[1, 39]],
+      "semantic_summary": "Reviewed the in-memory installation report accumulator and all methods. record appends typed InstallStep instances, steps exposes the ordered list, and failed checks the step failure constant. This class performs no persistence, account handling or command execution. The report object's failed method is not called by InstallCommand; that caller instead stops immediately when runStep sees a nonzero exit.",
+      "methods_checked": ["record", "steps", "failed"]
+    },
+    {
+      "path": "backend/app/Modules/IAM/Console/Commands/InstallStep.php",
+      "sha256": "472575062cfc1afba7ed67a077eeac56ab2e658b42d69db09dc04aa28d96dc4c",
+      "line_count": 24,
+      "full_observed": true,
+      "review_mode": "SOURCE_FULL",
+      "observed_ranges": [[1, 24]],
+      "semantic_summary": "Reviewed the complete typed installation step value object, status constants and promoted constructor fields. It contains no database, console, authorization or credential operation. Its comments describe resumability supplied by callers, not a transaction or idempotency implementation in this object.",
+      "methods_checked": ["__construct"]
+    },
+    {
+      "path": "backend/app/Modules/IAM/Console/Commands/MigrateV27IamCommand.php",
+      "sha256": "4ee0193244ca946e1b05fbd32adc07325e9f0415adf9614a372b277ca71c43b7",
+      "line_count": 57,
+      "full_observed": true,
+      "review_mode": "SOURCE_FULL",
+      "observed_ranges": [[1, 57]],
+      "semantic_summary": "Reviewed the read-only migration-planner wrapper. Apply requests require backup acknowledgement and a nonempty reason, but the source deliberately refuses apply even after those checks. Backup/reason flags without apply are invalid. Default and dry-run forms print the planner inventory and blocker list; the dry-run flag is not a separate mutation path. Inventory completion is not a migration-readiness gate result. Planner internals are outside these 14 files, and neither planning nor migration was executed.",
+      "methods_checked": ["handle"]
+    },
+    {
+      "path": "backend/app/Modules/IAM/Console/Commands/PreflightV27IamDatesCommand.php",
+      "sha256": "bc6ef04b5b59dd840a25ab6c50a44b5f4100c2df8df4fe7eeed1768a5a5df97c",
+      "line_count": 26,
+      "full_observed": true,
+      "review_mode": "SOURCE_FULL",
+      "observed_ranges": [[1, 26]],
+      "semantic_summary": "Reviewed the complete date-shadow preflight wrapper. It delegates to the shared preflight contract, prints its report and returns a success exit without locally interpreting report blockers. The wrapper contains no local write, but this source observation is not proof of a running environment's date readiness or of the delegated implementation. No preflight or database read was executed.",
+      "methods_checked": ["handle"]
+    },
+    {
+      "path": "backend/app/Modules/IAM/Console/Commands/ReapSessionsCommand.php",
+      "sha256": "205b3d192fa6e009d34a48c1593250a5f28100d353e83cef8a15a6a8dfbb6515",
+      "line_count": 32,
+      "full_observed": true,
+      "review_mode": "SOURCE_FULL",
+      "observed_ranges": [[1, 32]],
+      "semantic_summary": "Reviewed the entire session reaper. It uses the shared Clock and updates revoked_at only for currently unrevoked sessions whose idle or absolute expiry has been reached, then reports the count. It does not delete session history, mint authority or select a business subject. The command and clock lookup were not executed.",
+      "methods_checked": ["handle"]
+    },
+    {
+      "path": "backend/app/Modules/IAM/Console/Commands/SeedDemoCommand.php",
+      "sha256": "d46c211147e96c4d4a9f31a9fa50620f7823d0105530d5a8859ed1977510a00e",
+      "line_count": 263,
+      "full_observed": false,
+      "review_mode": "DEFINITION_CONTRACT_REVIEW",
+      "observed_ranges": [],
+      "definition_contract_observed": true,
+      "definition_contract_ranges": [[1, 263]],
+      "sanitized_observed_ranges": [[1, 263]],
+      "elided_literal_token_ranges": [[1, 263]],
+      "range_semantics": "All 263 line positions were reviewed as sanitized structural source in 80-line chunks and a final 23-line chunk. Token elision applies throughout this range, not to whole lines. Comment bodies, nonallowlisted quoted literals and numeric literals were suppressed; allowlisted technical keys, role/anchor enums and production/command identifiers remained visible. No raw-literal FULL claim is made.",
+      "semantic_summary": "Reviewed seed-definition structure and callers without observing or exporting actor/credential literals. Production is refused before configuration or mutation. A configuration-supplied credential must pass a source length guard, then the Organization demo contract is called. An explicit seven-row user plan is followed by firstOrCreate and forceFill of existing account fields; explicit employment linking uses People contracts. Optional confirmed TOTP factors use encrypted generated secrets and update the enrollment timestamp. Role assignments use current generation and a next-year window. Existing role capabilities are mirrored directly to DEMO authority rows: only PAYROLL_RUN receives a concrete id from the Payroll contract; other anchor kinds retain null id/key zero, and an existing matching row is renewed in place. This file has no local transaction, role-expiry clamp, dynamic resolver or AuthorizationSnapshot call. None of its operations or data/configuration lookups ran.",
+      "methods_checked": ["handle", "enrollTotp"],
+      "safe_technical_facts": {
+        "authority_source_type": {"line": 214, "value": "DEMO"},
+        "confirmed_factor_check_lines": [135, 136],
+        "encrypted_factor_field_line": 253,
+        "factor_confirmation_line": 255,
+        "mfa_enrollment_timestamp_line": 258
+      },
+      "limitations": "Seed actor identifiers, display names, email-like values, configured credential values, free-form labels and numeric seed literals were deliberately not individually observed. External template definitions and Organization/People/Payroll seed implementations were not expanded into personal FULL coverage. Sanitized structure and safe technical-key extraction cannot establish a literal-by-literal synthetic-data or credential audit."
+    },
+    {
+      "path": "backend/app/Modules/IAM/Console/Commands/SeedRolePresetsCommand.php",
+      "sha256": "d0545930d2ab460777e2b5aaf6c877f75e8ab13a4e8f2108c02f9772f033e143",
+      "line_count": 288,
+      "full_observed": true,
+      "review_mode": "SOURCE_FULL",
+      "observed_ranges": [[1, 288]],
+      "semantic_summary": "Reviewed the entire preset caller and all anchor/UI helpers. Catalog publication locking and a transaction protect the writes, but active page codes and the Organization-contract root scope are read before that lock. EMPLOYEE is explicitly not auto-created. New ordinary presets receive template grants, active selected pages and UI pairs. CASE and PAYROLL_RUN use registered receiver-relative dynamic resolvers; concrete organization anchors require a root id, and unresolved required anchors throw. Existing ordinary roles preserve capability/page definitions except SYSTEM_ADMIN recovery-page repair, but zero UI rows trigger UI reseeding. SUPER_ADMIN is forced to ACTIVE PROTECTED with no role expiry and is supplemented with a COMPANY wildcard, active page grants and UI pairs. This caller contains no role-version bump, snapshot replay or local audit for the supplementation; downstream repair-helper behavior is separate. Template catalogue literals were consumed as a contract, not reread here. No preset command ran.",
+      "methods_checked": ["handle", "ensureUiPreset", "templateAnchor", "rootOrgUnitId"]
+    },
+    {
+      "path": "backend/app/Modules/IAM/Console/Commands/SyncCapabilitiesCommand.php",
+      "sha256": "57a17fa9606ed16b4ff45485fa568aa28604e0cdf0198a6171382d87af077e2c",
+      "line_count": 36,
+      "full_observed": true,
+      "review_mode": "SOURCE_FULL",
+      "observed_ranges": [[1, 36]],
+      "semantic_summary": "Reviewed the deprecated compatibility command. It delegates to iam:sync-catalog with a reason, forwards its output and returns its exit code. There is no separate capability writer, role reset or member writer in this alias. Neither the alias nor the delegated command was executed.",
+      "methods_checked": ["handle"]
+    },
+    {
+      "path": "backend/app/Modules/IAM/Console/Commands/SyncCatalogCommand.php",
+      "sha256": "6591dc0b40326181e39c9553e14fdc098a6beb56f0d187a5f9781911cfc7538a",
+      "line_count": 2139,
+      "full_observed": true,
+      "review_mode": "SOURCE_FULL",
+      "observed_ranges": [[1, 2139]],
+      "semantic_summary": "Reviewed all 37 methods and the complete 2139-line shared catalog publisher, using successive 80-line source chunks. CLI and API callers share publication locking, expected revision checks and lock-protected plan rebuilding inside one transaction. Planning validates compiled capability references, preserves referenced retired catalogue rows, plans capability/page/action/directory mutations, simulates protected-directory reparenting and refuses recovery-node retirement. First publication activates new pages; later additions are DRAFT, and existing presentation/lifecycle choices are largely retained. UI source pairs use compiled definitions and source hashes, exact role-removal impact and nonoverridable recovery blockers; CUSTOM-origin rows are explicitly excluded from compiled-source retirement. Accepted security reductions scan nonretired role definitions and current-generation date-effective authority rows across user statuses, trim profile values or physically delete invalid-anchor rows, and replay affected active users. Old-generation/past bindings are outside that trimming scan. Superseded/new revisions, UI revocation/materialization, diffs and reduction audit are coordinated in the transaction. The explicit reduction audit records counts and affected roles/users, not complete before/after authority-row snapshots. Unchanged planning does not compare registry/menu digests, and existing detail_of is not updated with compiled detail-parent changes. No planner, publication, reduction, replay, PHP include or database operation was executed.",
+      "methods_checked": ["__construct", "handle", "publish", "executePlan", "publishUiPermissions", "preview", "preparePlan", "canonicalPreview", "nodeCounts", "uiPermissionPlan", "uiPermissionSourceAttributes", "planIsUnchanged", "canonicalDiff", "validateResources", "unknownReferenceError", "capabilityPlan", "capabilityCodeOwnedFields", "publicationPages", "directoryPlan", "pageParentRepairPlan", "promoteDirectories", "retirementConflicts", "menuEvidence", "menuDirectories", "pagePlan", "actionPlan", "currentSecurityReduction", "uiPermissionPairKey", "grantAllowed", "anchorIdentityAllowed", "anchorAllowed", "capabilityChanged", "pageCodeOwnedFields", "pageActionCodeOwnedFields", "pageDisplayName", "localizedDefaultPageName", "printPlan"]
+    },
+    {
+      "path": "backend/app/Modules/IAM/Console/Commands/VerifyMfaEnrollmentCommand.php",
+      "sha256": "0b58905cfb4cecbb5d61b0293cf80229a44b1a871c82829195b30cfbb9c5caea",
+      "line_count": 63,
+      "full_observed": true,
+      "review_mode": "SOURCE_FULL",
+      "observed_ranges": [[1, 63]],
+      "semantic_summary": "Reviewed the complete enrollment-invariant verifier. It compares each user's timestamp flag to existence of confirmed nondisabled factors, reports mismatches and returns a nonzero exit for them. It does not enroll factors, force MFA, change account state or prove successful step-up. The source would print identifiers for problems; no command or account data was accessed in this review.",
+      "methods_checked": ["handle"]
+    },
+    {
+      "path": "backend/app/Modules/IAM/Console/Commands/VerifySuperadminCommand.php",
+      "sha256": "22fda81eb7f7acb0dae3c6b72079e305d53a924592899bc393672bcbfa1f6fb9",
+      "line_count": 131,
+      "full_observed": true,
+      "review_mode": "SOURCE_FULL",
+      "observed_ranges": [[1, 131]],
+      "semantic_summary": "Reviewed the whole installer baseline verifier. It looks up the supplied username, counts distinct role page rows, obtains current-generation date-effective user roles whose role is ACTIVE/nonexpired, checks a current-generation COMPANY wildcard with null id/key zero and otherwise counts concrete capabilities. Page coverage is cardinality-only, and wildcard existence substitutes the expected capability count. The user-role query does not explicitly filter assignment state/revoked_at; account login readiness, field ceiling, current ROLE provenance and UI coverage are not independently established. This is a limited CLI diagnostic, not the AdminProtectionGuard's usable-administrator predicate or an API authorization result. It was not executed.",
+      "methods_checked": ["handle"]
+    }
+  ],
+  "unread_files": ["backend/app/Modules/IAM/Console/Commands/SeedDemoCommand.php"],
+  "unread_file_details": [
+    {
+      "path": "backend/app/Modules/IAM/Console/Commands/SeedDemoCommand.php",
+      "unread_kind": "RAW_LITERAL_FULL_INTENTIONALLY_NOT_OBSERVED",
+      "semantic_contract_reviewed": true,
+      "reason": "The parent expressly authorized a definition/seed-plan contract review rather than a literal FULL read, and prohibited exporting credentials or real-looking actor literals. Every line position was structurally reviewed after token sanitization."
+    }
+  ],
+  "semantic_unread_files": [],
+  "coverage": {
+    "files": 14,
+    "raw_full_files": 13,
+    "definition_contract_files": 1,
+    "raw_full_source_lines": 3358,
+    "definition_contract_source_lines": 263,
+    "total_source_lines": 3621,
+    "methods_checked": 58,
+    "raw_literal_unread_files": 1,
+    "source_observation_method": "Direct numbered source reads in 80-line chunks, plus explicit token-sanitized SeedDemo structure and safe technical-key extraction. Raw file hashes and method metadata were independently extracted with Node fs/crypto; metadata did not substitute for semantic reading.",
+    "seed_identity_or_credential_literals_exported": false
+  },
+  "contracts": [
+    {
+      "id": "CONSOLE-C01",
+      "source": ["SyncCatalogCommand.php:55-216", "SyncCapabilitiesCommand.php:20-34"],
+      "observed": "The alias, main CLI and page-admin publisher delegate to one IAM publication path. A publication lock surrounds a transaction, the revision writer is locked, expected catalog version is checked and the apply plan is rebuilt under locks. Dry run and preview use the same planner without locally invoking its apply path.",
+      "limitation": "PageAdminService's caller authorization and CatalogPublicationLock implementation were personally reviewed in the separate grant artifact, not added to this 14-file count. No concurrency or zero-write runtime check ran."
+    },
+    {
+      "id": "CONSOLE-C02",
+      "source": ["SyncCatalogCommand.php:690-794", "SyncCatalogCommand.php:996-1154", "SyncCatalogCommand.php:408-520"],
+      "observed": "Page/action/service references must resolve to compiled capability definitions. Referenced removed capability codes may be retained as retired catalogue history; unknown references without a prior catalogue row stop publication. New pages activate only on first publication, while later additions remain DRAFT. Existing display and lifecycle choices are not wholesale reset. Missing action materialization is intentionally conditional on the page's existing version/action history.",
+      "limitation": "Compiled definition files and runtime registration are dependency contracts, not individually included in these files' personal FULL coverage. Compiled source existence does not prove deployed routes or page behavior."
+    },
+    {
+      "id": "CONSOLE-C03",
+      "source": ["SyncCatalogCommand.php:311-407", "SyncCatalogCommand.php:1206-1533", "SyncCatalogCommand.php:1555-1641"],
+      "observed": "Directory repair simulates page reparenting before retirement, promotes an inactive repair target in the same transaction and rejects protected nodes or surviving protected descendants. Manual directory presentation is preserved except necessary repair-target activation. Menu evidence is structural display evidence, not a selector granting API/object/field authority.",
+      "limitation": "No tree mutation, protected-page availability check or UI navigation ran."
+    },
+    {
+      "id": "CONSOLE-C04",
+      "source": ["SyncCatalogCommand.php:248-274", "SyncCatalogCommand.php:569-658", "SyncCatalogCommand.php:834-909"],
+      "observed": "Compiled UI additions/changes/restorations/retirements have a source/hash plan. Recovery blockers prevent publication even if the operator accepts security reduction. Removed configured/ACTIVE pairs use the shared exact-impact-hash revocation service before materialization and the new revision. CUSTOM-origin rows are explicitly exempt from compiled-source retirement.",
+      "limitation": "The CUSTOM compiled-ownership contract remains an UNVERIFIED candidate in grant-review.json; exemption is not evidence that arbitrary CUSTOM keys execute APIs. Page/UI grants and API/object/field decisions remain independent."
+    },
+    {
+      "id": "CONSOLE-C05",
+      "source": ["SyncCatalogCommand.php:523-627", "SyncCatalogCommand.php:1780-1973"],
+      "observed": "Reductions inspect every nonretired role definition, including unassigned/inactive roles. Binding candidates are current user generation and current UTC validity, without a source_type restriction, across active and disabled users. Past and old-generation bindings are not trimmed. Affected active users are replayed; disabled latent authority is trimmed without replay. Accepted invalid anchors/identities cause delete; excessive profiles are rewritten to the compiled ceiling. Local revision/audit payloads retain counts and affected roles/users, not full per-row before values.",
+      "limitation": "The parent personally reconfirmed the models have no SoftDeletes or deletion hook. That collaborator observation supports physical-delete interpretation but is not personal model FULL coverage here. No reduction, replay or historical-data inspection was executed."
+    },
+    {
+      "id": "CONSOLE-C06",
+      "source": ["SeedRolePresetsCommand.php:37-205", "SeedRolePresetsCommand.php:211-288"],
+      "observed": "Preset installation excludes EMPLOYEE. Required organization scopes are resolved through OrganizationDirectory; CASE and PAYROLL_RUN templates use ASSIGNED_CASE/ASSIGNED_RUN DYNAMIC resolvers. New ordinary presets are created once; existing ordinary capability grants are not reset. Exceptions supplement the SYSTEM_ADMIN recovery page, empty UI snapshots and the protected SUPER_ADMIN baseline. Protected supplementation and ordinary empty-UI supplementation have no local role version/snapshot/audit call.",
+      "limitation": "This is seed-caller contract review, not permission to rerun presets, create a superuser or remove business SELF history. Code-owned template definition coverage belongs to the parent's independent inventory."
+    },
+    {
+      "id": "CONSOLE-C07",
+      "source": ["BindRoleCommand.php:37-174", "InstallCommand.php:134-154"],
+      "observed": "The supported installer binds SUPER_ADMIN through the bounded trusted CLI path. It requires an active role window, clamps expiry, locks the role/user, avoids a duplicate live assignment and replays authorization after a new assignment. This explicit CLI bootstrap is not the ordinary role-authorization/binding API or a suggested fallback for synthetic CASE validation.",
+      "limitation": "No CLI, administrative assignment, privileged account creation, permission change or breakglass ran."
+    },
+    {
+      "id": "CONSOLE-C08",
+      "source": ["InstallCommand.php:47-240", "InstallCommand.php:242-266", "InstallReport.php:16-38", "InstallStep.php:11-24"],
+      "observed": "Installation validates mandatory input and minimum credential length before beginning, preserves another administrator's installation ownership, delegates reference data, bounds the first administrator role and runs a limited baseline diagnostic before completion. Production omits synthetic payroll parameters. Optional MFA is skipped when disabled. Failure preserves existing rows and records failed installation state; individual successful steps are not rolled back together. The completed audit and installation marker occur after required steps.",
+      "limitation": "This is an installation source contract, not a completed deployment, login-ready administrator, MFA, feature-flag or payroll baseline result. No configuration values or generated enrollment/recovery material were read."
+    },
+    {
+      "id": "CONSOLE-C09",
+      "source": ["SeedDemoCommand.php:29-239", "SeedDemoCommand.php:245-263"],
+      "review_mode": "DEFINITION_CONTRACT_REVIEW",
+      "observed": "The explicitly nonproduction demo plan uses owning-module contracts, explicit IAM users and explicit employment links; it is not default employee-to-account provisioning. Sanitized source shows direct current-generation role and DEMO binding writes, renewal of matching existing bindings and optional encrypted confirmed factors. It does not invoke the normal dynamic ROLE materializer locally.",
+      "limitation": "Actor/credential literals and numeric seed literals were intentionally withheld. No literal-by-literal safety certification or demo execution is claimed; the imported domain seed implementations were not expanded."
+    },
+    {
+      "id": "CONSOLE-C10",
+      "source": ["ReapSessionsCommand.php:17-31", "VerifyMfaEnrollmentCommand.php:22-62", "VerifySuperadminCommand.php:31-130"],
+      "observed": "The session reaper revokes, rather than deletes, expired sessions. MFA verification is an invariant report and does not force enrollment. The administrator verifier is a limited cardinality/wildcard/current-date diagnostic, not the shared usable-administrator guard or proof of all independent page/UI/API/object/field decisions.",
+      "limitation": "No account/session/factor query or diagnostic command ran."
+    },
+    {
+      "id": "CONSOLE-C11",
+      "source": ["AccessReviewCommand.php:20-81", "MigrateV27IamCommand.php:20-56", "PreflightV27IamDatesCommand.php:16-25"],
+      "observed": "Access review is a read-only age/SoD report, not a usage-backed decision. Migration apply is deliberately unavailable in the wrapper despite acknowledgement options. Date preflight prints its delegated report without interpreting blocker counts into a nonzero exit. Inventory/report exit codes do not independently establish readiness.",
+      "limitation": "Delegated planners/preflight implementations and production data were not executed or inferred."
+    }
+  ],
+  "static_candidates": [
+    {
+      "id": "CONSOLE-U01",
+      "status": "UNVERIFIED",
+      "title": "Installer baseline verification is weaker than usable-administrator verification",
+      "source": ["VerifySuperadminCommand.php:36-117", "InstallCommand.php:134-154"],
+      "observed": "Page coverage compares only distinct count to expected count, permitting the wrong set to have equal cardinality in principle. User-role selection lacks explicit state/revoked_at filtering. Current wildcard existence substitutes the expected capability count without checking login-ready account state, field ceiling or ROLE source provenance. Install firstOrCreate can reuse existing account state and then relies on this diagnostic.",
+      "uncertainty": "No malformed baseline, disabled administrator, revoked assignment or successful installer was observed. BindingValidity/global runtime behavior and the owner's intentionally limited diagnostic contract require confirmation; this is not an API bypass finding and must not replace AdminProtectionGuard.",
+      "safe_validation": "Compare predicates with the parent's already-reviewed usable-admin guard and the owner's existing isolated synthetic diagnostic fixtures. Any runtime check needs separate approval; never alter a live administrator or manufacture privileged bindings for this review."
+    },
+    {
+      "id": "CONSOLE-U02",
+      "status": "UNVERIFIED",
+      "title": "Access review calls old bindings unused without observing use or current authority provenance",
+      "source": ["AccessReviewCommand.php:22-78"],
+      "observed": "The 90-day test uses created_at only. Quarter affects output label, not the reporting window. Current date validity is applied, but current principal auth_version, account/source-active status and usage telemetry are not checked; SoD uses the same broad date-effective population. There is no explicit wildcard expansion in the high-risk selection.",
+      "uncertainty": "The report may intentionally be an age-based inventory with legacy naming. No usage event or stale row was retrieved. This candidate concerns report accuracy, not authorization enforcement or a write endpoint.",
+      "safe_validation": "Ask the report owner to define unused, quarter and current-authority semantics and compare existing isolated age/usage/stale-generation fixtures, without querying live principal or audit data."
+    },
+    {
+      "id": "CONSOLE-U03",
+      "status": "UNVERIFIED",
+      "title": "Empty UI snapshots of existing ordinary presets are reseeded without a local versioned authorization update",
+      "source": ["SeedRolePresetsCommand.php:136-145", "SeedRolePresetsCommand.php:211-229", "SeedRolePresetsCommand.php:80-133"],
+      "observed": "Contrary to an unconditional wholesale-skip reading, an existing ordinary preset with no RoleUiPermission rows receives template UI grants again. The caller does not distinguish initial UI migration from an operator intentionally removing all UI grants and has no local role version, snapshot replay or audit for that branch. Protected supplementation is a separate explicit bootstrap exception.",
+      "uncertainty": "The zero-UI branch may be an approved compatibility backfill. No operator-modified role or permission restoration was observed, and UI grants are independent of API/object/field authority. The system-admin recovery-page helper has its own guarded behavior and is not itself proof of unrestricted reseeding.",
+      "safe_validation": "Obtain the preset/backfill owner contract and inspect existing isolated new-preset versus intentionally-empty-UI fixtures. Do not rerun presets or grant UI permissions on the current environment."
+    },
+    {
+      "id": "CONSOLE-U04",
+      "status": "UNVERIFIED",
+      "title": "Accepted security reduction physically removes current authority rows without full local before/after history",
+      "source": ["SyncCatalogCommand.php:523-555", "SyncCatalogCommand.php:592-609", "SyncCatalogCommand.php:934-989", "SyncCatalogCommand.php:1847-1869"],
+      "observed": "Current-generation date-effective AuthorityBinding rows have no source_type restriction in the reduction scan. Invalid anchor/identity rows are deleted; other selected rows are rewritten to the compiled field ceiling. The parent reconfirmed AuthorityBinding has no SoftDeletes/deletion hook. Explicit revision/audit payloads carry aggregate counts and affected roles/users, not complete old row ids, anchors, profiles and validity values. Old-generation and past bindings are not scanned or deleted by this reduction path.",
+      "uncertainty": "Deletion semantics at the model body are collaborator evidence. An accepted reduction could intentionally discard a current ROLE projection, but this query is not limited to ROLE and does not establish that every current source is disposable. No current or historical row was inspected, and no runtime deletion or external history sink was tested.",
+      "safe_validation": "Have the authority-history owner classify each current source type and confirm an immutable per-row before/after record or preservation requirement using existing isolated reduction fixtures. Do not execute sync, retire, accept-security-reduction, direct writes or history cleanup in this session."
+    },
+    {
+      "id": "CONSOLE-U05",
+      "status": "UNVERIFIED",
+      "title": "Existing detail-page relationships are not synchronized with the compiled detail parent",
+      "source": ["SyncCatalogCommand.php:415-437", "SyncCatalogCommand.php:442-465", "SyncCatalogCommand.php:1164-1191", "SyncCatalogCommand.php:1648-1669", "SyncCatalogCommand.php:1996-2003"],
+      "observed": "New pages persist publicationPage.detail_of from the compiled detail parent. Existing page comparisons and updates include node type, route, component and required read code, but not detail_of. Thus a compiled detail-parent-only change is not an existing-page change in this planner and is not persisted by its ordinary update branch.",
+      "uncertainty": "No compiled parent changed in the reviewed deployment-to-local scope. A runtime consumer may deliberately use the compiled relation rather than this database field, or the field may be operator-owned. No broken page, grant or API behavior is established.",
+      "safe_validation": "Confirm ownership of detail_of and compare compiled versus persisted relationship expectations in an existing isolated catalog fixture; do not publish pages or edit a live relationship."
+    },
+    {
+      "id": "CONSOLE-U06",
+      "status": "UNVERIFIED",
+      "title": "Digest-only compiled changes are not part of the unchanged-publication predicate",
+      "source": ["SyncCatalogCommand.php:268-274", "SyncCatalogCommand.php:582-590", "SyncCatalogCommand.php:801-813", "SyncCatalogCommand.php:912-926", "SyncCatalogCommand.php:1555-1604"],
+      "observed": "The unchanged predicate examines mutation arrays, parent repairs, UI source arrays and security reductions, but does not compare the compiled registry digest or menu evidence digest to the current revision. If only those digests change without a listed mutation, the early unchanged return prevents publication of the new revision/digest even though preview reports the newly compiled digest.",
+      "uncertainty": "The owner may intentionally version database mutations rather than every compiled registry/menu change. No digest-only deployment change or stale-runtime behavior was observed, and independent generated UI source hashes may make some apparent digest-only changes into real mutations.",
+      "safe_validation": "Define whether a catalog revision certifies all compiled registry identity or only persisted mutations, then inspect an existing isolated digest-only versus UI-hash-change fixture. No runtime sync or publication is approved by this review."
+    },
+    {
+      "id": "CONSOLE-U07",
+      "status": "UNVERIFIED",
+      "review_mode": "DEFINITION_CONTRACT_REVIEW",
+      "title": "Demo binding mirroring omits normal dynamic-anchor and validity reconstruction",
+      "source": ["SeedDemoCommand.php:103-116", "SeedDemoCommand.php:145-171", "SeedDemoCommand.php:174-232"],
+      "observed": "Sanitized structure shows existing account fields being rewritten without a local generation bump, next-year role assignments and direct DEMO authority mirroring from RoleCapability. Only PAYROLL_RUN receives a concrete id; CASE/organization/DYNAMIC grants are not expanded by the normal resolver here. Matching current-generation rows are renewed in place, without a local role-expiry clamp, transaction or AuthorizationSnapshot call.",
+      "uncertainty": "This is explicitly nonproduction seed behavior, not an ordinary administration API. Seed literals were not individually observed; outside contracts or subsequent login/replay may reconstruct valid ROLE authority, and invalid DEMO anchors may simply authorize nothing. No arbitrary foreign-object access, stale session or expired authority was observed.",
+      "safe_validation": "Have the demo-fixture owner distinguish disposable demo rows from normal ROLE authority and inspect existing isolated dynamic/expiry/generation fixtures. Do not run the demo command, read configured credentials, reseed accounts, inspect real people or use this path for approved CASE API validation."
+    }
+  ],
+  "collaborator_evidence": [
+    {
+      "reviewer": "iam-inventory",
+      "review_mode": "COLLABORATOR_SOURCE_REVIEW",
+      "source": ["backend/app/Modules/IAM/Models/AuthorityBinding.php:1-88", "backend/app/Modules/IAM/Models/RoleCapability.php:1-55"],
+      "observed": "The parent personally reconfirmed AuthorityBinding extends Eloquent Model, uses HasFactory and has no SoftDeletes, deleted_at or boot/deletion hook; RoleCapability also has no SoftDeletes. The parent distinguishes current ROLE projections from preserved older authorization generations. These facts support the qualified physical-delete candidate, not a claim that all authority history is disposable.",
+      "personal_full_coverage_here": false
+    },
+    {
+      "reviewer": "iam-inventory/iam-grant-review",
+      "review_mode": "PRIOR_SEPARATE_SELF_SOURCE_REVIEW",
+      "source": ["docs/testing/evidence/R26_20261225_feeb236f/inventory/iam/grant-review.json"],
+      "observed": "The separate 23-file artifact contains this reviewer's full CatalogPublicationLock, PageAdminService, RolePageService, UI materializer, authorization materializer and usable-administrator guard source observations. It supplies adjacent caller/service contracts without adding those files to the Console 14 count.",
+      "included_in_console_file_count": false
+    }
+  ],
+  "provenance": {
+    "deployment_reference": "feeb236fe23cd2d9601058e716d24a3aef5d48b2",
+    "local_head": "190ee518fa6a6a109241bcc2c8033b7f05e0a0c4",
+    "exact_console_scope_deployment_to_head_diff": [],
+    "exact_console_scope_head_to_worktree_diff": [],
+    "meaning": "Fresh read-only Git metadata found no difference for the exact 14-file scope. This does not verify deployment, installed packages, database contents, command behavior or any real integration.",
+    "instruction_checks": "Root/backend AGENTS instructions were read and followed; no additional Console ancestor or evidence-directory AGENTS was found. Root/backend .ai/rules directories do not exist."
+  },
+  "runtime_checks": {
+    "application_console_commands": "NOT RUN",
+    "laravel_bootstrap_or_php_include": "NOT RUN",
+    "tests_lint_build_or_gates": "NOT RUN",
+    "api_or_browser": "NOT RUN",
+    "database_or_container": "NOT RUN",
+    "environment_credentials_or_pii": "NOT RUN",
+    "permission_changes_or_breakglass": "NOT RUN",
+    "installation_seed_sync_reduction_or_replay": "NOT RUN"
+  },
+  "boundaries": {
+    "source_only": true,
+    "sole_file_written_for_console_scope": "docs/testing/evidence/R26_20261225_feeb236f/inventory/iam/console-review.json",
+    "business_source_changed": false,
+    "claims": "All candidates remain UNVERIFIED. Source FULL and DEFINITION_CONTRACT_REVIEW are observation modes, not runtime outcome labels. Read-only Node/Git artifact metadata checks do not substitute for any application gate or integration evidence. The boundary does not mark the parent's separately approved synthetic runtime work as unavailable."
+  }
+}

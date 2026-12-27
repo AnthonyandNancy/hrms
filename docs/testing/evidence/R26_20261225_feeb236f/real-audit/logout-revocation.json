@@ -1,0 +1,18 @@
+{
+  "capturedAt": "2026-12-26T06:48:02.975Z",
+  "csrf": {
+    "status": 200,
+    "tokenField": "csrf_token"
+  },
+  "logout": {
+    "status": 200,
+    "code": "OK",
+    "requestId": "01MARHPG0GZ205AM13WZX9K7BY"
+  },
+  "independentMeAfter": {
+    "status": 401,
+    "code": "UNAUTHENTICATED",
+    "requestId": "01MARHPG2HKZF5748QQFHM7YQP"
+  },
+  "revoked": true
+}

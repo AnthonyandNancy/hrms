@@ -1,0 +1,18 @@
+{
+  "entry": 18,
+  "gate": "product:page-components",
+  "cwd": "D:\\code\\ai\\factoryHR",
+  "command": "node scripts/audit_page_components.mjs",
+  "argv": [
+    "node",
+    "scripts/audit_page_components.mjs"
+  ],
+  "raw": "18-page-components",
+  "start_utc": "2026-12-26T04:11:44.179Z",
+  "end_utc": "2026-12-26T04:11:44.329Z",
+  "exit_code": 0,
+  "error": null,
+  "signal": null,
+  "stdout_bytes": 257,
+  "stderr_bytes": 0
+}

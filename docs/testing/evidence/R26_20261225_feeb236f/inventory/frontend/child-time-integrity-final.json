@@ -1,0 +1,97 @@
+{
+  "verification_scope": "MECHANICAL_EVIDENCE_INTEGRITY_ONLY_NOT_PRODUCT_TEST",
+  "product_execution": {
+    "browser": "NOT_RUN",
+    "http": "NOT_RUN",
+    "database": "NOT_RUN",
+    "contract_gates": "NOT_RUN",
+    "frontend_gates": "NOT_RUN"
+  },
+  "git_head": "190ee518fa6a6a109241bcc2c8033b7f05e0a0c4",
+  "counts": {
+    "files": 90,
+    "full_source_read": 90,
+    "units": 2078,
+    "cases": 7525,
+    "risks": 79,
+    "actual_unique_unit_case_ids": 9603,
+    "actual_nodes": 683,
+    "models": 276,
+    "events": 433,
+    "actual_model_event_bindings": 709,
+    "pure_controls": 28,
+    "distinct_primitive_owners": 737
+  },
+  "by_module_actual": {
+    "recruiting": {
+      "nodes": 141,
+      "actual_model_event_bindings": 144,
+      "pure_controls": 8,
+      "distinct_owners": 152
+    },
+    "performance": {
+      "nodes": 82,
+      "actual_model_event_bindings": 85,
+      "pure_controls": 2,
+      "distinct_owners": 87
+    },
+    "attendance": {
+      "nodes": 85,
+      "actual_model_event_bindings": 91,
+      "pure_controls": 4,
+      "distinct_owners": 95
+    },
+    "leave": {
+      "nodes": 84,
+      "actual_model_event_bindings": 90,
+      "pure_controls": 2,
+      "distinct_owners": 92
+    },
+    "overtime": {
+      "nodes": 74,
+      "actual_model_event_bindings": 76,
+      "pure_controls": 4,
+      "distinct_owners": 80
+    },
+    "training": {
+      "nodes": 145,
+      "actual_model_event_bindings": 143,
+      "pure_controls": 7,
+      "distinct_owners": 150
+    },
+    "travel": {
+      "nodes": 72,
+      "actual_model_event_bindings": 80,
+      "pure_controls": 1,
+      "distinct_owners": 81
+    }
+  },
+  "source_refs_checked": 15612,
+  "read_source_files_for_bounds": 91,
+  "regeneration": {
+    "performed": true,
+    "before_actual_ids": 9603,
+    "after_actual_ids": 9603,
+    "retained_actual_ids": 9603,
+    "missing_actual_ids": [],
+    "unstable_unit_identity_keys": 0,
+    "unstable_case_identity_keys": 0
+  },
+  "artifacts": {
+    "inventory_sha256": "8fd9c93c9b91d1de0e56c84e1308418e3fbe8811c60dec22aa3ffb608a4ed23f",
+    "mapping_sha256": "08dea0eaf9b43217d38652878e83d0ad1885c653c7a23e24e00ebf448137d21d",
+    "authoritative_slots_sha256": "85e264cd68e88d5b951a65fd10566f6c2c5db5d5ffd2915304afeb00337a4c91"
+  },
+  "write_boundary": {
+    "directory": "docs/testing/evidence/R26_20261225_feeb236f/inventory/frontend",
+    "business_source_diff": [],
+    "parent_report_written_by_this_agent": false
+  },
+  "issues": [],
+  "warnings": [
+    "All units/cases/mappings remain NOT_TESTED; risks remain UNVERIFIED_SOURCE_RISK.",
+    "FULL_SOURCE_READ describes actual local manual reading, not end-to-end caller/permission/HTTP evidence.",
+    "Every local mapping retains HUMAN for external shared UI/session/company-clock/HTTP/generated/compiled and unresolved hosts.",
+    "Source hash/range/schema/literal-binding checks are mechanical evidence checks, not release gates or product PASS."
+  ]
+}

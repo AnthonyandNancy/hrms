@@ -1,0 +1,158 @@
+{
+  "scope": "R26 IAM machine inventory consistency only; no application/bootstrap/test/browser/API/DB execution.",
+  "verified_at_utc": "2026-12-25T18:03:33.652Z",
+  "checks_status": "VALIDATED",
+  "business_case_status": "NOT_TESTED",
+  "all_business_case_evidence_empty": true,
+  "all_business_case_actual_result_null": true,
+  "main_static_candidates_status": "UNVERIFIED",
+  "collaborator_static_candidates_status": "UNVERIFIED",
+  "parsed_json_files_excluding_this_snapshot": 16,
+  "source_hashes_checked": 456,
+  "source_hash_errors": 0,
+  "unique_case_ids": 4834,
+  "unique_matrix_ids": 638,
+  "iam_semantic_files": 149,
+  "iam_semantic_modes": {
+    "NOT_APPLICABLE_EMPTY_DIRECTORY_MARKER": 1,
+    "PERSONAL_FULL_OBSERVED": 108,
+    "PERSONAL_DEFINITION_AND_CALLER_REVIEW": 3,
+    "COLLABORATOR_FULL_OBSERVED": 36,
+    "COLLABORATOR_DEFINITION_CONTRACT_REVIEW": 1
+  },
+  "iam_semantic_unread_files": 0,
+  "raw_literal_full_review_complete": false,
+  "compiled_counts": {
+    "capabilities": 206,
+    "roles": 15,
+    "template_grants": 435,
+    "pages": 38,
+    "assignable_pages": 33,
+    "actions": 210,
+    "ui_pairs": 124,
+    "allow_anchor_shapes": 565,
+    "forbidden_anchor_shapes": 877,
+    "role_capability_pairs": 3090,
+    "matrix_entries": 638,
+    "cases": 4834
+  },
+  "collaborator_contracts": 24,
+  "collaborator_candidates": 13,
+  "main_candidates": 9,
+  "generated_pure_return_lexical_shape_checked": true,
+  "negative_nonliteral_shape_examples_rejected": true,
+  "source_git_comparisons": {
+    "deployed_commit": "feeb236fe23cd2d9601058e716d24a3aef5d48b2",
+    "local_commit": "190ee518fa6a6a109241bcc2c8033b7f05e0a0c4",
+    "paths": [
+      "backend/app/Modules/IAM",
+      "backend/app/Shared/Auth",
+      "backend/app/Shared/Authorization",
+      "backend/bootstrap",
+      "backend/routes",
+      "backend/config/iam.php"
+    ],
+    "deployed_to_local_exit_code": 0,
+    "local_HEAD_to_worktree_exit_code": 0
+  },
+  "runtime_api_browser_db_mutations_by_this_agent": 0,
+  "R26_PASS_by_this_agent": 0,
+  "coverage_policy": "Hash/schema/ID checks are not source-human-review credit or functional PASS. Only 149 IAM semantic review is closed; cross-module/Docs/migrations/frontend formal prerequisite remains lead-owned.",
+  "artifact_snapshot": [
+    {
+      "path": "capabilities.json",
+      "sha256": "ed72258285f709ca6a1ae845eab6ea89bc424cd1481e39e2f72d085a76c3bdaa",
+      "bytes": 1068670
+    },
+    {
+      "path": "cases.json",
+      "sha256": "307cbe8bc9137b2f6af571d3023243466ec439c34d45f8d289fe4c70577ed497",
+      "bytes": 3876810
+    },
+    {
+      "path": "collaborator-contracts.json",
+      "sha256": "d30c7e4ff9bee1181dde926209fc7b8884aac36a45775ff0cf75122e948d947d",
+      "bytes": 51363
+    },
+    {
+      "path": "compiled-catalog.json",
+      "sha256": "8965452060b5a24cd1edcc025ca4b2b2c80f33e03c4619452b4687f40f3b23e9",
+      "bytes": 906219
+    },
+    {
+      "path": "console-review.json",
+      "sha256": "8b28fdacda8b15b0cc819b6ffc1d26d6fb3024328e0a4290345e9ec1d08d819c",
+      "bytes": 39102
+    },
+    {
+      "path": "definition-review.json",
+      "sha256": "d9ef65f1b5cc8bc6f5728a809cabf0af77bb8133483b0dc6669001bd5f33e95c",
+      "bytes": 17566
+    },
+    {
+      "path": "generated-definition-review.json",
+      "sha256": "ce55bf5ecf487994d4bb0e36b01cfc83284cfb57f3a86b0b15eae3e292a2f268",
+      "bytes": 7791
+    },
+    {
+      "path": "grant-review.json",
+      "sha256": "6569fcb8414e4b6a3be44e3dcf09403b6a28e44e5a29e203e9f81871acb6e53e",
+      "bytes": 47183
+    },
+    {
+      "path": "own-review.json",
+      "sha256": "3fd65218520ca31e2cfc04a46d40d136da556c8024509e6cb5dee5a0912f75c3",
+      "bytes": 27173
+    },
+    {
+      "path": "page-actions.json",
+      "sha256": "1dddb87f2076ed51fd1b3d844069798b38022c786fb81bfe9720a52598b45fde",
+      "bytes": 673921
+    },
+    {
+      "path": "permission-matrix.json",
+      "sha256": "fc9b4a1dd97599975471c61a9a8d10e9e3afbc017518c11f6971374ad059ecf2",
+      "bytes": 3887676
+    },
+    {
+      "path": "roles.json",
+      "sha256": "ba1ee262f035ddd48c0fa728199fda6e66ff144f012f82803db024addb6cb21a",
+      "bytes": 221327
+    },
+    {
+      "path": "scope-matrix.json",
+      "sha256": "00ca76344900c4d58f1e13d5439ff18335de830ca88f5b10686f2d79ae5f25ed",
+      "bytes": 633021
+    },
+    {
+      "path": "semantic-review.json",
+      "sha256": "e864b87c62d121ad513f02abbf712d5c0d24c03b200c0166fd1d27201ddcd054",
+      "bytes": 157104
+    },
+    {
+      "path": "source-files.json",
+      "sha256": "181b9c25f88ae870c80eae6f6dcc1a6012809713a749c35f9b2173bdb37ab9ba",
+      "bytes": 977773
+    },
+    {
+      "path": "summary.json",
+      "sha256": "59095fc3bba59af0d22054bc84a105966003a78b3da3ba4dd4e4687af7d3f914",
+      "bytes": 34057
+    },
+    {
+      "path": "build-inventory.mjs",
+      "sha256": "73d84aa5c9556d3511a125473c03692fdd9d8edb61f819b87398b012ff486b75",
+      "bytes": 83744
+    },
+    {
+      "path": "manual-review.mjs",
+      "sha256": "9f6ebb0b755a981f663548882d6d9f10fe7ff0b0fb08e6a86b5d475fd20c06f5",
+      "bytes": 19503
+    },
+    {
+      "path": "read-catalog.php",
+      "sha256": "de56aafacbbdc33634e648513f43f0ffd195cb4318bb163c9e9d06ef7302e0d9",
+      "bytes": 2730
+    }
+  ]
+}

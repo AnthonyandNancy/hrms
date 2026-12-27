@@ -1,0 +1,10 @@
+{
+  "checked_at_utc": "2026-12-26T04:25:26Z",
+  "head": "190ee518fa6a6a109241bcc2c8033b7f05e0a0c4",
+  "status_short_branch": "## main...origin/main\n M docs/testing/后台管理系统全量测试与缺陷审计报告.md\n?? docs/testing/evidence/R26_20261225_feeb236f/",
+  "staged_paths": [],
+  "diffstat": " docs/testing/后台管理系统全量测试与缺陷审计报告.md | 158 +++++++++++++++++++++\n 1 file changed, 158 insertions(+)",
+  "matches_before_gate_status": true,
+  "status_at_repo_root": "## main...origin/main\n M docs/testing/后台管理系统全量测试与缺陷审计报告.md\n?? docs/testing/evidence/R26_20261225_feeb236f/",
+  "verification_workdir": "D:/code/ai/factoryHR"
+}

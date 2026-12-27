@@ -1,0 +1,147 @@
+{
+  "schema_version": 1,
+  "bug_id": "BUG-0224",
+  "numeric_id": 224,
+  "status": "CONFIRMED_REAL_READ_ONLY_RUNTIME_AND_SOURCE",
+  "first_confirmed_round": "R26_20261226_real_readonly",
+  "deployment_commit": "feeb236fe23cd2d9601058e716d24a3aef5d48b2",
+  "title": "四个管理查询 GET 的 OpenAPI 未声明运行时必填 from/to，按契约调用返回 422",
+  "module": "OpenAPI 契约 / 假勤与出差报表",
+  "priority": "P2",
+  "category_codes": [
+    "F09"
+  ],
+  "summary": "/v1/time/attendance/records、/v1/time/leave/reports/summary、/v1/time/punches、/v1/travel/reports/summary 的 GET 操作在 openapi.yaml 中未声明任何 query 参数，但控制器校验 from/to 为必填；真实 demo.admin 会话不带参数返回 422 VALIDATION_FAILED（fields.from/fields.to），补齐 from/to 后均 200。",
+  "source_evidence": [
+    {
+      "path": "docs/openapi/openapi.yaml",
+      "line": 10784,
+      "operation": "listAttendanceRecords",
+      "declared_query_params": []
+    },
+    {
+      "path": "docs/openapi/openapi.yaml",
+      "line": 10812,
+      "operation": "listRawPunches",
+      "declared_query_params": []
+    },
+    {
+      "path": "docs/openapi/openapi.yaml",
+      "line": 10868,
+      "operation": "leaveReportSummary",
+      "declared_query_params": []
+    },
+    {
+      "path": "docs/openapi/openapi.yaml",
+      "line": 10924,
+      "operation": "travelReportSummary",
+      "declared_query_params": []
+    },
+    {
+      "path": "backend/app/Modules/Time/Http/Controllers/AttendanceRecordController.php",
+      "lines": [
+        118,
+        119
+      ],
+      "rule": "from/to required (shared filters used by index and punches)"
+    },
+    {
+      "path": "backend/app/Modules/Time/Http/Controllers/LeaveReportController.php",
+      "lines": [
+        29,
+        30
+      ],
+      "rule": "from/to required"
+    },
+    {
+      "path": "backend/app/Modules/Time/Http/Controllers/TravelReportController.php",
+      "lines": [
+        34,
+        35
+      ],
+      "rule": "from/to required"
+    }
+  ],
+  "runtime_evidence": {
+    "no_params": [
+      {
+        "endpoint": "/v1/time/attendance/records",
+        "status": 422,
+        "code": "VALIDATION_FAILED",
+        "fields": [
+          "from",
+          "to"
+        ],
+        "request_id": "01MARHBG5YGVBRHT2Q7BB7PYPE"
+      },
+      {
+        "endpoint": "/v1/time/leave/reports/summary",
+        "status": 422,
+        "code": "VALIDATION_FAILED",
+        "fields": [
+          "from",
+          "to"
+        ],
+        "request_id": "01MARHBG7QWAYJMH91N4Z8KCK3"
+      },
+      {
+        "endpoint": "/v1/time/punches",
+        "status": 422,
+        "code": "VALIDATION_FAILED",
+        "fields": [
+          "from",
+          "to"
+        ],
+        "request_id": "01MARHBG9DZS9RH1YRTSE69HTZ"
+      },
+      {
+        "endpoint": "/v1/travel/reports/summary",
+        "status": 422,
+        "code": "VALIDATION_FAILED",
+        "fields": [
+          "from",
+          "to"
+        ],
+        "request_id": "01MARHBGAWSSD2V4VG3XFFSVMN"
+      }
+    ],
+    "valid_from_to": [
+      {
+        "endpoint": "/v1/time/attendance/records?from=2026-12-01&to=2026-12-31",
+        "status": 200,
+        "request_id": "01MARHBH4KQED9R83FGTCH810N"
+      },
+      {
+        "endpoint": "/v1/time/leave/reports/summary?from=2026-12-01&to=2026-12-31",
+        "status": 200,
+        "request_id": "01MARHBH5Z79QZ3E8JH1WJARKY"
+      },
+      {
+        "endpoint": "/v1/time/punches?from=2026-12-01&to=2026-12-31",
+        "status": 200,
+        "request_id": "01MARHBH7DD024RD3RHPVD3XHN"
+      },
+      {
+        "endpoint": "/v1/travel/reports/summary?from=2026-12-01&to=2026-12-31",
+        "status": 200,
+        "request_id": "01MARHBH8SA73CABCXFV85452R"
+      }
+    ]
+  },
+  "impact": "按 OpenAPI 生成客户端/外部集成的调用者无法从契约得知必填日期参数，按契约发送无参请求得到 422；内置前端已自带 from/to，四个对应页面加载均 200。无数据泄露、越权或数据损坏证据。",
+  "not_claimed": [
+    "不是运行时不接受 from/to（补齐后均 200）",
+    "不是权限缺陷",
+    "不是页面白屏",
+    "不是历史缺陷重复编号（历史库最大 BUG-0223，无同类记录）"
+  ],
+  "suggested_fix": "在 OpenAPI 四个 GET 操作中补声明 required query 参数 from/to（并同步实际支持的 employment_id 等可选参数），保持运行时业务逻辑不变；由契约维护者批准后更新生成物。",
+  "boundaries": {
+    "runtime_read_only": true,
+    "business_data_mutation": false,
+    "no_source_or_business_edit": true,
+    "real_auth_user": "demo.admin",
+    "session_revoked": true,
+    "product_case_baseline_status": "case-level mapping still pending; no 2037-case full-pass claim"
+  }
+}

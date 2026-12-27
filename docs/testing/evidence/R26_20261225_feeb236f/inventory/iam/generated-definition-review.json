@@ -1,0 +1,184 @@
+{
+  "schema_version": 1,
+  "run": "R26_20261225_feeb236f",
+  "module": "IAM",
+  "synthetic_fixture_prefix": "R26_20261226",
+  "baseline_commit": "feeb236fe23cd2d9601058e716d24a3aef5d48b2",
+  "inspected_head": "190ee518fa6a6a109241bcc2c8033b7f05e0a0c4",
+  "audit_mode": "READ_ONLY_STATIC",
+  "test_status": "NOT_TESTED",
+  "runtime_environment": "APP_ENV=local; isolated Docker; MySQL evidence supplied by lead",
+  "limitations": [
+    "No browser/API request by this inventory agent.",
+    "No accounts, roles, bindings, authentication, configuration or containers were changed.",
+    "R25 evidence and existing tests are reference only, never R26 PASS.",
+    "Runtime metadata proves catalog presence, not effective actor authorization or API behavior.",
+    "No employee self-service portal and no tenant/SaaS layer: NA, not defects."
+  ],
+  "count": 3,
+  "compiled_catalog_sha256": "8965452060b5a24cd1edcc025ca4b2b2c80f33e03c4619452b4687f40f3b23e9",
+  "complete": true,
+  "raw_literal_full_observed": false,
+  "pure_return_lexical_shape_verified": true,
+  "machine_check_is_not_semantic_proof": true,
+  "duplicate_registry_actions_equal_reviewed_actions": true,
+  "definitions": [
+    {
+      "path": "backend/app/Modules/IAM/Authorization/pageActions.generated.php",
+      "lines": 3352,
+      "sha256": "be10af3569d46c42eba76127d4d3f1232f773078849a6d446fa960806399398d",
+      "counts": {
+        "pages_with_actions": 31,
+        "actions": 210
+      },
+      "schema_keys": [
+        "pageCode",
+        "key",
+        "label",
+        "capability",
+        "api",
+        "ui",
+        "confirm",
+        "disposition",
+        "anchorTypes",
+        "fieldProfileMax",
+        "services"
+      ],
+      "personally_reviewed_callers": [
+        "backend/app/Modules/IAM/Authorization/PageActionCatalog.php",
+        "backend/app/Modules/IAM/Authorization/ObjectAllowedActionResolver.php",
+        "backend/app/Modules/IAM/Authorization/RegisteredResourceCatalog.php"
+      ],
+      "collaborator_callers": [
+        {
+          "artifact": "console-review.json",
+          "path": "backend/app/Modules/IAM/Console/Commands/SyncCatalogCommand.php"
+        },
+        {
+          "artifact": "grant-review.json",
+          "path": "backend/app/Modules/IAM/Services/PagePermissionService.php"
+        }
+      ],
+      "semantic_summary": "All 210 normalized declarations personally reviewed in six 35-row batches; variant insertion-order rows 57-62 and service-bearing rows 152-165 additionally reread with explicit named fields. All key/label/API/capability/anchor/profile/UI/confirmation/service fields are covered. Action visibility and exact registered ownership do not grant direct API/object/field authority.",
+      "reviewer": "iam-inventory",
+      "review_mode": "DEFINITION_AND_CALLER_REVIEW",
+      "raw_literal_full_observed": false,
+      "observed_line_ranges": [],
+      "normalized_definition_semantics_complete": true,
+      "coverage_policy": "Pure generated definitions and all normalized records plus attributed callers; not raw-literal FULL.",
+      "runtime_status": "NOT_TESTED"
+    },
+    {
+      "path": "backend/app/Modules/IAM/Authorization/registeredResources.generated.php",
+      "lines": 6268,
+      "sha256": "62841aa3b3124c9263a0a42dae28bd66158fa69716cc64ad4b0e371c574476e3",
+      "counts": {
+        "pages": 38,
+        "menus": 17,
+        "duplicated_page_actions": 210,
+        "api_capability_relations": 447,
+        "service_apis": 143,
+        "service_actions": 49
+      },
+      "schema_keys": [
+        "registry_digest",
+        "pages",
+        "menus",
+        "api_capabilities",
+        "service_apis",
+        "service_actions"
+      ],
+      "registry_digest": "f1be39abbcc41ef107d50e8678171fbbcd54c6a86e0a395efc82607a64c50458",
+      "page_schema_keys": [
+        "page_code",
+        "path",
+        "route_key",
+        "component_key",
+        "kind",
+        "name_zh",
+        "required_read_code",
+        "menu_key",
+        "menu",
+        "required_apis",
+        "actions"
+      ],
+      "duplicated_action_schema_keys": [
+        "action_key",
+        "capability_code",
+        "api",
+        "label"
+      ],
+      "personally_reviewed_callers": [
+        "backend/app/Modules/IAM/Authorization/RegisteredResourceCatalog.php",
+        "backend/app/Modules/IAM/Authorization/PermissionResourceCatalog.php",
+        "backend/app/Modules/IAM/Authorization/PageCatalogRepository.php"
+      ],
+      "collaborator_callers": [
+        {
+          "artifact": "console-review.json",
+          "path": "backend/app/Modules/IAM/Console/Commands/SyncCatalogCommand.php"
+        },
+        {
+          "artifact": "grant-review.json",
+          "path": "backend/app/Modules/IAM/Services/PageAdminService.php"
+        }
+      ],
+      "semantic_summary": "All 38 normalized page definitions, 17 menus, 447 API-capability relations, 143 service API records and 49 service action records personally read. pages/menus are keyed objects, not arrays. All 210 duplicate registry actions have exact key/capability/API/label equivalence to the separately reviewed action catalogue. Retired/compatibility/internal services remain typed ownership declarations, not proof of active routes or a second writer.",
+      "reviewer": "iam-inventory",
+      "review_mode": "DEFINITION_AND_CALLER_REVIEW",
+      "raw_literal_full_observed": false,
+      "observed_line_ranges": [],
+      "normalized_definition_semantics_complete": true,
+      "coverage_policy": "Pure generated definitions and all normalized records plus attributed callers; not raw-literal FULL.",
+      "runtime_status": "NOT_TESTED"
+    },
+    {
+      "path": "backend/app/Modules/IAM/Authorization/uiBusinessPermissions.generated.php",
+      "lines": 1251,
+      "sha256": "23259f260aa4f369dcebe191d6d29d5824657622bfa2a6b6b05e67a34a582a44",
+      "counts": {
+        "permission_keys": 26,
+        "exact_operation_pairs": 124
+      },
+      "schema_keys": [
+        "permission_key",
+        "operation_key",
+        "page_code",
+        "kind",
+        "label_zh",
+        "operation_label_zh",
+        "responsibility_zh",
+        "sort_order"
+      ],
+      "version": 1,
+      "source_hash": "db247fbcff58f8a4313b4e1f6abf341cc2cf37e1c2075292731bc3cd93c05dab",
+      "personally_reviewed_callers": [
+        "backend/app/Modules/IAM/Authorization/PageCatalogRepository.php",
+        "backend/app/Modules/IAM/Authorization/RolePageAssignmentCatalog.php",
+        "backend/app/Modules/IAM/Authorization/PermissionProjection.php"
+      ],
+      "collaborator_callers": [
+        {
+          "artifact": "grant-review.json",
+          "path": "backend/app/Modules/IAM/Services/UiPermissionCatalogMaterializer.php"
+        },
+        {
+          "artifact": "grant-review.json",
+          "path": "backend/app/Modules/IAM/Services/PageUiPermissionService.php"
+        },
+        {
+          "artifact": "console-review.json",
+          "path": "backend/app/Modules/IAM/Console/Commands/SyncCatalogCommand.php"
+        }
+      ],
+      "semantic_summary": "All 124 normalized rows personally read in four unpruned 31-row batches, including labels/responsibility/kind/page/sort order and exact operation key. Twenty-six UI keys are not 124 capabilities. DB definition rows/directory navigation pairs are a different schema; no UI visibility, render or API behavior was executed.",
+      "reviewer": "iam-inventory",
+      "review_mode": "DEFINITION_AND_CALLER_REVIEW",
+      "raw_literal_full_observed": false,
+      "observed_line_ranges": [],
+      "normalized_definition_semantics_complete": true,
+      "coverage_policy": "Pure generated definitions and all normalized records plus attributed callers; not raw-literal FULL.",
+      "runtime_status": "NOT_TESTED"
+    }
+  ]
+}

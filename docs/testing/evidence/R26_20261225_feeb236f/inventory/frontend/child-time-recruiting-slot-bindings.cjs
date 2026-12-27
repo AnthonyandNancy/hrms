@@ -1,0 +1,54 @@
+'use strict';
+// Each binding below is authored from the actual template and previously read handler; no AST ID inference.
+module.exports=function({rootSlots,slots,byId}) {
+  const base='frontend/src/modules/talent/recruiting/';
+  const id=n=>'TIME-'+String(n).padStart(4,'0');
+  const reviewed=new Set();
+  function put(file,line,rows) {
+    const p=base+(file.includes('Page.vue')?'pages/':'components/')+file;
+    const matches=slots.filter(m=>m.source_path===p&&m.line===line);
+    if(matches.length!==1)throw Error('Recruiting literal mapping missing '+p+':'+line);
+    const m=matches[0],k=[p,m.line,m.column,m.tag].join(':');
+    if(reviewed.has(k))throw Error('Duplicate authored recruiting bindings '+k);
+    const actual=rootSlots.filter(s=>s.source_path===p&&s.line===line&&s.column===m.column&&s.tag===m.tag);
+    if(actual.length!==1)throw Error('Recruiting exact tuple missing '+k);
+    const s=actual[0],required=s.models.map(x=>'model:'+x.expression).concat(s.events.map(x=>'event:'+x.event));
+    if(!required.length)required.push('control');
+    const bs=rows.map(([binding,n])=>({binding,unit_local_id:id(n)}));
+    if(bs.length!==required.length||required.some(b=>bs.filter(x=>x.binding===b).length!==1))throw Error('Recruiting actual directive mismatch '+k);
+    if(new Set(bs.map(x=>x.unit_local_id)).size!==bs.length)throw Error('Recruiting directives share an ID '+k);
+    for(const b of bs)if(!m.unit_local_ids.includes(b.unit_local_id)||!byId.has(b.unit_local_id)||byId.get(b.unit_local_id).source[0].path!==p)throw Error('Recruiting binding wrong owner '+k+' '+b.unit_local_id);
+    m.bindings_reviewed=bs;
+    m.review_basis='EXPLICIT_MANUAL_TUPLE_AND_LITERAL_DIRECTIVE_UNIT_TABLE';
+    m.behavior=bs.map(b=>b.binding+'→'+b.unit_local_id).join('；')+'；'+m.behavior;
+    reviewed.add(k);
+  }
+  const one=(f,rows)=>{for(const [l,b,n] of rows)put(f,l,[[b,n]]);};
+  one('CandidateApplicationsPanel.vue',[[141,'event:click',408],[144,'model:formOpen',409],[145,'event:submit',410],[156,'model:form.requisitionId',262],[168,'model:form.openingId',263],[178,'model:form.source',264],[183,'event:click',411],[184,'event:click',412]]);
+  one('CandidateInterviewsPanel.vue',[[133,'event:click',413],[137,'model:formOpen',414],[138,'event:submit',415],[150,'model:form.requisitionId',276],[161,'model:form.scheduledAt',277],[170,'model:form.interviewer',278],[173,'model:form.durationMinutes',279],[176,'model:form.mode',280],[185,'event:click',416],[187,'event:click',417]]);
+  one('CandidateEvaluationsPanel.vue',[[115,'event:click',418],[119,'model:formOpen',419],[120,'event:submit',420],[131,'model:form.interviewId',288],[142,'model:form.rating',289],[145,'model:form.recommendation',290],[153,'model:form.strengths',291],[156,'model:form.concerns',292],[159,'model:form.comments',293],[164,'event:click',421],[166,'event:click',422]]);
+  one('CandidateCommunicationsPanel.vue',[[90,'event:click',423],[94,'model:formOpen',424],[95,'event:submit',425],[106,'model:form.channel',303],[116,'model:form.direction',304],[122,'model:form.subject',305],[125,'model:form.body',306],[128,'model:form.consentBasis',307],[133,'event:click',426],[135,'event:click',427]]);
+  one('CandidateTalentPoolPanel.vue',[[84,'event:click',428],[87,'model:formOpen',429],[88,'event:submit',430],[99,'model:form.tag',316],[102,'model:form.reason',317],[105,'model:form.retentionUntil',318],[110,'event:click',431],[111,'event:click',432]]);
+  one('CandidateConversionPanel.vue',[[141,'event:click',433],[144,'model:formOpen',434],[145,'event:submit',435],[154,'model:form.orgUnitId',327],[163,'model:form.employeeNo',328],[167,'model:form.hireDate',329],[182,'event:click',436],[183,'event:click',437]]);
+  one('CandidateOffersPanel.vue',[[169,'event:click',447],[181,'event:click',438],[184,'model:offerFormOpen',439],[185,'event:submit',440],[195,'model:form.requisitionId',339],[207,'model:form.baseSalaryMinor',340],[210,'model:form.salaryCurrency',341],[213,'model:form.startDate',342],[217,'event:click',441],[218,'event:click',442],[236,'control',571],[238,'model:acceptForm.orgUnitId',345],[246,'model:acceptForm.employeeNo',346],[249,'model:acceptForm.hireDate',347],[254,'event:click',450],[255,'event:click',451]]);
+  put('CandidateOffersPanel.vue',222,[['event:update:model-value',577],['event:confirm',449]]);
+  one('CandidatePipeline.vue',[[88,'control',361],[105,'control',572],[107,'event:update:model-value',446],[117,'event:click',362]]);
+  one('CandidateImportDrawer.vue',[[30,'event:update:model-value',444],[40,'event:click',443]]);
+  put('CandidateImportDrawer.vue',44,[['event:update:model-value',445],['event:completed',578]]);
+  one('RequisitionDetailTabs.vue',[[120,'event:update:model-value',453],[139,'model:activeTab',452],[140,'control',576],[179,'event:submit',454],[189,'model:openingChannel',378],[193,'event:click',455],[222,'event:click',391]]);
+  one('RequisitionFormDrawer.vue',[[248,'event:click',459],[249,'event:click',460],[258,'event:submit',458],[265,'model:draft.orgUnitId',392],[274,'model:draft.positionId',393],[286,'model:draft.title',394],[296,'model:draft.ownerEmploymentId',395],[306,'model:draft.requisitionNo',396],[317,'model:draft.headcount',397],[322,'model:draft.budgetMinor',398],[333,'model:draft.budgetCurrency',399],[337,'model:draft.targetStartDate',400]]);
+  put('RequisitionFormDrawer.vue',237,[['model:open',456],['event:confirm',457]]);
+  one('CandidateDetailPage.vue',[[222,'event:click',504],[232,'event:retry',505],[253,'model:activeTab',503],[254,'control',575],[315,'event:changed',534],[321,'event:changed',535]]);
+  one('CandidateWorkspacePage.vue',[[288,'event:click',470],[296,'event:click',471],[306,'event:click',473],[315,'event:click',474],[325,'event:retry',475],[349,'model:requisitionFilter',464],[364,'model:search',465],[371,'model:talentPoolOnly',466],[382,'event:move',487],[388,'event:current-change',477],[413,'control',485],[445,'control',573],[447,'model:moveReason',488],[451,'event:click',492],[452,'event:click',493]]);
+  put('CandidateWorkspacePage.vue',338,[['event:query',468],['event:reset',469]]);
+  put('CandidateWorkspacePage.vue',400,[['event:update:page',478],['event:update:page-size',479]]);
+  put('CandidateWorkspacePage.vue',423,[['model:importOpen',496],['event:imported',497]]);
+  put('CandidateWorkspacePage.vue',429,[['event:update:model-value',490],['event:confirm',491]]);
+  one('RequisitionWorkspacePage.vue',[[247,'event:click',543],[248,'event:click',544],[265,'event:retry',545],[289,'model:searchModel.status as string',538],[299,'model:searchModel.search as string',539],[307,'event:action',546],[349,'event:click',555],[358,'event:click',556],[369,'event:click',557],[390,'model:detailOpen',558],[423,'control',574],[425,'model:closeReason',562],[429,'event:click',566],[430,'event:click',567]]);
+  put('RequisitionWorkspacePage.vue',278,[['model:searchModel',540],['event:query',541],['event:reset',542]]);
+  put('RequisitionWorkspacePage.vue',396,[['model:drawerOpen',559],['event:save',560]]);
+  put('RequisitionWorkspacePage.vue',407,[['event:update:model-value',564],['event:confirm',565]]);
+  const expected=slots.filter(m=>m.source_path.startsWith(base));
+  if(reviewed.size!==expected.length||expected.some(m=>!m.bindings_reviewed?.length))throw Error('Recruiting literal bindings incomplete');
+  return {nodes:expected.length,bindings:expected.flatMap(m=>m.bindings_reviewed).filter(b=>b.binding!=='control').length,control:expected.flatMap(m=>m.bindings_reviewed).filter(b=>b.binding==='control').length,status:'NOT_TESTED'};
+};

@@ -1,0 +1,165 @@
+{
+  "at": "2026-12-25T19:49:45.253Z",
+  "evidence_type": "PHYSICAL_METADATA_ONLY",
+  "read_mode": "MYSQL_TRANSACTION_READ_ONLY_ROLLBACK",
+  "browser_navigation": 0,
+  "business_api": 0,
+  "business_writes": 0,
+  "queries": {
+    "referential_constraints": "SELECT CONSTRAINT_NAME, TABLE_NAME, REFERENCED_TABLE_NAME, UNIQUE_CONSTRAINT_NAME, MATCH_OPTION, UPDATE_RULE, DELETE_RULE FROM information_schema.REFERENTIAL_CONSTRAINTS WHERE CONSTRAINT_SCHEMA = DATABASE() ORDER BY TABLE_NAME, CONSTRAINT_NAME",
+    "checks": "SELECT CONSTRAINT_NAME, CHECK_CLAUSE FROM information_schema.CHECK_CONSTRAINTS WHERE CONSTRAINT_SCHEMA = DATABASE() ORDER BY CONSTRAINT_NAME",
+    "triggers": "SELECT TRIGGER_NAME, EVENT_MANIPULATION, EVENT_OBJECT_TABLE, ACTION_TIMING FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = DATABASE() ORDER BY EVENT_OBJECT_TABLE, TRIGGER_NAME"
+  },
+  "observations": {
+    "referential_constraints": [
+      {
+        "CONSTRAINT_NAME": "iam_page_actions_capability_foreign",
+        "TABLE_NAME": "iam_page_actions",
+        "REFERENCED_TABLE_NAME": "capabilities",
+        "UNIQUE_CONSTRAINT_NAME": "PRIMARY",
+        "MATCH_OPTION": "NONE",
+        "UPDATE_RULE": "NO ACTION",
+        "DELETE_RULE": "NO ACTION"
+      },
+      {
+        "CONSTRAINT_NAME": "iam_page_actions_page_foreign",
+        "TABLE_NAME": "iam_page_actions",
+        "REFERENCED_TABLE_NAME": "iam_pages",
+        "UNIQUE_CONSTRAINT_NAME": "iam_pages_page_code_unique",
+        "MATCH_OPTION": "NONE",
+        "UPDATE_RULE": "NO ACTION",
+        "DELETE_RULE": "NO ACTION"
+      },
+      {
+        "CONSTRAINT_NAME": "iam_ui_permissions_page_foreign",
+        "TABLE_NAME": "iam_ui_permissions",
+        "REFERENCED_TABLE_NAME": "iam_pages",
+        "UNIQUE_CONSTRAINT_NAME": "iam_pages_page_code_unique",
+        "MATCH_OPTION": "NONE",
+        "UPDATE_RULE": "NO ACTION",
+        "DELETE_RULE": "NO ACTION"
+      },
+      {
+        "CONSTRAINT_NAME": "migration_issues_run_id_foreign",
+        "TABLE_NAME": "migration_issues",
+        "REFERENCED_TABLE_NAME": "migration_runs",
+        "UNIQUE_CONSTRAINT_NAME": "PRIMARY",
+        "MATCH_OPTION": "NONE",
+        "UPDATE_RULE": "NO ACTION",
+        "DELETE_RULE": "CASCADE"
+      },
+      {
+        "CONSTRAINT_NAME": "recruitment_requisitions_owner_employment_fk",
+        "TABLE_NAME": "recruitment_requisitions",
+        "REFERENCED_TABLE_NAME": "employments",
+        "UNIQUE_CONSTRAINT_NAME": "PRIMARY",
+        "MATCH_OPTION": "NONE",
+        "UPDATE_RULE": "NO ACTION",
+        "DELETE_RULE": "RESTRICT"
+      },
+      {
+        "CONSTRAINT_NAME": "role_ui_permissions_definition_foreign",
+        "TABLE_NAME": "role_ui_permissions",
+        "REFERENCED_TABLE_NAME": "iam_ui_permissions",
+        "UNIQUE_CONSTRAINT_NAME": "iam_ui_permission_definition_unique",
+        "MATCH_OPTION": "NONE",
+        "UPDATE_RULE": "NO ACTION",
+        "DELETE_RULE": "CASCADE"
+      },
+      {
+        "CONSTRAINT_NAME": "role_ui_permissions_role_foreign",
+        "TABLE_NAME": "role_ui_permissions",
+        "REFERENCED_TABLE_NAME": "roles",
+        "UNIQUE_CONSTRAINT_NAME": "PRIMARY",
+        "MATCH_OPTION": "NONE",
+        "UPDATE_RULE": "NO ACTION",
+        "DELETE_RULE": "CASCADE"
+      },
+      {
+        "CONSTRAINT_NAME": "stg_assignments_run_id_foreign",
+        "TABLE_NAME": "stg_assignments",
+        "REFERENCED_TABLE_NAME": "migration_runs",
+        "UNIQUE_CONSTRAINT_NAME": "PRIMARY",
+        "MATCH_OPTION": "NONE",
+        "UPDATE_RULE": "NO ACTION",
+        "DELETE_RULE": "CASCADE"
+      },
+      {
+        "CONSTRAINT_NAME": "stg_leave_openings_run_id_foreign",
+        "TABLE_NAME": "stg_leave_openings",
+        "REFERENCED_TABLE_NAME": "migration_runs",
+        "UNIQUE_CONSTRAINT_NAME": "PRIMARY",
+        "MATCH_OPTION": "NONE",
+        "UPDATE_RULE": "NO ACTION",
+        "DELETE_RULE": "CASCADE"
+      },
+      {
+        "CONSTRAINT_NAME": "stg_organizations_run_id_foreign",
+        "TABLE_NAME": "stg_organizations",
+        "REFERENCED_TABLE_NAME": "migration_runs",
+        "UNIQUE_CONSTRAINT_NAME": "PRIMARY",
+        "MATCH_OPTION": "NONE",
+        "UPDATE_RULE": "NO ACTION",
+        "DELETE_RULE": "CASCADE"
+      },
+      {
+        "CONSTRAINT_NAME": "stg_payroll_ytd_run_id_foreign",
+        "TABLE_NAME": "stg_payroll_ytd",
+        "REFERENCED_TABLE_NAME": "migration_runs",
+        "UNIQUE_CONSTRAINT_NAME": "PRIMARY",
+        "MATCH_OPTION": "NONE",
+        "UPDATE_RULE": "NO ACTION",
+        "DELETE_RULE": "CASCADE"
+      },
+      {
+        "CONSTRAINT_NAME": "stg_people_run_id_foreign",
+        "TABLE_NAME": "stg_people",
+        "REFERENCED_TABLE_NAME": "migration_runs",
+        "UNIQUE_CONSTRAINT_NAME": "PRIMARY",
+        "MATCH_OPTION": "NONE",
+        "UPDATE_RULE": "NO ACTION",
+        "DELETE_RULE": "CASCADE"
+      },
+      {
+        "CONSTRAINT_NAME": "stg_terms_run_id_foreign",
+        "TABLE_NAME": "stg_terms",
+        "REFERENCED_TABLE_NAME": "migration_runs",
+        "UNIQUE_CONSTRAINT_NAME": "PRIMARY",
+        "MATCH_OPTION": "NONE",
+        "UPDATE_RULE": "NO ACTION",
+        "DELETE_RULE": "CASCADE"
+      }
+    ],
+    "checks": [
+      {
+        "CONSTRAINT_NAME": "assignments_valid_range_check",
+        "CHECK_CLAUSE": "(`valid_from` < `valid_to`)"
+      },
+      {
+        "CONSTRAINT_NAME": "employment_terms_valid_range_check",
+        "CHECK_CLAUSE": "(`effective_from` < `effective_to`)"
+      },
+      {
+        "CONSTRAINT_NAME": "employment_user_links_valid_range_check",
+        "CHECK_CLAUSE": "(`valid_from` < `valid_to`)"
+      },
+      {
+        "CONSTRAINT_NAME": "employments_valid_range_check",
+        "CHECK_CLAUSE": "(`valid_from` < `valid_to`)"
+      },
+      {
+        "CONSTRAINT_NAME": "org_unit_closure_valid_range_check",
+        "CHECK_CLAUSE": "(`valid_from` < `valid_to`)"
+      },
+      {
+        "CONSTRAINT_NAME": "org_units_valid_range_check",
+        "CHECK_CLAUSE": "(`valid_from` < `valid_to`)"
+      },
+      {
+        "CONSTRAINT_NAME": "positions_valid_range_check",
+        "CHECK_CLAUSE": "(`valid_from` < `valid_to`)"
+      }
+    ],
+    "triggers": []
+  }
+}

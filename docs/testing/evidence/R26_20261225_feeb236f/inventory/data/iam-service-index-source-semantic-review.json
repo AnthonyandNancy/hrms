@@ -1,0 +1,1014 @@
+{
+  "schema_version": 1,
+  "run_id": "R26_20261225_feeb236f",
+  "reviewer": "data-business-inventory",
+  "input_evidence": [
+    {
+      "path": "docs/testing/evidence/R26_20261225_feeb236f/inventory/data/source-files.json",
+      "sha256": "f17e382989e728202301480b502d699f0a229ba3f9c7b7c98399cd27f9e5d068",
+      "bytes": 10242288
+    },
+    {
+      "path": "docs/testing/evidence/R26_20261225_feeb236f/inventory/data/tables.json",
+      "sha256": "2496714307b4707193222f727d0a0b09411517ba337b42315b87d6bb5cf687a4",
+      "bytes": 6232718
+    },
+    {
+      "path": "docs/testing/evidence/R26_20261225_feeb236f/inventory/data/modules.json",
+      "sha256": "7b81ae6c5a4e7746ffe8c534d3e91d45292f07a5283b7dedac0f98aaef0bed40",
+      "bytes": 3827094
+    },
+    {
+      "path": "docs/testing/evidence/R26_20261225_feeb236f/inventory/data/flows.json",
+      "sha256": "a466607b21d171c9cfe4076f34e9fe4cb59ed0b03e548b68756105dda7d933e6",
+      "bytes": 1203670
+    },
+    {
+      "path": "docs/testing/evidence/R26_20261225_feeb236f/inventory/data/cases.json",
+      "sha256": "15297bf98f23b8738f51df0abf15bf1488d264b0d5abb55c632edc23eabdd95d",
+      "bytes": 16068237
+    },
+    {
+      "path": "docs/testing/evidence/R26_20261225_feeb236f/inventory/data/summary.json",
+      "sha256": "6d85b771ff2b073c3aeb40fa8652f155c6ac0efbbacadafcd039a7be6062c226",
+      "bytes": 3554145
+    }
+  ],
+  "scope": "Exact25 previously non-FULL IAM nonmodel backend/app service-index source inputs only",
+  "review_status": "EXACT25_PERSONAL_RAW_AND_SEMANTIC_FULL_CURRENT_IDENTITY_VERIFIED",
+  "files": [
+    {
+      "path": "backend/app/Modules/IAM/Auth/AuthenticationContext.php",
+      "sha256": "0ace8d77b98cf1242e687221096fac4662bf33b065e4039a4fcc7d9f1a90d4a0",
+      "bytes": 1128,
+      "lines": 50,
+      "source_semantic_status": "FULL_SEMANTIC_COMPLETE",
+      "qualified_full": true,
+      "proof_records": [
+        {
+          "artifact": "docs/testing/evidence/R26_20261225_feeb236f/inventory/data/source-files.json",
+          "artifact_sha256": "f17e382989e728202301480b502d699f0a229ba3f9c7b7c98399cd27f9e5d068",
+          "json_pointer": "/reading_provenance/full_semantic_complete_sources/133",
+          "reviewer": "data-business-inventory",
+          "observed_line_ranges": [
+            [
+              1,
+              50
+            ]
+          ],
+          "specific_note": "Personally read1-50. Request authentication context14 holds nullable Principal16 and elevation id18; set20-24 populates both, clear26-30 clears both. requirePrincipal32-39 fails unauthenticated on null; principalOrNull41-44 and breakGlassGrantId46-49 are accessors only. No database writer or authority evaluator exists here. Its request lifetime/reset, binding and live-session freshness are not proven by this DTO source."
+        }
+      ],
+      "reviewer": "data-business-inventory",
+      "review_mode": "CONTINUOUS_PERSONAL_RAW_FULL",
+      "raw_literal_full_observed": true,
+      "semantic_full_observed": true,
+      "observed_ranges": [
+        [
+          1,
+          50
+        ]
+      ],
+      "source_output_pruned": false,
+      "logic_not_observed": [],
+      "human_semantic_note": "Personally read1-50. Request authentication context14 holds nullable Principal16 and elevation id18; set20-24 populates both, clear26-30 clears both. requirePrincipal32-39 fails unauthenticated on null; principalOrNull41-44 and breakGlassGrantId46-49 are accessors only. No database writer or authority evaluator exists here. Its request lifetime/reset, binding and live-session freshness are not proven by this DTO source.",
+      "runtime_status": "NOT_RUN"
+    },
+    {
+      "path": "backend/app/Modules/IAM/Auth/AuthenticationFailedException.php",
+      "sha256": "42fee1007769d5688df974f8d2deb7e0183b5431045488459ec48caf66f1d517",
+      "bytes": 995,
+      "lines": 38,
+      "source_semantic_status": "FULL_SEMANTIC_COMPLETE",
+      "qualified_full": true,
+      "proof_records": [
+        {
+          "artifact": "docs/testing/evidence/R26_20261225_feeb236f/inventory/data/source-files.json",
+          "artifact_sha256": "f17e382989e728202301480b502d699f0a229ba3f9c7b7c98399cd27f9e5d068",
+          "json_pointer": "/reading_provenance/full_semantic_complete_sources/134",
+          "reviewer": "data-business-inventory",
+          "observed_line_ranges": [
+            [
+              1,
+              38
+            ]
+          ],
+          "specific_note": "Personally read1-38. This file declares two final DomainException classes, not only its filename class: AuthenticationFailedException14 with constructor16/reason details18 and UNAUTHENTICATED error21-24; AuthorizationDeniedException27 with constructor29/reason details31 and FORBIDDEN34-37. They do not authenticate, mutate models or authorize any route. Generator first-class regex and public-method collection do not prove exhaustive class semantics."
+        }
+      ],
+      "reviewer": "data-business-inventory",
+      "review_mode": "CONTINUOUS_PERSONAL_RAW_FULL",
+      "raw_literal_full_observed": true,
+      "semantic_full_observed": true,
+      "observed_ranges": [
+        [
+          1,
+          38
+        ]
+      ],
+      "source_output_pruned": false,
+      "logic_not_observed": [],
+      "human_semantic_note": "Personally read1-38. This file declares two final DomainException classes, not only its filename class: AuthenticationFailedException14 with constructor16/reason details18 and UNAUTHENTICATED error21-24; AuthorizationDeniedException27 with constructor29/reason details31 and FORBIDDEN34-37. They do not authenticate, mutate models or authorize any route. Generator first-class regex and public-method collection do not prove exhaustive class semantics.",
+      "runtime_status": "NOT_RUN"
+    },
+    {
+      "path": "backend/app/Modules/IAM/Auth/CurrentNoticeActorAdapter.php",
+      "sha256": "75a64d175ad54387e51de89c27b436763df9739652409a8579927e879e54e6f4",
+      "bytes": 426,
+      "lines": 18,
+      "source_semantic_status": "FULL_SEMANTIC_COMPLETE",
+      "qualified_full": true,
+      "proof_records": [
+        {
+          "artifact": "docs/testing/evidence/R26_20261225_feeb236f/inventory/data/source-files.json",
+          "artifact_sha256": "f17e382989e728202301480b502d699f0a229ba3f9c7b7c98399cd27f9e5d068",
+          "json_pointer": "/reading_provenance/full_semantic_complete_sources/135",
+          "reviewer": "data-business-inventory",
+          "observed_line_ranges": [
+            [
+              1,
+              18
+            ]
+          ],
+          "specific_note": "Personally read1-18. Engagement CurrentNoticeActor is implemented10 through typed AuthenticationContext constructor12; current14-17 returns nullable current Principal and nothing else. This bridge does not create a nonhuman scheduler context, capture stable binding evidence, grant publication authority or persist business rows; provider/runtime scheduling remain independent."
+        }
+      ],
+      "reviewer": "data-business-inventory",
+      "review_mode": "CONTINUOUS_PERSONAL_RAW_FULL",
+      "raw_literal_full_observed": true,
+      "semantic_full_observed": true,
+      "observed_ranges": [
+        [
+          1,
+          18
+        ]
+      ],
+      "source_output_pruned": false,
+      "logic_not_observed": [],
+      "human_semantic_note": "Personally read1-18. Engagement CurrentNoticeActor is implemented10 through typed AuthenticationContext constructor12; current14-17 returns nullable current Principal and nothing else. This bridge does not create a nonhuman scheduler context, capture stable binding evidence, grant publication authority or persist business rows; provider/runtime scheduling remain independent.",
+      "runtime_status": "NOT_RUN"
+    },
+    {
+      "path": "backend/app/Modules/IAM/Auth/TimeActorBridge.php",
+      "sha256": "ae493bacd51d10155db9c6c36f6d7d8c277fe2e1e9807547bb9ac4bcf0486b1e",
+      "bytes": 5995,
+      "lines": 162,
+      "source_semantic_status": "FULL_SEMANTIC_COMPLETE",
+      "qualified_full": true,
+      "proof_records": [
+        {
+          "artifact": "docs/testing/evidence/R26_20261225_feeb236f/inventory/data/source-files.json",
+          "artifact_sha256": "f17e382989e728202301480b502d699f0a229ba3f9c7b7c98399cd27f9e5d068",
+          "json_pointer": "/reading_provenance/full_semantic_complete_sources/136",
+          "reviewer": "data-business-inventory",
+          "observed_line_ranges": [
+            [
+              1,
+              80
+            ],
+            [
+              81,
+              160
+            ],
+            [
+              161,
+              162
+            ]
+          ],
+          "specific_note": "Personally read1-80/81-160/161-162. Typed dependencies24-30 are current context, authority reader, People employment directory, Organization scope directory and shared Clock. resolve32-60 returns null without Principal, derives business date40-43 through BusinessDate/config timezone, obtains grants44/identity links45/manager links47 and projects Time actor51-59. employment46 uses principal link then first identity link; this actor projection is not evidence that a management command may default its employee subject. capabilityAnchors66-79 preserves unique types. capabilityScopes91-128 maps COMPANY to null, SELF to dated own links, MANAGED to manager links, ORG_UNIT/subtree to owner links and CASE/PAYROLL_RUN to empty employment scopes. Source118-124 reassigns when an existing scope is null, so a later finite grant can replace an earlier COMPANY/null scope: retain order-dependent narrowing as a static UNVERIFIED observation, not runtime FAIL/BUG or algorithm change. org subtree131-142 uses owner directory, scope148-160 is display/projection label only. All consumer authorizations, grant-order impact, company calendar, DI and runtime remain unexecuted."
+        }
+      ],
+      "reviewer": "data-business-inventory",
+      "review_mode": "CONTINUOUS_PERSONAL_RAW_FULL",
+      "raw_literal_full_observed": true,
+      "semantic_full_observed": true,
+      "observed_ranges": [
+        [
+          1,
+          80
+        ],
+        [
+          81,
+          160
+        ],
+        [
+          161,
+          162
+        ]
+      ],
+      "source_output_pruned": false,
+      "logic_not_observed": [],
+      "human_semantic_note": "Personally read1-80/81-160/161-162. Typed dependencies24-30 are current context, authority reader, People employment directory, Organization scope directory and shared Clock. resolve32-60 returns null without Principal, derives business date40-43 through BusinessDate/config timezone, obtains grants44/identity links45/manager links47 and projects Time actor51-59. employment46 uses principal link then first identity link; this actor projection is not evidence that a management command may default its employee subject. capabilityAnchors66-79 preserves unique types. capabilityScopes91-128 maps COMPANY to null, SELF to dated own links, MANAGED to manager links, ORG_UNIT/subtree to owner links and CASE/PAYROLL_RUN to empty employment scopes. Source118-124 reassigns when an existing scope is null, so a later finite grant can replace an earlier COMPANY/null scope: retain order-dependent narrowing as a static UNVERIFIED observation, not runtime FAIL/BUG or algorithm change. org subtree131-142 uses owner directory, scope148-160 is display/projection label only. All consumer authorizations, grant-order impact, company calendar, DI and runtime remain unexecuted.",
+      "runtime_status": "NOT_RUN"
+    },
+    {
+      "path": "backend/app/Modules/IAM/Auth/WorkflowPrincipalBridge.php",
+      "sha256": "aeaa080842c2ba2a83f46f8b4a8ab4c81fc3e5c25773f20468a6391add865cc4",
+      "bytes": 1250,
+      "lines": 41,
+      "source_semantic_status": "FULL_SEMANTIC_COMPLETE",
+      "qualified_full": true,
+      "proof_records": [
+        {
+          "artifact": "docs/testing/evidence/R26_20261225_feeb236f/inventory/data/source-files.json",
+          "artifact_sha256": "f17e382989e728202301480b502d699f0a229ba3f9c7b7c98399cd27f9e5d068",
+          "json_pointer": "/reading_provenance/full_semantic_complete_sources/137",
+          "reviewer": "data-business-inventory",
+          "observed_line_ranges": [
+            [
+              1,
+              41
+            ]
+          ],
+          "specific_note": "Personally read1-41. WorkflowPrincipalResolver implementation15 takes context/authority reader/shared Clock17-21. resolve23-40 returns null without caller; grants31 uses clock UTC date directly, unlike Time bridge BusinessDate. It projects user/employment/authVersion/privileged flag and unique capability names33-38 only. No row scope, concrete case membership, runtime privileged bypass, company calendar correctness or management-subject default is proven here."
+        }
+      ],
+      "reviewer": "data-business-inventory",
+      "review_mode": "CONTINUOUS_PERSONAL_RAW_FULL",
+      "raw_literal_full_observed": true,
+      "semantic_full_observed": true,
+      "observed_ranges": [
+        [
+          1,
+          41
+        ]
+      ],
+      "source_output_pruned": false,
+      "logic_not_observed": [],
+      "human_semantic_note": "Personally read1-41. WorkflowPrincipalResolver implementation15 takes context/authority reader/shared Clock17-21. resolve23-40 returns null without caller; grants31 uses clock UTC date directly, unlike Time bridge BusinessDate. It projects user/employment/authVersion/privileged flag and unique capability names33-38 only. No row scope, concrete case membership, runtime privileged bypass, company calendar correctness or management-subject default is proven here.",
+      "runtime_status": "NOT_RUN"
+    },
+    {
+      "path": "backend/app/Modules/IAM/Authorization/DynamicAnchorCatalog.php",
+      "sha256": "f7fb86f39d51fc67bfd1814b9f3f06b101b68e3098a9720a8aa760a2b6bc39b5",
+      "bytes": 1450,
+      "lines": 51,
+      "source_semantic_status": "FULL_SEMANTIC_COMPLETE",
+      "qualified_full": true,
+      "proof_records": [
+        {
+          "artifact": "docs/testing/evidence/R26_20261225_feeb236f/inventory/data/source-files.json",
+          "artifact_sha256": "f17e382989e728202301480b502d699f0a229ba3f9c7b7c98399cd27f9e5d068",
+          "json_pointer": "/reading_provenance/full_semantic_complete_sources/138",
+          "reviewer": "data-business-inventory",
+          "observed_line_ranges": [
+            [
+              1,
+              51
+            ]
+          ],
+          "specific_note": "Personally read1-51. Code-owned whitelist maps assigned_case19/30 only to CASE and assigned_run21/31 only to PAYROLL_RUN. keys37-40 enumerates, supports42-45 checks exact key, allows47-50 rejects unknown resolver/type through empty fallback. These are permitted resolver shapes, not observed AssignedRun resolution, active-run/date membership, publication grants or new business SELF authority. Existing authority-reader active-run question stays UNVERIFIED."
+        }
+      ],
+      "reviewer": "data-business-inventory",
+      "review_mode": "CONTINUOUS_PERSONAL_RAW_FULL",
+      "raw_literal_full_observed": true,
+      "semantic_full_observed": true,
+      "observed_ranges": [
+        [
+          1,
+          51
+        ]
+      ],
+      "source_output_pruned": false,
+      "logic_not_observed": [],
+      "human_semantic_note": "Personally read1-51. Code-owned whitelist maps assigned_case19/30 only to CASE and assigned_run21/31 only to PAYROLL_RUN. keys37-40 enumerates, supports42-45 checks exact key, allows47-50 rejects unknown resolver/type through empty fallback. These are permitted resolver shapes, not observed AssignedRun resolution, active-run/date membership, publication grants or new business SELF authority. Existing authority-reader active-run question stays UNVERIFIED.",
+      "runtime_status": "NOT_RUN"
+    },
+    {
+      "path": "backend/app/Modules/IAM/Contracts/AllowedActionResolver.php",
+      "sha256": "5c11f006c05cfdbd3383c30ef13e366de785aea5545c4867f25fcaa26043bcd8",
+      "bytes": 671,
+      "lines": 25,
+      "source_semantic_status": "FULL_SEMANTIC_COMPLETE",
+      "qualified_full": true,
+      "proof_records": [
+        {
+          "artifact": "docs/testing/evidence/R26_20261225_feeb236f/inventory/data/source-files.json",
+          "artifact_sha256": "f17e382989e728202301480b502d699f0a229ba3f9c7b7c98399cd27f9e5d068",
+          "json_pointer": "/reading_provenance/full_semantic_complete_sources/139",
+          "reviewer": "data-business-inventory",
+          "observed_line_ranges": [
+            [
+              1,
+              25
+            ]
+          ],
+          "specific_note": "Personally read1-25. Interface11 declares one for18-24 method taking Principal, object type/id, server-loaded state and explicit businessDate, returning action keys. State docs14-15 allow subject employment/org/case facts; client rendering may not locally derive actions8-9. This contract is not an implementation, authentication gate, object authority proof or business writer."
+        }
+      ],
+      "reviewer": "data-business-inventory",
+      "review_mode": "CONTINUOUS_PERSONAL_RAW_FULL",
+      "raw_literal_full_observed": true,
+      "semantic_full_observed": true,
+      "observed_ranges": [
+        [
+          1,
+          25
+        ]
+      ],
+      "source_output_pruned": false,
+      "logic_not_observed": [],
+      "human_semantic_note": "Personally read1-25. Interface11 declares one for18-24 method taking Principal, object type/id, server-loaded state and explicit businessDate, returning action keys. State docs14-15 allow subject employment/org/case facts; client rendering may not locally derive actions8-9. This contract is not an implementation, authentication gate, object authority proof or business writer.",
+      "runtime_status": "NOT_RUN"
+    },
+    {
+      "path": "backend/app/Modules/IAM/Contracts/DemoUserDirectory.php",
+      "sha256": "0d2683bce913920ed06d0be4f26cfbbcf170baf89beb44d1aa0d2ce23d3c7e3e",
+      "bytes": 316,
+      "lines": 14,
+      "source_semantic_status": "FULL_SEMANTIC_COMPLETE",
+      "qualified_full": true,
+      "proof_records": [
+        {
+          "artifact": "docs/testing/evidence/R26_20261225_feeb236f/inventory/data/source-files.json",
+          "artifact_sha256": "f17e382989e728202301480b502d699f0a229ba3f9c7b7c98399cd27f9e5d068",
+          "json_pointer": "/reading_provenance/full_semantic_complete_sources/140",
+          "reviewer": "data-business-inventory",
+          "observed_line_ranges": [
+            [
+              1,
+              14
+            ]
+          ],
+          "specific_note": "Personally read1-14. Narrow demo-provisioning interface11 has one nullable lookup by synthetic username13, explicitly avoiding cross-module IAM model imports8-9. It does not create users, assign roles, reset seeds, authenticate or authorize a web import. No lookup or demo command was executed."
+        }
+      ],
+      "reviewer": "data-business-inventory",
+      "review_mode": "CONTINUOUS_PERSONAL_RAW_FULL",
+      "raw_literal_full_observed": true,
+      "semantic_full_observed": true,
+      "observed_ranges": [
+        [
+          1,
+          14
+        ]
+      ],
+      "source_output_pruned": false,
+      "logic_not_observed": [],
+      "human_semantic_note": "Personally read1-14. Narrow demo-provisioning interface11 has one nullable lookup by synthetic username13, explicitly avoiding cross-module IAM model imports8-9. It does not create users, assign roles, reset seeds, authenticate or authorize a web import. No lookup or demo command was executed.",
+      "runtime_status": "NOT_RUN"
+    },
+    {
+      "path": "backend/app/Modules/IAM/Contracts/NoticePublicationAuthorizationEvidenceReader.php",
+      "sha256": "3c43af30cc2bc21e1ac8a6fd0bb9b46b3f67f7bd50df3aeb3fb3603e4b7968fd",
+      "bytes": 1058,
+      "lines": 36,
+      "source_semantic_status": "FULL_SEMANTIC_COMPLETE",
+      "qualified_full": true,
+      "proof_records": [
+        {
+          "artifact": "docs/testing/evidence/R26_20261225_feeb236f/inventory/data/source-files.json",
+          "artifact_sha256": "f17e382989e728202301480b502d699f0a229ba3f9c7b7c98399cd27f9e5d068",
+          "json_pointer": "/reading_provenance/full_semantic_complete_sources/141",
+          "reviewer": "data-business-inventory",
+          "observed_line_ranges": [
+            [
+              1,
+              36
+            ]
+          ],
+          "specific_note": "Personally read1-36. Narrow scheduled-publication interface13 exposes capture19-23 for Principal/AnchorRef list/businessDate and current-evidence check29-35 for user/authVersion/evidence/anchors/date. Five evidence fields17/26 are binding id, capability, anchor type/id and expiry, matching concrete Authorizer evidence rather than session/elevation authority. Declarations alone do not execute capture, live reread, scheduler, transaction or notice publication."
+        }
+      ],
+      "reviewer": "data-business-inventory",
+      "review_mode": "CONTINUOUS_PERSONAL_RAW_FULL",
+      "raw_literal_full_observed": true,
+      "semantic_full_observed": true,
+      "observed_ranges": [
+        [
+          1,
+          36
+        ]
+      ],
+      "source_output_pruned": false,
+      "logic_not_observed": [],
+      "human_semantic_note": "Personally read1-36. Narrow scheduled-publication interface13 exposes capture19-23 for Principal/AnchorRef list/businessDate and current-evidence check29-35 for user/authVersion/evidence/anchors/date. Five evidence fields17/26 are binding id, capability, anchor type/id and expiry, matching concrete Authorizer evidence rather than session/elevation authority. Declarations alone do not execute capture, live reread, scheduler, transaction or notice publication.",
+      "runtime_status": "NOT_RUN"
+    },
+    {
+      "path": "backend/app/Modules/IAM/Contracts/NoticePublicationExecutionContext.php",
+      "sha256": "fda65a0f2c16742581f9acc97ba4215ed2657ab32135f30b8ed2c9e25a916448",
+      "bytes": 247,
+      "lines": 14,
+      "source_semantic_status": "FULL_SEMANTIC_COMPLETE",
+      "qualified_full": true,
+      "proof_records": [
+        {
+          "artifact": "docs/testing/evidence/R26_20261225_feeb236f/inventory/data/source-files.json",
+          "artifact_sha256": "f17e382989e728202301480b502d699f0a229ba3f9c7b7c98399cd27f9e5d068",
+          "json_pointer": "/reading_provenance/full_semantic_complete_sources/142",
+          "reviewer": "data-business-inventory",
+          "observed_line_ranges": [
+            [
+              1,
+              14
+            ]
+          ],
+          "specific_note": "Personally read1-14. Three-method execution-context interface7 declares executor kind9, executor id11 and isNonHuman13. It contains no authenticated actor lookup, authority evaluator, stable binding capture or scheduler implementation. Nonhuman shape is not publication authorization or runtime delivery evidence."
+        }
+      ],
+      "reviewer": "data-business-inventory",
+      "review_mode": "CONTINUOUS_PERSONAL_RAW_FULL",
+      "raw_literal_full_observed": true,
+      "semantic_full_observed": true,
+      "observed_ranges": [
+        [
+          1,
+          14
+        ]
+      ],
+      "source_output_pruned": false,
+      "logic_not_observed": [],
+      "human_semantic_note": "Personally read1-14. Three-method execution-context interface7 declares executor kind9, executor id11 and isNonHuman13. It contains no authenticated actor lookup, authority evaluator, stable binding capture or scheduler implementation. Nonhuman shape is not publication authorization or runtime delivery evidence.",
+      "runtime_status": "NOT_RUN"
+    },
+    {
+      "path": "backend/app/Modules/IAM/Contracts/NoticePublicationExecutionContextFactory.php",
+      "sha256": "f84dc1a32916eebada38f1c28396df32c081e054cd9fd8cb35f9abf1951c73a3",
+      "bytes": 245,
+      "lines": 10,
+      "source_semantic_status": "FULL_SEMANTIC_COMPLETE",
+      "qualified_full": true,
+      "proof_records": [
+        {
+          "artifact": "docs/testing/evidence/R26_20261225_feeb236f/inventory/data/source-files.json",
+          "artifact_sha256": "f17e382989e728202301480b502d699f0a229ba3f9c7b7c98399cd27f9e5d068",
+          "json_pointer": "/reading_provenance/full_semantic_complete_sources/143",
+          "reviewer": "data-business-inventory",
+          "observed_line_ranges": [
+            [
+              1,
+              10
+            ]
+          ],
+          "specific_note": "Personally read1-10. Factory interface7 declares forInitiator9 taking explicit initiator user/authVersion and returning nullable execution context. This preserves versioned initiator input but supplies no live-user validation, concrete binding proof, nonhuman context implementation, scheduler run or implicit actor default."
+        }
+      ],
+      "reviewer": "data-business-inventory",
+      "review_mode": "CONTINUOUS_PERSONAL_RAW_FULL",
+      "raw_literal_full_observed": true,
+      "semantic_full_observed": true,
+      "observed_ranges": [
+        [
+          1,
+          10
+        ]
+      ],
+      "source_output_pruned": false,
+      "logic_not_observed": [],
+      "human_semantic_note": "Personally read1-10. Factory interface7 declares forInitiator9 taking explicit initiator user/authVersion and returning nullable execution context. This preserves versioned initiator input but supplies no live-user validation, concrete binding proof, nonhuman context implementation, scheduler run or implicit actor default.",
+      "runtime_status": "NOT_RUN"
+    },
+    {
+      "path": "backend/app/Modules/IAM/Contracts/Principal.php",
+      "sha256": "ae896d534a460c67681634616656f481f66ba0f85eaf60488b7a39b2f2913892",
+      "bytes": 622,
+      "lines": 28,
+      "source_semantic_status": "FULL_SEMANTIC_COMPLETE",
+      "qualified_full": true,
+      "proof_records": [
+        {
+          "artifact": "docs/testing/evidence/R26_20261225_feeb236f/inventory/data/source-files.json",
+          "artifact_sha256": "f17e382989e728202301480b502d699f0a229ba3f9c7b7c98399cd27f9e5d068",
+          "json_pointer": "/reading_provenance/full_semantic_complete_sources/144",
+          "reviewer": "data-business-inventory",
+          "observed_line_ranges": [
+            [
+              1,
+              28
+            ]
+          ],
+          "specific_note": "Personally read1-28. IAM Principal extends shared AuthenticatedPrincipal13, with explicit user15, nullable employment17, authVersion19, privileged21, MFA23, nullable session25 and elevation27 accessors. Interface docs9-11 keep other modules off IAM User model. A nullable account/employment link is not an employee requirement or management subject; declared flags do not prove live version, fresh MFA or privileged bypass."
+        }
+      ],
+      "reviewer": "data-business-inventory",
+      "review_mode": "CONTINUOUS_PERSONAL_RAW_FULL",
+      "raw_literal_full_observed": true,
+      "semantic_full_observed": true,
+      "observed_ranges": [
+        [
+          1,
+          28
+        ]
+      ],
+      "source_output_pruned": false,
+      "logic_not_observed": [],
+      "human_semantic_note": "Personally read1-28. IAM Principal extends shared AuthenticatedPrincipal13, with explicit user15, nullable employment17, authVersion19, privileged21, MFA23, nullable session25 and elevation27 accessors. Interface docs9-11 keep other modules off IAM User model. A nullable account/employment link is not an employee requirement or management subject; declared flags do not prove live version, fresh MFA or privileged bypass.",
+      "runtime_status": "NOT_RUN"
+    },
+    {
+      "path": "backend/app/Modules/IAM/Contracts/PrincipalAuthorityReader.php",
+      "sha256": "ceff8aca56f2570d7c978a8c296573b4dbc141c784240aad59d92dc105f1d10d",
+      "bytes": 534,
+      "lines": 18,
+      "source_semantic_status": "FULL_SEMANTIC_COMPLETE",
+      "qualified_full": true,
+      "proof_records": [
+        {
+          "artifact": "docs/testing/evidence/R26_20261225_feeb236f/inventory/data/source-files.json",
+          "artifact_sha256": "f17e382989e728202301480b502d699f0a229ba3f9c7b7c98399cd27f9e5d068",
+          "json_pointer": "/reading_provenance/full_semantic_complete_sources/145",
+          "reviewer": "data-business-inventory",
+          "observed_line_ranges": [
+            [
+              1,
+              18
+            ]
+          ],
+          "specific_note": "Personally read1-18. Read-only authority port12 exposes grants17 with Principal and explicit businessDate; return schema15 has capability, anchor type/id and field profile. No grant writer, dynamic resolver, inherited observer, active-run consumer or row evaluator is implemented in this interface. Existing Eloquent reader mapping remains finite source evidence, not runtime closure."
+        }
+      ],
+      "reviewer": "data-business-inventory",
+      "review_mode": "CONTINUOUS_PERSONAL_RAW_FULL",
+      "raw_literal_full_observed": true,
+      "semantic_full_observed": true,
+      "observed_ranges": [
+        [
+          1,
+          18
+        ]
+      ],
+      "source_output_pruned": false,
+      "logic_not_observed": [],
+      "human_semantic_note": "Personally read1-18. Read-only authority port12 exposes grants17 with Principal and explicit businessDate; return schema15 has capability, anchor type/id and field profile. No grant writer, dynamic resolver, inherited observer, active-run consumer or row evaluator is implemented in this interface. Existing Eloquent reader mapping remains finite source evidence, not runtime closure.",
+      "runtime_status": "NOT_RUN"
+    },
+    {
+      "path": "backend/app/Modules/IAM/Contracts/RoleReferenceLock.php",
+      "sha256": "67c47a87ec8049c4ccf5ed9c79a0a4c80169d18b121e178cecc598ed53c6e653",
+      "bytes": 607,
+      "lines": 20,
+      "source_semantic_status": "FULL_SEMANTIC_COMPLETE",
+      "qualified_full": true,
+      "proof_records": [
+        {
+          "artifact": "docs/testing/evidence/R26_20261225_feeb236f/inventory/data/source-files.json",
+          "artifact_sha256": "f17e382989e728202301480b502d699f0a229ba3f9c7b7c98399cd27f9e5d068",
+          "json_pointer": "/reading_provenance/full_semantic_complete_sources/146",
+          "reviewer": "data-business-inventory",
+          "observed_line_ranges": [
+            [
+              1,
+              20
+            ]
+          ],
+          "specific_note": "Personally read1-20. Owner-controlled role-reference handshake13 declares lockActiveRoleCodes19 with codes/UTC date and canonical unique bytewise-sorted return16-17. Docs8-11 require same business-write transaction and canonical IAM role locks/status/expiry validation. A declaration is not proof of actual lock ordering, isolation, nested transaction, cross-module write legality or concurrent runtime execution."
+        }
+      ],
+      "reviewer": "data-business-inventory",
+      "review_mode": "CONTINUOUS_PERSONAL_RAW_FULL",
+      "raw_literal_full_observed": true,
+      "semantic_full_observed": true,
+      "observed_ranges": [
+        [
+          1,
+          20
+        ]
+      ],
+      "source_output_pruned": false,
+      "logic_not_observed": [],
+      "human_semantic_note": "Personally read1-20. Owner-controlled role-reference handshake13 declares lockActiveRoleCodes19 with codes/UTC date and canonical unique bytewise-sorted return16-17. Docs8-11 require same business-write transaction and canonical IAM role locks/status/expiry validation. A declaration is not proof of actual lock ordering, isolation, nested transaction, cross-module write legality or concurrent runtime execution.",
+      "runtime_status": "NOT_RUN"
+    },
+    {
+      "path": "backend/app/Modules/IAM/Contracts/SecurityAuditReader.php",
+      "sha256": "66df11617fdb3375dfb27765d9718d505e744c045d08eb8d317d5b85ad46b5e9",
+      "bytes": 1045,
+      "lines": 32,
+      "source_semantic_status": "FULL_SEMANTIC_COMPLETE",
+      "qualified_full": true,
+      "proof_records": [
+        {
+          "artifact": "docs/testing/evidence/R26_20261225_feeb236f/inventory/data/source-files.json",
+          "artifact_sha256": "f17e382989e728202301480b502d699f0a229ba3f9c7b7c98399cd27f9e5d068",
+          "json_pointer": "/reading_provenance/full_semantic_complete_sources/147",
+          "reviewer": "data-business-inventory",
+          "observed_line_ranges": [
+            [
+              1,
+              32
+            ]
+          ],
+          "specific_note": "Personally read1-32. Read/export port13 owns no writer: page19 uses actor/action/result/date/page filters and paginated schema16-17; export26 takes explicit fields and filters22-24, exportFields31 returns allowed names. IAM owns append-only auth_events10 while Platform uses the contract. Interface signatures do not prove export redaction, immutable storage, runtime negative checks or event delivery."
+        }
+      ],
+      "reviewer": "data-business-inventory",
+      "review_mode": "CONTINUOUS_PERSONAL_RAW_FULL",
+      "raw_literal_full_observed": true,
+      "semantic_full_observed": true,
+      "observed_ranges": [
+        [
+          1,
+          32
+        ]
+      ],
+      "source_output_pruned": false,
+      "logic_not_observed": [],
+      "human_semantic_note": "Personally read1-32. Read/export port13 owns no writer: page19 uses actor/action/result/date/page filters and paginated schema16-17; export26 takes explicit fields and filters22-24, exportFields31 returns allowed names. IAM owns append-only auth_events10 while Platform uses the contract. Interface signatures do not prove export redaction, immutable storage, runtime negative checks or event delivery.",
+      "runtime_status": "NOT_RUN"
+    },
+    {
+      "path": "backend/app/Modules/IAM/Contracts/SessionRevoker.php",
+      "sha256": "d2cfe18a1f53288a5dcd39253afd9e442982e4102c747a549574a400724f68c1",
+      "bytes": 610,
+      "lines": 22,
+      "source_semantic_status": "FULL_SEMANTIC_COMPLETE",
+      "qualified_full": true,
+      "proof_records": [
+        {
+          "artifact": "docs/testing/evidence/R26_20261225_feeb236f/inventory/data/source-files.json",
+          "artifact_sha256": "f17e382989e728202301480b502d699f0a229ba3f9c7b7c98399cd27f9e5d068",
+          "json_pointer": "/reading_provenance/full_semantic_complete_sources/148",
+          "reviewer": "data-business-inventory",
+          "observed_line_ranges": [
+            [
+              1,
+              22
+            ]
+          ],
+          "specific_note": "Personally read1-22. Lifecycle offboarding interface11 declares revocation by explicit employment16 or user21 with reason; optional return14/19 has user id, sessions revoked and auth version. Docs8-9 require server session revocation/version increment. Contract source does not delete employee history or authorize a management subject, and no revocation/next-session/concurrency was executed."
+        }
+      ],
+      "reviewer": "data-business-inventory",
+      "review_mode": "CONTINUOUS_PERSONAL_RAW_FULL",
+      "raw_literal_full_observed": true,
+      "semantic_full_observed": true,
+      "observed_ranges": [
+        [
+          1,
+          22
+        ]
+      ],
+      "source_output_pruned": false,
+      "logic_not_observed": [],
+      "human_semantic_note": "Personally read1-22. Lifecycle offboarding interface11 declares revocation by explicit employment16 or user21 with reason; optional return14/19 has user id, sessions revoked and auth version. Docs8-9 require server session revocation/version increment. Contract source does not delete employee history or authorize a management subject, and no revocation/next-session/concurrency was executed.",
+      "runtime_status": "NOT_RUN"
+    },
+    {
+      "path": "backend/app/Modules/IAM/Contracts/UserAudienceDirectory.php",
+      "sha256": "5d48cc2fac7b1db3314e3bb6411697c3ec82e63ff20051a56460733e2148fec6",
+      "bytes": 682,
+      "lines": 26,
+      "source_semantic_status": "FULL_SEMANTIC_COMPLETE",
+      "qualified_full": true,
+      "proof_records": [
+        {
+          "artifact": "docs/testing/evidence/R26_20261225_feeb236f/inventory/data/source-files.json",
+          "artifact_sha256": "f17e382989e728202301480b502d699f0a229ba3f9c7b7c98399cd27f9e5d068",
+          "json_pointer": "/reading_provenance/full_semantic_complete_sources/149",
+          "reviewer": "data-business-inventory",
+          "observed_line_ranges": [
+            [
+              1,
+              26
+            ]
+          ],
+          "specific_note": "Personally read1-26. Single-company notice audience port11 declares active-user ids14, dated role-code audience20, dated roles-for-user23 and display-name25. IAM owns user/role models8-9; other modules consume facts, not raw IAM writes. Signatures do not prove disabled/expired filtering, concrete notice target, publication evidence, company date or runtime delivery."
+        }
+      ],
+      "reviewer": "data-business-inventory",
+      "review_mode": "CONTINUOUS_PERSONAL_RAW_FULL",
+      "raw_literal_full_observed": true,
+      "semantic_full_observed": true,
+      "observed_ranges": [
+        [
+          1,
+          26
+        ]
+      ],
+      "source_output_pruned": false,
+      "logic_not_observed": [],
+      "human_semantic_note": "Personally read1-26. Single-company notice audience port11 declares active-user ids14, dated role-code audience20, dated roles-for-user23 and display-name25. IAM owns user/role models8-9; other modules consume facts, not raw IAM writes. Signatures do not prove disabled/expired filtering, concrete notice target, publication evidence, company date or runtime delivery.",
+      "runtime_status": "NOT_RUN"
+    },
+    {
+      "path": "backend/app/Modules/IAM/Contracts/UserDirectory.php",
+      "sha256": "0b4416d09e89169435affc89efb1c72c22b884cff868c1c194eaf6b37187b4f6",
+      "bytes": 392,
+      "lines": 19,
+      "source_semantic_status": "FULL_SEMANTIC_COMPLETE",
+      "qualified_full": true,
+      "proof_records": [
+        {
+          "artifact": "docs/testing/evidence/R26_20261225_feeb236f/inventory/data/source-files.json",
+          "artifact_sha256": "f17e382989e728202301480b502d699f0a229ba3f9c7b7c98399cd27f9e5d068",
+          "json_pointer": "/reading_provenance/full_semantic_complete_sources/150",
+          "reviewer": "data-business-inventory",
+          "observed_line_ranges": [
+            [
+              1,
+              19
+            ]
+          ],
+          "specific_note": "Personally read1-19. Lifecycle natural-person/access-subject lookup interface11 has nullable userIdForPerson13 and list userIdsForPerson18. It does not create an IAM account when an employee/person is created, grant role/SELF access, mutate business history or establish a management command's employee subject. Implementation/fanout/date/runtime are not supplied by this declaration."
+        }
+      ],
+      "reviewer": "data-business-inventory",
+      "review_mode": "CONTINUOUS_PERSONAL_RAW_FULL",
+      "raw_literal_full_observed": true,
+      "semantic_full_observed": true,
+      "observed_ranges": [
+        [
+          1,
+          19
+        ]
+      ],
+      "source_output_pruned": false,
+      "logic_not_observed": [],
+      "human_semantic_note": "Personally read1-19. Lifecycle natural-person/access-subject lookup interface11 has nullable userIdForPerson13 and list userIdsForPerson18. It does not create an IAM account when an employee/person is created, grant role/SELF access, mutate business history or establish a management command's employee subject. Implementation/fanout/date/runtime are not supplied by this declaration.",
+      "runtime_status": "NOT_RUN"
+    },
+    {
+      "path": "backend/app/Modules/IAM/Http/Middleware/AuthenticateSession.php",
+      "sha256": "59a549f3a25e458388314e77a1082ebe9b64e1cd4c1f17b8714a6d55a2c43834",
+      "bytes": 2378,
+      "lines": 62,
+      "source_semantic_status": "FULL_SEMANTIC_COMPLETE",
+      "qualified_full": true,
+      "proof_records": [
+        {
+          "artifact": "docs/testing/evidence/R26_20261225_feeb236f/inventory/data/source-files.json",
+          "artifact_sha256": "f17e382989e728202301480b502d699f0a229ba3f9c7b7c98399cd27f9e5d068",
+          "json_pointer": "/reading_provenance/full_semantic_complete_sources/151",
+          "reviewer": "data-business-inventory",
+          "observed_line_ranges": [
+            [
+              1,
+              62
+            ]
+          ],
+          "specific_note": "Personally read1-62. Constructor23-26 takes PrincipalResolver/current context. handle28 has explicitly testing-only bound-Principal seam32-39 that populates shared/request actor and returns next, not production bypass evidence. Normal resolver43 returns principal/user; authentication exception44-51 gives401/reason. Success53-58 populates current Principal, RequestContext actor, shared principal, IAM request user/principal and user resolver before next60. No employee subject default or business writer is present. Resolver lifetime, container scope and integration were not run."
+        }
+      ],
+      "reviewer": "data-business-inventory",
+      "review_mode": "CONTINUOUS_PERSONAL_RAW_FULL",
+      "raw_literal_full_observed": true,
+      "semantic_full_observed": true,
+      "observed_ranges": [
+        [
+          1,
+          62
+        ]
+      ],
+      "source_output_pruned": false,
+      "logic_not_observed": [],
+      "human_semantic_note": "Personally read1-62. Constructor23-26 takes PrincipalResolver/current context. handle28 has explicitly testing-only bound-Principal seam32-39 that populates shared/request actor and returns next, not production bypass evidence. Normal resolver43 returns principal/user; authentication exception44-51 gives401/reason. Success53-58 populates current Principal, RequestContext actor, shared principal, IAM request user/principal and user resolver before next60. No employee subject default or business writer is present. Resolver lifetime, container scope and integration were not run.",
+      "runtime_status": "NOT_RUN"
+    },
+    {
+      "path": "backend/app/Modules/IAM/Http/Middleware/RequireCapability.php",
+      "sha256": "c12320ea84fb5c1d75e6cf43a952df03d8e6996a17493d3bd66820f6bed086a9",
+      "bytes": 6116,
+      "lines": 145,
+      "source_semantic_status": "FULL_SEMANTIC_COMPLETE",
+      "qualified_full": true,
+      "proof_records": [
+        {
+          "artifact": "docs/testing/evidence/R26_20261225_feeb236f/inventory/data/source-files.json",
+          "artifact_sha256": "f17e382989e728202301480b502d699f0a229ba3f9c7b7c98399cd27f9e5d068",
+          "json_pointer": "/reading_provenance/full_semantic_complete_sources/152",
+          "reviewer": "data-business-inventory",
+          "observed_line_ranges": [
+            [
+              1,
+              80
+            ],
+            [
+              81,
+              145
+            ]
+          ],
+          "specific_note": "Personally read1-80/81-145. Typed dependencies34-40 are shared Authorizer, current context, Clock, code-owned capability availability and page catalog. handle42 default anchor SELF is route metadata, not an added business SELF binding. Testing seam47-51 is conditional; missing Principal53-55 gives401, inactive capability57-63 gives403. Exact-route page gate65-79 applies except intrinsic session capability; menu visibility is not authorization. Anchor parsing81-85 rejects invalid type. UTC date90 and feature-only permits96-98 apply only SELF/no parameter; other cases ask allows99-103 on AnchorRef, and actual row constraints/controller resource assertions remain a separate duty92-95. Stale auth104-105, missing/out-of-scope106-107 and denied110-115 retain401/404/403. anchorIdFor121-143 takes explicit named route/input numeric value first, otherwise positive owner-family route candidates; no runtime invalid-id, date or source/full actor chain is inferred."
+        }
+      ],
+      "reviewer": "data-business-inventory",
+      "review_mode": "CONTINUOUS_PERSONAL_RAW_FULL",
+      "raw_literal_full_observed": true,
+      "semantic_full_observed": true,
+      "observed_ranges": [
+        [
+          1,
+          80
+        ],
+        [
+          81,
+          145
+        ]
+      ],
+      "source_output_pruned": false,
+      "logic_not_observed": [],
+      "human_semantic_note": "Personally read1-80/81-145. Typed dependencies34-40 are shared Authorizer, current context, Clock, code-owned capability availability and page catalog. handle42 default anchor SELF is route metadata, not an added business SELF binding. Testing seam47-51 is conditional; missing Principal53-55 gives401, inactive capability57-63 gives403. Exact-route page gate65-79 applies except intrinsic session capability; menu visibility is not authorization. Anchor parsing81-85 rejects invalid type. UTC date90 and feature-only permits96-98 apply only SELF/no parameter; other cases ask allows99-103 on AnchorRef, and actual row constraints/controller resource assertions remain a separate duty92-95. Stale auth104-105, missing/out-of-scope106-107 and denied110-115 retain401/404/403. anchorIdFor121-143 takes explicit named route/input numeric value first, otherwise positive owner-family route candidates; no runtime invalid-id, date or source/full actor chain is inferred.",
+      "runtime_status": "NOT_RUN"
+    },
+    {
+      "path": "backend/app/Modules/IAM/Http/Middleware/RequireMfaStepUp.php",
+      "sha256": "70d56655d874c623845b4cc01ae372bdff66b42a0e11a10ee176001b4970c178",
+      "bytes": 1337,
+      "lines": 46,
+      "source_semantic_status": "FULL_SEMANTIC_COMPLETE",
+      "qualified_full": true,
+      "proof_records": [
+        {
+          "artifact": "docs/testing/evidence/R26_20261225_feeb236f/inventory/data/source-files.json",
+          "artifact_sha256": "f17e382989e728202301480b502d699f0a229ba3f9c7b7c98399cd27f9e5d068",
+          "json_pointer": "/reading_provenance/full_semantic_complete_sources/153",
+          "reviewer": "data-business-inventory",
+          "observed_line_ranges": [
+            [
+              1,
+              46
+            ]
+          ],
+          "specific_note": "Personally read1-46. Current-context middleware19/21 returns next when existing optional MFA configuration is disabled25-27; no forced MFA was added. Enabled path rejects missing Principal29-33 and false principal.hasMfa35-42, then continues44. Fifteen-minute freshness is described15-17 but computed outside this source; no local clock timestamp or factor-type validation exists here. Source reading does not prove freshness/enrollment/negative runtime or authorize business actions."
+        }
+      ],
+      "reviewer": "data-business-inventory",
+      "review_mode": "CONTINUOUS_PERSONAL_RAW_FULL",
+      "raw_literal_full_observed": true,
+      "semantic_full_observed": true,
+      "observed_ranges": [
+        [
+          1,
+          46
+        ]
+      ],
+      "source_output_pruned": false,
+      "logic_not_observed": [],
+      "human_semantic_note": "Personally read1-46. Current-context middleware19/21 returns next when existing optional MFA configuration is disabled25-27; no forced MFA was added. Enabled path rejects missing Principal29-33 and false principal.hasMfa35-42, then continues44. Fifteen-minute freshness is described15-17 but computed outside this source; no local clock timestamp or factor-type validation exists here. Source reading does not prove freshness/enrollment/negative runtime or authorize business actions.",
+      "runtime_status": "NOT_RUN"
+    },
+    {
+      "path": "backend/app/Modules/IAM/Http/Middleware/VerifyCsrfHeader.php",
+      "sha256": "3e882757f322b6275849205af49f56db0c12e43706ba22c7fd1febd02908c2f5",
+      "bytes": 1956,
+      "lines": 54,
+      "source_semantic_status": "FULL_SEMANTIC_COMPLETE",
+      "qualified_full": true,
+      "proof_records": [
+        {
+          "artifact": "docs/testing/evidence/R26_20261225_feeb236f/inventory/data/source-files.json",
+          "artifact_sha256": "f17e382989e728202301480b502d699f0a229ba3f9c7b7c98399cd27f9e5d068",
+          "json_pointer": "/reading_provenance/full_semantic_complete_sources/154",
+          "reviewer": "data-business-inventory",
+          "observed_line_ranges": [
+            [
+              1,
+              54
+            ]
+          ],
+          "specific_note": "Personally read1-54. Typed context/SessionManager20-23; safe GET/HEAD/OPTIONS skip27-29 and explicit testing environment/test-session seam35-37 is not production integration evidence. Mutating path39-44 requires session id; actual IAM Session query46 and SessionManager header matcher48 otherwise return419 envelope49. This is an owning IAM read, not cross-module raw write. HTTP behavior, session freshness, CSRF value comparison and real sessions were not executed; no token values enter this evidence."
+        }
+      ],
+      "reviewer": "data-business-inventory",
+      "review_mode": "CONTINUOUS_PERSONAL_RAW_FULL",
+      "raw_literal_full_observed": true,
+      "semantic_full_observed": true,
+      "observed_ranges": [
+        [
+          1,
+          54
+        ]
+      ],
+      "source_output_pruned": false,
+      "logic_not_observed": [],
+      "human_semantic_note": "Personally read1-54. Typed context/SessionManager20-23; safe GET/HEAD/OPTIONS skip27-29 and explicit testing environment/test-session seam35-37 is not production integration evidence. Mutating path39-44 requires session id; actual IAM Session query46 and SessionManager header matcher48 otherwise return419 envelope49. This is an owning IAM read, not cross-module raw write. HTTP behavior, session freshness, CSRF value comparison and real sessions were not executed; no token values enter this evidence.",
+      "runtime_status": "NOT_RUN"
+    },
+    {
+      "path": "backend/app/Modules/IAM/Services/PasswordHasher.php",
+      "sha256": "b2e0e22a26d34cdda0d9c901a89b3874c000c31b72745d77be2edceb1e1d6f12",
+      "bytes": 1117,
+      "lines": 44,
+      "source_semantic_status": "FULL_SEMANTIC_COMPLETE",
+      "qualified_full": true,
+      "proof_records": [
+        {
+          "artifact": "docs/testing/evidence/R26_20261225_feeb236f/inventory/data/source-files.json",
+          "artifact_sha256": "f17e382989e728202301480b502d699f0a229ba3f9c7b7c98399cd27f9e5d068",
+          "json_pointer": "/reading_provenance/full_semantic_complete_sources/155",
+          "reviewer": "data-business-inventory",
+          "observed_line_ranges": [
+            [
+              1,
+              44
+            ]
+          ],
+          "specific_note": "Personally read1-44. Credential hashing service14 selects Argon2id driver with memory65536/time4/threads1 at16-22 and rejects unexpected hash prefix24-26. verify31-38 refuses absent/empty/other-algorithm hashes before driver check; needsRehash40-43 delegates only after same algorithm guard. No plaintext, credential/hash value or personal data is copied into evidence. Installed driver availability, verification timing, rehash policy and account-security integration were not run."
+        }
+      ],
+      "reviewer": "data-business-inventory",
+      "review_mode": "CONTINUOUS_PERSONAL_RAW_FULL",
+      "raw_literal_full_observed": true,
+      "semantic_full_observed": true,
+      "observed_ranges": [
+        [
+          1,
+          44
+        ]
+      ],
+      "source_output_pruned": false,
+      "logic_not_observed": [],
+      "human_semantic_note": "Personally read1-44. Credential hashing service14 selects Argon2id driver with memory65536/time4/threads1 at16-22 and rejects unexpected hash prefix24-26. verify31-38 refuses absent/empty/other-algorithm hashes before driver check; needsRehash40-43 delegates only after same algorithm guard. No plaintext, credential/hash value or personal data is copied into evidence. Installed driver availability, verification timing, rehash policy and account-security integration were not run.",
+      "runtime_status": "NOT_RUN"
+    },
+    {
+      "path": "backend/app/Modules/IAM/Services/TotpService.php",
+      "sha256": "e05e886a9d48fa183e55ce5c0d7ed212583a62c7e138933e442aaf88c6dc0abb",
+      "bytes": 4618,
+      "lines": 160,
+      "source_semantic_status": "FULL_SEMANTIC_COMPLETE",
+      "qualified_full": true,
+      "proof_records": [
+        {
+          "artifact": "docs/testing/evidence/R26_20261225_feeb236f/inventory/data/source-files.json",
+          "artifact_sha256": "f17e382989e728202301480b502d699f0a229ba3f9c7b7c98399cd27f9e5d068",
+          "json_pointer": "/reading_provenance/full_semantic_complete_sources/156",
+          "reviewer": "data-business-inventory",
+          "observed_line_ranges": [
+            [
+              1,
+              80
+            ],
+            [
+              81,
+              160
+            ]
+          ],
+          "specific_note": "Personally read1-80/81-160. Local RFC6238/HMAC-SHA1 service12 uses configurable digits/step18-21, decoded shared key23-27, packed counter29 and dynamic truncation30-39. verify42-68 accepts6-8 digits, rejects invalid/empty decoded key, evaluates all configured offset windows60-65 with constant-time comparisons and accumulated match. Random material generation70-73 is source only; nothing was generated or persisted. setting75-90 falls back when framework/config missing; base32 encode92-110 and strict alphabet/padding decode112-145 convert complete bytes. Provisioning URI147-159 percent-encodes issuer/account and configured algorithm/digits/period. Config bounds, clock/replay/real-factor behavior and interoperability were not tested; no shared key or URI values are copied."
+        }
+      ],
+      "reviewer": "data-business-inventory",
+      "review_mode": "CONTINUOUS_PERSONAL_RAW_FULL",
+      "raw_literal_full_observed": true,
+      "semantic_full_observed": true,
+      "observed_ranges": [
+        [
+          1,
+          80
+        ],
+        [
+          81,
+          160
+        ]
+      ],
+      "source_output_pruned": false,
+      "logic_not_observed": [],
+      "human_semantic_note": "Personally read1-80/81-160. Local RFC6238/HMAC-SHA1 service12 uses configurable digits/step18-21, decoded shared key23-27, packed counter29 and dynamic truncation30-39. verify42-68 accepts6-8 digits, rejects invalid/empty decoded key, evaluates all configured offset windows60-65 with constant-time comparisons and accumulated match. Random material generation70-73 is source only; nothing was generated or persisted. setting75-90 falls back when framework/config missing; base32 encode92-110 and strict alphabet/padding decode112-145 convert complete bytes. Provisioning URI147-159 percent-encodes issuer/account and configured algorithm/digits/period. Config bounds, clock/replay/real-factor behavior and interoperability were not tested; no shared key or URI values are copied.",
+      "runtime_status": "NOT_RUN"
+    },
+    {
+      "path": "backend/app/Modules/IAM/Services/WebAuthnService.php",
+      "sha256": "05c915883b993858020c8360652baa780f90b103d2816668c492c20f2b6be982",
+      "bytes": 5688,
+      "lines": 160,
+      "source_semantic_status": "FULL_SEMANTIC_COMPLETE",
+      "qualified_full": true,
+      "proof_records": [
+        {
+          "artifact": "docs/testing/evidence/R26_20261225_feeb236f/inventory/data/source-files.json",
+          "artifact_sha256": "f17e382989e728202301480b502d699f0a229ba3f9c7b7c98399cd27f9e5d068",
+          "json_pointer": "/reading_provenance/full_semantic_complete_sources/157",
+          "reviewer": "data-business-inventory",
+          "observed_line_ranges": [
+            [
+              1,
+              80
+            ],
+            [
+              81,
+              160
+            ]
+          ],
+          "specific_note": "Personally read1-80/81-160. Registration21-46 and assertion51-66 create code-declared random challenges and cache them per user/ceremony with configured TTL, return RP/algorithm/verification options; no ceremony was run. Client-data entrypoints71-82 call private verifier87-118: read current challenge89-94, strict URL-safe base64 decode96 and JSON shape99-101, exact type/challenge/origin/crossOrigin checks103-112, then separate cache forget115. get/forget are separate source operations, not proven atomic single-use/concurrency. RP hash method123-132 requires minimum37 bytes and compares first32 to configured RP hash; COSE assertion-signature verification is explicitly delegated10-14, not performed here. Encoding134-149 rejects foreign alphabet/strict decode failure; scoped cache key151-154 and ValidationException156-159 are source only. Client-data input bound/credential binding/signature/counter/cache/race/runtime remain UNVERIFIED; no challenge, key or private values enter evidence."
+        }
+      ],
+      "reviewer": "data-business-inventory",
+      "review_mode": "CONTINUOUS_PERSONAL_RAW_FULL",
+      "raw_literal_full_observed": true,
+      "semantic_full_observed": true,
+      "observed_ranges": [
+        [
+          1,
+          80
+        ],
+        [
+          81,
+          160
+        ]
+      ],
+      "source_output_pruned": false,
+      "logic_not_observed": [],
+      "human_semantic_note": "Personally read1-80/81-160. Registration21-46 and assertion51-66 create code-declared random challenges and cache them per user/ceremony with configured TTL, return RP/algorithm/verification options; no ceremony was run. Client-data entrypoints71-82 call private verifier87-118: read current challenge89-94, strict URL-safe base64 decode96 and JSON shape99-101, exact type/challenge/origin/crossOrigin checks103-112, then separate cache forget115. get/forget are separate source operations, not proven atomic single-use/concurrency. RP hash method123-132 requires minimum37 bytes and compares first32 to configured RP hash; COSE assertion-signature verification is explicitly delegated10-14, not performed here. Encoding134-149 rejects foreign alphabet/strict decode failure; scoped cache key151-154 and ValidationException156-159 are source only. Client-data input bound/credential binding/signature/counter/cache/race/runtime remain UNVERIFIED; no challenge, key or private values enter evidence.",
+      "runtime_status": "NOT_RUN"
+    }
+  ],
+  "source_count": 25,
+  "source_lines": 1295,
+  "continuous_unpruned_observed_batches": 30,
+  "not_a_generic_whole_IAM_or_CORE_full_claim": true,
+  "runtime_status": "NOT_RUN",
+  "database_http_browser_artisan_application_tests_gates_executed": false,
+  "all_model_caller_chains_closed": false,
+  "api_case_core_migration_unit_denominator_increment": 0
+}

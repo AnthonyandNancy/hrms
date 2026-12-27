@@ -1,0 +1,1479 @@
+{
+  "capturedAt": "2026-12-26T06:41:45.746Z",
+  "authUser": "demo.admin",
+  "pathsCount": 113,
+  "statusCounts": {
+    "200": 99,
+    "403": 1,
+    "422": 13
+  },
+  "rows": [
+    {
+      "path": "/v1/access-review",
+      "status": 200,
+      "code": "OK",
+      "requestId": null,
+      "ms": 99,
+      "shape": {
+        "type": "object",
+        "keyCount": 3,
+        "arrKey": null,
+        "arrLen": null
+      }
+    },
+    {
+      "path": "/v1/audit/events",
+      "status": 200,
+      "code": "OK",
+      "requestId": null,
+      "ms": 110,
+      "shape": {
+        "type": "object",
+        "keyCount": 4,
+        "arrKey": "items",
+        "arrLen": 4
+      }
+    },
+    {
+      "path": "/v1/auth/csrf",
+      "status": 200,
+      "code": "OK",
+      "requestId": null,
+      "ms": 74,
+      "shape": {
+        "type": "object",
+        "keyCount": 1,
+        "arrKey": null,
+        "arrLen": null
+      }
+    },
+    {
+      "path": "/v1/auth/events",
+      "status": 200,
+      "code": "OK",
+      "requestId": null,
+      "ms": 122,
+      "shape": {
+        "type": "object",
+        "keyCount": 4,
+        "arrKey": "items",
+        "arrLen": 4
+      }
+    },
+    {
+      "path": "/v1/auth/mfa/status",
+      "status": 200,
+      "code": "OK",
+      "requestId": null,
+      "ms": 151,
+      "shape": {
+        "type": "object",
+        "keyCount": 3,
+        "arrKey": null,
+        "arrLen": null
+      }
+    },
+    {
+      "path": "/v1/auth/sessions",
+      "status": 200,
+      "code": "OK",
+      "requestId": null,
+      "ms": 139,
+      "shape": {
+        "type": "object",
+        "keyCount": 1,
+        "arrKey": "items",
+        "arrLen": 1
+      }
+    },
+    {
+      "path": "/v1/benefits/enrollments",
+      "status": 200,
+      "code": "OK",
+      "requestId": null,
+      "ms": 231,
+      "shape": {
+        "type": "object",
+        "keyCount": 10,
+        "arrKey": "items",
+        "arrLen": 0
+      }
+    },
+    {
+      "path": "/v1/benefits/plans",
+      "status": 200,
+      "code": "OK",
+      "requestId": null,
+      "ms": 230,
+      "shape": {
+        "type": "object",
+        "keyCount": 10,
+        "arrKey": "items",
+        "arrLen": 0
+      }
+    },
+    {
+      "path": "/v1/benefits/references/plans",
+      "status": 200,
+      "code": "OK",
+      "requestId": null,
+      "ms": 164,
+      "shape": {
+        "type": "object",
+        "keyCount": 5,
+        "arrKey": "items",
+        "arrLen": 0
+      }
+    },
+    {
+      "path": "/v1/benefits/transactions",
+      "status": 200,
+      "code": "OK",
+      "requestId": null,
+      "ms": 213,
+      "shape": {
+        "type": "object",
+        "keyCount": 10,
+        "arrKey": "items",
+        "arrLen": 0
+      }
+    },
+    {
+      "path": "/v1/capabilities",
+      "status": 200,
+      "code": "OK",
+      "requestId": null,
+      "ms": 254,
+      "shape": {
+        "type": "object",
+        "keyCount": 3,
+        "arrKey": null,
+        "arrLen": null
+      }
+    },
+    {
+      "path": "/v1/cases",
+      "status": 200,
+      "code": "OK",
+      "requestId": null,
+      "ms": 196,
+      "shape": {
+        "type": "object",
+        "keyCount": 4,
+        "arrKey": "items",
+        "arrLen": 0
+      }
+    },
+    {
+      "path": "/v1/departments",
+      "status": 200,
+      "code": "OK",
+      "requestId": null,
+      "ms": 233,
+      "shape": {
+        "type": "object",
+        "keyCount": 4,
+        "arrKey": "items",
+        "arrLen": 8
+      }
+    },
+    {
+      "path": "/v1/departments/staffing",
+      "status": 200,
+      "code": "OK",
+      "requestId": null,
+      "ms": 226,
+      "shape": {
+        "type": "object",
+        "keyCount": 4,
+        "arrKey": "items",
+        "arrLen": 8
+      }
+    },
+    {
+      "path": "/v1/employee-imports",
+      "status": 200,
+      "code": "OK",
+      "requestId": null,
+      "ms": 187,
+      "shape": {
+        "type": "object",
+        "keyCount": 4,
+        "arrKey": "items",
+        "arrLen": 0
+      }
+    },
+    {
+      "path": "/v1/employees",
+      "status": 200,
+      "code": "OK",
+      "requestId": null,
+      "ms": 298,
+      "shape": {
+        "type": "object",
+        "keyCount": 4,
+        "arrKey": "items",
+        "arrLen": 18
+      }
+    },
+    {
+      "path": "/v1/employments/contracts",
+      "status": 200,
+      "code": "OK",
+      "requestId": null,
+      "ms": 203,
+      "shape": {
+        "type": "object",
+        "keyCount": 10,
+        "arrKey": "items",
+        "arrLen": 0
+      }
+    },
+    {
+      "path": "/v1/employments/contracts/expiring",
+      "status": 200,
+      "code": "OK",
+      "requestId": null,
+      "ms": 182,
+      "shape": {
+        "type": "object",
+        "keyCount": 4,
+        "arrKey": "items",
+        "arrLen": 0
+      }
+    },
+    {
+      "path": "/v1/engagement/notices",
+      "status": 200,
+      "code": "OK",
+      "requestId": null,
+      "ms": 193,
+      "shape": {
+        "type": "object",
+        "keyCount": 4,
+        "arrKey": "items",
+        "arrLen": 0
+      }
+    },
+    {
+      "path": "/v1/engagement/notices/archive",
+      "status": 200,
+      "code": "OK",
+      "requestId": null,
+      "ms": 185,
+      "shape": {
+        "type": "object",
+        "keyCount": 10,
+        "arrKey": "items",
+        "arrLen": 0
+      }
+    },
+    {
+      "path": "/v1/engagement/notifications",
+      "status": 200,
+      "code": "OK",
+      "requestId": null,
+      "ms": 206,
+      "shape": {
+        "type": "array",
+        "len": 0
+      }
+    },
+    {
+      "path": "/v1/health",
+      "status": 200,
+      "code": "OK",
+      "requestId": null,
+      "ms": 197,
+      "shape": {
+        "type": "object",
+        "keyCount": 4,
+        "arrKey": null,
+        "arrLen": null
+      }
+    },
+    {
+      "path": "/v1/health/live",
+      "status": 200,
+      "code": "OK",
+      "requestId": null,
+      "ms": 144,
+      "shape": {
+        "type": "object",
+        "keyCount": 3,
+        "arrKey": null,
+        "arrLen": null
+      }
+    },
+    {
+      "path": "/v1/health/ready",
+      "status": 200,
+      "code": "OK",
+      "requestId": null,
+      "ms": 172,
+      "shape": {
+        "type": "object",
+        "keyCount": 5,
+        "arrKey": null,
+        "arrLen": null
+      }
+    },
+    {
+      "path": "/v1/imports/jobs",
+      "status": 200,
+      "code": "OK",
+      "requestId": null,
+      "ms": 343,
+      "shape": {
+        "type": "object",
+        "keyCount": 4,
+        "arrKey": "items",
+        "arrLen": 0
+      }
+    },
+    {
+      "path": "/v1/imports/types",
+      "status": 200,
+      "code": "OK",
+      "requestId": null,
+      "ms": 319,
+      "shape": {
+        "type": "object",
+        "keyCount": 1,
+        "arrKey": "items",
+        "arrLen": 9
+      }
+    },
+    {
+      "path": "/v1/lifecycle/cases",
+      "status": 200,
+      "code": "OK",
+      "requestId": null,
+      "ms": 241,
+      "shape": {
+        "type": "object",
+        "keyCount": 7,
+        "arrKey": "items",
+        "arrLen": 1
+      }
+    },
+    {
+      "path": "/v1/lifecycle/secondments",
+      "status": 200,
+      "code": "OK",
+      "requestId": null,
+      "ms": 270,
+      "shape": {
+        "type": "object",
+        "keyCount": 10,
+        "arrKey": "items",
+        "arrLen": 0
+      }
+    },
+    {
+      "path": "/v1/me",
+      "status": 200,
+      "code": "OK",
+      "requestId": null,
+      "ms": 235,
+      "shape": {
+        "type": "object",
+        "keyCount": 11,
+        "arrKey": null,
+        "arrLen": null
+      }
+    },
+    {
+      "path": "/v1/me/capabilities",
+      "status": 200,
+      "code": "OK",
+      "requestId": null,
+      "ms": 839,
+      "shape": {
+        "type": "object",
+        "keyCount": 7,
+        "arrKey": null,
+        "arrLen": null
+      }
+    },
+    {
+      "path": "/v1/me/permissions",
+      "status": 200,
+      "code": "OK",
+      "requestId": null,
+      "ms": 1375,
+      "shape": {
+        "type": "object",
+        "keyCount": 16,
+        "arrKey": null,
+        "arrLen": null
+      }
+    },
+    {
+      "path": "/v1/me/workspace",
+      "status": 200,
+      "code": "OK",
+      "requestId": null,
+      "ms": 859,
+      "shape": {
+        "type": "object",
+        "keyCount": 6,
+        "arrKey": null,
+        "arrLen": null
+      }
+    },
+    {
+      "path": "/v1/meta",
+      "status": 200,
+      "code": "OK",
+      "requestId": null,
+      "ms": 77,
+      "shape": {
+        "type": "object",
+        "keyCount": 8,
+        "arrKey": null,
+        "arrLen": null
+      }
+    },
+    {
+      "path": "/v1/notifications/deliveries",
+      "status": 200,
+      "code": "OK",
+      "requestId": null,
+      "ms": 88,
+      "shape": {
+        "type": "object",
+        "keyCount": 10,
+        "arrKey": "items",
+        "arrLen": 0
+      }
+    },
+    {
+      "path": "/v1/org-units/tree",
+      "status": 200,
+      "code": "OK",
+      "requestId": null,
+      "ms": 158,
+      "shape": {
+        "type": "object",
+        "keyCount": 4,
+        "arrKey": "items",
+        "arrLen": 8
+      }
+    },
+    {
+      "path": "/v1/pages/catalog",
+      "status": 200,
+      "code": "OK",
+      "requestId": null,
+      "ms": 760,
+      "shape": {
+        "type": "object",
+        "keyCount": 7,
+        "arrKey": null,
+        "arrLen": null
+      }
+    },
+    {
+      "path": "/v1/payroll/adjustments",
+      "status": 200,
+      "code": "OK",
+      "requestId": null,
+      "ms": 626,
+      "shape": {
+        "type": "object",
+        "keyCount": 10,
+        "arrKey": "items",
+        "arrLen": 0
+      }
+    },
+    {
+      "path": "/v1/payroll/employee-plans",
+      "status": 200,
+      "code": "OK",
+      "requestId": null,
+      "ms": 662,
+      "shape": {
+        "type": "object",
+        "keyCount": 10,
+        "arrKey": "items",
+        "arrLen": 0
+      }
+    },
+    {
+      "path": "/v1/payroll/items",
+      "status": 200,
+      "code": "OK",
+      "requestId": null,
+      "ms": 625,
+      "shape": {
+        "type": "object",
+        "keyCount": 4,
+        "arrKey": "items",
+        "arrLen": 0
+      }
+    },
+    {
+      "path": "/v1/payroll/management/payslips",
+      "status": 403,
+      "code": "FORBIDDEN",
+      "requestId": "01MARHAYSQTBP1J936CVNRZGQ5",
+      "ms": 571,
+      "shape": {
+        "type": "object",
+        "keyCount": 3,
+        "arrKey": null,
+        "arrLen": null
+      }
+    },
+    {
+      "path": "/v1/payroll/payslips",
+      "status": 200,
+      "code": "OK",
+      "requestId": null,
+      "ms": 147,
+      "shape": {
+        "type": "object",
+        "keyCount": 4,
+        "arrKey": "items",
+        "arrLen": 0
+      }
+    },
+    {
+      "path": "/v1/payroll/reports/summary",
+      "status": 200,
+      "code": "OK",
+      "requestId": null,
+      "ms": 138,
+      "shape": {
+        "type": "object",
+        "keyCount": 7,
+        "arrKey": "items",
+        "arrLen": 0
+      }
+    },
+    {
+      "path": "/v1/payroll/rules",
+      "status": 422,
+      "code": "VALIDATION_FAILED",
+      "requestId": "01MARHAYVB8S5BKF6F73VP7TJH",
+      "ms": 134,
+      "shape": {
+        "type": "object",
+        "keyCount": 1,
+        "arrKey": null,
+        "arrLen": null
+      }
+    },
+    {
+      "path": "/v1/payroll/runs",
+      "status": 200,
+      "code": "OK",
+      "requestId": null,
+      "ms": 133,
+      "shape": {
+        "type": "object",
+        "keyCount": 4,
+        "arrKey": "items",
+        "arrLen": 0
+      }
+    },
+    {
+      "path": "/v1/payroll/schemes",
+      "status": 200,
+      "code": "OK",
+      "requestId": null,
+      "ms": 126,
+      "shape": {
+        "type": "object",
+        "keyCount": 4,
+        "arrKey": "items",
+        "arrLen": 0
+      }
+    },
+    {
+      "path": "/v1/payroll/statutory-parameters",
+      "status": 200,
+      "code": "OK",
+      "requestId": null,
+      "ms": 93,
+      "shape": {
+        "type": "object",
+        "keyCount": 4,
+        "arrKey": "items",
+        "arrLen": 9
+      }
+    },
+    {
+      "path": "/v1/performance/bonus-mappings",
+      "status": 200,
+      "code": "OK",
+      "requestId": null,
+      "ms": 138,
+      "shape": {
+        "type": "object",
+        "keyCount": 4,
+        "arrKey": "items",
+        "arrLen": 0
+      }
+    },
+    {
+      "path": "/v1/performance/calibration",
+      "status": 200,
+      "code": "OK",
+      "requestId": null,
+      "ms": 100,
+      "shape": {
+        "type": "object",
+        "keyCount": 10,
+        "arrKey": "items",
+        "arrLen": 0
+      }
+    },
+    {
+      "path": "/v1/performance/cycles",
+      "status": 200,
+      "code": "OK",
+      "requestId": null,
+      "ms": 120,
+      "shape": {
+        "type": "object",
+        "keyCount": 4,
+        "arrKey": "items",
+        "arrLen": 0
+      }
+    },
+    {
+      "path": "/v1/performance/feedback",
+      "status": 200,
+      "code": "OK",
+      "requestId": null,
+      "ms": 136,
+      "shape": {
+        "type": "object",
+        "keyCount": 10,
+        "arrKey": "items",
+        "arrLen": 0
+      }
+    },
+    {
+      "path": "/v1/performance/goals",
+      "status": 200,
+      "code": "OK",
+      "requestId": null,
+      "ms": 105,
+      "shape": {
+        "type": "object",
+        "keyCount": 10,
+        "arrKey": "items",
+        "arrLen": 0
+      }
+    },
+    {
+      "path": "/v1/performance/indicators",
+      "status": 200,
+      "code": "OK",
+      "requestId": null,
+      "ms": 115,
+      "shape": {
+        "type": "object",
+        "keyCount": 10,
+        "arrKey": "items",
+        "arrLen": 0
+      }
+    },
+    {
+      "path": "/v1/performance/reports",
+      "status": 200,
+      "code": "OK",
+      "requestId": null,
+      "ms": 154,
+      "shape": {
+        "type": "object",
+        "keyCount": 10,
+        "arrKey": "items",
+        "arrLen": 0
+      }
+    },
+    {
+      "path": "/v1/performance/results",
+      "status": 200,
+      "code": "OK",
+      "requestId": null,
+      "ms": 97,
+      "shape": {
+        "type": "object",
+        "keyCount": 12,
+        "arrKey": "items",
+        "arrLen": 0
+      }
+    },
+    {
+      "path": "/v1/performance/reviews",
+      "status": 200,
+      "code": "OK",
+      "requestId": null,
+      "ms": 108,
+      "shape": {
+        "type": "object",
+        "keyCount": 4,
+        "arrKey": "items",
+        "arrLen": 0
+      }
+    },
+    {
+      "path": "/v1/platform/features",
+      "status": 200,
+      "code": "OK",
+      "requestId": null,
+      "ms": 81,
+      "shape": {
+        "type": "object",
+        "keyCount": 1,
+        "arrKey": "items",
+        "arrLen": 5
+      }
+    },
+    {
+      "path": "/v1/positions",
+      "status": 200,
+      "code": "OK",
+      "requestId": null,
+      "ms": 112,
+      "shape": {
+        "type": "object",
+        "keyCount": 6,
+        "arrKey": "items",
+        "arrLen": 0
+      }
+    },
+    {
+      "path": "/v1/positions/grades",
+      "status": 200,
+      "code": "OK",
+      "requestId": null,
+      "ms": 97,
+      "shape": {
+        "type": "object",
+        "keyCount": 10,
+        "arrKey": "items",
+        "arrLen": 0
+      }
+    },
+    {
+      "path": "/v1/recruitment/board",
+      "status": 200,
+      "code": "OK",
+      "requestId": null,
+      "ms": 89,
+      "shape": {
+        "type": "object",
+        "keyCount": 10,
+        "arrKey": "items",
+        "arrLen": 0
+      }
+    },
+    {
+      "path": "/v1/recruitment/budget",
+      "status": 200,
+      "code": "OK",
+      "requestId": null,
+      "ms": 59,
+      "shape": {
+        "type": "object",
+        "keyCount": 10,
+        "arrKey": "items",
+        "arrLen": 0
+      }
+    },
+    {
+      "path": "/v1/recruitment/candidates",
+      "status": 200,
+      "code": "OK",
+      "requestId": null,
+      "ms": 98,
+      "shape": {
+        "type": "object",
+        "keyCount": 10,
+        "arrKey": "items",
+        "arrLen": 0
+      }
+    },
+    {
+      "path": "/v1/recruitment/offers",
+      "status": 200,
+      "code": "OK",
+      "requestId": null,
+      "ms": 85,
+      "shape": {
+        "type": "object",
+        "keyCount": 4,
+        "arrKey": "items",
+        "arrLen": 0
+      }
+    },
+    {
+      "path": "/v1/recruitment/reports",
+      "status": 200,
+      "code": "OK",
+      "requestId": null,
+      "ms": 84,
+      "shape": {
+        "type": "object",
+        "keyCount": 10,
+        "arrKey": "items",
+        "arrLen": 0
+      }
+    },
+    {
+      "path": "/v1/recruitment/requisitions",
+      "status": 200,
+      "code": "OK",
+      "requestId": null,
+      "ms": 75,
+      "shape": {
+        "type": "object",
+        "keyCount": 4,
+        "arrKey": "items",
+        "arrLen": 0
+      }
+    },
+    {
+      "path": "/v1/reporting/dashboard",
+      "status": 200,
+      "code": "OK",
+      "requestId": null,
+      "ms": 342,
+      "shape": {
+        "type": "object",
+        "keyCount": 8,
+        "arrKey": null,
+        "arrLen": null
+      }
+    },
+    {
+      "path": "/v1/reporting/definitions",
+      "status": 200,
+      "code": "OK",
+      "requestId": null,
+      "ms": 236,
+      "shape": {
+        "type": "object",
+        "keyCount": 10,
+        "arrKey": "items",
+        "arrLen": 7
+      }
+    },
+    {
+      "path": "/v1/reporting/subscriptions",
+      "status": 200,
+      "code": "OK",
+      "requestId": null,
+      "ms": 77,
+      "shape": {
+        "type": "object",
+        "keyCount": 10,
+        "arrKey": "items",
+        "arrLen": 0
+      }
+    },
+    {
+      "path": "/v1/roles",
+      "status": 200,
+      "code": "OK",
+      "requestId": null,
+      "ms": 97,
+      "shape": {
+        "type": "object",
+        "keyCount": 1,
+        "arrKey": null,
+        "arrLen": null
+      }
+    },
+    {
+      "path": "/v1/system/data-scopes",
+      "status": 200,
+      "code": "OK",
+      "requestId": null,
+      "ms": 76,
+      "shape": {
+        "type": "object",
+        "keyCount": 10,
+        "arrKey": "items",
+        "arrLen": 7
+      }
+    },
+    {
+      "path": "/v1/system/dictionaries",
+      "status": 200,
+      "code": "OK",
+      "requestId": null,
+      "ms": 104,
+      "shape": {
+        "type": "object",
+        "keyCount": 10,
+        "arrKey": "items",
+        "arrLen": 0
+      }
+    },
+    {
+      "path": "/v1/system/field-policies",
+      "status": 200,
+      "code": "OK",
+      "requestId": null,
+      "ms": 83,
+      "shape": {
+        "type": "object",
+        "keyCount": 10,
+        "arrKey": "items",
+        "arrLen": 20
+      }
+    },
+    {
+      "path": "/v1/system/menus",
+      "status": 200,
+      "code": "OK",
+      "requestId": null,
+      "ms": 95,
+      "shape": {
+        "type": "object",
+        "keyCount": 12,
+        "arrKey": "items",
+        "arrLen": 20
+      }
+    },
+    {
+      "path": "/v1/system/pages",
+      "status": 200,
+      "code": "OK",
+      "requestId": null,
+      "ms": 140,
+      "shape": {
+        "type": "object",
+        "keyCount": 14,
+        "arrKey": "items",
+        "arrLen": 20
+      }
+    },
+    {
+      "path": "/v1/system/parameters",
+      "status": 200,
+      "code": "OK",
+      "requestId": null,
+      "ms": 74,
+      "shape": {
+        "type": "object",
+        "keyCount": 10,
+        "arrKey": "items",
+        "arrLen": 0
+      }
+    },
+    {
+      "path": "/v1/system/permissions",
+      "status": 200,
+      "code": "OK",
+      "requestId": null,
+      "ms": 132,
+      "shape": {
+        "type": "object",
+        "keyCount": 13,
+        "arrKey": "items",
+        "arrLen": 20
+      }
+    },
+    {
+      "path": "/v1/system/registered-resources",
+      "status": 200,
+      "code": "OK",
+      "requestId": null,
+      "ms": 87,
+      "shape": {
+        "type": "object",
+        "keyCount": 6,
+        "arrKey": "items",
+        "arrLen": 38
+      }
+    },
+    {
+      "path": "/v1/tasks/my",
+      "status": 200,
+      "code": "OK",
+      "requestId": null,
+      "ms": 132,
+      "shape": {
+        "type": "object",
+        "keyCount": 4,
+        "arrKey": "items",
+        "arrLen": 0
+      }
+    },
+    {
+      "path": "/v1/time/attendance",
+      "status": 422,
+      "code": "VALIDATION_FAILED",
+      "requestId": "01MARHAZBR237VXZZ1ZB9BZC84",
+      "ms": 113,
+      "shape": {
+        "type": "object",
+        "keyCount": 1,
+        "arrKey": null,
+        "arrLen": null
+      }
+    },
+    {
+      "path": "/v1/time/attendance/closings",
+      "status": 200,
+      "code": "OK",
+      "requestId": null,
+      "ms": 98,
+      "shape": {
+        "type": "object",
+        "keyCount": 10,
+        "arrKey": "items",
+        "arrLen": 0
+      }
+    },
+    {
+      "path": "/v1/time/attendance/devices",
+      "status": 200,
+      "code": "OK",
+      "requestId": null,
+      "ms": 72,
+      "shape": {
+        "type": "object",
+        "keyCount": 10,
+        "arrKey": "items",
+        "arrLen": 0
+      }
+    },
+    {
+      "path": "/v1/time/attendance/records",
+      "status": 422,
+      "code": "VALIDATION_FAILED",
+      "requestId": "01MARHAZD5N794PMES9DJZBV0G",
+      "ms": 94,
+      "shape": {
+        "type": "object",
+        "keyCount": 1,
+        "arrKey": null,
+        "arrLen": null
+      }
+    },
+    {
+      "path": "/v1/time/attendance/rules",
+      "status": 200,
+      "code": "OK",
+      "requestId": null,
+      "ms": 77,
+      "shape": {
+        "type": "object",
+        "keyCount": 10,
+        "arrKey": "items",
+        "arrLen": 0
+      }
+    },
+    {
+      "path": "/v1/time/calendars",
+      "status": 422,
+      "code": "VALIDATION_FAILED",
+      "requestId": "01MARHAZDE9C28Y821FFP8TEVR",
+      "ms": 77,
+      "shape": {
+        "type": "object",
+        "keyCount": 1,
+        "arrKey": null,
+        "arrLen": null
+      }
+    },
+    {
+      "path": "/v1/time/leave/balances",
+      "status": 422,
+      "code": "VALIDATION_FAILED",
+      "requestId": "01MARHAZE1R0REPQNYABS7KGH6",
+      "ms": 83,
+      "shape": {
+        "type": "object",
+        "keyCount": 2,
+        "arrKey": null,
+        "arrLen": null
+      }
+    },
+    {
+      "path": "/v1/time/leave/ledger",
+      "status": 422,
+      "code": "VALIDATION_FAILED",
+      "requestId": "01MARHAZEHN07TEDVZJXEBEH9S",
+      "ms": 81,
+      "shape": {
+        "type": "object",
+        "keyCount": 2,
+        "arrKey": null,
+        "arrLen": null
+      }
+    },
+    {
+      "path": "/v1/time/leave/policies",
+      "status": 200,
+      "code": "OK",
+      "requestId": null,
+      "ms": 101,
+      "shape": {
+        "type": "object",
+        "keyCount": 4,
+        "arrKey": "items",
+        "arrLen": 3
+      }
+    },
+    {
+      "path": "/v1/time/leave/reports/summary",
+      "status": 422,
+      "code": "VALIDATION_FAILED",
+      "requestId": "01MARHAZEYQ7QRHPWQ6X5GTYX9",
+      "ms": 83,
+      "shape": {
+        "type": "object",
+        "keyCount": 1,
+        "arrKey": null,
+        "arrLen": null
+      }
+    },
+    {
+      "path": "/v1/time/leave/requests",
+      "status": 200,
+      "code": "OK",
+      "requestId": null,
+      "ms": 82,
+      "shape": {
+        "type": "object",
+        "keyCount": 4,
+        "arrKey": "items",
+        "arrLen": 0
+      }
+    },
+    {
+      "path": "/v1/time/leave/types",
+      "status": 200,
+      "code": "OK",
+      "requestId": null,
+      "ms": 91,
+      "shape": {
+        "type": "object",
+        "keyCount": 4,
+        "arrKey": "items",
+        "arrLen": 3
+      }
+    },
+    {
+      "path": "/v1/time/overtime/policies",
+      "status": 200,
+      "code": "OK",
+      "requestId": null,
+      "ms": 89,
+      "shape": {
+        "type": "object",
+        "keyCount": 5,
+        "arrKey": "items",
+        "arrLen": 0
+      }
+    },
+    {
+      "path": "/v1/time/overtime/records",
+      "status": 200,
+      "code": "OK",
+      "requestId": null,
+      "ms": 96,
+      "shape": {
+        "type": "object",
+        "keyCount": 4,
+        "arrKey": "items",
+        "arrLen": 0
+      }
+    },
+    {
+      "path": "/v1/time/overtime/requests",
+      "status": 422,
+      "code": "VALIDATION_FAILED",
+      "requestId": "01MARHAZH1G6ZKWJT1BWWF2A81",
+      "ms": 93,
+      "shape": {
+        "type": "object",
+        "keyCount": 2,
+        "arrKey": null,
+        "arrLen": null
+      }
+    },
+    {
+      "path": "/v1/time/overtime/settlements",
+      "status": 422,
+      "code": "VALIDATION_FAILED",
+      "requestId": "01MARHAZGM8A67PPXB96YBQEES",
+      "ms": 74,
+      "shape": {
+        "type": "object",
+        "keyCount": 2,
+        "arrKey": null,
+        "arrLen": null
+      }
+    },
+    {
+      "path": "/v1/time/overtime/timeoff-balances",
+      "status": 422,
+      "code": "VALIDATION_FAILED",
+      "requestId": "01MARHAZHKHEXGPQSADC3GWAWX",
+      "ms": 87,
+      "shape": {
+        "type": "object",
+        "keyCount": 2,
+        "arrKey": null,
+        "arrLen": null
+      }
+    },
+    {
+      "path": "/v1/time/punches",
+      "status": 422,
+      "code": "VALIDATION_FAILED",
+      "requestId": "01MARHAZHPNSWBA7V8Q2F5NS0F",
+      "ms": 86,
+      "shape": {
+        "type": "object",
+        "keyCount": 1,
+        "arrKey": null,
+        "arrLen": null
+      }
+    },
+    {
+      "path": "/v1/time/shift-schedules",
+      "status": 200,
+      "code": "OK",
+      "requestId": null,
+      "ms": 78,
+      "shape": {
+        "type": "object",
+        "keyCount": 10,
+        "arrKey": "items",
+        "arrLen": 0
+      }
+    },
+    {
+      "path": "/v1/time/shifts",
+      "status": 200,
+      "code": "OK",
+      "requestId": null,
+      "ms": 64,
+      "shape": {
+        "type": "object",
+        "keyCount": 2,
+        "arrKey": "items",
+        "arrLen": 1
+      }
+    },
+    {
+      "path": "/v1/training/checkins",
+      "status": 200,
+      "code": "OK",
+      "requestId": null,
+      "ms": 65,
+      "shape": {
+        "type": "object",
+        "keyCount": 10,
+        "arrKey": "items",
+        "arrLen": 0
+      }
+    },
+    {
+      "path": "/v1/training/courses",
+      "status": 200,
+      "code": "OK",
+      "requestId": null,
+      "ms": 76,
+      "shape": {
+        "type": "object",
+        "keyCount": 10,
+        "arrKey": "items",
+        "arrLen": 0
+      }
+    },
+    {
+      "path": "/v1/training/enrollments",
+      "status": 200,
+      "code": "OK",
+      "requestId": null,
+      "ms": 68,
+      "shape": {
+        "type": "object",
+        "keyCount": 10,
+        "arrKey": "items",
+        "arrLen": 0
+      }
+    },
+    {
+      "path": "/v1/training/exams",
+      "status": 200,
+      "code": "OK",
+      "requestId": null,
+      "ms": 58,
+      "shape": {
+        "type": "object",
+        "keyCount": 10,
+        "arrKey": "items",
+        "arrLen": 0
+      }
+    },
+    {
+      "path": "/v1/training/feedback",
+      "status": 200,
+      "code": "OK",
+      "requestId": null,
+      "ms": 53,
+      "shape": {
+        "type": "object",
+        "keyCount": 10,
+        "arrKey": "items",
+        "arrLen": 0
+      }
+    },
+    {
+      "path": "/v1/training/plans",
+      "status": 200,
+      "code": "OK",
+      "requestId": null,
+      "ms": 49,
+      "shape": {
+        "type": "object",
+        "keyCount": 10,
+        "arrKey": "items",
+        "arrLen": 0
+      }
+    },
+    {
+      "path": "/v1/training/programs",
+      "status": 200,
+      "code": "OK",
+      "requestId": null,
+      "ms": 76,
+      "shape": {
+        "type": "object",
+        "keyCount": 10,
+        "arrKey": "items",
+        "arrLen": 1
+      }
+    },
+    {
+      "path": "/v1/training/records",
+      "status": 200,
+      "code": "OK",
+      "requestId": null,
+      "ms": 73,
+      "shape": {
+        "type": "object",
+        "keyCount": 10,
+        "arrKey": "items",
+        "arrLen": 0
+      }
+    },
+    {
+      "path": "/v1/training/report",
+      "status": 200,
+      "code": "OK",
+      "requestId": null,
+      "ms": 67,
+      "shape": {
+        "type": "object",
+        "keyCount": 10,
+        "arrKey": "items",
+        "arrLen": 0
+      }
+    },
+    {
+      "path": "/v1/training/reports",
+      "status": 200,
+      "code": "OK",
+      "requestId": null,
+      "ms": 56,
+      "shape": {
+        "type": "object",
+        "keyCount": 10,
+        "arrKey": "items",
+        "arrLen": 0
+      }
+    },
+    {
+      "path": "/v1/training/sessions",
+      "status": 200,
+      "code": "OK",
+      "requestId": null,
+      "ms": 51,
+      "shape": {
+        "type": "object",
+        "keyCount": 10,
+        "arrKey": "items",
+        "arrLen": 0
+      }
+    },
+    {
+      "path": "/v1/travel/expenses",
+      "status": 200,
+      "code": "OK",
+      "requestId": null,
+      "ms": 96,
+      "shape": {
+        "type": "object",
+        "keyCount": 10,
+        "arrKey": "items",
+        "arrLen": 0
+      }
+    },
+    {
+      "path": "/v1/travel/policies",
+      "status": 200,
+      "code": "OK",
+      "requestId": null,
+      "ms": 88,
+      "shape": {
+        "type": "object",
+        "keyCount": 10,
+        "arrKey": "items",
+        "arrLen": 0
+      }
+    },
+    {
+      "path": "/v1/travel/reports/summary",
+      "status": 422,
+      "code": "VALIDATION_FAILED",
+      "requestId": "01MARHAZNXJK5AN6ZNVJE96TFB",
+      "ms": 83,
+      "shape": {
+        "type": "object",
+        "keyCount": 1,
+        "arrKey": null,
+        "arrLen": null
+      }
+    },
+    {
+      "path": "/v1/travel/requests",
+      "status": 422,
+      "code": "VALIDATION_FAILED",
+      "requestId": "01MARHAZP0WGFS3MFRRK1XA7T5",
+      "ms": 58,
+      "shape": {
+        "type": "object",
+        "keyCount": 2,
+        "arrKey": null,
+        "arrLen": null
+      }
+    },
+    {
+      "path": "/v1/users",
+      "status": 200,
+      "code": "OK",
+      "requestId": null,
+      "ms": 95,
+      "shape": {
+        "type": "object",
+        "keyCount": 4,
+        "arrKey": "items",
+        "arrLen": 7
+      }
+    }
+  ]
+}

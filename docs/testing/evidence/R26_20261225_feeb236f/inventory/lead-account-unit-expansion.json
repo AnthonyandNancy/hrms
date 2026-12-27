@@ -1,0 +1,354 @@
+{
+  "schema_version": 1,
+  "purpose": "DECLARATIVE_SOURCE_UNIT_SPLIT_INPUT_NOT_RUNTIME_EVIDENCE",
+  "reviewer": "lead",
+  "revisions": {
+    "4": [
+      "移动端主导航按钮",
+      "按钮开关与aria-expanded一致，遮罩关闭另ID"
+    ],
+    "5": [
+      "面包屑链接导航",
+      "合法相对目标和current标记，键盘跳转另ID"
+    ],
+    "6": [
+      "激活页签",
+      "合法tab导航，当前tab不重复；关闭/刷新各独立"
+    ],
+    "9": [
+      "打开账户菜单",
+      "仅打开菜单，不触发logout/MFA或业务写"
+    ],
+    "12": [
+      "当前账号资料查询",
+      "实际GET /v1/me只显示当前actor，独立加载/错误/requestID"
+    ],
+    "14": [
+      "确认撤销单个自有会话",
+      "仅本轮临时actor选中ID；current重认证，other重载；他人session独立negative"
+    ],
+    "18": [
+      "MFA停用验证码字段",
+      "独立factor决定6/32和numeric/text；trim/invalidreason/success只临时actor"
+    ],
+    "19": [
+      "MFA敏感材料只读展示",
+      "仅当前临时actor一次可见，绝不保存secret/recovery值；保存/取消另ID"
+    ],
+    "20": [
+      "自有会话列表查询及状态",
+      "实际current/other、device/IP/date/MFA与empty/error/loading；展开/重试另ID"
+    ],
+    "21": [
+      "请求撤销单个会话按钮",
+      "每行只发该行ID；pending禁竞争操作；确认/取消/retry各独立"
+    ],
+    "22": [
+      "当前密码输入字段",
+      "非空trim、masked/default/current autocomplete；bad-current可见；eye另ID，不改种子凭据"
+    ],
+    "23": [
+      "新密码输入字段",
+      "min12/不同于当前/servermax1024，11/12/1024/1025仅临时actor，eye另ID"
+    ],
+    "24": [
+      "确认密码字段",
+      "必填且精确相等，mismatch不请求，eye另ID"
+    ],
+    "26": [
+      "密码表单内取消按钮",
+      "pending禁用，取消无写，下一open重置；native-close/footer-cancel/reauth另ID"
+    ]
+  },
+  "units": [
+    [
+      29,
+      "app",
+      "control",
+      "关闭页签",
+      "非active不导航；active选合法存活tab；最后tab/null安全"
+    ],
+    [
+      30,
+      "app",
+      "control",
+      "刷新当前页签缓存",
+      "仅当前cache epoch失效，不混另一详情实例"
+    ],
+    [
+      31,
+      "app",
+      "control",
+      "移动导航遮罩关闭",
+      "只关闭当前overlay，不触发背景业务"
+    ],
+    [
+      32,
+      "app",
+      "navigation",
+      "侧栏导航后关闭移动菜单",
+      "navigate与toggle分开，实际page grant决定合法路由"
+    ],
+    [
+      33,
+      "app",
+      "navigation",
+      "公告图标导航",
+      "真实RouterLink /notices，不发布/确认，badge query另ID"
+    ],
+    [
+      34,
+      "app",
+      "function",
+      "账户菜单命令分派",
+      "真实logout/mfa两分支，open/leaf/确认/取消独立"
+    ],
+    [
+      35,
+      "app",
+      "control",
+      "MFA菜单项",
+      "仅mfaEnabled时出现，真实login mfa=enroll，不能强开部署"
+    ],
+    [
+      36,
+      "app",
+      "navigation",
+      "失去页面权后的登录链接",
+      "合法/login，不伪造客户端权限"
+    ],
+    [
+      37,
+      "app",
+      "control",
+      "局部加载或chunk错误刷新",
+      "真实reload，错误分支才出现，不掩盖unexpected API"
+    ],
+    [
+      38,
+      "sessions",
+      "control",
+      "展开收起其他自有会话",
+      "准确otherCount/aria-controls/aria-expanded及实际rows"
+    ],
+    [
+      39,
+      "sessions",
+      "control",
+      "会话加载重试",
+      "真实emit retry到loadSessions，不伪造rows"
+    ],
+    [
+      40,
+      "sessions",
+      "control",
+      "打开全部自有会话退出确认",
+      "sessions非空且canManage才emit；仅临时actor，确认/取消独立"
+    ],
+    [
+      41,
+      "account",
+      "control",
+      "打开修改密码对话框",
+      "intrinsic iam.session.manage控制disabled，与business role无关"
+    ],
+    [
+      42,
+      "account",
+      "control",
+      "刷新三账号区块",
+      "三个loader并行，partial failure保各自状态/requestID"
+    ],
+    [
+      43,
+      "account",
+      "control",
+      "账号资料错误区重试",
+      "只loadProfile，不隐式撤会话/写业务"
+    ],
+    [
+      44,
+      "account",
+      "control",
+      "MFA状态错误区重试",
+      "只loadMfaStatus，false posture与API失败不混"
+    ],
+    [
+      45,
+      "account",
+      "control",
+      "已保存恢复码并清空展示",
+      "只清本页数组，绝不输出/保存恢复码"
+    ],
+    [
+      46,
+      "account",
+      "control",
+      "确认绑定MFA",
+      "六位格式/pending/真实reason，仅临时actor且部署实际enabled"
+    ],
+    [
+      47,
+      "account",
+      "control",
+      "取消MFA绑定",
+      "confirming禁用，只清enrollment，无confirm请求"
+    ],
+    [
+      48,
+      "account",
+      "control",
+      "开始MFA绑定",
+      "未enrolled且canManageMfa才请求，部署false正向有前置"
+    ],
+    [
+      49,
+      "account",
+      "control",
+      "切换MFA停用区域",
+      "已有enrolled且canManageMfa才出现，与停用确认分开"
+    ],
+    [
+      50,
+      "account",
+      "field",
+      "MFA停用验证方式",
+      "TOTP/RECOVERY_CODE独立model，驱动6/32与numeric/text，不发停用"
+    ],
+    [
+      51,
+      "account",
+      "control",
+      "确认停用MFA",
+      "按factor校验code/pending/reason，success临时actor重认证"
+    ],
+    [
+      52,
+      "account",
+      "control",
+      "取消MFA停用",
+      "disabling禁用，只hide，无MFA写"
+    ],
+    [
+      53,
+      "account",
+      "field",
+      "密码弹窗打开状态模型",
+      "passwordOpen独立于changed/reauth，if canOpen/can-manage来自真实投影"
+    ],
+    [
+      54,
+      "account",
+      "event",
+      "密码成功父级回调",
+      "onPasswordChanged重载sessions/MFA，不与reauth合并"
+    ],
+    [
+      55,
+      "account",
+      "event",
+      "密码成功父级重新认证",
+      "logoutForReauth真实当前session注销/login，不撤旧admin2sessions"
+    ],
+    [
+      56,
+      "pwd",
+      "control",
+      "密码完成步骤重新登录按钮",
+      "done才emit reauth，父级真实logout/route，敏感字段清空"
+    ],
+    [
+      57,
+      "pwd",
+      "event",
+      "密码对话框原生关闭状态事件",
+      "update:model-value false到close，pending不可关闭，不是内联取消"
+    ],
+    [
+      58,
+      "pwd",
+      "control",
+      "密码对话框页脚取消按钮",
+      "非done footer cancel，独立于内联取消/native close，pending禁用"
+    ],
+    [
+      59,
+      "pwd",
+      "control",
+      "当前密码可见性",
+      "ElementPlus show-password声明子控件，仅此field，证据仍mask"
+    ],
+    [
+      60,
+      "pwd",
+      "control",
+      "新密码可见性",
+      "ElementPlus show-password声明子控件，与其他两field独立"
+    ],
+    [
+      61,
+      "pwd",
+      "control",
+      "确认密码可见性",
+      "ElementPlus show-password声明子控件，与两其他field独立"
+    ],
+    [
+      62,
+      "app",
+      "control",
+      "确认退出当前登录",
+      "MessageBox确认到session.logout/tabs reset/login，不撤旧2sessions"
+    ],
+    [
+      63,
+      "account",
+      "control",
+      "取消撤销单个会话确认",
+      "cancel/close不发DELETE，目标temporary session前后不变"
+    ],
+    [
+      64,
+      "account",
+      "control",
+      "取消全部会话退出确认",
+      "cancel无logout-all，目标temporary sessions前后不变"
+    ],
+    [
+      65,
+      "app",
+      "control",
+      "取消退出登录确认",
+      "无logout请求，当前认证与旧baseline不变"
+    ],
+    [
+      66,
+      "app",
+      "control",
+      "退出登录菜单项",
+      "实际command logout只打开确认，不误计已经登出"
+    ],
+    [
+      67,
+      "app",
+      "navigation",
+      "键盘跳转主内容链接",
+      "实际href目标及键盘焦点可达，不与breadcrumb合并"
+    ],
+    [
+      68,
+      "account",
+      "event",
+      "会话重试父级回调",
+      "SessionList retry独立回调loadSessions，不与子级click合并"
+    ],
+    [
+      69,
+      "pwd",
+      "control",
+      "原生保存新密码按钮",
+      "native-type submit，canSubmit/pending门槛，触发form submit一次；Enter/form事件另25"
+    ]
+  ],
+  "runtime_status": "NOT_TESTED",
+  "actual": null
+}

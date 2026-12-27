@@ -1,0 +1,3397 @@
+{
+  "status": "INTERIM_NOT_TESTED",
+  "warning": "Fresh current own129FULL gaps only; child-shared-native is not merged and children remain mutable. Not final denominator.",
+  "rows": [
+    {
+      "source_path": "frontend/src/App.vue",
+      "line": 67,
+      "column": 7,
+      "tag": "el-button",
+      "events": [
+        {
+          "event": "click",
+          "handler": "reload"
+        }
+      ],
+      "models": [],
+      "missing": [
+        "event:click"
+      ],
+      "existing": [],
+      "semantic": "NEEDS_SEMANTIC_REVIEW",
+      "independent": "PER_BINDING_VALIDATION_PENDING"
+    },
+    {
+      "source_path": "frontend/src/components/AsOfDatePicker.vue",
+      "line": 42,
+      "column": 5,
+      "tag": "el-date-picker",
+      "events": [],
+      "models": [
+        {
+          "directive": "model:",
+          "expression": "model"
+        }
+      ],
+      "missing": [
+        "model:model"
+      ],
+      "existing": [],
+      "semantic": "NEEDS_SEMANTIC_REVIEW",
+      "independent": "PER_BINDING_VALIDATION_PENDING"
+    },
+    {
+      "source_path": "frontend/src/components/DataTable.vue",
+      "line": 115,
+      "column": 7,
+      "tag": "el-input",
+      "events": [],
+      "models": [
+        {
+          "directive": "model:",
+          "expression": "searchModel"
+        }
+      ],
+      "missing": [
+        "model:searchModel"
+      ],
+      "existing": [],
+      "semantic": "NEEDS_SEMANTIC_REVIEW",
+      "independent": "PER_BINDING_VALIDATION_PENDING"
+    },
+    {
+      "source_path": "frontend/src/components/DataTable.vue",
+      "line": 131,
+      "column": 7,
+      "tag": "el-button",
+      "events": [
+        {
+          "event": "click",
+          "handler": "emit('retry')"
+        }
+      ],
+      "models": [],
+      "missing": [
+        "event:click"
+      ],
+      "existing": [],
+      "semantic": "NEEDS_SEMANTIC_REVIEW",
+      "independent": "PER_BINDING_VALIDATION_PENDING"
+    },
+    {
+      "source_path": "frontend/src/components/DataTable.vue",
+      "line": 138,
+      "column": 7,
+      "tag": "el-table",
+      "events": [
+        {
+          "event": "sort-change",
+          "handler": "(payload: { prop: string; order: 'ascending' | 'descending' | null }) => emit('sort-change', payload)"
+        }
+      ],
+      "models": [],
+      "missing": [
+        "event:sort-change"
+      ],
+      "existing": [],
+      "semantic": "NEEDS_SEMANTIC_REVIEW",
+      "independent": "PER_BINDING_VALIDATION_PENDING"
+    },
+    {
+      "source_path": "frontend/src/components/DataTable.vue",
+      "line": 181,
+      "column": 7,
+      "tag": "el-pagination",
+      "events": [
+        {
+          "event": "current-change",
+          "handler": "emit('update:page', $event)"
+        },
+        {
+          "event": "size-change",
+          "handler": "emit('update:pageSize', $event)"
+        }
+      ],
+      "models": [],
+      "missing": [
+        "event:current-change",
+        "event:size-change"
+      ],
+      "existing": [],
+      "semantic": "NEEDS_SEMANTIC_REVIEW",
+      "independent": "PER_BINDING_VALIDATION_PENDING"
+    },
+    {
+      "source_path": "frontend/src/components/DateRangePicker.vue",
+      "line": 29,
+      "column": 5,
+      "tag": "el-date-picker",
+      "events": [],
+      "models": [
+        {
+          "directive": "model:",
+          "expression": "model"
+        }
+      ],
+      "missing": [
+        "model:model"
+      ],
+      "existing": [],
+      "semantic": "NEEDS_SEMANTIC_REVIEW",
+      "independent": "PER_BINDING_VALIDATION_PENDING"
+    },
+    {
+      "source_path": "frontend/src/components/EmptyState.vue",
+      "line": 23,
+      "column": 5,
+      "tag": "el-button",
+      "events": [
+        {
+          "event": "click",
+          "handler": "emit('action')"
+        }
+      ],
+      "models": [],
+      "missing": [
+        "event:click"
+      ],
+      "existing": [],
+      "semantic": "NEEDS_SEMANTIC_REVIEW",
+      "independent": "PER_BINDING_VALIDATION_PENDING"
+    },
+    {
+      "source_path": "frontend/src/components/ErrorState.vue",
+      "line": 32,
+      "column": 5,
+      "tag": "el-button",
+      "events": [
+        {
+          "event": "click",
+          "handler": "emit('retry')"
+        }
+      ],
+      "models": [],
+      "missing": [
+        "event:click"
+      ],
+      "existing": [],
+      "semantic": "NEEDS_SEMANTIC_REVIEW",
+      "independent": "PER_BINDING_VALIDATION_PENDING"
+    },
+    {
+      "source_path": "frontend/src/components/MaskedField.vue",
+      "line": 56,
+      "column": 5,
+      "tag": "el-button",
+      "events": [
+        {
+          "event": "click",
+          "handler": "requestReveal"
+        }
+      ],
+      "models": [],
+      "missing": [
+        "event:click"
+      ],
+      "existing": [],
+      "semantic": "NEEDS_SEMANTIC_REVIEW",
+      "independent": "PER_BINDING_VALIDATION_PENDING"
+    },
+    {
+      "source_path": "frontend/src/components/NoActiveEmploymentState.vue",
+      "line": 39,
+      "column": 9,
+      "tag": "el-button",
+      "events": [
+        {
+          "event": "click",
+          "handler": "go(link.path)"
+        }
+      ],
+      "models": [],
+      "missing": [
+        "event:click"
+      ],
+      "existing": [],
+      "semantic": "NEEDS_SEMANTIC_REVIEW",
+      "independent": "PER_BINDING_VALIDATION_PENDING"
+    },
+    {
+      "source_path": "frontend/src/components/PageErrorBoundary.vue",
+      "line": 51,
+      "column": 7,
+      "tag": "el-button",
+      "events": [
+        {
+          "event": "click",
+          "handler": "reload"
+        }
+      ],
+      "models": [],
+      "missing": [
+        "event:click"
+      ],
+      "existing": [],
+      "semantic": "NEEDS_SEMANTIC_REVIEW",
+      "independent": "PER_BINDING_VALIDATION_PENDING"
+    },
+    {
+      "source_path": "frontend/src/components/PageErrorBoundary.vue",
+      "line": 53,
+      "column": 5,
+      "tag": "ErrorState",
+      "events": [
+        {
+          "event": "retry",
+          "handler": "retry"
+        }
+      ],
+      "models": [],
+      "missing": [
+        "event:retry"
+      ],
+      "existing": [],
+      "semantic": "NEEDS_SEMANTIC_REVIEW",
+      "independent": "PER_BINDING_VALIDATION_PENDING"
+    },
+    {
+      "source_path": "frontend/src/components/ResourcePage.vue",
+      "line": 206,
+      "column": 9,
+      "tag": "el-button",
+      "events": [
+        {
+          "event": "click",
+          "handler": "load"
+        }
+      ],
+      "models": [],
+      "missing": [
+        "event:click"
+      ],
+      "existing": [],
+      "semantic": "NEEDS_SEMANTIC_REVIEW",
+      "independent": "PER_BINDING_VALIDATION_PENDING"
+    },
+    {
+      "source_path": "frontend/src/components/ResourcePage.vue",
+      "line": 229,
+      "column": 7,
+      "tag": "el-button",
+      "events": [
+        {
+          "event": "click",
+          "handler": "goBack"
+        }
+      ],
+      "models": [],
+      "missing": [
+        "event:click"
+      ],
+      "existing": [],
+      "semantic": "NEEDS_SEMANTIC_REVIEW",
+      "independent": "PER_BINDING_VALIDATION_PENDING"
+    },
+    {
+      "source_path": "frontend/src/components/ResourcePage.vue",
+      "line": 231,
+      "column": 5,
+      "tag": "ErrorState",
+      "events": [
+        {
+          "event": "retry",
+          "handler": "load"
+        }
+      ],
+      "models": [],
+      "missing": [
+        "event:retry"
+      ],
+      "existing": [],
+      "semantic": "NEEDS_SEMANTIC_REVIEW",
+      "independent": "PER_BINDING_VALIDATION_PENDING"
+    },
+    {
+      "source_path": "frontend/src/components/ResourcePage.vue",
+      "line": 259,
+      "column": 9,
+      "tag": "DataTable",
+      "events": [
+        {
+          "event": "update:page",
+          "handler": "changePage"
+        },
+        {
+          "event": "update:page-size",
+          "handler": "changePageSize"
+        }
+      ],
+      "models": [],
+      "missing": [
+        "event:update:page",
+        "event:update:page-size"
+      ],
+      "existing": [],
+      "semantic": "NEEDS_SEMANTIC_REVIEW",
+      "independent": "PER_BINDING_VALIDATION_PENDING"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/components/RoleActionMatrix.vue",
+      "line": 50,
+      "column": 7,
+      "tag": "el-button",
+      "events": [
+        {
+          "event": "click",
+          "handler": "selectAll"
+        }
+      ],
+      "models": [],
+      "missing": [],
+      "existing": [
+        "PLATUI-0137"
+      ],
+      "semantic": "NEEDS_SEMANTIC_REVIEW",
+      "independent": "PER_BINDING_VALIDATION_PENDING"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/components/RoleActionMatrix.vue",
+      "line": 52,
+      "column": 188,
+      "tag": "el-checkbox",
+      "events": [
+        {
+          "event": "change",
+          "handler": "(checked: boolean | string | number) => onToggle(row, Boolean(checked))"
+        }
+      ],
+      "models": [],
+      "missing": [],
+      "existing": [
+        "PLATUI-0138"
+      ],
+      "semantic": "NEEDS_SEMANTIC_REVIEW",
+      "independent": "PER_BINDING_VALIDATION_PENDING"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/pages/SystemPagesPage.vue",
+      "line": 594,
+      "column": 9,
+      "tag": "el-button",
+      "events": [
+        {
+          "event": "click",
+          "handler": "refreshAfterMutation"
+        }
+      ],
+      "models": [],
+      "missing": [
+        "event:click"
+      ],
+      "existing": [],
+      "semantic": "NEEDS_SEMANTIC_REVIEW",
+      "independent": "PER_BINDING_VALIDATION_PENDING"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/pages/SystemPagesPage.vue",
+      "line": 595,
+      "column": 9,
+      "tag": "el-button",
+      "events": [
+        {
+          "event": "click",
+          "handler": "openCreateDirectory"
+        }
+      ],
+      "models": [],
+      "missing": [
+        "event:click"
+      ],
+      "existing": [],
+      "semantic": "NEEDS_SEMANTIC_REVIEW",
+      "independent": "PER_BINDING_VALIDATION_PENDING"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/pages/SystemPagesPage.vue",
+      "line": 603,
+      "column": 9,
+      "tag": "el-button",
+      "events": [
+        {
+          "event": "click",
+          "handler": "openCreatePage"
+        }
+      ],
+      "models": [],
+      "missing": [
+        "event:click"
+      ],
+      "existing": [],
+      "semantic": "NEEDS_SEMANTIC_REVIEW",
+      "independent": "PER_BINDING_VALIDATION_PENDING"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/pages/SystemPagesPage.vue",
+      "line": 611,
+      "column": 9,
+      "tag": "el-button",
+      "events": [
+        {
+          "event": "click",
+          "handler": "previewSync"
+        }
+      ],
+      "models": [],
+      "missing": [
+        "event:click"
+      ],
+      "existing": [],
+      "semantic": "NEEDS_SEMANTIC_REVIEW",
+      "independent": "PER_BINDING_VALIDATION_PENDING"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/pages/SystemPagesPage.vue",
+      "line": 631,
+      "column": 7,
+      "tag": "SearchPanel",
+      "events": [
+        {
+          "event": "update:model-value",
+          "handler": "(value: Record<string, unknown>) => Object.assign(filters, value)"
+        },
+        {
+          "event": "query",
+          "handler": "onSearch"
+        },
+        {
+          "event": "reset",
+          "handler": "onReset"
+        }
+      ],
+      "models": [],
+      "missing": [
+        "event:update:model-value",
+        "event:query",
+        "event:reset"
+      ],
+      "existing": [],
+      "semantic": "NEEDS_SEMANTIC_REVIEW",
+      "independent": "PER_BINDING_VALIDATION_PENDING"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/pages/SystemPagesPage.vue",
+      "line": 683,
+      "column": 7,
+      "tag": "el-button",
+      "events": [
+        {
+          "event": "click",
+          "handler": "load"
+        }
+      ],
+      "models": [],
+      "missing": [
+        "event:click"
+      ],
+      "existing": [],
+      "semantic": "NEEDS_SEMANTIC_REVIEW",
+      "independent": "PER_BINDING_VALIDATION_PENDING"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/pages/SystemPagesPage.vue",
+      "line": 694,
+      "column": 7,
+      "tag": "DataTable",
+      "events": [
+        {
+          "event": "update:page",
+          "handler": "(value: number) => changePage(value)"
+        },
+        {
+          "event": "update:page-size",
+          "handler": "(value: number) => changePageSize(value)"
+        },
+        {
+          "event": "sort-change",
+          "handler": "(payload: { prop: string; order: 'ascending' | 'descending' | null }) => onSort(payload)"
+        },
+        {
+          "event": "retry",
+          "handler": "load"
+        }
+      ],
+      "models": [],
+      "missing": [
+        "event:update:page",
+        "event:update:page-size",
+        "event:sort-change",
+        "event:retry"
+      ],
+      "existing": [],
+      "semantic": "NEEDS_SEMANTIC_REVIEW",
+      "independent": "PER_BINDING_VALIDATION_PENDING"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/pages/SystemPagesPage.vue",
+      "line": 744,
+      "column": 13,
+      "tag": "el-button",
+      "events": [
+        {
+          "event": "click",
+          "handler": "openEdit(row)"
+        }
+      ],
+      "models": [],
+      "missing": [
+        "event:click"
+      ],
+      "existing": [],
+      "semantic": "NEEDS_SEMANTIC_REVIEW",
+      "independent": "PER_BINDING_VALIDATION_PENDING"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/pages/SystemPagesPage.vue",
+      "line": 753,
+      "column": 13,
+      "tag": "el-button",
+      "events": [
+        {
+          "event": "click",
+          "handler": "openPermissions(row)"
+        }
+      ],
+      "models": [],
+      "missing": [
+        "event:click"
+      ],
+      "existing": [],
+      "semantic": "NEEDS_SEMANTIC_REVIEW",
+      "independent": "PER_BINDING_VALIDATION_PENDING"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/pages/SystemPagesPage.vue",
+      "line": 762,
+      "column": 13,
+      "tag": "el-button",
+      "events": [
+        {
+          "event": "click",
+          "handler": "publish(row)"
+        }
+      ],
+      "models": [],
+      "missing": [
+        "event:click"
+      ],
+      "existing": [],
+      "semantic": "NEEDS_SEMANTIC_REVIEW",
+      "independent": "PER_BINDING_VALIDATION_PENDING"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/pages/SystemPagesPage.vue",
+      "line": 771,
+      "column": 13,
+      "tag": "el-button",
+      "events": [
+        {
+          "event": "click",
+          "handler": "askDisable(row)"
+        }
+      ],
+      "models": [],
+      "missing": [
+        "event:click"
+      ],
+      "existing": [],
+      "semantic": "NEEDS_SEMANTIC_REVIEW",
+      "independent": "PER_BINDING_VALIDATION_PENDING"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/pages/SystemPagesPage.vue",
+      "line": 781,
+      "column": 13,
+      "tag": "el-button",
+      "events": [
+        {
+          "event": "click",
+          "handler": "askDelete(row)"
+        }
+      ],
+      "models": [],
+      "missing": [
+        "event:click"
+      ],
+      "existing": [],
+      "semantic": "NEEDS_SEMANTIC_REVIEW",
+      "independent": "PER_BINDING_VALIDATION_PENDING"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/pages/SystemPagesPage.vue",
+      "line": 802,
+      "column": 5,
+      "tag": "PageEditDrawer",
+      "events": [
+        {
+          "event": "save",
+          "handler": "saveEdit"
+        }
+      ],
+      "models": [
+        {
+          "directive": "model:",
+          "expression": "editOpen"
+        }
+      ],
+      "missing": [
+        "event:save"
+      ],
+      "existing": [
+        "PLATPAGES-0032"
+      ],
+      "semantic": "HUMAN_SEMANTICALLY_REVIEWED",
+      "independent": "PER_BINDING_VALIDATION_PENDING"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/pages/SystemPagesPage.vue",
+      "line": 813,
+      "column": 5,
+      "tag": "FormDialog",
+      "events": [
+        {
+          "event": "update:model-value",
+          "handler": "(open: boolean) => { if (!open) pendingDisable = null }"
+        }
+      ],
+      "models": [],
+      "missing": [
+        "event:update:model-value"
+      ],
+      "existing": [],
+      "semantic": "NEEDS_SEMANTIC_REVIEW",
+      "independent": "PER_BINDING_VALIDATION_PENDING"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/pages/SystemPagesPage.vue",
+      "line": 822,
+      "column": 9,
+      "tag": "el-button",
+      "events": [
+        {
+          "event": "click",
+          "handler": "pendingDisable = null"
+        }
+      ],
+      "models": [],
+      "missing": [
+        "event:click"
+      ],
+      "existing": [],
+      "semantic": "NEEDS_SEMANTIC_REVIEW",
+      "independent": "PER_BINDING_VALIDATION_PENDING"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/pages/SystemPagesPage.vue",
+      "line": 823,
+      "column": 9,
+      "tag": "el-button",
+      "events": [
+        {
+          "event": "click",
+          "handler": "confirmDisable"
+        }
+      ],
+      "models": [],
+      "missing": [
+        "event:click"
+      ],
+      "existing": [],
+      "semantic": "NEEDS_SEMANTIC_REVIEW",
+      "independent": "PER_BINDING_VALIDATION_PENDING"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/pages/SystemPagesPage.vue",
+      "line": 827,
+      "column": 5,
+      "tag": "FormDialog",
+      "events": [
+        {
+          "event": "update:model-value",
+          "handler": "(open: boolean) => { if (!open) pendingDelete = null }"
+        }
+      ],
+      "models": [],
+      "missing": [
+        "event:update:model-value"
+      ],
+      "existing": [],
+      "semantic": "NEEDS_SEMANTIC_REVIEW",
+      "independent": "PER_BINDING_VALIDATION_PENDING"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/pages/SystemPagesPage.vue",
+      "line": 836,
+      "column": 9,
+      "tag": "el-button",
+      "events": [
+        {
+          "event": "click",
+          "handler": "pendingDelete = null"
+        }
+      ],
+      "models": [],
+      "missing": [
+        "event:click"
+      ],
+      "existing": [],
+      "semantic": "NEEDS_SEMANTIC_REVIEW",
+      "independent": "PER_BINDING_VALIDATION_PENDING"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/pages/SystemPagesPage.vue",
+      "line": 837,
+      "column": 9,
+      "tag": "el-button",
+      "events": [
+        {
+          "event": "click",
+          "handler": "confirmDelete"
+        }
+      ],
+      "models": [],
+      "missing": [
+        "event:click"
+      ],
+      "existing": [],
+      "semantic": "NEEDS_SEMANTIC_REVIEW",
+      "independent": "PER_BINDING_VALIDATION_PENDING"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/pages/SystemPagesPage.vue",
+      "line": 856,
+      "column": 9,
+      "tag": "el-button",
+      "events": [
+        {
+          "event": "click",
+          "handler": "syncOpen = false"
+        }
+      ],
+      "models": [],
+      "missing": [
+        "event:click"
+      ],
+      "existing": [],
+      "semantic": "NEEDS_SEMANTIC_REVIEW",
+      "independent": "PER_BINDING_VALIDATION_PENDING"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/pages/SystemPagesPage.vue",
+      "line": 857,
+      "column": 9,
+      "tag": "el-button",
+      "events": [
+        {
+          "event": "click",
+          "handler": "applySync"
+        }
+      ],
+      "models": [],
+      "missing": [
+        "event:click"
+      ],
+      "existing": [],
+      "semantic": "NEEDS_SEMANTIC_REVIEW",
+      "independent": "PER_BINDING_VALIDATION_PENDING"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/pages/SystemPermissionsPage.vue",
+      "line": 628,
+      "column": 11,
+      "tag": "el-button",
+      "events": [
+        {
+          "event": "click",
+          "handler": "emit('clear-related-page')"
+        }
+      ],
+      "models": [],
+      "missing": [
+        "event:click"
+      ],
+      "existing": [],
+      "semantic": "NEEDS_SEMANTIC_REVIEW",
+      "independent": "PER_BINDING_VALIDATION_PENDING"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/pages/SystemPermissionsPage.vue",
+      "line": 629,
+      "column": 11,
+      "tag": "el-button",
+      "events": [
+        {
+          "event": "click",
+          "handler": "load"
+        }
+      ],
+      "models": [],
+      "missing": [
+        "event:click"
+      ],
+      "existing": [],
+      "semantic": "NEEDS_SEMANTIC_REVIEW",
+      "independent": "PER_BINDING_VALIDATION_PENDING"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/pages/SystemPermissionsPage.vue",
+      "line": 630,
+      "column": 11,
+      "tag": "el-button",
+      "events": [
+        {
+          "event": "click",
+          "handler": "openCreatePermission"
+        }
+      ],
+      "models": [],
+      "missing": [
+        "event:click"
+      ],
+      "existing": [],
+      "semantic": "NEEDS_SEMANTIC_REVIEW",
+      "independent": "PER_BINDING_VALIDATION_PENDING"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/pages/SystemPermissionsPage.vue",
+      "line": 649,
+      "column": 9,
+      "tag": "SearchPanel",
+      "events": [
+        {
+          "event": "update:model-value",
+          "handler": "(value: Record<string, unknown>) => Object.assign(filters, value)"
+        },
+        {
+          "event": "query",
+          "handler": "onSearch"
+        },
+        {
+          "event": "reset",
+          "handler": "onReset"
+        }
+      ],
+      "models": [],
+      "missing": [
+        "event:update:model-value",
+        "event:query",
+        "event:reset"
+      ],
+      "existing": [],
+      "semantic": "NEEDS_SEMANTIC_REVIEW",
+      "independent": "PER_BINDING_VALIDATION_PENDING"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/pages/SystemPermissionsPage.vue",
+      "line": 691,
+      "column": 9,
+      "tag": "el-button",
+      "events": [
+        {
+          "event": "click",
+          "handler": "load"
+        }
+      ],
+      "models": [],
+      "missing": [
+        "event:click"
+      ],
+      "existing": [],
+      "semantic": "NEEDS_SEMANTIC_REVIEW",
+      "independent": "PER_BINDING_VALIDATION_PENDING"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/pages/SystemPermissionsPage.vue",
+      "line": 702,
+      "column": 9,
+      "tag": "DataTable",
+      "events": [
+        {
+          "event": "update:page",
+          "handler": "(value: number) => changePage(value)"
+        },
+        {
+          "event": "update:page-size",
+          "handler": "(value: number) => changePageSize(value)"
+        },
+        {
+          "event": "sort-change",
+          "handler": "(payload: { prop: string; order: 'ascending' | 'descending' | null }) => onSort(payload)"
+        },
+        {
+          "event": "retry",
+          "handler": "load"
+        }
+      ],
+      "models": [],
+      "missing": [
+        "event:update:page",
+        "event:update:page-size",
+        "event:sort-change",
+        "event:retry"
+      ],
+      "existing": [],
+      "semantic": "NEEDS_SEMANTIC_REVIEW",
+      "independent": "PER_BINDING_VALIDATION_PENDING"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/pages/SystemPermissionsPage.vue",
+      "line": 762,
+      "column": 15,
+      "tag": "el-button",
+      "events": [
+        {
+          "event": "click",
+          "handler": "openDetail(row)"
+        }
+      ],
+      "models": [],
+      "missing": [
+        "event:click"
+      ],
+      "existing": [],
+      "semantic": "NEEDS_SEMANTIC_REVIEW",
+      "independent": "PER_BINDING_VALIDATION_PENDING"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/pages/SystemPermissionsPage.vue",
+      "line": 766,
+      "column": 17,
+      "tag": "el-button",
+      "events": [
+        {
+          "event": "click",
+          "handler": "openEdit(row)"
+        }
+      ],
+      "models": [],
+      "missing": [
+        "event:click"
+      ],
+      "existing": [],
+      "semantic": "NEEDS_SEMANTIC_REVIEW",
+      "independent": "PER_BINDING_VALIDATION_PENDING"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/pages/SystemPermissionsPage.vue",
+      "line": 776,
+      "column": 15,
+      "tag": "el-button",
+      "events": [
+        {
+          "event": "click",
+          "handler": "openBindPage(row)"
+        }
+      ],
+      "models": [],
+      "missing": [
+        "event:click"
+      ],
+      "existing": [],
+      "semantic": "NEEDS_SEMANTIC_REVIEW",
+      "independent": "PER_BINDING_VALIDATION_PENDING"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/pages/SystemPermissionsPage.vue",
+      "line": 785,
+      "column": 15,
+      "tag": "el-button",
+      "events": [
+        {
+          "event": "click",
+          "handler": "openRoles(row)"
+        }
+      ],
+      "models": [],
+      "missing": [
+        "event:click"
+      ],
+      "existing": [],
+      "semantic": "NEEDS_SEMANTIC_REVIEW",
+      "independent": "PER_BINDING_VALIDATION_PENDING"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/pages/SystemPermissionsPage.vue",
+      "line": 788,
+      "column": 15,
+      "tag": "el-button",
+      "events": [
+        {
+          "event": "click",
+          "handler": "askRetire(row)"
+        }
+      ],
+      "models": [],
+      "missing": [
+        "event:click"
+      ],
+      "existing": [],
+      "semantic": "NEEDS_SEMANTIC_REVIEW",
+      "independent": "PER_BINDING_VALIDATION_PENDING"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/pages/SystemPermissionsPage.vue",
+      "line": 797,
+      "column": 15,
+      "tag": "el-button",
+      "events": [
+        {
+          "event": "click",
+          "handler": "activate(row)"
+        }
+      ],
+      "models": [],
+      "missing": [
+        "event:click"
+      ],
+      "existing": [],
+      "semantic": "NEEDS_SEMANTIC_REVIEW",
+      "independent": "PER_BINDING_VALIDATION_PENDING"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/pages/SystemPermissionsPage.vue",
+      "line": 807,
+      "column": 17,
+      "tag": "el-button",
+      "events": [
+        {
+          "event": "click",
+          "handler": "askDeleteDraft(row)"
+        }
+      ],
+      "models": [],
+      "missing": [
+        "event:click"
+      ],
+      "existing": [],
+      "semantic": "NEEDS_SEMANTIC_REVIEW",
+      "independent": "PER_BINDING_VALIDATION_PENDING"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/pages/SystemPermissionsPage.vue",
+      "line": 834,
+      "column": 13,
+      "tag": "el-button",
+      "events": [
+        {
+          "event": "click",
+          "handler": "detail = null"
+        }
+      ],
+      "models": [],
+      "missing": [
+        "event:click"
+      ],
+      "existing": [],
+      "semantic": "NEEDS_SEMANTIC_REVIEW",
+      "independent": "PER_BINDING_VALIDATION_PENDING"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/pages/SystemPermissionsPage.vue",
+      "line": 873,
+      "column": 7,
+      "tag": "PermissionCreateDialog",
+      "events": [
+        {
+          "event": "save",
+          "handler": "saveCreate"
+        }
+      ],
+      "models": [
+        {
+          "directive": "model:",
+          "expression": "createOpen"
+        }
+      ],
+      "missing": [
+        "event:save"
+      ],
+      "existing": [
+        "PLATPAGES-0041"
+      ],
+      "semantic": "HUMAN_SEMANTICALLY_REVIEWED",
+      "independent": "PER_BINDING_VALIDATION_PENDING"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/pages/SystemPermissionsPage.vue",
+      "line": 881,
+      "column": 7,
+      "tag": "PermissionEditDialog",
+      "events": [
+        {
+          "event": "save",
+          "handler": "saveEdit"
+        },
+        {
+          "event": "relations-saved",
+          "handler": "refreshAfterMutation"
+        }
+      ],
+      "models": [
+        {
+          "directive": "model:",
+          "expression": "editOpen"
+        }
+      ],
+      "missing": [
+        "event:save",
+        "event:relations-saved"
+      ],
+      "existing": [
+        "PLATPAGES-0042"
+      ],
+      "semantic": "HUMAN_SEMANTICALLY_REVIEWED",
+      "independent": "PER_BINDING_VALIDATION_PENDING"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/pages/SystemPermissionsPage.vue",
+      "line": 898,
+      "column": 9,
+      "tag": "el-button",
+      "events": [
+        {
+          "event": "click",
+          "handler": "loadBindPageOptions"
+        }
+      ],
+      "models": [],
+      "missing": [
+        "event:click"
+      ],
+      "existing": [],
+      "semantic": "NEEDS_SEMANTIC_REVIEW",
+      "independent": "PER_BINDING_VALIDATION_PENDING"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/pages/SystemPermissionsPage.vue",
+      "line": 916,
+      "column": 11,
+      "tag": "el-button",
+      "events": [
+        {
+          "event": "click",
+          "handler": "bindPageOpen = false"
+        }
+      ],
+      "models": [],
+      "missing": [
+        "event:click"
+      ],
+      "existing": [],
+      "semantic": "NEEDS_SEMANTIC_REVIEW",
+      "independent": "PER_BINDING_VALIDATION_PENDING"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/pages/SystemPermissionsPage.vue",
+      "line": 917,
+      "column": 11,
+      "tag": "el-button",
+      "events": [
+        {
+          "event": "click",
+          "handler": "confirmBindPage"
+        }
+      ],
+      "models": [],
+      "missing": [
+        "event:click"
+      ],
+      "existing": [],
+      "semantic": "NEEDS_SEMANTIC_REVIEW",
+      "independent": "PER_BINDING_VALIDATION_PENDING"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/pages/SystemPermissionsPage.vue",
+      "line": 929,
+      "column": 7,
+      "tag": "PagePermissionDrawer",
+      "events": [
+        {
+          "event": "saved",
+          "handler": "refreshAfterMutation"
+        }
+      ],
+      "models": [
+        {
+          "directive": "model:",
+          "expression": "permissionDrawerOpen"
+        }
+      ],
+      "missing": [
+        "event:saved"
+      ],
+      "existing": [
+        "PLATPAGES-0045"
+      ],
+      "semantic": "HUMAN_SEMANTICALLY_REVIEWED",
+      "independent": "PER_BINDING_VALIDATION_PENDING"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/pages/SystemPermissionsPage.vue",
+      "line": 937,
+      "column": 7,
+      "tag": "FormDialog",
+      "events": [
+        {
+          "event": "update:model-value",
+          "handler": "(open: boolean) => { if (!open) pendingRetire = null }"
+        }
+      ],
+      "models": [],
+      "missing": [
+        "event:update:model-value"
+      ],
+      "existing": [],
+      "semantic": "NEEDS_SEMANTIC_REVIEW",
+      "independent": "PER_BINDING_VALIDATION_PENDING"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/pages/SystemPermissionsPage.vue",
+      "line": 946,
+      "column": 11,
+      "tag": "el-button",
+      "events": [
+        {
+          "event": "click",
+          "handler": "pendingRetire = null"
+        }
+      ],
+      "models": [],
+      "missing": [
+        "event:click"
+      ],
+      "existing": [],
+      "semantic": "NEEDS_SEMANTIC_REVIEW",
+      "independent": "PER_BINDING_VALIDATION_PENDING"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/pages/SystemPermissionsPage.vue",
+      "line": 947,
+      "column": 11,
+      "tag": "el-button",
+      "events": [
+        {
+          "event": "click",
+          "handler": "confirmRetire"
+        }
+      ],
+      "models": [],
+      "missing": [
+        "event:click"
+      ],
+      "existing": [],
+      "semantic": "NEEDS_SEMANTIC_REVIEW",
+      "independent": "PER_BINDING_VALIDATION_PENDING"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/pages/SystemPermissionsPage.vue",
+      "line": 951,
+      "column": 7,
+      "tag": "FormDialog",
+      "events": [
+        {
+          "event": "update:model-value",
+          "handler": "(open: boolean) => { if (!open) pendingDelete = null }"
+        }
+      ],
+      "models": [],
+      "missing": [
+        "event:update:model-value"
+      ],
+      "existing": [],
+      "semantic": "NEEDS_SEMANTIC_REVIEW",
+      "independent": "PER_BINDING_VALIDATION_PENDING"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/pages/SystemPermissionsPage.vue",
+      "line": 960,
+      "column": 11,
+      "tag": "el-button",
+      "events": [
+        {
+          "event": "click",
+          "handler": "pendingDelete = null"
+        }
+      ],
+      "models": [],
+      "missing": [
+        "event:click"
+      ],
+      "existing": [],
+      "semantic": "NEEDS_SEMANTIC_REVIEW",
+      "independent": "PER_BINDING_VALIDATION_PENDING"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/pages/SystemPermissionsPage.vue",
+      "line": 962,
+      "column": 13,
+      "tag": "el-button",
+      "events": [
+        {
+          "event": "click",
+          "handler": "confirmDeleteDraft"
+        }
+      ],
+      "models": [],
+      "missing": [
+        "event:click"
+      ],
+      "existing": [],
+      "semantic": "NEEDS_SEMANTIC_REVIEW",
+      "independent": "PER_BINDING_VALIDATION_PENDING"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/pages/SystemPermissionsPage.vue",
+      "line": 976,
+      "column": 11,
+      "tag": "el-button",
+      "events": [
+        {
+          "event": "click",
+          "handler": "roleOpen = false"
+        }
+      ],
+      "models": [],
+      "missing": [
+        "event:click"
+      ],
+      "existing": [],
+      "semantic": "NEEDS_SEMANTIC_REVIEW",
+      "independent": "PER_BINDING_VALIDATION_PENDING"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/pages/SystemRolesPage.vue",
+      "line": 298,
+      "column": 19,
+      "tag": "el-button",
+      "events": [],
+      "models": [],
+      "missing": [],
+      "existing": [],
+      "semantic": "NEEDS_SEMANTIC_REVIEW",
+      "independent": "PER_BINDING_VALIDATION_PENDING"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/pages/SystemRolesPage.vue",
+      "line": 330,
+      "column": 11,
+      "tag": "BusinessForm",
+      "events": [],
+      "models": [],
+      "missing": [],
+      "existing": [],
+      "semantic": "NEEDS_SEMANTIC_REVIEW",
+      "independent": "PER_BINDING_VALIDATION_PENDING"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/pages/SystemRolesPage.vue",
+      "line": 337,
+      "column": 7,
+      "tag": "RoleAuthorizationDrawer",
+      "events": [
+        {
+          "event": "update:open",
+          "handler": "authOpen = $event"
+        },
+        {
+          "event": "saved",
+          "handler": "markAuthorizationSaved"
+        },
+        {
+          "event": "conflict",
+          "handler": "onAuthorizationConflict"
+        }
+      ],
+      "models": [],
+      "missing": [
+        "event:update:open",
+        "event:saved",
+        "event:conflict"
+      ],
+      "existing": [],
+      "semantic": "NEEDS_SEMANTIC_REVIEW",
+      "independent": "PER_BINDING_VALIDATION_PENDING"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/pages/SystemRolesPage.vue",
+      "line": 338,
+      "column": 7,
+      "tag": "RoleMembersDrawer",
+      "events": [
+        {
+          "event": "update:open",
+          "handler": "membersOpen = $event"
+        },
+        {
+          "event": "saved",
+          "handler": "markAuthorizationSaved"
+        }
+      ],
+      "models": [],
+      "missing": [
+        "event:update:open",
+        "event:saved"
+      ],
+      "existing": [],
+      "semantic": "NEEDS_SEMANTIC_REVIEW",
+      "independent": "PER_BINDING_VALIDATION_PENDING"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/pages/SystemUsersPage.vue",
+      "line": 484,
+      "column": 11,
+      "tag": "el-button",
+      "events": [
+        {
+          "event": "click",
+          "handler": "openCreate"
+        }
+      ],
+      "models": [],
+      "missing": [
+        "event:click"
+      ],
+      "existing": [],
+      "semantic": "NEEDS_SEMANTIC_REVIEW",
+      "independent": "PER_BINDING_VALIDATION_PENDING"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/pages/SystemUsersPage.vue",
+      "line": 510,
+      "column": 9,
+      "tag": "SearchPanel",
+      "events": [
+        {
+          "event": "query",
+          "handler": "applyUserFilters"
+        },
+        {
+          "event": "reset",
+          "handler": "resetUserFilters"
+        }
+      ],
+      "models": [],
+      "missing": [
+        "event:query",
+        "event:reset"
+      ],
+      "existing": [],
+      "semantic": "NEEDS_SEMANTIC_REVIEW",
+      "independent": "PER_BINDING_VALIDATION_PENDING"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/pages/SystemUsersPage.vue",
+      "line": 540,
+      "column": 9,
+      "tag": "DataTable",
+      "events": [
+        {
+          "event": "retry",
+          "handler": "loadUsers"
+        }
+      ],
+      "models": [
+        {
+          "directive": "model:page",
+          "expression": "page"
+        },
+        {
+          "directive": "model:page-size",
+          "expression": "pageSize"
+        }
+      ],
+      "missing": [
+        "event:retry"
+      ],
+      "existing": [
+        "PLATPAGES-0018",
+        "PLATPAGES-0019"
+      ],
+      "semantic": "HUMAN_SEMANTICALLY_REVIEWED",
+      "independent": "PER_BINDING_VALIDATION_PENDING"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/pages/SystemUsersPage.vue",
+      "line": 576,
+      "column": 17,
+      "tag": "el-button",
+      "events": [
+        {
+          "event": "click",
+          "handler": "openRoleDrawer(row as PlatformRow)"
+        }
+      ],
+      "models": [],
+      "missing": [
+        "event:click"
+      ],
+      "existing": [],
+      "semantic": "NEEDS_SEMANTIC_REVIEW",
+      "independent": "PER_BINDING_VALIDATION_PENDING"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/pages/SystemUsersPage.vue",
+      "line": 585,
+      "column": 15,
+      "tag": "el-button",
+      "events": [
+        {
+          "event": "click",
+          "handler": "openPreview(row as PlatformRow)"
+        }
+      ],
+      "models": [],
+      "missing": [
+        "event:click"
+      ],
+      "existing": [],
+      "semantic": "NEEDS_SEMANTIC_REVIEW",
+      "independent": "PER_BINDING_VALIDATION_PENDING"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/pages/SystemUsersPage.vue",
+      "line": 595,
+      "column": 17,
+      "tag": "el-button",
+      "events": [
+        {
+          "event": "click",
+          "handler": "openEdit(row as PlatformRow)"
+        }
+      ],
+      "models": [],
+      "missing": [
+        "event:click"
+      ],
+      "existing": [],
+      "semantic": "NEEDS_SEMANTIC_REVIEW",
+      "independent": "PER_BINDING_VALIDATION_PENDING"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/pages/SystemUsersPage.vue",
+      "line": 605,
+      "column": 17,
+      "tag": "el-button",
+      "events": [
+        {
+          "event": "click",
+          "handler": "askDisable(row as PlatformRow)"
+        }
+      ],
+      "models": [],
+      "missing": [
+        "event:click"
+      ],
+      "existing": [],
+      "semantic": "NEEDS_SEMANTIC_REVIEW",
+      "independent": "PER_BINDING_VALIDATION_PENDING"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/pages/SystemUsersPage.vue",
+      "line": 617,
+      "column": 17,
+      "tag": "el-button",
+      "events": [
+        {
+          "event": "click",
+          "handler": "askEnable(row as PlatformRow)"
+        }
+      ],
+      "models": [],
+      "missing": [
+        "event:click"
+      ],
+      "existing": [],
+      "semantic": "NEEDS_SEMANTIC_REVIEW",
+      "independent": "PER_BINDING_VALIDATION_PENDING"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/pages/SystemUsersPage.vue",
+      "line": 628,
+      "column": 17,
+      "tag": "el-button",
+      "events": [
+        {
+          "event": "click",
+          "handler": "openResetPassword(row as PlatformRow)"
+        }
+      ],
+      "models": [],
+      "missing": [
+        "event:click"
+      ],
+      "existing": [],
+      "semantic": "NEEDS_SEMANTIC_REVIEW",
+      "independent": "PER_BINDING_VALIDATION_PENDING"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/pages/SystemUsersPage.vue",
+      "line": 639,
+      "column": 17,
+      "tag": "el-button",
+      "events": [
+        {
+          "event": "click",
+          "handler": "askRevokeSessions(row as PlatformRow)"
+        }
+      ],
+      "models": [],
+      "missing": [
+        "event:click"
+      ],
+      "existing": [],
+      "semantic": "NEEDS_SEMANTIC_REVIEW",
+      "independent": "PER_BINDING_VALIDATION_PENDING"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/pages/SystemUsersPage.vue",
+      "line": 653,
+      "column": 7,
+      "tag": "UserCreateDialog",
+      "events": [
+        {
+          "event": "created",
+          "handler": "refreshAfterCreate"
+        }
+      ],
+      "models": [
+        {
+          "directive": "model:",
+          "expression": "createOpen"
+        }
+      ],
+      "missing": [
+        "event:created"
+      ],
+      "existing": [
+        "PLATPAGES-0020"
+      ],
+      "semantic": "HUMAN_SEMANTICALLY_REVIEWED",
+      "independent": "PER_BINDING_VALIDATION_PENDING"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/pages/SystemUsersPage.vue",
+      "line": 654,
+      "column": 7,
+      "tag": "UserEditDialog",
+      "events": [
+        {
+          "event": "updated",
+          "handler": "refreshAfterProfileSave"
+        }
+      ],
+      "models": [
+        {
+          "directive": "model:",
+          "expression": "editOpen"
+        }
+      ],
+      "missing": [
+        "event:updated"
+      ],
+      "existing": [
+        "PLATPAGES-0021"
+      ],
+      "semantic": "HUMAN_SEMANTICALLY_REVIEWED",
+      "independent": "PER_BINDING_VALIDATION_PENDING"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/pages/SystemUsersPage.vue",
+      "line": 655,
+      "column": 7,
+      "tag": "UserResetPasswordDialog",
+      "events": [
+        {
+          "event": "reset",
+          "handler": "refreshAfterPasswordReset"
+        }
+      ],
+      "models": [
+        {
+          "directive": "model:",
+          "expression": "resetPasswordOpen"
+        }
+      ],
+      "missing": [
+        "event:reset"
+      ],
+      "existing": [
+        "PLATPAGES-0022"
+      ],
+      "semantic": "HUMAN_SEMANTICALLY_REVIEWED",
+      "independent": "PER_BINDING_VALIDATION_PENDING"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/pages/SystemUsersPage.vue",
+      "line": 657,
+      "column": 7,
+      "tag": "UserRoleDrawer",
+      "events": [
+        {
+          "event": "saved",
+          "handler": "refreshAfterRoleSave"
+        }
+      ],
+      "models": [
+        {
+          "directive": "model:",
+          "expression": "roleDrawerOpen"
+        }
+      ],
+      "missing": [
+        "event:saved"
+      ],
+      "existing": [
+        "PLATPAGES-0023"
+      ],
+      "semantic": "HUMAN_SEMANTICALLY_REVIEWED",
+      "independent": "PER_BINDING_VALIDATION_PENDING"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/pages/SystemUsersPage.vue",
+      "line": 667,
+      "column": 7,
+      "tag": "FormDrawer",
+      "events": [
+        {
+          "event": "update:model-value",
+          "handler": "closePreview"
+        }
+      ],
+      "models": [],
+      "missing": [
+        "event:update:model-value"
+      ],
+      "existing": [],
+      "semantic": "NEEDS_SEMANTIC_REVIEW",
+      "independent": "PER_BINDING_VALIDATION_PENDING"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/pages/SystemUsersPage.vue",
+      "line": 673,
+      "column": 9,
+      "tag": "UserPermissionPreview",
+      "events": [
+        {
+          "event": "retry",
+          "handler": "loadPreview"
+        }
+      ],
+      "models": [],
+      "missing": [
+        "event:retry"
+      ],
+      "existing": [],
+      "semantic": "NEEDS_SEMANTIC_REVIEW",
+      "independent": "PER_BINDING_VALIDATION_PENDING"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/pages/SystemUsersPage.vue",
+      "line": 675,
+      "column": 11,
+      "tag": "el-button",
+      "events": [
+        {
+          "event": "click",
+          "handler": "cancel"
+        }
+      ],
+      "models": [],
+      "missing": [
+        "event:click"
+      ],
+      "existing": [],
+      "semantic": "NEEDS_SEMANTIC_REVIEW",
+      "independent": "PER_BINDING_VALIDATION_PENDING"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/pages/SystemUsersPage.vue",
+      "line": 679,
+      "column": 7,
+      "tag": "FormDialog",
+      "events": [
+        {
+          "event": "update:model-value",
+          "handler": "(open: boolean) => { if (!open) closeConfirm() }"
+        },
+        {
+          "event": "confirm",
+          "handler": "confirmPending"
+        }
+      ],
+      "models": [],
+      "missing": [
+        "event:update:model-value",
+        "event:confirm"
+      ],
+      "existing": [],
+      "semantic": "NEEDS_SEMANTIC_REVIEW",
+      "independent": "PER_BINDING_VALIDATION_PENDING"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/pages/SystemUsersPage.vue",
+      "line": 691,
+      "column": 11,
+      "tag": "BusinessForm",
+      "events": [],
+      "models": [],
+      "missing": [],
+      "existing": [],
+      "semantic": "NEEDS_SEMANTIC_REVIEW",
+      "independent": "PER_BINDING_VALIDATION_PENDING"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/pages/SystemUsersPage.vue",
+      "line": 699,
+      "column": 11,
+      "tag": "el-button",
+      "events": [
+        {
+          "event": "click",
+          "handler": "cancel"
+        }
+      ],
+      "models": [],
+      "missing": [
+        "event:click"
+      ],
+      "existing": [],
+      "semantic": "NEEDS_SEMANTIC_REVIEW",
+      "independent": "PER_BINDING_VALIDATION_PENDING"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/pages/SystemUsersPage.vue",
+      "line": 700,
+      "column": 11,
+      "tag": "el-button",
+      "events": [
+        {
+          "event": "click",
+          "handler": "confirm"
+        }
+      ],
+      "models": [],
+      "missing": [
+        "event:click"
+      ],
+      "existing": [],
+      "semantic": "NEEDS_SEMANTIC_REVIEW",
+      "independent": "PER_BINDING_VALIDATION_PENDING"
+    },
+    {
+      "source_path": "frontend/src/shared/ui/BusinessDatePicker.vue",
+      "line": 45,
+      "column": 5,
+      "tag": "el-date-picker",
+      "events": [
+        {
+          "event": "update:model-value",
+          "handler": "emitValue"
+        },
+        {
+          "event": "change",
+          "handler": "emitChange"
+        }
+      ],
+      "models": [],
+      "missing": [
+        "event:update:model-value",
+        "event:change"
+      ],
+      "existing": [],
+      "semantic": "NEEDS_SEMANTIC_REVIEW",
+      "independent": "PER_BINDING_VALIDATION_PENDING"
+    },
+    {
+      "source_path": "frontend/src/shared/ui/BusinessField.vue",
+      "line": 26,
+      "column": 3,
+      "tag": "el-form-item",
+      "events": [],
+      "models": [],
+      "missing": [],
+      "existing": [],
+      "semantic": "NEEDS_SEMANTIC_REVIEW",
+      "independent": "PER_BINDING_VALIDATION_PENDING"
+    },
+    {
+      "source_path": "frontend/src/shared/ui/BusinessForm.vue",
+      "line": 57,
+      "column": 3,
+      "tag": "el-form",
+      "events": [
+        {
+          "event": "submit",
+          "handler": "emit('submit')"
+        }
+      ],
+      "models": [],
+      "missing": [
+        "event:submit"
+      ],
+      "existing": [],
+      "semantic": "NEEDS_SEMANTIC_REVIEW",
+      "independent": "PER_BINDING_VALIDATION_PENDING"
+    },
+    {
+      "source_path": "frontend/src/shared/ui/BusinessForm.vue",
+      "line": 77,
+      "column": 11,
+      "tag": "button",
+      "events": [
+        {
+          "event": "click",
+          "handler": "focusField(field)"
+        }
+      ],
+      "models": [],
+      "missing": [
+        "event:click"
+      ],
+      "existing": [],
+      "semantic": "NEEDS_SEMANTIC_REVIEW",
+      "independent": "PER_BINDING_VALIDATION_PENDING"
+    },
+    {
+      "source_path": "frontend/src/shared/ui/FormDialog.vue",
+      "line": 104,
+      "column": 3,
+      "tag": "ElDialog",
+      "events": [
+        {
+          "event": "open",
+          "handler": "focusBody"
+        },
+        {
+          "event": "closed",
+          "handler": "restoreFocus"
+        }
+      ],
+      "models": [],
+      "missing": [
+        "event:open",
+        "event:closed"
+      ],
+      "existing": [],
+      "semantic": "NEEDS_SEMANTIC_REVIEW",
+      "independent": "PER_BINDING_VALIDATION_PENDING"
+    },
+    {
+      "source_path": "frontend/src/shared/ui/FormDialog.vue",
+      "line": 124,
+      "column": 13,
+      "tag": "button",
+      "events": [
+        {
+          "event": "click",
+          "handler": "emit('field-error-focus', field)"
+        }
+      ],
+      "models": [],
+      "missing": [
+        "event:click"
+      ],
+      "existing": [],
+      "semantic": "NEEDS_SEMANTIC_REVIEW",
+      "independent": "PER_BINDING_VALIDATION_PENDING"
+    },
+    {
+      "source_path": "frontend/src/shared/ui/FormDialog.vue",
+      "line": 139,
+      "column": 11,
+      "tag": "el-button",
+      "events": [
+        {
+          "event": "click",
+          "handler": "requestClose()"
+        }
+      ],
+      "models": [],
+      "missing": [
+        "event:click"
+      ],
+      "existing": [],
+      "semantic": "NEEDS_SEMANTIC_REVIEW",
+      "independent": "PER_BINDING_VALIDATION_PENDING"
+    },
+    {
+      "source_path": "frontend/src/shared/ui/FormDialog.vue",
+      "line": 140,
+      "column": 11,
+      "tag": "el-button",
+      "events": [
+        {
+          "event": "click",
+          "handler": "emit('confirm')"
+        }
+      ],
+      "models": [],
+      "missing": [
+        "event:click"
+      ],
+      "existing": [],
+      "semantic": "NEEDS_SEMANTIC_REVIEW",
+      "independent": "PER_BINDING_VALIDATION_PENDING"
+    },
+    {
+      "source_path": "frontend/src/shared/ui/FormDialog.vue",
+      "line": 158,
+      "column": 7,
+      "tag": "el-button",
+      "events": [
+        {
+          "event": "click",
+          "handler": "keepEditing"
+        }
+      ],
+      "models": [],
+      "missing": [
+        "event:click"
+      ],
+      "existing": [],
+      "semantic": "NEEDS_SEMANTIC_REVIEW",
+      "independent": "PER_BINDING_VALIDATION_PENDING"
+    },
+    {
+      "source_path": "frontend/src/shared/ui/FormDialog.vue",
+      "line": 159,
+      "column": 7,
+      "tag": "el-button",
+      "events": [
+        {
+          "event": "click",
+          "handler": "discardAndClose"
+        }
+      ],
+      "models": [],
+      "missing": [
+        "event:click"
+      ],
+      "existing": [],
+      "semantic": "NEEDS_SEMANTIC_REVIEW",
+      "independent": "PER_BINDING_VALIDATION_PENDING"
+    },
+    {
+      "source_path": "frontend/src/shared/ui/FormDrawer.vue",
+      "line": 116,
+      "column": 3,
+      "tag": "ElDrawer",
+      "events": [
+        {
+          "event": "open",
+          "handler": "focusBody"
+        },
+        {
+          "event": "closed",
+          "handler": "restoreFocus"
+        }
+      ],
+      "models": [],
+      "missing": [
+        "event:open",
+        "event:closed"
+      ],
+      "existing": [],
+      "semantic": "NEEDS_SEMANTIC_REVIEW",
+      "independent": "PER_BINDING_VALIDATION_PENDING"
+    },
+    {
+      "source_path": "frontend/src/shared/ui/FormDrawer.vue",
+      "line": 136,
+      "column": 13,
+      "tag": "button",
+      "events": [
+        {
+          "event": "click",
+          "handler": "focusField(field)"
+        }
+      ],
+      "models": [],
+      "missing": [
+        "event:click"
+      ],
+      "existing": [],
+      "semantic": "NEEDS_SEMANTIC_REVIEW",
+      "independent": "PER_BINDING_VALIDATION_PENDING"
+    },
+    {
+      "source_path": "frontend/src/shared/ui/FormDrawer.vue",
+      "line": 151,
+      "column": 11,
+      "tag": "el-button",
+      "events": [
+        {
+          "event": "click",
+          "handler": "requestClose()"
+        }
+      ],
+      "models": [],
+      "missing": [
+        "event:click"
+      ],
+      "existing": [],
+      "semantic": "NEEDS_SEMANTIC_REVIEW",
+      "independent": "PER_BINDING_VALIDATION_PENDING"
+    },
+    {
+      "source_path": "frontend/src/shared/ui/FormDrawer.vue",
+      "line": 152,
+      "column": 11,
+      "tag": "el-button",
+      "events": [
+        {
+          "event": "click",
+          "handler": "emit('confirm')"
+        }
+      ],
+      "models": [],
+      "missing": [
+        "event:click"
+      ],
+      "existing": [],
+      "semantic": "NEEDS_SEMANTIC_REVIEW",
+      "independent": "PER_BINDING_VALIDATION_PENDING"
+    },
+    {
+      "source_path": "frontend/src/shared/ui/FormDrawer.vue",
+      "line": 170,
+      "column": 7,
+      "tag": "el-button",
+      "events": [
+        {
+          "event": "click",
+          "handler": "keepEditing"
+        }
+      ],
+      "models": [],
+      "missing": [
+        "event:click"
+      ],
+      "existing": [],
+      "semantic": "NEEDS_SEMANTIC_REVIEW",
+      "independent": "PER_BINDING_VALIDATION_PENDING"
+    },
+    {
+      "source_path": "frontend/src/shared/ui/FormDrawer.vue",
+      "line": 171,
+      "column": 7,
+      "tag": "el-button",
+      "events": [
+        {
+          "event": "click",
+          "handler": "discardAndClose"
+        }
+      ],
+      "models": [],
+      "missing": [
+        "event:click"
+      ],
+      "existing": [],
+      "semantic": "NEEDS_SEMANTIC_REVIEW",
+      "independent": "PER_BINDING_VALIDATION_PENDING"
+    },
+    {
+      "source_path": "frontend/src/shared/ui/ImportWizard.vue",
+      "line": 458,
+      "column": 3,
+      "tag": "FormDrawer",
+      "events": [
+        {
+          "event": "update:model-value",
+          "handler": "close"
+        },
+        {
+          "event": "confirm",
+          "handler": "step === 'preview' ? commit() : step === 'result' && canRetry ? retryFailed() : close()"
+        }
+      ],
+      "models": [],
+      "missing": [
+        "event:update:model-value",
+        "event:confirm"
+      ],
+      "existing": [],
+      "semantic": "NEEDS_SEMANTIC_REVIEW",
+      "independent": "PER_BINDING_VALIDATION_PENDING"
+    },
+    {
+      "source_path": "frontend/src/shared/ui/ImportWizard.vue",
+      "line": 489,
+      "column": 11,
+      "tag": "ElSelect",
+      "events": [],
+      "models": [
+        {
+          "directive": "model:",
+          "expression": "selectedType"
+        }
+      ],
+      "missing": [
+        "model:selectedType"
+      ],
+      "existing": [],
+      "semantic": "NEEDS_SEMANTIC_REVIEW",
+      "independent": "PER_BINDING_VALIDATION_PENDING"
+    },
+    {
+      "source_path": "frontend/src/shared/ui/ImportWizard.vue",
+      "line": 495,
+      "column": 11,
+      "tag": "ElSelect",
+      "events": [],
+      "models": [
+        {
+          "directive": "model:",
+          "expression": "mode"
+        }
+      ],
+      "missing": [
+        "model:mode"
+      ],
+      "existing": [],
+      "semantic": "NEEDS_SEMANTIC_REVIEW",
+      "independent": "PER_BINDING_VALIDATION_PENDING"
+    },
+    {
+      "source_path": "frontend/src/shared/ui/ImportWizard.vue",
+      "line": 505,
+      "column": 11,
+      "tag": "ElSelect",
+      "events": [],
+      "models": [
+        {
+          "directive": "model:",
+          "expression": "format"
+        }
+      ],
+      "missing": [
+        "model:format"
+      ],
+      "existing": [],
+      "semantic": "NEEDS_SEMANTIC_REVIEW",
+      "independent": "PER_BINDING_VALIDATION_PENDING"
+    },
+    {
+      "source_path": "frontend/src/shared/ui/ImportWizard.vue",
+      "line": 511,
+      "column": 9,
+      "tag": "ElButton",
+      "events": [
+        {
+          "event": "click",
+          "handler": "downloadTemplate"
+        }
+      ],
+      "models": [],
+      "missing": [
+        "event:click"
+      ],
+      "existing": [],
+      "semantic": "NEEDS_SEMANTIC_REVIEW",
+      "independent": "PER_BINDING_VALIDATION_PENDING"
+    },
+    {
+      "source_path": "frontend/src/shared/ui/ImportWizard.vue",
+      "line": 527,
+      "column": 9,
+      "tag": "ElButton",
+      "events": [
+        {
+          "event": "click",
+          "handler": "step = 'upload'"
+        }
+      ],
+      "models": [],
+      "missing": [
+        "event:click"
+      ],
+      "existing": [],
+      "semantic": "NEEDS_SEMANTIC_REVIEW",
+      "independent": "PER_BINDING_VALIDATION_PENDING"
+    },
+    {
+      "source_path": "frontend/src/shared/ui/ImportWizard.vue",
+      "line": 533,
+      "column": 7,
+      "tag": "ElUpload",
+      "events": [],
+      "models": [],
+      "missing": [],
+      "existing": [],
+      "semantic": "NEEDS_SEMANTIC_REVIEW",
+      "independent": "PER_BINDING_VALIDATION_PENDING"
+    },
+    {
+      "source_path": "frontend/src/shared/ui/ImportWizard.vue",
+      "line": 549,
+      "column": 9,
+      "tag": "ElButton",
+      "events": [
+        {
+          "event": "click",
+          "handler": "step = 'template'"
+        }
+      ],
+      "models": [],
+      "missing": [
+        "event:click"
+      ],
+      "existing": [],
+      "semantic": "NEEDS_SEMANTIC_REVIEW",
+      "independent": "PER_BINDING_VALIDATION_PENDING"
+    },
+    {
+      "source_path": "frontend/src/shared/ui/ImportWizard.vue",
+      "line": 550,
+      "column": 9,
+      "tag": "ElButton",
+      "events": [
+        {
+          "event": "click",
+          "handler": "uploadAndValidate"
+        }
+      ],
+      "models": [],
+      "missing": [
+        "event:click"
+      ],
+      "existing": [],
+      "semantic": "NEEDS_SEMANTIC_REVIEW",
+      "independent": "PER_BINDING_VALIDATION_PENDING"
+    },
+    {
+      "source_path": "frontend/src/shared/ui/ImportWizard.vue",
+      "line": 588,
+      "column": 9,
+      "tag": "ElCheckbox",
+      "events": [],
+      "models": [
+        {
+          "directive": "model:",
+          "expression": "clearConfirmed"
+        }
+      ],
+      "missing": [
+        "model:clearConfirmed"
+      ],
+      "existing": [],
+      "semantic": "NEEDS_SEMANTIC_REVIEW",
+      "independent": "PER_BINDING_VALIDATION_PENDING"
+    },
+    {
+      "source_path": "frontend/src/shared/ui/ImportWizard.vue",
+      "line": 620,
+      "column": 11,
+      "tag": "ElButton",
+      "events": [
+        {
+          "event": "click",
+          "handler": "startOver"
+        }
+      ],
+      "models": [],
+      "missing": [
+        "event:click"
+      ],
+      "existing": [],
+      "semantic": "NEEDS_SEMANTIC_REVIEW",
+      "independent": "PER_BINDING_VALIDATION_PENDING"
+    },
+    {
+      "source_path": "frontend/src/shared/ui/ImportWizard.vue",
+      "line": 621,
+      "column": 11,
+      "tag": "ElButton",
+      "events": [
+        {
+          "event": "click",
+          "handler": "commit"
+        }
+      ],
+      "models": [],
+      "missing": [
+        "event:click"
+      ],
+      "existing": [],
+      "semantic": "NEEDS_SEMANTIC_REVIEW",
+      "independent": "PER_BINDING_VALIDATION_PENDING"
+    },
+    {
+      "source_path": "frontend/src/shared/ui/ImportWizard.vue",
+      "line": 653,
+      "column": 11,
+      "tag": "ElButton",
+      "events": [
+        {
+          "event": "click",
+          "handler": "downloadErrors"
+        }
+      ],
+      "models": [],
+      "missing": [
+        "event:click"
+      ],
+      "existing": [],
+      "semantic": "NEEDS_SEMANTIC_REVIEW",
+      "independent": "PER_BINDING_VALIDATION_PENDING"
+    },
+    {
+      "source_path": "frontend/src/shared/ui/ImportWizard.vue",
+      "line": 654,
+      "column": 11,
+      "tag": "ElButton",
+      "events": [
+        {
+          "event": "click",
+          "handler": "retryFailed"
+        }
+      ],
+      "models": [],
+      "missing": [
+        "event:click"
+      ],
+      "existing": [],
+      "semantic": "NEEDS_SEMANTIC_REVIEW",
+      "independent": "PER_BINDING_VALIDATION_PENDING"
+    },
+    {
+      "source_path": "frontend/src/shared/ui/ImportWizard.vue",
+      "line": 655,
+      "column": 11,
+      "tag": "ElButton",
+      "events": [
+        {
+          "event": "click",
+          "handler": "startOver"
+        }
+      ],
+      "models": [],
+      "missing": [
+        "event:click"
+      ],
+      "existing": [],
+      "semantic": "NEEDS_SEMANTIC_REVIEW",
+      "independent": "PER_BINDING_VALIDATION_PENDING"
+    },
+    {
+      "source_path": "frontend/src/shared/ui/NavigationTabs.vue",
+      "line": 66,
+      "column": 9,
+      "tag": "el-button",
+      "events": [
+        {
+          "event": "vue:mounted",
+          "handler": "setTabRef(tab.key, $event as unknown as Element)"
+        },
+        {
+          "event": "click",
+          "handler": "emit('activate', tab.key)"
+        },
+        {
+          "event": "keydown",
+          "handler": "onKeydown($event, index)"
+        }
+      ],
+      "models": [],
+      "missing": [
+        "event:vue:mounted",
+        "event:click",
+        "event:keydown"
+      ],
+      "existing": [],
+      "semantic": "NEEDS_SEMANTIC_REVIEW",
+      "independent": "PER_BINDING_VALIDATION_PENDING"
+    },
+    {
+      "source_path": "frontend/src/shared/ui/NavigationTabs.vue",
+      "line": 79,
+      "column": 9,
+      "tag": "el-button",
+      "events": [
+        {
+          "event": "click",
+          "handler": "emit('close', tab.key)"
+        }
+      ],
+      "models": [],
+      "missing": [
+        "event:click"
+      ],
+      "existing": [],
+      "semantic": "NEEDS_SEMANTIC_REVIEW",
+      "independent": "PER_BINDING_VALIDATION_PENDING"
+    },
+    {
+      "source_path": "frontend/src/shared/ui/NavigationTabs.vue",
+      "line": 91,
+      "column": 5,
+      "tag": "el-button",
+      "events": [
+        {
+          "event": "click",
+          "handler": "emit('refresh')"
+        }
+      ],
+      "models": [],
+      "missing": [
+        "event:click"
+      ],
+      "existing": [],
+      "semantic": "NEEDS_SEMANTIC_REVIEW",
+      "independent": "PER_BINDING_VALIDATION_PENDING"
+    },
+    {
+      "source_path": "frontend/src/shared/ui/PageShell.vue",
+      "line": 98,
+      "column": 7,
+      "tag": "el-button",
+      "events": [
+        {
+          "event": "click",
+          "handler": "emit('retry')"
+        }
+      ],
+      "models": [],
+      "missing": [
+        "event:click"
+      ],
+      "existing": [],
+      "semantic": "NEEDS_SEMANTIC_REVIEW",
+      "independent": "PER_BINDING_VALIDATION_PENDING"
+    },
+    {
+      "source_path": "frontend/src/shared/ui/PageShell.vue",
+      "line": 105,
+      "column": 7,
+      "tag": "el-button",
+      "events": [
+        {
+          "event": "click",
+          "handler": "emit('go-back')"
+        }
+      ],
+      "models": [],
+      "missing": [
+        "event:click"
+      ],
+      "existing": [],
+      "semantic": "NEEDS_SEMANTIC_REVIEW",
+      "independent": "PER_BINDING_VALIDATION_PENDING"
+    },
+    {
+      "source_path": "frontend/src/shared/ui/pickers/CasePicker.vue",
+      "line": 144,
+      "column": 5,
+      "tag": "el-select",
+      "events": [
+        {
+          "event": "visible-change",
+          "handler": "onVisibleChange"
+        },
+        {
+          "event": "update:model-value",
+          "handler": "emitValue"
+        }
+      ],
+      "models": [],
+      "missing": [
+        "event:visible-change",
+        "event:update:model-value"
+      ],
+      "existing": [],
+      "semantic": "NEEDS_SEMANTIC_REVIEW",
+      "independent": "PER_BINDING_VALIDATION_PENDING"
+    },
+    {
+      "source_path": "frontend/src/shared/ui/pickers/CasePicker.vue",
+      "line": 173,
+      "column": 7,
+      "tag": "el-button",
+      "events": [
+        {
+          "event": "click",
+          "handler": "retry"
+        }
+      ],
+      "models": [],
+      "missing": [
+        "event:click"
+      ],
+      "existing": [],
+      "semantic": "NEEDS_SEMANTIC_REVIEW",
+      "independent": "PER_BINDING_VALIDATION_PENDING"
+    },
+    {
+      "source_path": "frontend/src/shared/ui/pickers/CasePicker.vue",
+      "line": 177,
+      "column": 5,
+      "tag": "el-button",
+      "events": [
+        {
+          "event": "click",
+          "handler": "loadMore"
+        }
+      ],
+      "models": [],
+      "missing": [
+        "event:click"
+      ],
+      "existing": [],
+      "semantic": "NEEDS_SEMANTIC_REVIEW",
+      "independent": "PER_BINDING_VALIDATION_PENDING"
+    },
+    {
+      "source_path": "frontend/src/shared/ui/pickers/ContractPicker.vue",
+      "line": 102,
+      "column": 5,
+      "tag": "el-select",
+      "events": [
+        {
+          "event": "visible-change",
+          "handler": "onVisibleChange"
+        },
+        {
+          "event": "update:model-value",
+          "handler": "(value: number | null) => emit('update:modelValue', value)"
+        }
+      ],
+      "models": [],
+      "missing": [
+        "event:visible-change",
+        "event:update:model-value"
+      ],
+      "existing": [],
+      "semantic": "NEEDS_SEMANTIC_REVIEW",
+      "independent": "PER_BINDING_VALIDATION_PENDING"
+    },
+    {
+      "source_path": "frontend/src/shared/ui/pickers/ContractPicker.vue",
+      "line": 129,
+      "column": 7,
+      "tag": "el-button",
+      "events": [
+        {
+          "event": "click",
+          "handler": "load"
+        }
+      ],
+      "models": [],
+      "missing": [
+        "event:click"
+      ],
+      "existing": [],
+      "semantic": "NEEDS_SEMANTIC_REVIEW",
+      "independent": "PER_BINDING_VALIDATION_PENDING"
+    },
+    {
+      "source_path": "frontend/src/shared/ui/pickers/DepartmentPicker.vue",
+      "line": 131,
+      "column": 5,
+      "tag": "el-tree-select",
+      "events": [
+        {
+          "event": "visible-change",
+          "handler": "onVisibleChange"
+        },
+        {
+          "event": "update:model-value",
+          "handler": "(value: number | null) => emit('update:modelValue', value)"
+        }
+      ],
+      "models": [],
+      "missing": [
+        "event:visible-change",
+        "event:update:model-value"
+      ],
+      "existing": [],
+      "semantic": "NEEDS_SEMANTIC_REVIEW",
+      "independent": "PER_BINDING_VALIDATION_PENDING"
+    },
+    {
+      "source_path": "frontend/src/shared/ui/pickers/DepartmentPicker.vue",
+      "line": 158,
+      "column": 7,
+      "tag": "el-button",
+      "events": [
+        {
+          "event": "click",
+          "handler": "load"
+        }
+      ],
+      "models": [],
+      "missing": [
+        "event:click"
+      ],
+      "existing": [],
+      "semantic": "NEEDS_SEMANTIC_REVIEW",
+      "independent": "PER_BINDING_VALIDATION_PENDING"
+    },
+    {
+      "source_path": "frontend/src/shared/ui/pickers/EmployeePicker.vue",
+      "line": 196,
+      "column": 5,
+      "tag": "el-select",
+      "events": [
+        {
+          "event": "visible-change",
+          "handler": "onVisibleChange"
+        },
+        {
+          "event": "update:model-value",
+          "handler": "emitValue"
+        }
+      ],
+      "models": [],
+      "missing": [
+        "event:visible-change",
+        "event:update:model-value"
+      ],
+      "existing": [],
+      "semantic": "NEEDS_SEMANTIC_REVIEW",
+      "independent": "PER_BINDING_VALIDATION_PENDING"
+    },
+    {
+      "source_path": "frontend/src/shared/ui/pickers/EmployeePicker.vue",
+      "line": 228,
+      "column": 7,
+      "tag": "el-button",
+      "events": [
+        {
+          "event": "click",
+          "handler": "load"
+        }
+      ],
+      "models": [],
+      "missing": [
+        "event:click"
+      ],
+      "existing": [],
+      "semantic": "NEEDS_SEMANTIC_REVIEW",
+      "independent": "PER_BINDING_VALIDATION_PENDING"
+    },
+    {
+      "source_path": "frontend/src/shared/ui/pickers/PayrollRunPicker.vue",
+      "line": 187,
+      "column": 5,
+      "tag": "el-select",
+      "events": [
+        {
+          "event": "visible-change",
+          "handler": "onVisibleChange"
+        },
+        {
+          "event": "update:model-value",
+          "handler": "emitValue"
+        }
+      ],
+      "models": [],
+      "missing": [
+        "event:visible-change",
+        "event:update:model-value"
+      ],
+      "existing": [],
+      "semantic": "NEEDS_SEMANTIC_REVIEW",
+      "independent": "PER_BINDING_VALIDATION_PENDING"
+    },
+    {
+      "source_path": "frontend/src/shared/ui/pickers/PayrollRunPicker.vue",
+      "line": 216,
+      "column": 7,
+      "tag": "el-button",
+      "events": [
+        {
+          "event": "click",
+          "handler": "retry"
+        }
+      ],
+      "models": [],
+      "missing": [
+        "event:click"
+      ],
+      "existing": [],
+      "semantic": "NEEDS_SEMANTIC_REVIEW",
+      "independent": "PER_BINDING_VALIDATION_PENDING"
+    },
+    {
+      "source_path": "frontend/src/shared/ui/pickers/PayrollRunPicker.vue",
+      "line": 220,
+      "column": 5,
+      "tag": "el-button",
+      "events": [
+        {
+          "event": "click",
+          "handler": "loadMore"
+        }
+      ],
+      "models": [],
+      "missing": [
+        "event:click"
+      ],
+      "existing": [],
+      "semantic": "NEEDS_SEMANTIC_REVIEW",
+      "independent": "PER_BINDING_VALIDATION_PENDING"
+    },
+    {
+      "source_path": "frontend/src/shared/ui/pickers/PositionPicker.vue",
+      "line": 103,
+      "column": 5,
+      "tag": "el-select",
+      "events": [
+        {
+          "event": "visible-change",
+          "handler": "onVisibleChange"
+        },
+        {
+          "event": "update:model-value",
+          "handler": "(value: number | null) => emit('update:modelValue', value)"
+        }
+      ],
+      "models": [],
+      "missing": [
+        "event:visible-change",
+        "event:update:model-value"
+      ],
+      "existing": [],
+      "semantic": "NEEDS_SEMANTIC_REVIEW",
+      "independent": "PER_BINDING_VALIDATION_PENDING"
+    },
+    {
+      "source_path": "frontend/src/shared/ui/pickers/PositionPicker.vue",
+      "line": 131,
+      "column": 7,
+      "tag": "el-button",
+      "events": [
+        {
+          "event": "click",
+          "handler": "load"
+        }
+      ],
+      "models": [],
+      "missing": [
+        "event:click"
+      ],
+      "existing": [],
+      "semantic": "NEEDS_SEMANTIC_REVIEW",
+      "independent": "PER_BINDING_VALIDATION_PENDING"
+    },
+    {
+      "source_path": "frontend/src/shared/ui/pickers/SalarySchemePicker.vue",
+      "line": 90,
+      "column": 5,
+      "tag": "el-select",
+      "events": [
+        {
+          "event": "visible-change",
+          "handler": "onVisibleChange"
+        },
+        {
+          "event": "update:model-value",
+          "handler": "(value: number | null) => emit('update:modelValue', value)"
+        }
+      ],
+      "models": [],
+      "missing": [
+        "event:visible-change",
+        "event:update:model-value"
+      ],
+      "existing": [],
+      "semantic": "NEEDS_SEMANTIC_REVIEW",
+      "independent": "PER_BINDING_VALIDATION_PENDING"
+    },
+    {
+      "source_path": "frontend/src/shared/ui/pickers/SalarySchemePicker.vue",
+      "line": 117,
+      "column": 7,
+      "tag": "el-button",
+      "events": [
+        {
+          "event": "click",
+          "handler": "load"
+        }
+      ],
+      "models": [],
+      "missing": [
+        "event:click"
+      ],
+      "existing": [],
+      "semantic": "NEEDS_SEMANTIC_REVIEW",
+      "independent": "PER_BINDING_VALIDATION_PENDING"
+    },
+    {
+      "source_path": "frontend/src/shared/ui/SearchField.vue",
+      "line": 16,
+      "column": 3,
+      "tag": "el-form-item",
+      "events": [],
+      "models": [],
+      "missing": [],
+      "existing": [],
+      "semantic": "NEEDS_SEMANTIC_REVIEW",
+      "independent": "PER_BINDING_VALIDATION_PENDING"
+    },
+    {
+      "source_path": "frontend/src/shared/ui/SearchPanel.vue",
+      "line": 68,
+      "column": 3,
+      "tag": "el-form",
+      "events": [
+        {
+          "event": "submit",
+          "handler": "query"
+        }
+      ],
+      "models": [],
+      "missing": [
+        "event:submit"
+      ],
+      "existing": [],
+      "semantic": "NEEDS_SEMANTIC_REVIEW",
+      "independent": "PER_BINDING_VALIDATION_PENDING"
+    },
+    {
+      "source_path": "frontend/src/shared/ui/SearchPanel.vue",
+      "line": 79,
+      "column": 7,
+      "tag": "el-button",
+      "events": [],
+      "models": [],
+      "missing": [],
+      "existing": [],
+      "semantic": "NEEDS_SEMANTIC_REVIEW",
+      "independent": "PER_BINDING_VALIDATION_PENDING"
+    },
+    {
+      "source_path": "frontend/src/shared/ui/SearchPanel.vue",
+      "line": 88,
+      "column": 7,
+      "tag": "el-button",
+      "events": [
+        {
+          "event": "click",
+          "handler": "reset"
+        }
+      ],
+      "models": [],
+      "missing": [
+        "event:click"
+      ],
+      "existing": [],
+      "semantic": "NEEDS_SEMANTIC_REVIEW",
+      "independent": "PER_BINDING_VALIDATION_PENDING"
+    },
+    {
+      "source_path": "frontend/src/shared/ui/WorkspaceTabs.vue",
+      "line": 9,
+      "column": 3,
+      "tag": "el-tabs",
+      "events": [
+        {
+          "event": "update:model-value",
+          "handler": "emit('update:modelValue', String($event))"
+        }
+      ],
+      "models": [],
+      "missing": [
+        "event:update:model-value"
+      ],
+      "existing": [],
+      "semantic": "NEEDS_SEMANTIC_REVIEW",
+      "independent": "PER_BINDING_VALIDATION_PENDING"
+    },
+    {
+      "source_path": "frontend/src/shared/ui/WorkspaceTabs.vue",
+      "line": 14,
+      "column": 5,
+      "tag": "el-tab-pane",
+      "events": [],
+      "models": [],
+      "missing": [],
+      "existing": [],
+      "semantic": "NEEDS_SEMANTIC_REVIEW",
+      "independent": "PER_BINDING_VALIDATION_PENDING"
+    },
+    {
+      "source_path": "frontend/src/views/ForbiddenView.vue",
+      "line": 32,
+      "column": 9,
+      "tag": "el-button",
+      "events": [
+        {
+          "event": "click",
+          "handler": "router.push('/')"
+        }
+      ],
+      "models": [],
+      "missing": [
+        "event:click"
+      ],
+      "existing": [],
+      "semantic": "NEEDS_SEMANTIC_REVIEW",
+      "independent": "PER_BINDING_VALIDATION_PENDING"
+    },
+    {
+      "source_path": "frontend/src/views/ForbiddenView.vue",
+      "line": 33,
+      "column": 9,
+      "tag": "el-button",
+      "events": [
+        {
+          "event": "click",
+          "handler": "router.back()"
+        }
+      ],
+      "models": [],
+      "missing": [
+        "event:click"
+      ],
+      "existing": [],
+      "semantic": "NEEDS_SEMANTIC_REVIEW",
+      "independent": "PER_BINDING_VALIDATION_PENDING"
+    },
+    {
+      "source_path": "frontend/src/views/LoginView.vue",
+      "line": 190,
+      "column": 11,
+      "tag": "form",
+      "events": [
+        {
+          "event": "submit",
+          "handler": "submitLogin"
+        }
+      ],
+      "models": [],
+      "missing": [
+        "event:submit"
+      ],
+      "existing": [],
+      "semantic": "NEEDS_SEMANTIC_REVIEW",
+      "independent": "PER_BINDING_VALIDATION_PENDING"
+    },
+    {
+      "source_path": "frontend/src/views/LoginView.vue",
+      "line": 192,
+      "column": 13,
+      "tag": "el-input",
+      "events": [
+        {
+          "event": "keyup",
+          "handler": "submitLogin"
+        }
+      ],
+      "models": [
+        {
+          "directive": "model:",
+          "expression": "form.username"
+        }
+      ],
+      "missing": [
+        "model:form.username",
+        "event:keyup"
+      ],
+      "existing": [],
+      "semantic": "NEEDS_SEMANTIC_REVIEW",
+      "independent": "PER_BINDING_VALIDATION_PENDING"
+    },
+    {
+      "source_path": "frontend/src/views/LoginView.vue",
+      "line": 209,
+      "column": 13,
+      "tag": "el-input",
+      "events": [
+        {
+          "event": "keyup",
+          "handler": "submitLogin"
+        }
+      ],
+      "models": [
+        {
+          "directive": "model:",
+          "expression": "form.password"
+        }
+      ],
+      "missing": [
+        "model:form.password",
+        "event:keyup"
+      ],
+      "existing": [],
+      "semantic": "NEEDS_SEMANTIC_REVIEW",
+      "independent": "PER_BINDING_VALIDATION_PENDING"
+    },
+    {
+      "source_path": "frontend/src/views/LoginView.vue",
+      "line": 222,
+      "column": 17,
+      "tag": "el-button",
+      "events": [
+        {
+          "event": "mousedown",
+          "handler": ""
+        },
+        {
+          "event": "click",
+          "handler": "togglePasswordVisibility"
+        },
+        {
+          "event": "keydown",
+          "handler": "handlePasswordToggleKeydown"
+        },
+        {
+          "event": "keyup",
+          "handler": "handlePasswordToggleKeyup"
+        }
+      ],
+      "models": [],
+      "missing": [
+        "event:mousedown",
+        "event:click",
+        "event:keydown",
+        "event:keyup"
+      ],
+      "existing": [],
+      "semantic": "NEEDS_SEMANTIC_REVIEW",
+      "independent": "PER_BINDING_VALIDATION_PENDING"
+    },
+    {
+      "source_path": "frontend/src/views/LoginView.vue",
+      "line": 239,
+      "column": 13,
+      "tag": "el-button",
+      "events": [],
+      "models": [],
+      "missing": [],
+      "existing": [],
+      "semantic": "NEEDS_SEMANTIC_REVIEW",
+      "independent": "PER_BINDING_VALIDATION_PENDING"
+    },
+    {
+      "source_path": "frontend/src/views/LoginView.vue",
+      "line": 269,
+      "column": 11,
+      "tag": "form",
+      "events": [
+        {
+          "event": "submit",
+          "handler": "submitTotp"
+        }
+      ],
+      "models": [],
+      "missing": [
+        "event:submit"
+      ],
+      "existing": [],
+      "semantic": "NEEDS_SEMANTIC_REVIEW",
+      "independent": "PER_BINDING_VALIDATION_PENDING"
+    },
+    {
+      "source_path": "frontend/src/views/LoginView.vue",
+      "line": 271,
+      "column": 13,
+      "tag": "el-input",
+      "events": [],
+      "models": [
+        {
+          "directive": "model:",
+          "expression": "totpCode"
+        }
+      ],
+      "missing": [
+        "model:totpCode"
+      ],
+      "existing": [],
+      "semantic": "NEEDS_SEMANTIC_REVIEW",
+      "independent": "PER_BINDING_VALIDATION_PENDING"
+    },
+    {
+      "source_path": "frontend/src/views/LoginView.vue",
+      "line": 286,
+      "column": 13,
+      "tag": "el-button",
+      "events": [],
+      "models": [],
+      "missing": [],
+      "existing": [],
+      "semantic": "NEEDS_SEMANTIC_REVIEW",
+      "independent": "PER_BINDING_VALIDATION_PENDING"
+    },
+    {
+      "source_path": "frontend/src/views/LoginView.vue",
+      "line": 295,
+      "column": 13,
+      "tag": "el-button",
+      "events": [
+        {
+          "event": "click",
+          "handler": "backToPassword"
+        }
+      ],
+      "models": [],
+      "missing": [
+        "event:click"
+      ],
+      "existing": [],
+      "semantic": "NEEDS_SEMANTIC_REVIEW",
+      "independent": "PER_BINDING_VALIDATION_PENDING"
+    },
+    {
+      "source_path": "frontend/src/views/LoginView.vue",
+      "line": 306,
+      "column": 5,
+      "tag": "el-dialog",
+      "events": [],
+      "models": [
+        {
+          "directive": "model:",
+          "expression": "expiredVisible"
+        }
+      ],
+      "missing": [
+        "model:expiredVisible"
+      ],
+      "existing": [],
+      "semantic": "NEEDS_SEMANTIC_REVIEW",
+      "independent": "PER_BINDING_VALIDATION_PENDING"
+    },
+    {
+      "source_path": "frontend/src/views/LoginView.vue",
+      "line": 316,
+      "column": 9,
+      "tag": "el-button",
+      "events": [
+        {
+          "event": "click",
+          "handler": "expiredVisible = false"
+        }
+      ],
+      "models": [],
+      "missing": [
+        "event:click"
+      ],
+      "existing": [],
+      "semantic": "NEEDS_SEMANTIC_REVIEW",
+      "independent": "PER_BINDING_VALIDATION_PENDING"
+    },
+    {
+      "source_path": "frontend/src/views/NotFoundView.vue",
+      "line": 13,
+      "column": 7,
+      "tag": "el-button",
+      "events": [
+        {
+          "event": "click",
+          "handler": "router.push('/')"
+        }
+      ],
+      "models": [],
+      "missing": [
+        "event:click"
+      ],
+      "existing": [],
+      "semantic": "NEEDS_SEMANTIC_REVIEW",
+      "independent": "PER_BINDING_VALIDATION_PENDING"
+    },
+    {
+      "source_path": "frontend/src/views/WorkspaceView.vue",
+      "line": 166,
+      "column": 3,
+      "tag": "PageShell",
+      "events": [
+        {
+          "event": "retry",
+          "handler": "load"
+        }
+      ],
+      "models": [],
+      "missing": [
+        "event:retry"
+      ],
+      "existing": [],
+      "semantic": "NEEDS_SEMANTIC_REVIEW",
+      "independent": "PER_BINDING_VALIDATION_PENDING"
+    },
+    {
+      "source_path": "frontend/src/views/WorkspaceView.vue",
+      "line": 175,
+      "column": 7,
+      "tag": "el-button",
+      "events": [
+        {
+          "event": "click",
+          "handler": "load"
+        }
+      ],
+      "models": [],
+      "missing": [
+        "event:click"
+      ],
+      "existing": [],
+      "semantic": "NEEDS_SEMANTIC_REVIEW",
+      "independent": "PER_BINDING_VALIDATION_PENDING"
+    },
+    {
+      "source_path": "frontend/src/views/WorkspaceView.vue",
+      "line": 178,
+      "column": 5,
+      "tag": "ErrorState",
+      "events": [
+        {
+          "event": "retry",
+          "handler": "load"
+        }
+      ],
+      "models": [],
+      "missing": [
+        "event:retry"
+      ],
+      "existing": [],
+      "semantic": "NEEDS_SEMANTIC_REVIEW",
+      "independent": "PER_BINDING_VALIDATION_PENDING"
+    },
+    {
+      "source_path": "frontend/src/views/WorkspaceView.vue",
+      "line": 234,
+      "column": 11,
+      "tag": "el-button",
+      "events": [
+        {
+          "event": "click",
+          "handler": "go(shortcut.path)"
+        }
+      ],
+      "models": [],
+      "missing": [
+        "event:click"
+      ],
+      "existing": [],
+      "semantic": "NEEDS_SEMANTIC_REVIEW",
+      "independent": "PER_BINDING_VALIDATION_PENDING"
+    },
+    {
+      "source_path": "frontend/src/views/WorkspaceView.vue",
+      "line": 248,
+      "column": 9,
+      "tag": "MyTasks",
+      "events": [
+        {
+          "event": "retry",
+          "handler": "loadTasks"
+        }
+      ],
+      "models": [],
+      "missing": [
+        "event:retry"
+      ],
+      "existing": [],
+      "semantic": "NEEDS_SEMANTIC_REVIEW",
+      "independent": "PER_BINDING_VALIDATION_PENDING"
+    }
+  ]
+}

@@ -1,0 +1,30 @@
+[
+  {
+    "file": "backend/app/Modules/Time/Console/SeedCalendarCommand.php",
+    "byteEqual": false,
+    "normalizedEqual": true,
+    "sourceCRLF": 4,
+    "runtimeCRLF": 0
+  },
+  {
+    "file": "backend/app/Modules/Time/Console/SeedLeaveTypesCommand.php",
+    "byteEqual": false,
+    "normalizedEqual": true,
+    "sourceCRLF": 2,
+    "runtimeCRLF": 0
+  },
+  {
+    "file": "backend/app/Modules/Organization/Http/Controllers/PositionController.php",
+    "byteEqual": false,
+    "normalizedEqual": true,
+    "sourceCRLF": 2,
+    "runtimeCRLF": 0
+  },
+  {
+    "file": "backend/app/Modules/Payroll/Console/SeedDemoPayrollRunCommand.php",
+    "byteEqual": false,
+    "normalizedEqual": true,
+    "sourceCRLF": 2,
+    "runtimeCRLF": 0
+  }
+]

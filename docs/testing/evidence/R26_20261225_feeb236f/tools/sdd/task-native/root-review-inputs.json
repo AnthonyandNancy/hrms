@@ -1,0 +1,254 @@
+{
+  "status": "FROZEN_FOR_INDEPENDENT_REVIEW",
+  "generated_at_utc": "2026-12-26T05:21:55.629Z",
+  "no_commits": true,
+  "head": "190ee518fa6a6a109241bcc2c8033b7f05e0a0c4",
+  "base": {
+    "helper": {
+      "path": "docs/testing/evidence/R26_20261225_feeb236f/tools/mcp-session.cjs",
+      "sha256": "0345a4b38081c69e3ef4ee8232bb485e9ab2abfd6369ce6a9ebf32d48970f576",
+      "bytes": 13314,
+      "mtime_utc": "2026-12-26T03:46:55.955Z"
+    },
+    "test": {
+      "path": "docs/testing/evidence/R26_20261225_feeb236f/tools/mcp-session.test.cjs",
+      "sha256": "b6a723eb15c81691f542a7f3a1fd5f045afe1acd5ef7ed27172f85262ed284ac",
+      "bytes": 27104,
+      "mtime_utc": "2026-12-26T03:48:51.254Z"
+    },
+    "native_files_absent": true
+  },
+  "current": {
+    "native_helper": {
+      "path": "docs/testing/evidence/R26_20261225_feeb236f/tools/native-session.cjs",
+      "sha256": "6dbc803e567203bab9b665318a4722a7757e19ce237eaf124f7f5e11696aa618",
+      "bytes": 9764,
+      "mtime_utc": "2026-12-26T05:20:00.636Z"
+    },
+    "native_test": {
+      "path": "docs/testing/evidence/R26_20261225_feeb236f/tools/native-session.test.cjs",
+      "sha256": "c015757773d9fcff7efdf60ac5a17c49cc8aa21e414b11c145c0d2c14d97ebae",
+      "bytes": 35698,
+      "mtime_utc": "2026-12-26T05:20:00.650Z"
+    },
+    "frozen_helper": {
+      "path": "docs/testing/evidence/R26_20261225_feeb236f/tools/mcp-session.cjs",
+      "sha256": "0345a4b38081c69e3ef4ee8232bb485e9ab2abfd6369ce6a9ebf32d48970f576",
+      "bytes": 13314,
+      "mtime_utc": "2026-12-26T03:46:55.955Z"
+    },
+    "frozen_test": {
+      "path": "docs/testing/evidence/R26_20261225_feeb236f/tools/mcp-session.test.cjs",
+      "sha256": "b6a723eb15c81691f542a7f3a1fd5f045afe1acd5ef7ed27172f85262ed284ac",
+      "bytes": 27104,
+      "mtime_utc": "2026-12-26T03:48:51.254Z"
+    }
+  },
+  "snapshots": {
+    "before_helper": {
+      "path": "docs/testing/evidence/R26_20261225_feeb236f/tools/sdd/task-native/before-mcp-session.cjs",
+      "sha256": "0345a4b38081c69e3ef4ee8232bb485e9ab2abfd6369ce6a9ebf32d48970f576",
+      "bytes": 13314,
+      "mtime_utc": "2026-12-26T03:46:55.955Z"
+    },
+    "before_test": {
+      "path": "docs/testing/evidence/R26_20261225_feeb236f/tools/sdd/task-native/before-mcp-session.test.cjs",
+      "sha256": "b6a723eb15c81691f542a7f3a1fd5f045afe1acd5ef7ed27172f85262ed284ac",
+      "bytes": 27104,
+      "mtime_utc": "2026-12-26T03:48:51.254Z"
+    },
+    "after_helper": {
+      "path": "docs/testing/evidence/R26_20261225_feeb236f/tools/sdd/task-native/after-native-session.cjs",
+      "sha256": "6dbc803e567203bab9b665318a4722a7757e19ce237eaf124f7f5e11696aa618",
+      "bytes": 9764,
+      "mtime_utc": "2026-12-26T05:20:00.636Z"
+    },
+    "after_test": {
+      "path": "docs/testing/evidence/R26_20261225_feeb236f/tools/sdd/task-native/after-native-session.test.cjs",
+      "sha256": "c015757773d9fcff7efdf60ac5a17c49cc8aa21e414b11c145c0d2c14d97ebae",
+      "bytes": 35698,
+      "mtime_utc": "2026-12-26T05:20:00.650Z"
+    }
+  },
+  "report": {
+    "path": "docs/testing/evidence/R26_20261225_feeb236f/tools/sdd/task-native/report.md",
+    "sha256": "359c6b1b0486e3731664180cf9855d4c47b415c026d1cbae0d9c52e1fc7d3b13",
+    "bytes": 13305,
+    "mtime_utc": "2026-12-26T05:21:15.490Z"
+  },
+  "brief": {
+    "path": "docs/testing/evidence/R26_20261225_feeb236f/tools/sdd/task-native/brief.md",
+    "sha256": "fb19e3970447d7a82524af23301f288e251a67fc270d688a2651eab3b0363d1b",
+    "bytes": 11376,
+    "mtime_utc": "2026-12-26T04:16:53.540Z"
+  },
+  "logs": [
+    {
+      "path": "docs/testing/evidence/R26_20261225_feeb236f/tools/sdd/task-native/native-red.log",
+      "sha256": "58840661f13c4fee284d6f75f905aea58a318de88d37564c4820bb2a3700b619",
+      "bytes": 37825,
+      "mtime_utc": "2026-12-26T04:25:36.041Z",
+      "counts": {
+        "tests": 34,
+        "pass": 0,
+        "fail": 34,
+        "cancelled": 0,
+        "skipped": 0,
+        "todo": 0
+      },
+      "exit": 1,
+      "syntax": null,
+      "exit_source": "Root observed command exit; TAP log has no EXIT trailer"
+    },
+    {
+      "path": "docs/testing/evidence/R26_20261225_feeb236f/tools/sdd/task-native/root-diagnostic-1.log",
+      "sha256": "f1bd80359211331d6f9c896af0d0b01c27d43f6d13dad914d8e9268f773fc806",
+      "bytes": 11428,
+      "mtime_utc": "2026-12-26T05:14:55.834Z",
+      "counts": {
+        "tests": 36,
+        "pass": 31,
+        "fail": 5,
+        "cancelled": 0,
+        "skipped": 0,
+        "todo": 0
+      },
+      "exit": 1,
+      "syntax": null,
+      "exit_source": "Root observed command exit; TAP log has no EXIT trailer"
+    },
+    {
+      "path": "docs/testing/evidence/R26_20261225_feeb236f/tools/sdd/task-native/root-diagnostic-2.log",
+      "sha256": "cdc112e8889ce9287900bc548fd62967494bc7129c2f55ea3a5643c1eb25d886",
+      "bytes": 7273,
+      "mtime_utc": "2026-12-26T05:17:33.606Z",
+      "counts": {
+        "tests": 36,
+        "pass": 36,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0,
+        "todo": 0
+      },
+      "exit": 0,
+      "syntax": null,
+      "exit_source": "Root observed command exit; TAP log has no EXIT trailer"
+    },
+    {
+      "path": "docs/testing/evidence/R26_20261225_feeb236f/tools/sdd/task-native/combined-green-root.log",
+      "sha256": "ad41a68dbb901a747285cfd552005653b76295dba8c3d339406815c325ed2934",
+      "bytes": 14338,
+      "mtime_utc": "2026-12-26T05:18:14.449Z",
+      "counts": {
+        "tests": 73,
+        "pass": 73,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0,
+        "todo": 0
+      },
+      "exit": 0,
+      "syntax": null,
+      "exit_source": "Root observed command exit; TAP log has no EXIT trailer"
+    },
+    {
+      "path": "docs/testing/evidence/R26_20261225_feeb236f/tools/sdd/task-native/syntax-check-native-root.log",
+      "sha256": "1115abcb849fc32982d67c43a57618a27b9ebc9fd90115fc339752aed53378d8",
+      "bytes": 40,
+      "mtime_utc": "2026-12-26T05:18:13.770Z",
+      "counts": {
+        "tests": null,
+        "pass": null,
+        "fail": null,
+        "cancelled": null,
+        "skipped": null,
+        "todo": null
+      },
+      "exit": null,
+      "syntax": {
+        "helper_syntax_exit": 0,
+        "test_syntax_exit": 0
+      }
+    },
+    {
+      "path": "docs/testing/evidence/R26_20261225_feeb236f/tools/sdd/task-native/native-green-focused-final.log",
+      "sha256": "f06ccfda3a21739f1b4c0b1fb809ec283e34789fef0b195c1c8018e4cd103f40",
+      "bytes": 7272,
+      "mtime_utc": "2026-12-26T05:20:16.503Z",
+      "counts": {
+        "tests": 36,
+        "pass": 36,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0,
+        "todo": 0
+      },
+      "exit": 0,
+      "syntax": null,
+      "exit_source": "Root observed command exit; TAP log has no EXIT trailer"
+    },
+    {
+      "path": "docs/testing/evidence/R26_20261225_feeb236f/tools/sdd/task-native/combined-green-final.log",
+      "sha256": "2b5cb3ce3bd689f1639e75aad30ec3aa02e8cc18091cf610b29bcb65332d2a2e",
+      "bytes": 14326,
+      "mtime_utc": "2026-12-26T05:20:17.225Z",
+      "counts": {
+        "tests": 73,
+        "pass": 73,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0,
+        "todo": 0
+      },
+      "exit": 0,
+      "syntax": null,
+      "exit_source": "Root observed command exit; TAP log has no EXIT trailer"
+    },
+    {
+      "path": "docs/testing/evidence/R26_20261225_feeb236f/tools/sdd/task-native/syntax-check-native-final.log",
+      "sha256": "1115abcb849fc32982d67c43a57618a27b9ebc9fd90115fc339752aed53378d8",
+      "bytes": 40,
+      "mtime_utc": "2026-12-26T05:20:16.101Z",
+      "counts": {
+        "tests": null,
+        "pass": null,
+        "fail": null,
+        "cancelled": null,
+        "skipped": null,
+        "todo": null
+      },
+      "exit": null,
+      "syntax": {
+        "helper_syntax_exit": 0,
+        "test_syntax_exit": 0
+      }
+    }
+  ],
+  "red_reconciliation": {
+    "unique_red_tests": 34,
+    "red_log_repeats_each_name_twice": true,
+    "final_tests": 36,
+    "names_retained": 30,
+    "removed_names": [
+      "native zero-size, multiple and missing mask boxes never take a screenshot",
+      "native redirect during navigation fails bounded and leaks no side page",
+      "openNativeSession cleans up transport and revocation state on non-200 or thrown login",
+      "native own logout /me verification order with a non-200 login"
+    ],
+    "added_names": [
+      "native zero-size and missing mask boxes never take a screenshot",
+      "native boundary accepts the validated mask of a waiting element",
+      "native navigation result is data and never adopted as the supervised page",
+      "openNativeSession closes transport and revokes the attempted session on non-200 or thrown login",
+      "openNativeSession non-200 after an attempt revokes the own session before closing",
+      "native rejected login attempt verifies own revocation before closing"
+    ]
+  },
+  "TASK3_FROZEN_UNCHANGED": true,
+  "independent_review_pending": true,
+  "real_integration_run": false,
+  "real_core_import": false,
+  "real_browser_launch": false,
+  "product_PASS": 0,
+  "product_FAIL": 0
+}

@@ -1,0 +1,1504 @@
+{
+  "schema_version": 2,
+  "review_mode": "EXPLICIT_HUMAN_FULL_SOURCE_AND_PER_BINDING_REVIEW",
+  "warning": "40 hosts actually observed; truncated nine independently reread. TypeScript supplies only positions. Native subcontrols derive from explicit props/caller config, never invented AST events. All runtime cases NOT_TESTED.",
+  "reviewed_by": "lead",
+  "slot_count": 40,
+  "slots": [
+    {
+      "source_path": "frontend/src/layouts/AppShell.vue",
+      "line": 361,
+      "column": 5,
+      "tag": "div",
+      "unit_local_ids": [
+        "R26-FE-LEAD-0031"
+      ],
+      "bindings_reviewed": [
+        {
+          "binding": "event:click",
+          "unit_local_id": "R26-FE-LEAD-0031"
+        }
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/layouts/AppShell.vue",
+          "start_line": 297,
+          "end_line": 299
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/layouts/AppShell.vue",
+          "start_line": 361,
+          "end_line": 361
+        }
+      ],
+      "behavior": "移动导航遮罩关闭: 只关闭当前overlay，不触发背景业务",
+      "reviewed_by": "lead"
+    },
+    {
+      "source_path": "frontend/src/layouts/AppShell.vue",
+      "line": 370,
+      "column": 9,
+      "tag": "el-button",
+      "unit_local_ids": [
+        "R26-FE-LEAD-0001"
+      ],
+      "bindings_reviewed": [
+        {
+          "binding": "event:click",
+          "unit_local_id": "R26-FE-LEAD-0001"
+        }
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/stores/app.ts",
+          "start_line": 33,
+          "end_line": 35
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/layouts/AppShell.vue",
+          "start_line": 370,
+          "end_line": 381
+        }
+      ],
+      "behavior": "Sidebar collapse/expand: aria-label/aria-expanded and collapsed layout switch; business route access unchanged",
+      "reviewed_by": "lead"
+    },
+    {
+      "source_path": "frontend/src/layouts/AppShell.vue",
+      "line": 385,
+      "column": 9,
+      "tag": "NavTreeNode",
+      "unit_local_ids": [
+        "R26-FE-LEAD-0002",
+        "R26-FE-LEAD-0032"
+      ],
+      "bindings_reviewed": [
+        {
+          "binding": "event:toggle",
+          "unit_local_id": "R26-FE-LEAD-0002"
+        },
+        {
+          "binding": "event:navigate",
+          "unit_local_id": "R26-FE-LEAD-0032"
+        }
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/layouts/AppShell.vue",
+          "start_line": 131,
+          "end_line": 230
+        },
+        {
+          "path": "frontend/src/layouts/AppShell.vue",
+          "start_line": 271,
+          "end_line": 282
+        },
+        {
+          "path": "frontend/src/layouts/AppShell.vue",
+          "start_line": 297,
+          "end_line": 299
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/layouts/AppShell.vue",
+          "start_line": 385,
+          "end_line": 397
+        }
+      ],
+      "behavior": "Recursive directory toggle: Only display preference persists; active directory stays open; nested page links retain exact paths; 侧栏导航后关闭移动菜单: navigate与toggle分开，实际page grant决定合法路由",
+      "reviewed_by": "lead"
+    },
+    {
+      "source_path": "frontend/src/layouts/AppShell.vue",
+      "line": 403,
+      "column": 9,
+      "tag": "el-button",
+      "unit_local_ids": [
+        "R26-FE-LEAD-0004"
+      ],
+      "bindings_reviewed": [
+        {
+          "binding": "event:click",
+          "unit_local_id": "R26-FE-LEAD-0004"
+        }
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/stores/app.ts",
+          "start_line": 37,
+          "end_line": 39
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/layouts/AppShell.vue",
+          "start_line": 403,
+          "end_line": 411
+        }
+      ],
+      "behavior": "移动端主导航按钮: 按钮开关与aria-expanded一致，遮罩关闭另ID",
+      "reviewed_by": "lead"
+    },
+    {
+      "source_path": "frontend/src/layouts/AppShell.vue",
+      "line": 420,
+      "column": 15,
+      "tag": "RouterLink",
+      "unit_local_ids": [
+        "R26-FE-LEAD-0005"
+      ],
+      "bindings_reviewed": [
+        {
+          "binding": "control:5",
+          "unit_local_id": "R26-FE-LEAD-0005"
+        }
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/layouts/AppShell.vue",
+          "start_line": 288,
+          "end_line": 288
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/layouts/AppShell.vue",
+          "start_line": 420,
+          "end_line": 426
+        }
+      ],
+      "behavior": "面包屑链接导航: 合法相对目标和current标记，键盘跳转另ID",
+      "reviewed_by": "lead"
+    },
+    {
+      "source_path": "frontend/src/layouts/AppShell.vue",
+      "line": 438,
+      "column": 9,
+      "tag": "RouterLink",
+      "unit_local_ids": [
+        "R26-FE-LEAD-0033"
+      ],
+      "bindings_reviewed": [
+        {
+          "binding": "control:33",
+          "unit_local_id": "R26-FE-LEAD-0033"
+        }
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/stores/app.ts",
+          "start_line": 41,
+          "end_line": 65
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/layouts/AppShell.vue",
+          "start_line": 438,
+          "end_line": 442
+        }
+      ],
+      "behavior": "公告图标导航: 真实RouterLink /notices，不发布/确认，badge query另ID",
+      "reviewed_by": "lead"
+    },
+    {
+      "source_path": "frontend/src/layouts/AppShell.vue",
+      "line": 443,
+      "column": 9,
+      "tag": "el-dropdown",
+      "unit_local_ids": [
+        "R26-FE-LEAD-0034",
+        "R26-FE-LEAD-0035",
+        "R26-FE-LEAD-0062",
+        "R26-FE-LEAD-0065",
+        "R26-FE-LEAD-0066"
+      ],
+      "bindings_reviewed": [
+        {
+          "binding": "event:command",
+          "unit_local_id": "R26-FE-LEAD-0034"
+        },
+        {
+          "binding": "control:35",
+          "unit_local_id": "R26-FE-LEAD-0035"
+        },
+        {
+          "binding": "control:62",
+          "unit_local_id": "R26-FE-LEAD-0062"
+        },
+        {
+          "binding": "control:65",
+          "unit_local_id": "R26-FE-LEAD-0065"
+        },
+        {
+          "binding": "control:66",
+          "unit_local_id": "R26-FE-LEAD-0066"
+        }
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/layouts/AppShell.vue",
+          "start_line": 454,
+          "end_line": 457
+        },
+        {
+          "path": "frontend/src/layouts/AppShell.vue",
+          "start_line": 328,
+          "end_line": 341
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/layouts/AppShell.vue",
+          "start_line": 443,
+          "end_line": 460
+        }
+      ],
+      "behavior": "账户菜单命令分派: 真实logout/mfa两分支，open/leaf/确认/取消独立; MFA菜单项: 仅mfaEnabled时出现，真实login mfa=enroll，不能强开部署; 确认退出当前登录: MessageBox确认到session.logout/tabs reset/login，不撤旧2sessions; 取消退出登录确认: 无logout请求，当前认证与旧baseline不变; 退出登录菜单项: 实际command logout只打开确认，不误计已经登出",
+      "reviewed_by": "lead"
+    },
+    {
+      "source_path": "frontend/src/layouts/AppShell.vue",
+      "line": 444,
+      "column": 11,
+      "tag": "el-button",
+      "unit_local_ids": [
+        "R26-FE-LEAD-0009"
+      ],
+      "bindings_reviewed": [
+        {
+          "binding": "control:9",
+          "unit_local_id": "R26-FE-LEAD-0009"
+        }
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/layouts/AppShell.vue",
+          "start_line": 444,
+          "end_line": 451
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/layouts/AppShell.vue",
+          "start_line": 444,
+          "end_line": 451
+        }
+      ],
+      "behavior": "打开账户菜单: 仅打开菜单，不触发logout/MFA或业务写",
+      "reviewed_by": "lead"
+    },
+    {
+      "source_path": "frontend/src/layouts/AppShell.vue",
+      "line": 463,
+      "column": 7,
+      "tag": "NavigationTabs",
+      "unit_local_ids": [
+        "R26-FE-LEAD-0006",
+        "R26-FE-LEAD-0029",
+        "R26-FE-LEAD-0030"
+      ],
+      "bindings_reviewed": [
+        {
+          "binding": "event:activate",
+          "unit_local_id": "R26-FE-LEAD-0006"
+        },
+        {
+          "binding": "event:close",
+          "unit_local_id": "R26-FE-LEAD-0029"
+        },
+        {
+          "binding": "event:refresh",
+          "unit_local_id": "R26-FE-LEAD-0030"
+        }
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/layouts/AppShell.vue",
+          "start_line": 301,
+          "end_line": 305
+        },
+        {
+          "path": "frontend/src/layouts/AppShell.vue",
+          "start_line": 307,
+          "end_line": 313
+        },
+        {
+          "path": "frontend/src/layouts/AppShell.vue",
+          "start_line": 315,
+          "end_line": 317
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/layouts/AppShell.vue",
+          "start_line": 463,
+          "end_line": 469
+        }
+      ],
+      "behavior": "激活页签: 合法tab导航，当前tab不重复；关闭/刷新各独立; 关闭页签: 非active不导航；active选合法存活tab；最后tab/null安全; 刷新当前页签缓存: 仅当前cache epoch失效，不混另一详情实例",
+      "reviewed_by": "lead"
+    },
+    {
+      "source_path": "frontend/src/layouts/AppShell.vue",
+      "line": 473,
+      "column": 9,
+      "tag": "RouterLink",
+      "unit_local_ids": [
+        "R26-FE-LEAD-0036"
+      ],
+      "bindings_reviewed": [
+        {
+          "binding": "control:36",
+          "unit_local_id": "R26-FE-LEAD-0036"
+        }
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/layouts/AppShell.vue",
+          "start_line": 473,
+          "end_line": 473
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/layouts/AppShell.vue",
+          "start_line": 473,
+          "end_line": 473
+        }
+      ],
+      "behavior": "失去页面权后的登录链接: 合法/login，不伪造客户端权限",
+      "reviewed_by": "lead"
+    },
+    {
+      "source_path": "frontend/src/layouts/AppShell.vue",
+      "line": 485,
+      "column": 11,
+      "tag": "el-button",
+      "unit_local_ids": [
+        "R26-FE-LEAD-0037"
+      ],
+      "bindings_reviewed": [
+        {
+          "binding": "event:click",
+          "unit_local_id": "R26-FE-LEAD-0037"
+        }
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/layouts/AppShell.vue",
+          "start_line": 52,
+          "end_line": 54
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/layouts/AppShell.vue",
+          "start_line": 485,
+          "end_line": 485
+        }
+      ],
+      "behavior": "局部加载或chunk错误刷新: 真实reload，错误分支才出现，不掩盖unexpected API",
+      "reviewed_by": "lead"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/components/ChangePasswordDialog.vue",
+      "line": 143,
+      "column": 3,
+      "tag": "FormDialog",
+      "unit_local_ids": [
+        "R26-FE-LEAD-0057"
+      ],
+      "bindings_reviewed": [
+        {
+          "binding": "event:update:model-value",
+          "unit_local_id": "R26-FE-LEAD-0057"
+        }
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/ChangePasswordDialog.vue",
+          "start_line": 132,
+          "end_line": 135
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/ChangePasswordDialog.vue",
+          "start_line": 143,
+          "end_line": 236
+        }
+      ],
+      "behavior": "密码对话框原生关闭状态事件: update:model-value false到close，pending不可关闭，不是内联取消",
+      "reviewed_by": "lead"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/components/ChangePasswordDialog.vue",
+      "line": 166,
+      "column": 5,
+      "tag": "BusinessForm",
+      "unit_local_ids": [
+        "R26-FE-LEAD-0025"
+      ],
+      "bindings_reviewed": [
+        {
+          "binding": "event:submit",
+          "unit_local_id": "R26-FE-LEAD-0025"
+        }
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/ChangePasswordDialog.vue",
+          "start_line": 55,
+          "end_line": 73
+        },
+        {
+          "path": "frontend/src/modules/platform/components/ChangePasswordDialog.vue",
+          "start_line": 102,
+          "end_line": 130
+        },
+        {
+          "path": "frontend/src/modules/platform/components/ChangePasswordDialog.vue",
+          "start_line": 40,
+          "end_line": 40
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/ChangePasswordDialog.vue",
+          "start_line": 166,
+          "end_line": 228
+        }
+      ],
+      "behavior": "Save by click/Enter/pending duplicate: Permission and submitting gate; same idempotency and real response observed; changed temporary account requires new login and invalidates its own old sessions",
+      "reviewed_by": "lead"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/components/ChangePasswordDialog.vue",
+      "line": 181,
+      "column": 9,
+      "tag": "el-input",
+      "unit_local_ids": [
+        "R26-FE-LEAD-0022",
+        "R26-FE-LEAD-0059"
+      ],
+      "bindings_reviewed": [
+        {
+          "binding": "model:form.currentPassword",
+          "unit_local_id": "R26-FE-LEAD-0022"
+        },
+        {
+          "binding": "control:59",
+          "unit_local_id": "R26-FE-LEAD-0059"
+        }
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/ChangePasswordDialog.vue",
+          "start_line": 75,
+          "end_line": 97
+        },
+        {
+          "path": "frontend/src/modules/platform/components/ChangePasswordDialog.vue",
+          "start_line": 31,
+          "end_line": 31
+        },
+        {
+          "path": "frontend/src/modules/platform/components/ChangePasswordDialog.vue",
+          "start_line": 55,
+          "end_line": 73
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/ChangePasswordDialog.vue",
+          "start_line": 181,
+          "end_line": 188
+        }
+      ],
+      "behavior": "当前密码输入字段: 非空trim、masked/default/current autocomplete；bad-current可见；eye另ID，不改种子凭据; 当前密码可见性: ElementPlus show-password声明子控件，仅此field，证据仍mask",
+      "reviewed_by": "lead"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/components/ChangePasswordDialog.vue",
+      "line": 195,
+      "column": 9,
+      "tag": "el-input",
+      "unit_local_ids": [
+        "R26-FE-LEAD-0023",
+        "R26-FE-LEAD-0060"
+      ],
+      "bindings_reviewed": [
+        {
+          "binding": "model:form.newPassword",
+          "unit_local_id": "R26-FE-LEAD-0023"
+        },
+        {
+          "binding": "control:60",
+          "unit_local_id": "R26-FE-LEAD-0060"
+        }
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/ChangePasswordDialog.vue",
+          "start_line": 75,
+          "end_line": 97
+        },
+        {
+          "path": "frontend/src/modules/platform/components/ChangePasswordDialog.vue",
+          "start_line": 32,
+          "end_line": 32
+        },
+        {
+          "path": "frontend/src/modules/platform/components/ChangePasswordDialog.vue",
+          "start_line": 55,
+          "end_line": 73
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/ChangePasswordDialog.vue",
+          "start_line": 195,
+          "end_line": 202
+        }
+      ],
+      "behavior": "新密码输入字段: min12/不同于当前/servermax1024，11/12/1024/1025仅临时actor，eye另ID; 新密码可见性: ElementPlus show-password声明子控件，与其他两field独立",
+      "reviewed_by": "lead"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/components/ChangePasswordDialog.vue",
+      "line": 209,
+      "column": 9,
+      "tag": "el-input",
+      "unit_local_ids": [
+        "R26-FE-LEAD-0024",
+        "R26-FE-LEAD-0061"
+      ],
+      "bindings_reviewed": [
+        {
+          "binding": "model:form.confirmation",
+          "unit_local_id": "R26-FE-LEAD-0024"
+        },
+        {
+          "binding": "control:61",
+          "unit_local_id": "R26-FE-LEAD-0061"
+        }
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/ChangePasswordDialog.vue",
+          "start_line": 75,
+          "end_line": 97
+        },
+        {
+          "path": "frontend/src/modules/platform/components/ChangePasswordDialog.vue",
+          "start_line": 33,
+          "end_line": 33
+        },
+        {
+          "path": "frontend/src/modules/platform/components/ChangePasswordDialog.vue",
+          "start_line": 55,
+          "end_line": 73
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/ChangePasswordDialog.vue",
+          "start_line": 209,
+          "end_line": 216
+        }
+      ],
+      "behavior": "确认密码字段: 必填且精确相等，mismatch不请求，eye另ID; 确认密码可见性: ElementPlus show-password声明子控件，与两其他field独立",
+      "reviewed_by": "lead"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/components/ChangePasswordDialog.vue",
+      "line": 223,
+      "column": 9,
+      "tag": "el-button",
+      "unit_local_ids": [
+        "R26-FE-LEAD-0026"
+      ],
+      "bindings_reviewed": [
+        {
+          "binding": "event:click",
+          "unit_local_id": "R26-FE-LEAD-0026"
+        }
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/ChangePasswordDialog.vue",
+          "start_line": 132,
+          "end_line": 135
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/ChangePasswordDialog.vue",
+          "start_line": 223,
+          "end_line": 223
+        }
+      ],
+      "behavior": "密码表单内取消按钮: pending禁用，取消无写，下一open重置；native-close/footer-cancel/reauth另ID",
+      "reviewed_by": "lead"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/components/ChangePasswordDialog.vue",
+      "line": 224,
+      "column": 9,
+      "tag": "el-button",
+      "unit_local_ids": [
+        "R26-FE-LEAD-0069"
+      ],
+      "bindings_reviewed": [
+        {
+          "binding": "control:69",
+          "unit_local_id": "R26-FE-LEAD-0069"
+        }
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/ChangePasswordDialog.vue",
+          "start_line": 102,
+          "end_line": 130
+        },
+        {
+          "path": "frontend/src/modules/platform/components/ChangePasswordDialog.vue",
+          "start_line": 40,
+          "end_line": 40
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/ChangePasswordDialog.vue",
+          "start_line": 224,
+          "end_line": 226
+        }
+      ],
+      "behavior": "原生保存新密码按钮: native-type submit，canSubmit/pending门槛，触发form submit一次；Enter/form事件另25",
+      "reviewed_by": "lead"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/components/ChangePasswordDialog.vue",
+      "line": 231,
+      "column": 7,
+      "tag": "el-button",
+      "unit_local_ids": [
+        "R26-FE-LEAD-0056"
+      ],
+      "bindings_reviewed": [
+        {
+          "binding": "event:click",
+          "unit_local_id": "R26-FE-LEAD-0056"
+        }
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/modules/platform/pages/AccountSecurityPage.vue",
+          "start_line": 122,
+          "end_line": 126
+        },
+        {
+          "path": "frontend/src/modules/platform/components/ChangePasswordDialog.vue",
+          "start_line": 17,
+          "end_line": 21
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/ChangePasswordDialog.vue",
+          "start_line": 231,
+          "end_line": 233
+        }
+      ],
+      "behavior": "密码完成步骤重新登录按钮: done才emit reauth，父级真实logout/route，敏感字段清空",
+      "reviewed_by": "lead"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/components/ChangePasswordDialog.vue",
+      "line": 234,
+      "column": 7,
+      "tag": "el-button",
+      "unit_local_ids": [
+        "R26-FE-LEAD-0058"
+      ],
+      "bindings_reviewed": [
+        {
+          "binding": "event:click",
+          "unit_local_id": "R26-FE-LEAD-0058"
+        }
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/ChangePasswordDialog.vue",
+          "start_line": 132,
+          "end_line": 135
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/ChangePasswordDialog.vue",
+          "start_line": 234,
+          "end_line": 234
+        }
+      ],
+      "behavior": "密码对话框页脚取消按钮: 非done footer cancel，独立于内联取消/native close，pending禁用",
+      "reviewed_by": "lead"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/components/SessionList.vue",
+      "line": 53,
+      "column": 7,
+      "tag": "el-button",
+      "unit_local_ids": [
+        "R26-FE-LEAD-0040"
+      ],
+      "bindings_reviewed": [
+        {
+          "binding": "event:click",
+          "unit_local_id": "R26-FE-LEAD-0040"
+        }
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/modules/platform/pages/AccountSecurityPage.vue",
+          "start_line": 168,
+          "end_line": 187
+        },
+        {
+          "path": "frontend/src/modules/platform/components/SessionList.vue",
+          "start_line": 18,
+          "end_line": 22
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/SessionList.vue",
+          "start_line": 53,
+          "end_line": 61
+        }
+      ],
+      "behavior": "打开全部自有会话退出确认: sessions非空且canManage才emit；仅临时actor，确认/取消独立",
+      "reviewed_by": "lead"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/components/SessionList.vue",
+      "line": 78,
+      "column": 7,
+      "tag": "el-button",
+      "unit_local_ids": [
+        "R26-FE-LEAD-0039"
+      ],
+      "bindings_reviewed": [
+        {
+          "binding": "event:click",
+          "unit_local_id": "R26-FE-LEAD-0039"
+        }
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/modules/platform/pages/AccountSecurityPage.vue",
+          "start_line": 90,
+          "end_line": 101
+        },
+        {
+          "path": "frontend/src/modules/platform/components/SessionList.vue",
+          "start_line": 18,
+          "end_line": 22
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/SessionList.vue",
+          "start_line": 78,
+          "end_line": 78
+        }
+      ],
+      "behavior": "会话加载重试: 真实emit retry到loadSessions，不伪造rows",
+      "reviewed_by": "lead"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/components/SessionList.vue",
+      "line": 87,
+      "column": 7,
+      "tag": "el-button",
+      "unit_local_ids": [
+        "R26-FE-LEAD-0038"
+      ],
+      "bindings_reviewed": [
+        {
+          "binding": "event:click",
+          "unit_local_id": "R26-FE-LEAD-0038"
+        }
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/SessionList.vue",
+          "start_line": 27,
+          "end_line": 27
+        },
+        {
+          "path": "frontend/src/modules/platform/components/SessionList.vue",
+          "start_line": 28,
+          "end_line": 28
+        },
+        {
+          "path": "frontend/src/modules/platform/components/SessionList.vue",
+          "start_line": 29,
+          "end_line": 29
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/SessionList.vue",
+          "start_line": 87,
+          "end_line": 89
+        }
+      ],
+      "behavior": "展开收起其他自有会话: 准确otherCount/aria-controls/aria-expanded及实际rows",
+      "reviewed_by": "lead"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/components/SessionList.vue",
+      "line": 117,
+      "column": 13,
+      "tag": "el-button",
+      "unit_local_ids": [
+        "R26-FE-LEAD-0021"
+      ],
+      "bindings_reviewed": [
+        {
+          "binding": "event:click",
+          "unit_local_id": "R26-FE-LEAD-0021"
+        }
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/modules/platform/pages/AccountSecurityPage.vue",
+          "start_line": 135,
+          "end_line": 166
+        },
+        {
+          "path": "frontend/src/modules/platform/components/SessionList.vue",
+          "start_line": 18,
+          "end_line": 22
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/SessionList.vue",
+          "start_line": 117,
+          "end_line": 127
+        }
+      ],
+      "behavior": "请求撤销单个会话按钮: 每行只发该行ID；pending禁竞争操作；确认/取消/retry各独立",
+      "reviewed_by": "lead"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/pages/AccountSecurityPage.vue",
+      "line": 271,
+      "column": 7,
+      "tag": "el-button",
+      "unit_local_ids": [
+        "R26-FE-LEAD-0041"
+      ],
+      "bindings_reviewed": [
+        {
+          "binding": "event:click",
+          "unit_local_id": "R26-FE-LEAD-0041"
+        }
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/modules/platform/pages/AccountSecurityPage.vue",
+          "start_line": 54,
+          "end_line": 54
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/platform/pages/AccountSecurityPage.vue",
+          "start_line": 271,
+          "end_line": 273
+        }
+      ],
+      "behavior": "打开修改密码对话框: intrinsic iam.session.manage控制disabled，与business role无关",
+      "reviewed_by": "lead"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/pages/AccountSecurityPage.vue",
+      "line": 274,
+      "column": 7,
+      "tag": "el-button",
+      "unit_local_ids": [
+        "R26-FE-LEAD-0042"
+      ],
+      "bindings_reviewed": [
+        {
+          "binding": "event:click",
+          "unit_local_id": "R26-FE-LEAD-0042"
+        }
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/modules/platform/pages/AccountSecurityPage.vue",
+          "start_line": 118,
+          "end_line": 120
+        },
+        {
+          "path": "frontend/src/modules/platform/pages/AccountSecurityPage.vue",
+          "start_line": 77,
+          "end_line": 88
+        },
+        {
+          "path": "frontend/src/modules/platform/pages/AccountSecurityPage.vue",
+          "start_line": 90,
+          "end_line": 101
+        },
+        {
+          "path": "frontend/src/modules/platform/pages/AccountSecurityPage.vue",
+          "start_line": 103,
+          "end_line": 116
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/platform/pages/AccountSecurityPage.vue",
+          "start_line": 274,
+          "end_line": 274
+        }
+      ],
+      "behavior": "刷新三账号区块: 三个loader并行，partial failure保各自状态/requestID",
+      "reviewed_by": "lead"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/pages/AccountSecurityPage.vue",
+      "line": 303,
+      "column": 7,
+      "tag": "ErrorState",
+      "unit_local_ids": [
+        "R26-FE-LEAD-0043"
+      ],
+      "bindings_reviewed": [
+        {
+          "binding": "event:retry",
+          "unit_local_id": "R26-FE-LEAD-0043"
+        }
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/modules/platform/pages/AccountSecurityPage.vue",
+          "start_line": 77,
+          "end_line": 88
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/platform/pages/AccountSecurityPage.vue",
+          "start_line": 303,
+          "end_line": 310
+        }
+      ],
+      "behavior": "账号资料错误区重试: 只loadProfile，不隐式撤会话/写业务",
+      "reviewed_by": "lead"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/pages/AccountSecurityPage.vue",
+      "line": 334,
+      "column": 7,
+      "tag": "SessionList",
+      "unit_local_ids": [
+        "R26-FE-LEAD-0014",
+        "R26-FE-LEAD-0015",
+        "R26-FE-LEAD-0063",
+        "R26-FE-LEAD-0064",
+        "R26-FE-LEAD-0068"
+      ],
+      "bindings_reviewed": [
+        {
+          "binding": "event:revoke",
+          "unit_local_id": "R26-FE-LEAD-0014"
+        },
+        {
+          "binding": "event:revoke-all",
+          "unit_local_id": "R26-FE-LEAD-0015"
+        },
+        {
+          "binding": "event:retry",
+          "unit_local_id": "R26-FE-LEAD-0068"
+        },
+        {
+          "binding": "control:63",
+          "unit_local_id": "R26-FE-LEAD-0063"
+        },
+        {
+          "binding": "control:64",
+          "unit_local_id": "R26-FE-LEAD-0064"
+        }
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/modules/platform/pages/AccountSecurityPage.vue",
+          "start_line": 135,
+          "end_line": 166
+        },
+        {
+          "path": "frontend/src/modules/platform/pages/AccountSecurityPage.vue",
+          "start_line": 168,
+          "end_line": 187
+        },
+        {
+          "path": "frontend/src/modules/platform/pages/AccountSecurityPage.vue",
+          "start_line": 90,
+          "end_line": 101
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/platform/pages/AccountSecurityPage.vue",
+          "start_line": 334,
+          "end_line": 343
+        }
+      ],
+      "behavior": "确认撤销单个自有会话: 仅本轮临时actor选中ID；current重认证，other重载；他人session独立negative; Logout all own temporary-account sessions: Confirm revokes all sessions for that temporary account, not other accounts; never perform on preset administrator; 会话加载重试: 真实emit retry到loadSessions，不伪造rows; 取消撤销单个会话确认: cancel/close不发DELETE，目标temporary session前后不变; 取消全部会话退出确认: cancel无logout-all，目标temporary sessions前后不变",
+      "reviewed_by": "lead"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/pages/AccountSecurityPage.vue",
+      "line": 354,
+      "column": 7,
+      "tag": "ErrorState",
+      "unit_local_ids": [
+        "R26-FE-LEAD-0044"
+      ],
+      "bindings_reviewed": [
+        {
+          "binding": "event:retry",
+          "unit_local_id": "R26-FE-LEAD-0044"
+        }
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/modules/platform/pages/AccountSecurityPage.vue",
+          "start_line": 103,
+          "end_line": 116
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/platform/pages/AccountSecurityPage.vue",
+          "start_line": 354,
+          "end_line": 361
+        }
+      ],
+      "behavior": "MFA状态错误区重试: 只loadMfaStatus，false posture与API失败不混",
+      "reviewed_by": "lead"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/pages/AccountSecurityPage.vue",
+      "line": 395,
+      "column": 11,
+      "tag": "el-button",
+      "unit_local_ids": [
+        "R26-FE-LEAD-0045"
+      ],
+      "bindings_reviewed": [
+        {
+          "binding": "event:click",
+          "unit_local_id": "R26-FE-LEAD-0045"
+        }
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/modules/platform/pages/AccountSecurityPage.vue",
+          "start_line": 48,
+          "end_line": 48
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/platform/pages/AccountSecurityPage.vue",
+          "start_line": 395,
+          "end_line": 395
+        }
+      ],
+      "behavior": "已保存恢复码并清空展示: 只清本页数组，绝不输出/保存恢复码",
+      "reviewed_by": "lead"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/pages/AccountSecurityPage.vue",
+      "line": 403,
+      "column": 13,
+      "tag": "el-input",
+      "unit_local_ids": [
+        "R26-FE-LEAD-0017"
+      ],
+      "bindings_reviewed": [
+        {
+          "binding": "model:enrollmentCode",
+          "unit_local_id": "R26-FE-LEAD-0017"
+        }
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/modules/platform/pages/AccountSecurityPage.vue",
+          "start_line": 203,
+          "end_line": 213
+        },
+        {
+          "path": "frontend/src/modules/platform/pages/AccountSecurityPage.vue",
+          "start_line": 45,
+          "end_line": 45
+        },
+        {
+          "path": "frontend/src/modules/platform/pages/AccountSecurityPage.vue",
+          "start_line": 215,
+          "end_line": 237
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/platform/pages/AccountSecurityPage.vue",
+          "start_line": 403,
+          "end_line": 410
+        }
+      ],
+      "behavior": "MFA enrollment code: trimmed exactly six digits; invalid format no confirm request; enrollment only temporary account if deployment supports it",
+      "reviewed_by": "lead"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/pages/AccountSecurityPage.vue",
+      "line": 412,
+      "column": 15,
+      "tag": "el-button",
+      "unit_local_ids": [
+        "R26-FE-LEAD-0046"
+      ],
+      "bindings_reviewed": [
+        {
+          "binding": "event:click",
+          "unit_local_id": "R26-FE-LEAD-0046"
+        }
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/modules/platform/pages/AccountSecurityPage.vue",
+          "start_line": 215,
+          "end_line": 237
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/platform/pages/AccountSecurityPage.vue",
+          "start_line": 412,
+          "end_line": 414
+        }
+      ],
+      "behavior": "确认绑定MFA: 六位格式/pending/真实reason，仅临时actor且部署实际enabled",
+      "reviewed_by": "lead"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/pages/AccountSecurityPage.vue",
+      "line": 415,
+      "column": 15,
+      "tag": "el-button",
+      "unit_local_ids": [
+        "R26-FE-LEAD-0047"
+      ],
+      "bindings_reviewed": [
+        {
+          "binding": "event:click",
+          "unit_local_id": "R26-FE-LEAD-0047"
+        }
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/modules/platform/pages/AccountSecurityPage.vue",
+          "start_line": 44,
+          "end_line": 44
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/platform/pages/AccountSecurityPage.vue",
+          "start_line": 415,
+          "end_line": 415
+        }
+      ],
+      "behavior": "取消MFA绑定: confirming禁用，只清enrollment，无confirm请求",
+      "reviewed_by": "lead"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/pages/AccountSecurityPage.vue",
+      "line": 425,
+      "column": 13,
+      "tag": "el-button",
+      "unit_local_ids": [
+        "R26-FE-LEAD-0048"
+      ],
+      "bindings_reviewed": [
+        {
+          "binding": "event:click",
+          "unit_local_id": "R26-FE-LEAD-0048"
+        }
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/modules/platform/pages/AccountSecurityPage.vue",
+          "start_line": 189,
+          "end_line": 202
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/platform/pages/AccountSecurityPage.vue",
+          "start_line": 425,
+          "end_line": 434
+        }
+      ],
+      "behavior": "开始MFA绑定: 未enrolled且canManageMfa才请求，部署false正向有前置",
+      "reviewed_by": "lead"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/pages/AccountSecurityPage.vue",
+      "line": 435,
+      "column": 13,
+      "tag": "el-button",
+      "unit_local_ids": [
+        "R26-FE-LEAD-0049"
+      ],
+      "bindings_reviewed": [
+        {
+          "binding": "event:click",
+          "unit_local_id": "R26-FE-LEAD-0049"
+        }
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/modules/platform/pages/AccountSecurityPage.vue",
+          "start_line": 52,
+          "end_line": 52
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/platform/pages/AccountSecurityPage.vue",
+          "start_line": 435,
+          "end_line": 444
+        }
+      ],
+      "behavior": "切换MFA停用区域: 已有enrolled且canManageMfa才出现，与停用确认分开",
+      "reviewed_by": "lead"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/pages/AccountSecurityPage.vue",
+      "line": 451,
+      "column": 13,
+      "tag": "el-select",
+      "unit_local_ids": [
+        "R26-FE-LEAD-0050"
+      ],
+      "bindings_reviewed": [
+        {
+          "binding": "model:disableFactorType",
+          "unit_local_id": "R26-FE-LEAD-0050"
+        }
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/modules/platform/pages/AccountSecurityPage.vue",
+          "start_line": 50,
+          "end_line": 50
+        },
+        {
+          "path": "frontend/src/modules/platform/pages/AccountSecurityPage.vue",
+          "start_line": 239,
+          "end_line": 257
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/platform/pages/AccountSecurityPage.vue",
+          "start_line": 451,
+          "end_line": 454
+        }
+      ],
+      "behavior": "MFA停用验证方式: TOTP/RECOVERY_CODE独立model，驱动6/32与numeric/text，不发停用",
+      "reviewed_by": "lead"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/pages/AccountSecurityPage.vue",
+      "line": 455,
+      "column": 13,
+      "tag": "el-input",
+      "unit_local_ids": [
+        "R26-FE-LEAD-0018"
+      ],
+      "bindings_reviewed": [
+        {
+          "binding": "model:disableCode",
+          "unit_local_id": "R26-FE-LEAD-0018"
+        }
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/modules/platform/pages/AccountSecurityPage.vue",
+          "start_line": 49,
+          "end_line": 49
+        },
+        {
+          "path": "frontend/src/modules/platform/pages/AccountSecurityPage.vue",
+          "start_line": 50,
+          "end_line": 50
+        },
+        {
+          "path": "frontend/src/modules/platform/pages/AccountSecurityPage.vue",
+          "start_line": 239,
+          "end_line": 257
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/platform/pages/AccountSecurityPage.vue",
+          "start_line": 455,
+          "end_line": 462
+        }
+      ],
+      "behavior": "MFA停用验证码字段: 独立factor决定6/32和numeric/text；trim/invalidreason/success只临时actor",
+      "reviewed_by": "lead"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/pages/AccountSecurityPage.vue",
+      "line": 464,
+      "column": 15,
+      "tag": "el-button",
+      "unit_local_ids": [
+        "R26-FE-LEAD-0051"
+      ],
+      "bindings_reviewed": [
+        {
+          "binding": "event:click",
+          "unit_local_id": "R26-FE-LEAD-0051"
+        }
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/modules/platform/pages/AccountSecurityPage.vue",
+          "start_line": 239,
+          "end_line": 257
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/platform/pages/AccountSecurityPage.vue",
+          "start_line": 464,
+          "end_line": 466
+        }
+      ],
+      "behavior": "确认停用MFA: 按factor校验code/pending/reason，success临时actor重认证",
+      "reviewed_by": "lead"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/pages/AccountSecurityPage.vue",
+      "line": 467,
+      "column": 15,
+      "tag": "el-button",
+      "unit_local_ids": [
+        "R26-FE-LEAD-0052"
+      ],
+      "bindings_reviewed": [
+        {
+          "binding": "event:click",
+          "unit_local_id": "R26-FE-LEAD-0052"
+        }
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/modules/platform/pages/AccountSecurityPage.vue",
+          "start_line": 52,
+          "end_line": 52
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/platform/pages/AccountSecurityPage.vue",
+          "start_line": 467,
+          "end_line": 467
+        }
+      ],
+      "behavior": "取消MFA停用: disabling禁用，只hide，无MFA写",
+      "reviewed_by": "lead"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/pages/AccountSecurityPage.vue",
+      "line": 474,
+      "column": 5,
+      "tag": "ChangePasswordDialog",
+      "unit_local_ids": [
+        "R26-FE-LEAD-0053",
+        "R26-FE-LEAD-0054",
+        "R26-FE-LEAD-0055"
+      ],
+      "bindings_reviewed": [
+        {
+          "binding": "model:passwordOpen",
+          "unit_local_id": "R26-FE-LEAD-0053"
+        },
+        {
+          "binding": "event:changed",
+          "unit_local_id": "R26-FE-LEAD-0054"
+        },
+        {
+          "binding": "event:reauth",
+          "unit_local_id": "R26-FE-LEAD-0055"
+        }
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/ChangePasswordDialog.vue",
+          "start_line": 17,
+          "end_line": 21
+        },
+        {
+          "path": "frontend/src/modules/platform/components/ChangePasswordDialog.vue",
+          "start_line": 102,
+          "end_line": 135
+        },
+        {
+          "path": "frontend/src/modules/platform/pages/AccountSecurityPage.vue",
+          "start_line": 54,
+          "end_line": 54
+        },
+        {
+          "path": "frontend/src/modules/platform/pages/AccountSecurityPage.vue",
+          "start_line": 128,
+          "end_line": 133
+        },
+        {
+          "path": "frontend/src/modules/platform/pages/AccountSecurityPage.vue",
+          "start_line": 122,
+          "end_line": 126
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/platform/pages/AccountSecurityPage.vue",
+          "start_line": 474,
+          "end_line": 480
+        }
+      ],
+      "behavior": "密码成功父级回调: onPasswordChanged重载sessions/MFA，不与reauth合并; 密码成功父级重新认证: logoutForReauth真实当前session注销/login，不撤旧admin2sessions; 密码弹窗打开状态模型: passwordOpen独立于changed/reauth，if canOpen/can-manage来自真实投影",
+      "reviewed_by": "lead"
+    }
+  ],
+  "independent_binding_verification": {
+    "actual_bindings": 42,
+    "unique_actual_binding_unit_ids": 42,
+    "conflated_actual_bindings": 0
+  }
+}

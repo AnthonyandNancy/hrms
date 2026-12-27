@@ -1,0 +1,19 @@
+{
+  "entry": 12,
+  "gate": "frontend:lint",
+  "cwd": "D:\\code\\ai\\factoryHR",
+  "command": "pnpm lint",
+  "argv": [
+    "pnpm",
+    "lint"
+  ],
+  "raw": "12-frontend",
+  "start_utc": "2026-12-26T04:11:13.069Z",
+  "end_utc": "2026-12-26T04:11:13.079Z",
+  "exit_code": null,
+  "error": "ENOENT",
+  "error_message": "spawnSync pnpm ENOENT",
+  "signal": null,
+  "stdout_bytes": 0,
+  "stderr_bytes": 0
+}

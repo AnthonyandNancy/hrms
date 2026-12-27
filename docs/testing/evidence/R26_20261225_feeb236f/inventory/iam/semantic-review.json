@@ -1,0 +1,3351 @@
+{
+  "schema_version": 1,
+  "run": "R26_20261225_feeb236f",
+  "module": "IAM",
+  "synthetic_fixture_prefix": "R26_20261226",
+  "baseline_commit": "feeb236fe23cd2d9601058e716d24a3aef5d48b2",
+  "inspected_head": "190ee518fa6a6a109241bcc2c8033b7f05e0a0c4",
+  "audit_mode": "READ_ONLY_STATIC",
+  "test_status": "NOT_TESTED",
+  "runtime_environment": "APP_ENV=local; isolated Docker; MySQL evidence supplied by lead",
+  "limitations": [
+    "Peer FULL is COLLABORATOR, not personal FULL.",
+    "Three generated catalogues use full normalized definition and caller review, not raw literal FULL.",
+    "SeedDemo uses all-line sanitized structural/definition contract review; credential, actor and numeric literals were deliberately not read.",
+    "Semantic coverage is not functional sign-off, API/browser/DB evidence, deployment success or migration readiness."
+  ],
+  "scope": "Exactly the 149 IAM module files; cross-module full-source prerequisite is owned by lead.",
+  "total_files": 149,
+  "semantic_review_complete": true,
+  "raw_literal_full_review_complete": false,
+  "mode_counts": {
+    "NOT_APPLICABLE_EMPTY_DIRECTORY_MARKER": 1,
+    "PERSONAL_FULL_OBSERVED": 108,
+    "PERSONAL_DEFINITION_AND_CALLER_REVIEW": 3,
+    "COLLABORATOR_FULL_OBSERVED": 36,
+    "COLLABORATOR_DEFINITION_CONTRACT_REVIEW": 1
+  },
+  "semantic_unread_files": [],
+  "peer_inputs": [
+    {
+      "path": "grant-review.json",
+      "sha256": "6569fcb8414e4b6a3be44e3dcf09403b6a28e44e5a29e203e9f81871acb6e53e",
+      "reviewer": "iam-inventory/iam-grant-review",
+      "files": 23,
+      "raw_full": 23,
+      "independently_verified": true
+    },
+    {
+      "path": "console-review.json",
+      "sha256": "8b28fdacda8b15b0cc819b6ffc1d26d6fb3024328e0a4290345e9ec1d08d819c",
+      "reviewer": "iam-inventory/iam-grant-review",
+      "files": 14,
+      "raw_full": 13,
+      "independently_verified": true
+    }
+  ],
+  "files": [
+    {
+      "path": "backend/app/Modules/IAM/.gitkeep",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "lines": 0,
+      "personal_human_review": "NOT_APPLICABLE_EMPTY_DIRECTORY_MARKER",
+      "runtime_status": "NOT_TESTED",
+      "reviewer": "iam-inventory",
+      "mode": "NOT_APPLICABLE_EMPTY_DIRECTORY_MARKER",
+      "semantic_complete": true,
+      "raw_literal_full_observed": false,
+      "semantic_summary": "Empty directory marker; no executable source or declaration."
+    },
+    {
+      "path": "backend/app/Modules/IAM/Auth/AuthenticatedPrincipal.php",
+      "sha256": "809d6ecd85256887b278bdccb96575e9115d10dabd5138c329a1d94a648dfa1c",
+      "lines": 74,
+      "personal_human_review": "FULL_OBSERVED",
+      "runtime_status": "NOT_TESTED",
+      "reviewer": "iam-inventory",
+      "mode": "PERSONAL_FULL_OBSERVED",
+      "semantic_complete": true,
+      "raw_literal_full_observed": true,
+      "observed_line_ranges": [
+        [
+          1,
+          74
+        ]
+      ],
+      "semantic_summary": "Personally reviewed raw source recorded in the original coverage map; auth/session/evaluator/planner/contract/controller boundaries are represented in permission-matrix.json, scope-matrix.json, cases.json and summary.json. This is source coverage, not runtime evidence."
+    },
+    {
+      "path": "backend/app/Modules/IAM/Auth/AuthenticationContext.php",
+      "sha256": "0ace8d77b98cf1242e687221096fac4662bf33b065e4039a4fcc7d9f1a90d4a0",
+      "lines": 50,
+      "personal_human_review": "FULL_OBSERVED",
+      "runtime_status": "NOT_TESTED",
+      "reviewer": "iam-inventory",
+      "mode": "PERSONAL_FULL_OBSERVED",
+      "semantic_complete": true,
+      "raw_literal_full_observed": true,
+      "observed_line_ranges": [
+        [
+          1,
+          50
+        ]
+      ],
+      "semantic_summary": "Personally reviewed raw source recorded in the original coverage map; auth/session/evaluator/planner/contract/controller boundaries are represented in permission-matrix.json, scope-matrix.json, cases.json and summary.json. This is source coverage, not runtime evidence."
+    },
+    {
+      "path": "backend/app/Modules/IAM/Auth/AuthenticationFailedException.php",
+      "sha256": "42fee1007769d5688df974f8d2deb7e0183b5431045488459ec48caf66f1d517",
+      "lines": 38,
+      "personal_human_review": "FULL_OBSERVED",
+      "runtime_status": "NOT_TESTED",
+      "reviewer": "iam-inventory",
+      "mode": "PERSONAL_FULL_OBSERVED",
+      "semantic_complete": true,
+      "raw_literal_full_observed": true,
+      "observed_line_ranges": [
+        [
+          1,
+          38
+        ]
+      ],
+      "semantic_summary": "Personally reviewed raw source recorded in the original coverage map; auth/session/evaluator/planner/contract/controller boundaries are represented in permission-matrix.json, scope-matrix.json, cases.json and summary.json. This is source coverage, not runtime evidence."
+    },
+    {
+      "path": "backend/app/Modules/IAM/Auth/CapabilityAuthorizer.php",
+      "sha256": "f15e26e62fc53c6a48f2e600d38142c6dde88b01f05541a02a1277b26ed7b369",
+      "lines": 1024,
+      "personal_human_review": "FULL_OBSERVED",
+      "runtime_status": "NOT_TESTED",
+      "reviewer": "iam-inventory",
+      "mode": "PERSONAL_FULL_OBSERVED",
+      "semantic_complete": true,
+      "raw_literal_full_observed": true,
+      "observed_line_ranges": [
+        [
+          1,
+          1024
+        ]
+      ],
+      "semantic_summary": "Personally reviewed raw source recorded in the original coverage map; auth/session/evaluator/planner/contract/controller boundaries are represented in permission-matrix.json, scope-matrix.json, cases.json and summary.json. This is source coverage, not runtime evidence."
+    },
+    {
+      "path": "backend/app/Modules/IAM/Auth/CurrentNoticeActorAdapter.php",
+      "sha256": "75a64d175ad54387e51de89c27b436763df9739652409a8579927e879e54e6f4",
+      "lines": 18,
+      "personal_human_review": "FULL_OBSERVED",
+      "runtime_status": "NOT_TESTED",
+      "reviewer": "iam-inventory",
+      "mode": "PERSONAL_FULL_OBSERVED",
+      "semantic_complete": true,
+      "raw_literal_full_observed": true,
+      "observed_line_ranges": [
+        [
+          1,
+          18
+        ]
+      ],
+      "semantic_summary": "Personally reviewed raw source recorded in the original coverage map; auth/session/evaluator/planner/contract/controller boundaries are represented in permission-matrix.json, scope-matrix.json, cases.json and summary.json. This is source coverage, not runtime evidence."
+    },
+    {
+      "path": "backend/app/Modules/IAM/Auth/PrincipalResolver.php",
+      "sha256": "b5eb1b7481226773790d14560943f54546baf19f6b52c8a89db63c1d47179b85",
+      "lines": 68,
+      "personal_human_review": "FULL_OBSERVED",
+      "runtime_status": "NOT_TESTED",
+      "reviewer": "iam-inventory",
+      "mode": "PERSONAL_FULL_OBSERVED",
+      "semantic_complete": true,
+      "raw_literal_full_observed": true,
+      "observed_line_ranges": [
+        [
+          1,
+          68
+        ]
+      ],
+      "semantic_summary": "Personally reviewed raw source recorded in the original coverage map; auth/session/evaluator/planner/contract/controller boundaries are represented in permission-matrix.json, scope-matrix.json, cases.json and summary.json. This is source coverage, not runtime evidence."
+    },
+    {
+      "path": "backend/app/Modules/IAM/Auth/TimeActorBridge.php",
+      "sha256": "ae493bacd51d10155db9c6c36f6d7d8c277fe2e1e9807547bb9ac4bcf0486b1e",
+      "lines": 162,
+      "personal_human_review": "FULL_OBSERVED",
+      "runtime_status": "NOT_TESTED",
+      "reviewer": "iam-inventory",
+      "mode": "PERSONAL_FULL_OBSERVED",
+      "semantic_complete": true,
+      "raw_literal_full_observed": true,
+      "observed_line_ranges": [
+        [
+          1,
+          162
+        ]
+      ],
+      "semantic_summary": "Personally reviewed raw source recorded in the original coverage map; auth/session/evaluator/planner/contract/controller boundaries are represented in permission-matrix.json, scope-matrix.json, cases.json and summary.json. This is source coverage, not runtime evidence."
+    },
+    {
+      "path": "backend/app/Modules/IAM/Auth/WorkflowPrincipalBridge.php",
+      "sha256": "aeaa080842c2ba2a83f46f8b4a8ab4c81fc3e5c25773f20468a6391add865cc4",
+      "lines": 41,
+      "personal_human_review": "FULL_OBSERVED",
+      "runtime_status": "NOT_TESTED",
+      "reviewer": "iam-inventory",
+      "mode": "PERSONAL_FULL_OBSERVED",
+      "semantic_complete": true,
+      "raw_literal_full_observed": true,
+      "observed_line_ranges": [
+        [
+          1,
+          41
+        ]
+      ],
+      "semantic_summary": "Personally reviewed raw source recorded in the original coverage map; auth/session/evaluator/planner/contract/controller boundaries are represented in permission-matrix.json, scope-matrix.json, cases.json and summary.json. This is source coverage, not runtime evidence."
+    },
+    {
+      "path": "backend/app/Modules/IAM/Authorization/AssignedCaseAuthority.php",
+      "sha256": "e7bf571570bc03c6194d92e929cce4a1526e891413e236854316122f0742f823",
+      "lines": 267,
+      "personal_human_review": "FULL_OBSERVED",
+      "runtime_status": "NOT_TESTED",
+      "reviewer": "iam-inventory",
+      "mode": "PERSONAL_FULL_OBSERVED",
+      "semantic_complete": true,
+      "raw_literal_full_observed": true,
+      "observed_line_ranges": [
+        [
+          1,
+          267
+        ]
+      ],
+      "semantic_summary": "Personally reviewed raw source recorded in the original coverage map; auth/session/evaluator/planner/contract/controller boundaries are represented in permission-matrix.json, scope-matrix.json, cases.json and summary.json. This is source coverage, not runtime evidence."
+    },
+    {
+      "path": "backend/app/Modules/IAM/Authorization/AssignedRunAuthority.php",
+      "sha256": "d88a72041422b2af1c30a5842e8802da58b4ef4cc9ceefa8c7329d1f5e4213a5",
+      "lines": 178,
+      "personal_human_review": "FULL_OBSERVED",
+      "runtime_status": "NOT_TESTED",
+      "reviewer": "iam-inventory",
+      "mode": "PERSONAL_FULL_OBSERVED",
+      "semantic_complete": true,
+      "raw_literal_full_observed": true,
+      "observed_line_ranges": [
+        [
+          1,
+          178
+        ]
+      ],
+      "semantic_summary": "Personally reviewed raw source recorded in the original coverage map; auth/session/evaluator/planner/contract/controller boundaries are represented in permission-matrix.json, scope-matrix.json, cases.json and summary.json. This is source coverage, not runtime evidence."
+    },
+    {
+      "path": "backend/app/Modules/IAM/Authorization/CapabilityAvailability.php",
+      "sha256": "99e9ea404821ffde402443c74146cef05b5751b17ee2ecfde50c42b5d20cb839",
+      "lines": 92,
+      "personal_human_review": "FULL_OBSERVED",
+      "runtime_status": "NOT_TESTED",
+      "reviewer": "iam-inventory",
+      "mode": "PERSONAL_FULL_OBSERVED",
+      "semantic_complete": true,
+      "raw_literal_full_observed": true,
+      "observed_line_ranges": [
+        [
+          1,
+          92
+        ]
+      ],
+      "semantic_summary": "Personally reviewed raw source recorded in the original coverage map; auth/session/evaluator/planner/contract/controller boundaries are represented in permission-matrix.json, scope-matrix.json, cases.json and summary.json. This is source coverage, not runtime evidence."
+    },
+    {
+      "path": "backend/app/Modules/IAM/Authorization/CapabilityCatalog.php",
+      "sha256": "4c4260686d59c94ce5ad40866a41fece39308e1ce3ad171ca91c8a8231e60229",
+      "lines": 314,
+      "personal_human_review": "FULL_OBSERVED",
+      "runtime_status": "NOT_TESTED",
+      "reviewer": "iam-inventory",
+      "mode": "PERSONAL_FULL_OBSERVED",
+      "semantic_complete": true,
+      "raw_literal_full_observed": true,
+      "observed_line_ranges": [
+        [
+          1,
+          314
+        ]
+      ],
+      "semantic_summary": "All 206 compiled capability definitions reviewed, including action/anchor/profile/risk/critical/feature metadata. Intrinsic iam.session.manage is SELF and nondelegable. Legacy recognized business SELF shapes do not restore self-service. workflow.case.decide supports CASE/MANAGED; workflow.case.admin supports CASE/COMPANY. people.contract.manage:130 supports ORG_UNIT/ORG_SUBTREE/COMPANY, not only COMPANY and not MANAGED."
+    },
+    {
+      "path": "backend/app/Modules/IAM/Authorization/CapabilityDefinition.php",
+      "sha256": "ca9bad12fefbc34b6bec15d527fce361689dc69a049fef3dd22fb718226f15d3",
+      "lines": 61,
+      "personal_human_review": "FULL_OBSERVED",
+      "runtime_status": "NOT_TESTED",
+      "reviewer": "iam-inventory",
+      "mode": "PERSONAL_FULL_OBSERVED",
+      "semantic_complete": true,
+      "raw_literal_full_observed": true,
+      "observed_line_ranges": [
+        [
+          1,
+          61
+        ]
+      ],
+      "semantic_summary": "Immutable compiled definition value object carries the executable action set, supported anchor enum set, field ceiling, risk, feature and Chinese description metadata; caller constructors are the code-owned catalogue, not client-authored authority."
+    },
+    {
+      "path": "backend/app/Modules/IAM/Authorization/DataScopeTemplateCatalog.php",
+      "sha256": "ea6b02d1df0faf3f39726afff083fb20b21f0444116dc9ea61a643cdc682c561",
+      "lines": 80,
+      "personal_human_review": "FULL_OBSERVED",
+      "runtime_status": "NOT_TESTED",
+      "reviewer": "iam-inventory",
+      "mode": "PERSONAL_FULL_OBSERVED",
+      "semantic_complete": true,
+      "raw_literal_full_observed": true,
+      "observed_line_ranges": [
+        [
+          1,
+          80
+        ]
+      ],
+      "semantic_summary": "Seven code-owned data-scope templates use declared enum shapes and metadata, not client SQL/predicates. Template availability does not itself grant a concrete organization, case or run."
+    },
+    {
+      "path": "backend/app/Modules/IAM/Authorization/DynamicAnchorCatalog.php",
+      "sha256": "f7fb86f39d51fc67bfd1814b9f3f06b101b68e3098a9720a8aa760a2b6bc39b5",
+      "lines": 51,
+      "personal_human_review": "FULL_OBSERVED",
+      "runtime_status": "NOT_TESTED",
+      "reviewer": "iam-inventory",
+      "mode": "PERSONAL_FULL_OBSERVED",
+      "semantic_complete": true,
+      "raw_literal_full_observed": true,
+      "observed_line_ranges": [
+        [
+          1,
+          51
+        ]
+      ],
+      "semantic_summary": "Personally reviewed raw source recorded in the original coverage map; auth/session/evaluator/planner/contract/controller boundaries are represented in permission-matrix.json, scope-matrix.json, cases.json and summary.json. This is source coverage, not runtime evidence."
+    },
+    {
+      "path": "backend/app/Modules/IAM/Authorization/EloquentAccessSubjectStateDirectory.php",
+      "sha256": "2a766aaa57e82b3460c7e3c37a7f8a370c59d4821ad581c143f33ea6facd2636",
+      "lines": 28,
+      "personal_human_review": "FULL_OBSERVED",
+      "runtime_status": "NOT_TESTED",
+      "reviewer": "iam-inventory",
+      "mode": "PERSONAL_FULL_OBSERVED",
+      "semantic_complete": true,
+      "raw_literal_full_observed": true,
+      "observed_line_ranges": [
+        [
+          1,
+          28
+        ]
+      ],
+      "semantic_summary": "Personally reviewed raw source recorded in the original coverage map; auth/session/evaluator/planner/contract/controller boundaries are represented in permission-matrix.json, scope-matrix.json, cases.json and summary.json. This is source coverage, not runtime evidence."
+    },
+    {
+      "path": "backend/app/Modules/IAM/Authorization/EloquentAuthorityBindingRepository.php",
+      "sha256": "2cdc52bb9b7d3bd8f94f77cf1c960407a5e65415a19148c5bcbc7ed2d6a98e66",
+      "lines": 107,
+      "personal_human_review": "FULL_OBSERVED",
+      "runtime_status": "NOT_TESTED",
+      "reviewer": "iam-inventory",
+      "mode": "PERSONAL_FULL_OBSERVED",
+      "semantic_complete": true,
+      "raw_literal_full_observed": true,
+      "observed_line_ranges": [
+        [
+          1,
+          107
+        ]
+      ],
+      "semantic_summary": "Personally reviewed raw source recorded in the original coverage map; auth/session/evaluator/planner/contract/controller boundaries are represented in permission-matrix.json, scope-matrix.json, cases.json and summary.json. This is source coverage, not runtime evidence."
+    },
+    {
+      "path": "backend/app/Modules/IAM/Authorization/EloquentElevationGrantDirectory.php",
+      "sha256": "66eade566fa635f34e2e15aa01a1dbd7e78cb9e1802bef3a4eeea355456bbd2f",
+      "lines": 36,
+      "personal_human_review": "FULL_OBSERVED",
+      "runtime_status": "NOT_TESTED",
+      "reviewer": "iam-inventory",
+      "mode": "PERSONAL_FULL_OBSERVED",
+      "semantic_complete": true,
+      "raw_literal_full_observed": true,
+      "observed_line_ranges": [
+        [
+          1,
+          36
+        ]
+      ],
+      "semantic_summary": "Personally reviewed raw source recorded in the original coverage map; auth/session/evaluator/planner/contract/controller boundaries are represented in permission-matrix.json, scope-matrix.json, cases.json and summary.json. This is source coverage, not runtime evidence."
+    },
+    {
+      "path": "backend/app/Modules/IAM/Authorization/EloquentPrincipalAuthorityReader.php",
+      "sha256": "ab93bb7223afca550b16fe4e12050da3baf189db4b0e79442f00ff7a5c26904f",
+      "lines": 109,
+      "personal_human_review": "FULL_OBSERVED",
+      "runtime_status": "NOT_TESTED",
+      "reviewer": "iam-inventory",
+      "mode": "PERSONAL_FULL_OBSERVED",
+      "semantic_complete": true,
+      "raw_literal_full_observed": true,
+      "observed_line_ranges": [
+        [
+          1,
+          109
+        ]
+      ],
+      "semantic_summary": "Personally reviewed raw source recorded in the original coverage map; auth/session/evaluator/planner/contract/controller boundaries are represented in permission-matrix.json, scope-matrix.json, cases.json and summary.json. This is source coverage, not runtime evidence."
+    },
+    {
+      "path": "backend/app/Modules/IAM/Authorization/ManagementShortcutCatalog.php",
+      "sha256": "fa1166f6a5aae3df10f8dbed7f53bf2f0a25aa395067b90b40396b8781efa183",
+      "lines": 75,
+      "personal_human_review": "FULL_OBSERVED",
+      "runtime_status": "NOT_TESTED",
+      "reviewer": "iam-inventory",
+      "mode": "PERSONAL_FULL_OBSERVED",
+      "semantic_complete": true,
+      "raw_literal_full_observed": true,
+      "observed_line_ranges": [
+        [
+          1,
+          75
+        ]
+      ],
+      "semantic_summary": "Management shortcut routes/actions are compiled metadata. Their presence is navigation evidence only and does not mint page, API, object or field authority."
+    },
+    {
+      "path": "backend/app/Modules/IAM/Authorization/NoticePublicationAuthorizationEvidence.php",
+      "sha256": "a558cbd04e260d91a8f239bcf8f118f4e7db0cc86e1850ec7166f9a3ca484de7",
+      "lines": 36,
+      "personal_human_review": "FULL_OBSERVED",
+      "runtime_status": "NOT_TESTED",
+      "reviewer": "iam-inventory",
+      "mode": "PERSONAL_FULL_OBSERVED",
+      "semantic_complete": true,
+      "raw_literal_full_observed": true,
+      "observed_line_ranges": [
+        [
+          1,
+          36
+        ]
+      ],
+      "semantic_summary": "Notice publication evidence is a typed authorization-context carrier with explicit actor/notice metadata; it does not execute publication or infer actor identity from an employment subject."
+    },
+    {
+      "path": "backend/app/Modules/IAM/Authorization/NoticePublicationExecutionContextAdapter.php",
+      "sha256": "27fc0faaef031ac9e767c16a531e7190ed468df330628695a42d385e8ca4917f",
+      "lines": 45,
+      "personal_human_review": "FULL_OBSERVED",
+      "runtime_status": "NOT_TESTED",
+      "reviewer": "iam-inventory",
+      "mode": "PERSONAL_FULL_OBSERVED",
+      "semantic_complete": true,
+      "raw_literal_full_observed": true,
+      "observed_line_ranges": [
+        [
+          1,
+          45
+        ]
+      ],
+      "semantic_summary": "Notice execution context delegates through owning contracts and explicit publication evidence; owning Engagement policy/callers remain separately reviewed dependencies, not personal FULL here."
+    },
+    {
+      "path": "backend/app/Modules/IAM/Authorization/ObjectAllowedActionResolver.php",
+      "sha256": "8f4300cd67be689a6fcc1c67b27adb277bf220f823c1399506ee1531332e0270",
+      "lines": 224,
+      "personal_human_review": "FULL_OBSERVED",
+      "runtime_status": "NOT_TESTED",
+      "reviewer": "iam-inventory",
+      "mode": "PERSONAL_FULL_OBSERVED",
+      "semantic_complete": true,
+      "raw_literal_full_observed": true,
+      "observed_line_ranges": [
+        [
+          1,
+          224
+        ]
+      ],
+      "semantic_summary": "Object-action projection uses server object state, concrete CASE/run/org and explicit SELF subjects. Payroll actor fields and SoD are typed and independent. Unknown-state display fallback is not direct API authority."
+    },
+    {
+      "path": "backend/app/Modules/IAM/Authorization/PageActionCatalog.php",
+      "sha256": "38adb0a214b1612d814b6af571a82b6c69457448479f3f3b41a37f2487b09479",
+      "lines": 295,
+      "personal_human_review": "FULL_OBSERVED",
+      "runtime_status": "NOT_TESTED",
+      "reviewer": "iam-inventory",
+      "mode": "PERSONAL_FULL_OBSERVED",
+      "semantic_complete": true,
+      "raw_literal_full_observed": true,
+      "observed_line_ranges": [
+        [
+          1,
+          295
+        ]
+      ],
+      "semantic_summary": "Actions use compiled declarations and ACTIVE DB materialization. Throwable fallback and DB capability override affect projection/publication contracts; neither alone establishes API elevation or a second catalogue."
+    },
+    {
+      "path": "backend/app/Modules/IAM/Authorization/PageCatalogRepository.php",
+      "sha256": "1e4b102a38abd35f6c09af7dca7450b29e65aec59ba8d9bc2a043567b2c7ac34",
+      "lines": 472,
+      "personal_human_review": "FULL_OBSERVED",
+      "runtime_status": "NOT_TESTED",
+      "reviewer": "iam-inventory",
+      "mode": "PERSONAL_FULL_OBSERVED",
+      "semantic_complete": true,
+      "raw_literal_full_observed": true,
+      "observed_line_ranges": [
+        [
+          1,
+          472
+        ]
+      ],
+      "semantic_summary": "Page/ancestor ACTIVE checks and cycle handling fail closed; menu visibility is display-only. Compiled UI pairs plus directory navigation metadata are distinct denominators. CUSTOM unknown pairs remain a display/grantability owner contract, not executable API atoms."
+    },
+    {
+      "path": "backend/app/Modules/IAM/Authorization/PermissionProjection.php",
+      "sha256": "54548c39b0e2135f6a05fda5f33269259aab99112da04810a2f60fd05db9951a",
+      "lines": 875,
+      "personal_human_review": "FULL_OBSERVED",
+      "runtime_status": "NOT_TESTED",
+      "reviewer": "iam-inventory",
+      "mode": "PERSONAL_FULL_OBSERVED",
+      "semantic_complete": true,
+      "raw_literal_full_observed": true,
+      "observed_line_ranges": [
+        [
+          1,
+          875
+        ]
+      ],
+      "semantic_summary": "Personally reviewed raw source recorded in the original coverage map; auth/session/evaluator/planner/contract/controller boundaries are represented in permission-matrix.json, scope-matrix.json, cases.json and summary.json. This is source coverage, not runtime evidence."
+    },
+    {
+      "path": "backend/app/Modules/IAM/Authorization/PermissionResourceCatalog.php",
+      "sha256": "844e6bf21dd0f615f1c225d2a6cf1832510b5353738f6aaba268efadb283050d",
+      "lines": 352,
+      "personal_human_review": "FULL_OBSERVED",
+      "runtime_status": "NOT_TESTED",
+      "reviewer": "iam-inventory",
+      "mode": "PERSONAL_FULL_OBSERVED",
+      "semantic_complete": true,
+      "raw_literal_full_observed": true,
+      "observed_line_ranges": [
+        [
+          1,
+          352
+        ]
+      ],
+      "semantic_summary": "Compatibility facade delegates to the same registered catalogue; public/intrinsic/base/terminal/workspace pages are not assignable business pages. It is not a second permission catalogue."
+    },
+    {
+      "path": "backend/app/Modules/IAM/Authorization/PlatformSensitiveAccessAuditor.php",
+      "sha256": "050d797f23f0c4f0b8b12f8a111ecc58c3befc68e9927500141dbd9ae6aa7351",
+      "lines": 47,
+      "personal_human_review": "FULL_OBSERVED",
+      "runtime_status": "NOT_TESTED",
+      "reviewer": "iam-inventory",
+      "mode": "PERSONAL_FULL_OBSERVED",
+      "semantic_complete": true,
+      "raw_literal_full_observed": true,
+      "observed_line_ranges": [
+        [
+          1,
+          47
+        ]
+      ],
+      "semantic_summary": "Shared sensitive-field access auditing delegates to the Platform owning contract and captures authorization metadata rather than raw sensitive values. The adapter is not a second field evaluator or table writer."
+    },
+    {
+      "path": "backend/app/Modules/IAM/Authorization/RegisteredResourceCatalog.php",
+      "sha256": "c452312bc20904cce81fde158918afaa3810fb9424739acde4b074a6e4459d99",
+      "lines": 415,
+      "personal_human_review": "FULL_OBSERVED",
+      "runtime_status": "NOT_TESTED",
+      "reviewer": "iam-inventory",
+      "mode": "PERSONAL_FULL_OBSERVED",
+      "semantic_complete": true,
+      "raw_literal_full_observed": true,
+      "observed_line_ranges": [
+        [
+          1,
+          415
+        ]
+      ],
+      "semantic_summary": "Generated schema and exact method/path ownership are checked. Explicit service ownership takes priority; a multipage operation needs a valid owning ACTIVE page. Unknown owned resources fail closed; registry existence is not deployed-route proof."
+    },
+    {
+      "path": "backend/app/Modules/IAM/Authorization/RoleGrant.php",
+      "sha256": "79e974f42d77d07ed0d072ccce678088cadbb9191d250bfdbff7b9b194ac1970",
+      "lines": 18,
+      "personal_human_review": "FULL_OBSERVED",
+      "runtime_status": "NOT_TESTED",
+      "reviewer": "iam-inventory",
+      "mode": "PERSONAL_FULL_OBSERVED",
+      "semantic_complete": true,
+      "raw_literal_full_observed": true,
+      "observed_line_ranges": [
+        [
+          1,
+          18
+        ]
+      ],
+      "semantic_summary": "Role-level compiled grant definition records capability, anchor and profile; it is not a live current-generation user binding or runtime permission result."
+    },
+    {
+      "path": "backend/app/Modules/IAM/Authorization/RolePageAssignmentCatalog.php",
+      "sha256": "73a71d75436ce4e278c86a3a2c62d785d4ec7ac72e0a606209c904b1a4fc771f",
+      "lines": 496,
+      "personal_human_review": "FULL_OBSERVED",
+      "runtime_status": "NOT_TESTED",
+      "reviewer": "iam-inventory",
+      "mode": "PERSONAL_FULL_OBSERVED",
+      "semantic_complete": true,
+      "raw_literal_full_observed": true,
+      "observed_line_ranges": [
+        [
+          1,
+          496
+        ]
+      ],
+      "semantic_summary": "All 15 template page/UI presets reviewed. Page groups are containers only; employee account/workspace is intrinsic, not business self-service. UI editor maxima do not create field authority."
+    },
+    {
+      "path": "backend/app/Modules/IAM/Authorization/RoleTemplate.php",
+      "sha256": "2cbf3795fd786d9cac74b55401f2f32ca84ee209f76207da43a5f5b22946d051",
+      "lines": 29,
+      "personal_human_review": "FULL_OBSERVED",
+      "runtime_status": "NOT_TESTED",
+      "reviewer": "iam-inventory",
+      "mode": "PERSONAL_FULL_OBSERVED",
+      "semantic_complete": true,
+      "raw_literal_full_observed": true,
+      "observed_line_ranges": [
+        [
+          1,
+          29
+        ]
+      ],
+      "semantic_summary": "Role-template value object includes code/name, compiled grants and lifecycle metadata. Definition construction does not create a database role, account or assignment."
+    },
+    {
+      "path": "backend/app/Modules/IAM/Authorization/RoleTemplateCatalog.php",
+      "sha256": "6da999ac4aa3c6b4a67157a0d5e7860351b753bc4239ca4cad07381ee0abdd47",
+      "lines": 562,
+      "personal_human_review": "FULL_OBSERVED",
+      "runtime_status": "NOT_TESTED",
+      "reviewer": "iam-inventory",
+      "mode": "PERSONAL_FULL_OBSERVED",
+      "semantic_complete": true,
+      "raw_literal_full_observed": true,
+      "observed_line_ranges": [
+        [
+          1,
+          562
+        ]
+      ],
+      "semantic_summary": "All 15 templates reviewed. SUPER_ADMIN alone has wildcard COMPANY/P3. SYSTEM_ADMIN has granular IAM, not payroll wildcard. HR_ADMIN includes COMPANY and decide CASE; specialists use SUBTREE, payroll RUN/P3, line managers MANAGED. EMPLOYEE is empty/not auto-seeded; nonwildcard templates append intrinsic SELF/P0 session authority."
+    },
+    {
+      "path": "backend/app/Modules/IAM/Authorization/SensitiveFieldCatalog.php",
+      "sha256": "581f77b6b8cb9012d57ff953cec53672d622aa537c95621c39f5918820c0a025",
+      "lines": 61,
+      "personal_human_review": "FULL_OBSERVED",
+      "runtime_status": "NOT_TESTED",
+      "reviewer": "iam-inventory",
+      "mode": "PERSONAL_FULL_OBSERVED",
+      "semantic_complete": true,
+      "raw_literal_full_observed": true,
+      "observed_line_ranges": [
+        [
+          1,
+          61
+        ]
+      ],
+      "semantic_summary": "All 33 sensitive field definitions reviewed. Field keys and minimum profiles are code-owned, independent of menu/page visibility and feature-only permission checks."
+    },
+    {
+      "path": "backend/app/Modules/IAM/Authorization/pageActions.generated.php",
+      "sha256": "be10af3569d46c42eba76127d4d3f1232f773078849a6d446fa960806399398d",
+      "lines": 3352,
+      "personal_human_review": "NOT_FULLY_REVIEWED",
+      "runtime_status": "NOT_TESTED",
+      "reviewer": "iam-inventory",
+      "mode": "PERSONAL_DEFINITION_AND_CALLER_REVIEW",
+      "semantic_complete": true,
+      "raw_literal_full_observed": false,
+      "observed_line_ranges": [],
+      "semantic_summary": "All 210 normalized declarations personally reviewed in six 35-row batches; variant insertion-order rows 57-62 and service-bearing rows 152-165 additionally reread with explicit named fields. All key/label/API/capability/anchor/profile/UI/confirmation/service fields are covered. Action visibility and exact registered ownership do not grant direct API/object/field authority.",
+      "definition_artifact": "generated-definition-review.json"
+    },
+    {
+      "path": "backend/app/Modules/IAM/Authorization/registeredResources.generated.php",
+      "sha256": "62841aa3b3124c9263a0a42dae28bd66158fa69716cc64ad4b0e371c574476e3",
+      "lines": 6268,
+      "personal_human_review": "NOT_FULLY_REVIEWED",
+      "runtime_status": "NOT_TESTED",
+      "reviewer": "iam-inventory",
+      "mode": "PERSONAL_DEFINITION_AND_CALLER_REVIEW",
+      "semantic_complete": true,
+      "raw_literal_full_observed": false,
+      "observed_line_ranges": [],
+      "semantic_summary": "All 38 normalized page definitions, 17 menus, 447 API-capability relations, 143 service API records and 49 service action records personally read. pages/menus are keyed objects, not arrays. All 210 duplicate registry actions have exact key/capability/API/label equivalence to the separately reviewed action catalogue. Retired/compatibility/internal services remain typed ownership declarations, not proof of active routes or a second writer.",
+      "definition_artifact": "generated-definition-review.json"
+    },
+    {
+      "path": "backend/app/Modules/IAM/Authorization/uiBusinessPermissions.generated.php",
+      "sha256": "23259f260aa4f369dcebe191d6d29d5824657622bfa2a6b6b05e67a34a582a44",
+      "lines": 1251,
+      "personal_human_review": "NOT_FULLY_REVIEWED",
+      "runtime_status": "NOT_TESTED",
+      "reviewer": "iam-inventory",
+      "mode": "PERSONAL_DEFINITION_AND_CALLER_REVIEW",
+      "semantic_complete": true,
+      "raw_literal_full_observed": false,
+      "observed_line_ranges": [],
+      "semantic_summary": "All 124 normalized rows personally read in four unpruned 31-row batches, including labels/responsibility/kind/page/sort order and exact operation key. Twenty-six UI keys are not 124 capabilities. DB definition rows/directory navigation pairs are a different schema; no UI visibility, render or API behavior was executed.",
+      "definition_artifact": "generated-definition-review.json"
+    },
+    {
+      "path": "backend/app/Modules/IAM/Console/Commands/AccessReviewCommand.php",
+      "sha256": "bc5f758ec616d78ae004c5b94a50c3809e896cd49c185d33e85f25de2ce7bf79",
+      "lines": 82,
+      "personal_human_review": "NOT_FULLY_REVIEWED",
+      "runtime_status": "NOT_TESTED",
+      "reviewer": "iam-inventory/iam-grant-review",
+      "mode": "COLLABORATOR_FULL_OBSERVED",
+      "semantic_complete": true,
+      "raw_literal_full_observed": true,
+      "collaborator_artifact": "console-review.json",
+      "collaborator_artifact_sha256": "8b28fdacda8b15b0cc819b6ffc1d26d6fb3024328e0a4290345e9ec1d08d819c",
+      "observed_line_ranges": [
+        [
+          1,
+          82
+        ]
+      ],
+      "definition_contract_ranges": [],
+      "semantic_summary": "Reviewed the whole report command. Quarter is syntax-validated but is only an output label. The unused-high-risk section selects catalogue high/critical capability codes, bindings created more than 90 days ago and current UTC date validity; it does not measure use or filter current principal authorization generation. SoD groups date-effective capability codes by principal. The command emits a report, not an authorization decision, and makes no local write. No report or principal data was retrieved.",
+      "methods_checked": [
+        "handle"
+      ],
+      "limitations": "Peer raw FULL is independently hash/range verified and attributed, never counted as personal FULL."
+    },
+    {
+      "path": "backend/app/Modules/IAM/Console/Commands/BindRoleCommand.php",
+      "sha256": "4e6beed736233ada1bcd76d7874cbda6ecddb6c92fe0a27ed63657f7d2728840",
+      "lines": 175,
+      "personal_human_review": "NOT_FULLY_REVIEWED",
+      "runtime_status": "NOT_TESTED",
+      "reviewer": "iam-inventory/iam-grant-review",
+      "mode": "COLLABORATOR_FULL_OBSERVED",
+      "semantic_complete": true,
+      "raw_literal_full_observed": true,
+      "collaborator_artifact": "console-review.json",
+      "collaborator_artifact_sha256": "8b28fdacda8b15b0cc819b6ffc1d26d6fb3024328e0a4290345e9ec1d08d819c",
+      "observed_line_ranges": [
+        [
+          1,
+          175
+        ]
+      ],
+      "definition_contract_ranges": [],
+      "semantic_summary": "Reviewed the trusted installer CLI assignment path, not an ordinary role-administration API. It requires a known user and code-owned template, limits SUPER_ADMIN to 30 days and other templates to 366 days, uses UTC day boundaries and clamps the requested end to role expiry. One retrying transaction locks the ACTIVE nonexpired role and user. A current-generation ACTIVE unrevoked assignment covering today is an idempotent no-op. A new assignment and template-derived CLI authority rows are followed by AuthorizationSnapshot replay. The direct template authority rows use null anchor id and key zero; compiled role reconstruction is a separate replay dependency. No CLI assignment, permission change or breakglass operation was executed.",
+      "methods_checked": [
+        "handle"
+      ],
+      "limitations": "Peer raw FULL is independently hash/range verified and attributed, never counted as personal FULL."
+    },
+    {
+      "path": "backend/app/Modules/IAM/Console/Commands/InstallCommand.php",
+      "sha256": "ea22b9e159bad0aa4b82b1e8236fec76e3611779f5a9350957cd97b7054ae109",
+      "lines": 266,
+      "personal_human_review": "NOT_FULLY_REVIEWED",
+      "runtime_status": "NOT_TESTED",
+      "reviewer": "iam-inventory/iam-grant-review",
+      "mode": "COLLABORATOR_FULL_OBSERVED",
+      "semantic_complete": true,
+      "raw_literal_full_observed": true,
+      "collaborator_artifact": "console-review.json",
+      "collaborator_artifact_sha256": "8b28fdacda8b15b0cc819b6ffc1d26d6fb3024328e0a4290345e9ec1d08d819c",
+      "observed_line_ranges": [
+        [
+          1,
+          266
+        ]
+      ],
+      "definition_contract_ranges": [],
+      "semantic_summary": "Reviewed all production-birth preflight, reference-data steps, administrator creation, bounded SUPER_ADMIN assignment, baseline verification, optional MFA, feature selection, completion audit and failure/resume handling. Required company/administrator strings and a 12-character minimum supplied credential are checked before the first write; an existing installation owned by another administrator name is rejected. Organization bootstrap and other modules are reached through contracts or their commands, not foreign table writes. Production skips synthetic payroll parameters. Existing administrator firstOrCreate preserves its prior account fields rather than proving login readiness. Steps are individually resumable, not one global transaction; a nonzero subcommand stops the run and preserves existing rows. MFA is conditional, with no enrollment when disabled; the enabled branch would print generated enrollment/recovery material. No installer, configuration lookup, enrollment or secret output was executed.",
+      "methods_checked": [
+        "handle",
+        "printReport",
+        "runStep"
+      ],
+      "limitations": "Peer raw FULL is independently hash/range verified and attributed, never counted as personal FULL."
+    },
+    {
+      "path": "backend/app/Modules/IAM/Console/Commands/InstallReport.php",
+      "sha256": "d1a30184ecf821063940967a435e5f19f1b53841c48fc440eff82c3cfa832fc0",
+      "lines": 39,
+      "personal_human_review": "NOT_FULLY_REVIEWED",
+      "runtime_status": "NOT_TESTED",
+      "reviewer": "iam-inventory/iam-grant-review",
+      "mode": "COLLABORATOR_FULL_OBSERVED",
+      "semantic_complete": true,
+      "raw_literal_full_observed": true,
+      "collaborator_artifact": "console-review.json",
+      "collaborator_artifact_sha256": "8b28fdacda8b15b0cc819b6ffc1d26d6fb3024328e0a4290345e9ec1d08d819c",
+      "observed_line_ranges": [
+        [
+          1,
+          39
+        ]
+      ],
+      "definition_contract_ranges": [],
+      "semantic_summary": "Reviewed the in-memory installation report accumulator and all methods. record appends typed InstallStep instances, steps exposes the ordered list, and failed checks the step failure constant. This class performs no persistence, account handling or command execution. The report object's failed method is not called by InstallCommand; that caller instead stops immediately when runStep sees a nonzero exit.",
+      "methods_checked": [
+        "record",
+        "steps",
+        "failed"
+      ],
+      "limitations": "Peer raw FULL is independently hash/range verified and attributed, never counted as personal FULL."
+    },
+    {
+      "path": "backend/app/Modules/IAM/Console/Commands/InstallStep.php",
+      "sha256": "472575062cfc1afba7ed67a077eeac56ab2e658b42d69db09dc04aa28d96dc4c",
+      "lines": 24,
+      "personal_human_review": "NOT_FULLY_REVIEWED",
+      "runtime_status": "NOT_TESTED",
+      "reviewer": "iam-inventory/iam-grant-review",
+      "mode": "COLLABORATOR_FULL_OBSERVED",
+      "semantic_complete": true,
+      "raw_literal_full_observed": true,
+      "collaborator_artifact": "console-review.json",
+      "collaborator_artifact_sha256": "8b28fdacda8b15b0cc819b6ffc1d26d6fb3024328e0a4290345e9ec1d08d819c",
+      "observed_line_ranges": [
+        [
+          1,
+          24
+        ]
+      ],
+      "definition_contract_ranges": [],
+      "semantic_summary": "Reviewed the complete typed installation step value object, status constants and promoted constructor fields. It contains no database, console, authorization or credential operation. Its comments describe resumability supplied by callers, not a transaction or idempotency implementation in this object.",
+      "methods_checked": [
+        "__construct"
+      ],
+      "limitations": "Peer raw FULL is independently hash/range verified and attributed, never counted as personal FULL."
+    },
+    {
+      "path": "backend/app/Modules/IAM/Console/Commands/MigrateV27IamCommand.php",
+      "sha256": "4ee0193244ca946e1b05fbd32adc07325e9f0415adf9614a372b277ca71c43b7",
+      "lines": 57,
+      "personal_human_review": "NOT_FULLY_REVIEWED",
+      "runtime_status": "NOT_TESTED",
+      "reviewer": "iam-inventory/iam-grant-review",
+      "mode": "COLLABORATOR_FULL_OBSERVED",
+      "semantic_complete": true,
+      "raw_literal_full_observed": true,
+      "collaborator_artifact": "console-review.json",
+      "collaborator_artifact_sha256": "8b28fdacda8b15b0cc819b6ffc1d26d6fb3024328e0a4290345e9ec1d08d819c",
+      "observed_line_ranges": [
+        [
+          1,
+          57
+        ]
+      ],
+      "definition_contract_ranges": [],
+      "semantic_summary": "Reviewed the read-only migration-planner wrapper. Apply requests require backup acknowledgement and a nonempty reason, but the source deliberately refuses apply even after those checks. Backup/reason flags without apply are invalid. Default and dry-run forms print the planner inventory and blocker list; the dry-run flag is not a separate mutation path. Inventory completion is not a migration-readiness gate result. Planner internals are outside these 14 files, and neither planning nor migration was executed.",
+      "methods_checked": [
+        "handle"
+      ],
+      "limitations": "Peer raw FULL is independently hash/range verified and attributed, never counted as personal FULL."
+    },
+    {
+      "path": "backend/app/Modules/IAM/Console/Commands/PreflightV27IamDatesCommand.php",
+      "sha256": "bc6ef04b5b59dd840a25ab6c50a44b5f4100c2df8df4fe7eeed1768a5a5df97c",
+      "lines": 26,
+      "personal_human_review": "NOT_FULLY_REVIEWED",
+      "runtime_status": "NOT_TESTED",
+      "reviewer": "iam-inventory/iam-grant-review",
+      "mode": "COLLABORATOR_FULL_OBSERVED",
+      "semantic_complete": true,
+      "raw_literal_full_observed": true,
+      "collaborator_artifact": "console-review.json",
+      "collaborator_artifact_sha256": "8b28fdacda8b15b0cc819b6ffc1d26d6fb3024328e0a4290345e9ec1d08d819c",
+      "observed_line_ranges": [
+        [
+          1,
+          26
+        ]
+      ],
+      "definition_contract_ranges": [],
+      "semantic_summary": "Reviewed the complete date-shadow preflight wrapper. It delegates to the shared preflight contract, prints its report and returns a success exit without locally interpreting report blockers. The wrapper contains no local write, but this source observation is not proof of a running environment's date readiness or of the delegated implementation. No preflight or database read was executed.",
+      "methods_checked": [
+        "handle"
+      ],
+      "limitations": "Peer raw FULL is independently hash/range verified and attributed, never counted as personal FULL."
+    },
+    {
+      "path": "backend/app/Modules/IAM/Console/Commands/ReapSessionsCommand.php",
+      "sha256": "205b3d192fa6e009d34a48c1593250a5f28100d353e83cef8a15a6a8dfbb6515",
+      "lines": 32,
+      "personal_human_review": "NOT_FULLY_REVIEWED",
+      "runtime_status": "NOT_TESTED",
+      "reviewer": "iam-inventory/iam-grant-review",
+      "mode": "COLLABORATOR_FULL_OBSERVED",
+      "semantic_complete": true,
+      "raw_literal_full_observed": true,
+      "collaborator_artifact": "console-review.json",
+      "collaborator_artifact_sha256": "8b28fdacda8b15b0cc819b6ffc1d26d6fb3024328e0a4290345e9ec1d08d819c",
+      "observed_line_ranges": [
+        [
+          1,
+          32
+        ]
+      ],
+      "definition_contract_ranges": [],
+      "semantic_summary": "Reviewed the entire session reaper. It uses the shared Clock and updates revoked_at only for currently unrevoked sessions whose idle or absolute expiry has been reached, then reports the count. It does not delete session history, mint authority or select a business subject. The command and clock lookup were not executed.",
+      "methods_checked": [
+        "handle"
+      ],
+      "limitations": "Peer raw FULL is independently hash/range verified and attributed, never counted as personal FULL."
+    },
+    {
+      "path": "backend/app/Modules/IAM/Console/Commands/SeedDemoCommand.php",
+      "sha256": "d46c211147e96c4d4a9f31a9fa50620f7823d0105530d5a8859ed1977510a00e",
+      "lines": 263,
+      "personal_human_review": "NOT_FULLY_REVIEWED",
+      "runtime_status": "NOT_TESTED",
+      "reviewer": "iam-inventory/iam-grant-review",
+      "mode": "COLLABORATOR_DEFINITION_CONTRACT_REVIEW",
+      "semantic_complete": true,
+      "raw_literal_full_observed": false,
+      "collaborator_artifact": "console-review.json",
+      "collaborator_artifact_sha256": "8b28fdacda8b15b0cc819b6ffc1d26d6fb3024328e0a4290345e9ec1d08d819c",
+      "observed_line_ranges": [],
+      "definition_contract_ranges": [
+        [
+          1,
+          263
+        ]
+      ],
+      "semantic_summary": "Reviewed seed-definition structure and callers without observing or exporting actor/credential literals. Production is refused before configuration or mutation. A configuration-supplied credential must pass a source length guard, then the Organization demo contract is called. An explicit seven-row user plan is followed by firstOrCreate and forceFill of existing account fields; explicit employment linking uses People contracts. Optional confirmed TOTP factors use encrypted generated secrets and update the enrollment timestamp. Role assignments use current generation and a next-year window. Existing role capabilities are mirrored directly to DEMO authority rows: only PAYROLL_RUN receives a concrete id from the Payroll contract; other anchor kinds retain null id/key zero, and an existing matching row is renewed in place. This file has no local transaction, role-expiry clamp, dynamic resolver or AuthorizationSnapshot call. None of its operations or data/configuration lookups ran.",
+      "methods_checked": [
+        "handle",
+        "enrollTotp"
+      ],
+      "limitations": "Seed actor identifiers, display names, email-like values, configured credential values, free-form labels and numeric seed literals were deliberately not individually observed. External template definitions and Organization/People/Payroll seed implementations were not expanded into personal FULL coverage. Sanitized structure and safe technical-key extraction cannot establish a literal-by-literal synthetic-data or credential audit."
+    },
+    {
+      "path": "backend/app/Modules/IAM/Console/Commands/SeedRolePresetsCommand.php",
+      "sha256": "d0545930d2ab460777e2b5aaf6c877f75e8ab13a4e8f2108c02f9772f033e143",
+      "lines": 288,
+      "personal_human_review": "NOT_FULLY_REVIEWED",
+      "runtime_status": "NOT_TESTED",
+      "reviewer": "iam-inventory/iam-grant-review",
+      "mode": "COLLABORATOR_FULL_OBSERVED",
+      "semantic_complete": true,
+      "raw_literal_full_observed": true,
+      "collaborator_artifact": "console-review.json",
+      "collaborator_artifact_sha256": "8b28fdacda8b15b0cc819b6ffc1d26d6fb3024328e0a4290345e9ec1d08d819c",
+      "observed_line_ranges": [
+        [
+          1,
+          288
+        ]
+      ],
+      "definition_contract_ranges": [],
+      "semantic_summary": "Reviewed the entire preset caller and all anchor/UI helpers. Catalog publication locking and a transaction protect the writes, but active page codes and the Organization-contract root scope are read before that lock. EMPLOYEE is explicitly not auto-created. New ordinary presets receive template grants, active selected pages and UI pairs. CASE and PAYROLL_RUN use registered receiver-relative dynamic resolvers; concrete organization anchors require a root id, and unresolved required anchors throw. Existing ordinary roles preserve capability/page definitions except SYSTEM_ADMIN recovery-page repair, but zero UI rows trigger UI reseeding. SUPER_ADMIN is forced to ACTIVE PROTECTED with no role expiry and is supplemented with a COMPANY wildcard, active page grants and UI pairs. This caller contains no role-version bump, snapshot replay or local audit for the supplementation; downstream repair-helper behavior is separate. Template catalogue literals were consumed as a contract, not reread here. No preset command ran.",
+      "methods_checked": [
+        "handle",
+        "ensureUiPreset",
+        "templateAnchor",
+        "rootOrgUnitId"
+      ],
+      "limitations": "Peer raw FULL is independently hash/range verified and attributed, never counted as personal FULL."
+    },
+    {
+      "path": "backend/app/Modules/IAM/Console/Commands/SyncCapabilitiesCommand.php",
+      "sha256": "57a17fa9606ed16b4ff45485fa568aa28604e0cdf0198a6171382d87af077e2c",
+      "lines": 36,
+      "personal_human_review": "NOT_FULLY_REVIEWED",
+      "runtime_status": "NOT_TESTED",
+      "reviewer": "iam-inventory/iam-grant-review",
+      "mode": "COLLABORATOR_FULL_OBSERVED",
+      "semantic_complete": true,
+      "raw_literal_full_observed": true,
+      "collaborator_artifact": "console-review.json",
+      "collaborator_artifact_sha256": "8b28fdacda8b15b0cc819b6ffc1d26d6fb3024328e0a4290345e9ec1d08d819c",
+      "observed_line_ranges": [
+        [
+          1,
+          36
+        ]
+      ],
+      "definition_contract_ranges": [],
+      "semantic_summary": "Reviewed the deprecated compatibility command. It delegates to iam:sync-catalog with a reason, forwards its output and returns its exit code. There is no separate capability writer, role reset or member writer in this alias. Neither the alias nor the delegated command was executed.",
+      "methods_checked": [
+        "handle"
+      ],
+      "limitations": "Peer raw FULL is independently hash/range verified and attributed, never counted as personal FULL."
+    },
+    {
+      "path": "backend/app/Modules/IAM/Console/Commands/SyncCatalogCommand.php",
+      "sha256": "6591dc0b40326181e39c9553e14fdc098a6beb56f0d187a5f9781911cfc7538a",
+      "lines": 2139,
+      "personal_human_review": "NOT_FULLY_REVIEWED",
+      "runtime_status": "NOT_TESTED",
+      "reviewer": "iam-inventory/iam-grant-review",
+      "mode": "COLLABORATOR_FULL_OBSERVED",
+      "semantic_complete": true,
+      "raw_literal_full_observed": true,
+      "collaborator_artifact": "console-review.json",
+      "collaborator_artifact_sha256": "8b28fdacda8b15b0cc819b6ffc1d26d6fb3024328e0a4290345e9ec1d08d819c",
+      "observed_line_ranges": [
+        [
+          1,
+          2139
+        ]
+      ],
+      "definition_contract_ranges": [],
+      "semantic_summary": "Reviewed all 37 methods and the complete 2139-line shared catalog publisher, using successive 80-line source chunks. CLI and API callers share publication locking, expected revision checks and lock-protected plan rebuilding inside one transaction. Planning validates compiled capability references, preserves referenced retired catalogue rows, plans capability/page/action/directory mutations, simulates protected-directory reparenting and refuses recovery-node retirement. First publication activates new pages; later additions are DRAFT, and existing presentation/lifecycle choices are largely retained. UI source pairs use compiled definitions and source hashes, exact role-removal impact and nonoverridable recovery blockers; CUSTOM-origin rows are explicitly excluded from compiled-source retirement. Accepted security reductions scan nonretired role definitions and current-generation date-effective authority rows across user statuses, trim profile values or physically delete invalid-anchor rows, and replay affected active users. Old-generation/past bindings are outside that trimming scan. Superseded/new revisions, UI revocation/materialization, diffs and reduction audit are coordinated in the transaction. The explicit reduction audit records counts and affected roles/users, not complete before/after authority-row snapshots. Unchanged planning does not compare registry/menu digests, and existing detail_of is not updated with compiled detail-parent changes. No planner, publication, reduction, replay, PHP include or database operation was executed.",
+      "methods_checked": [
+        "__construct",
+        "handle",
+        "publish",
+        "executePlan",
+        "publishUiPermissions",
+        "preview",
+        "preparePlan",
+        "canonicalPreview",
+        "nodeCounts",
+        "uiPermissionPlan",
+        "uiPermissionSourceAttributes",
+        "planIsUnchanged",
+        "canonicalDiff",
+        "validateResources",
+        "unknownReferenceError",
+        "capabilityPlan",
+        "capabilityCodeOwnedFields",
+        "publicationPages",
+        "directoryPlan",
+        "pageParentRepairPlan",
+        "promoteDirectories",
+        "retirementConflicts",
+        "menuEvidence",
+        "menuDirectories",
+        "pagePlan",
+        "actionPlan",
+        "currentSecurityReduction",
+        "uiPermissionPairKey",
+        "grantAllowed",
+        "anchorIdentityAllowed",
+        "anchorAllowed",
+        "capabilityChanged",
+        "pageCodeOwnedFields",
+        "pageActionCodeOwnedFields",
+        "pageDisplayName",
+        "localizedDefaultPageName",
+        "printPlan"
+      ],
+      "limitations": "Peer raw FULL is independently hash/range verified and attributed, never counted as personal FULL."
+    },
+    {
+      "path": "backend/app/Modules/IAM/Console/Commands/VerifyMfaEnrollmentCommand.php",
+      "sha256": "0b58905cfb4cecbb5d61b0293cf80229a44b1a871c82829195b30cfbb9c5caea",
+      "lines": 63,
+      "personal_human_review": "NOT_FULLY_REVIEWED",
+      "runtime_status": "NOT_TESTED",
+      "reviewer": "iam-inventory/iam-grant-review",
+      "mode": "COLLABORATOR_FULL_OBSERVED",
+      "semantic_complete": true,
+      "raw_literal_full_observed": true,
+      "collaborator_artifact": "console-review.json",
+      "collaborator_artifact_sha256": "8b28fdacda8b15b0cc819b6ffc1d26d6fb3024328e0a4290345e9ec1d08d819c",
+      "observed_line_ranges": [
+        [
+          1,
+          63
+        ]
+      ],
+      "definition_contract_ranges": [],
+      "semantic_summary": "Reviewed the complete enrollment-invariant verifier. It compares each user's timestamp flag to existence of confirmed nondisabled factors, reports mismatches and returns a nonzero exit for them. It does not enroll factors, force MFA, change account state or prove successful step-up. The source would print identifiers for problems; no command or account data was accessed in this review.",
+      "methods_checked": [
+        "handle"
+      ],
+      "limitations": "Peer raw FULL is independently hash/range verified and attributed, never counted as personal FULL."
+    },
+    {
+      "path": "backend/app/Modules/IAM/Console/Commands/VerifySuperadminCommand.php",
+      "sha256": "22fda81eb7f7acb0dae3c6b72079e305d53a924592899bc393672bcbfa1f6fb9",
+      "lines": 131,
+      "personal_human_review": "NOT_FULLY_REVIEWED",
+      "runtime_status": "NOT_TESTED",
+      "reviewer": "iam-inventory/iam-grant-review",
+      "mode": "COLLABORATOR_FULL_OBSERVED",
+      "semantic_complete": true,
+      "raw_literal_full_observed": true,
+      "collaborator_artifact": "console-review.json",
+      "collaborator_artifact_sha256": "8b28fdacda8b15b0cc819b6ffc1d26d6fb3024328e0a4290345e9ec1d08d819c",
+      "observed_line_ranges": [
+        [
+          1,
+          131
+        ]
+      ],
+      "definition_contract_ranges": [],
+      "semantic_summary": "Reviewed the whole installer baseline verifier. It looks up the supplied username, counts distinct role page rows, obtains current-generation date-effective user roles whose role is ACTIVE/nonexpired, checks a current-generation COMPANY wildcard with null id/key zero and otherwise counts concrete capabilities. Page coverage is cardinality-only, and wildcard existence substitutes the expected capability count. The user-role query does not explicitly filter assignment state/revoked_at; account login readiness, field ceiling, current ROLE provenance and UI coverage are not independently established. This is a limited CLI diagnostic, not the AdminProtectionGuard's usable-administrator predicate or an API authorization result. It was not executed.",
+      "methods_checked": [
+        "handle"
+      ],
+      "limitations": "Peer raw FULL is independently hash/range verified and attributed, never counted as personal FULL."
+    },
+    {
+      "path": "backend/app/Modules/IAM/Contracts/AllowedActionResolver.php",
+      "sha256": "5c11f006c05cfdbd3383c30ef13e366de785aea5545c4867f25fcaa26043bcd8",
+      "lines": 25,
+      "personal_human_review": "FULL_OBSERVED",
+      "runtime_status": "NOT_TESTED",
+      "reviewer": "iam-inventory",
+      "mode": "PERSONAL_FULL_OBSERVED",
+      "semantic_complete": true,
+      "raw_literal_full_observed": true,
+      "observed_line_ranges": [
+        [
+          1,
+          25
+        ]
+      ],
+      "semantic_summary": "Personally reviewed raw source recorded in the original coverage map; auth/session/evaluator/planner/contract/controller boundaries are represented in permission-matrix.json, scope-matrix.json, cases.json and summary.json. This is source coverage, not runtime evidence."
+    },
+    {
+      "path": "backend/app/Modules/IAM/Contracts/DemoUserDirectory.php",
+      "sha256": "0d2683bce913920ed06d0be4f26cfbbcf170baf89beb44d1aa0d2ce23d3c7e3e",
+      "lines": 14,
+      "personal_human_review": "FULL_OBSERVED",
+      "runtime_status": "NOT_TESTED",
+      "reviewer": "iam-inventory",
+      "mode": "PERSONAL_FULL_OBSERVED",
+      "semantic_complete": true,
+      "raw_literal_full_observed": true,
+      "observed_line_ranges": [
+        [
+          1,
+          14
+        ]
+      ],
+      "semantic_summary": "Personally reviewed raw source recorded in the original coverage map; auth/session/evaluator/planner/contract/controller boundaries are represented in permission-matrix.json, scope-matrix.json, cases.json and summary.json. This is source coverage, not runtime evidence."
+    },
+    {
+      "path": "backend/app/Modules/IAM/Contracts/NoticePublicationAuthorizationEvidenceReader.php",
+      "sha256": "3c43af30cc2bc21e1ac8a6fd0bb9b46b3f67f7bd50df3aeb3fb3603e4b7968fd",
+      "lines": 36,
+      "personal_human_review": "FULL_OBSERVED",
+      "runtime_status": "NOT_TESTED",
+      "reviewer": "iam-inventory",
+      "mode": "PERSONAL_FULL_OBSERVED",
+      "semantic_complete": true,
+      "raw_literal_full_observed": true,
+      "observed_line_ranges": [
+        [
+          1,
+          36
+        ]
+      ],
+      "semantic_summary": "Personally reviewed raw source recorded in the original coverage map; auth/session/evaluator/planner/contract/controller boundaries are represented in permission-matrix.json, scope-matrix.json, cases.json and summary.json. This is source coverage, not runtime evidence."
+    },
+    {
+      "path": "backend/app/Modules/IAM/Contracts/NoticePublicationExecutionContext.php",
+      "sha256": "fda65a0f2c16742581f9acc97ba4215ed2657ab32135f30b8ed2c9e25a916448",
+      "lines": 14,
+      "personal_human_review": "FULL_OBSERVED",
+      "runtime_status": "NOT_TESTED",
+      "reviewer": "iam-inventory",
+      "mode": "PERSONAL_FULL_OBSERVED",
+      "semantic_complete": true,
+      "raw_literal_full_observed": true,
+      "observed_line_ranges": [
+        [
+          1,
+          14
+        ]
+      ],
+      "semantic_summary": "Personally reviewed raw source recorded in the original coverage map; auth/session/evaluator/planner/contract/controller boundaries are represented in permission-matrix.json, scope-matrix.json, cases.json and summary.json. This is source coverage, not runtime evidence."
+    },
+    {
+      "path": "backend/app/Modules/IAM/Contracts/NoticePublicationExecutionContextFactory.php",
+      "sha256": "f84dc1a32916eebada38f1c28396df32c081e054cd9fd8cb35f9abf1951c73a3",
+      "lines": 10,
+      "personal_human_review": "FULL_OBSERVED",
+      "runtime_status": "NOT_TESTED",
+      "reviewer": "iam-inventory",
+      "mode": "PERSONAL_FULL_OBSERVED",
+      "semantic_complete": true,
+      "raw_literal_full_observed": true,
+      "observed_line_ranges": [
+        [
+          1,
+          10
+        ]
+      ],
+      "semantic_summary": "Personally reviewed raw source recorded in the original coverage map; auth/session/evaluator/planner/contract/controller boundaries are represented in permission-matrix.json, scope-matrix.json, cases.json and summary.json. This is source coverage, not runtime evidence."
+    },
+    {
+      "path": "backend/app/Modules/IAM/Contracts/Principal.php",
+      "sha256": "ae896d534a460c67681634616656f481f66ba0f85eaf60488b7a39b2f2913892",
+      "lines": 28,
+      "personal_human_review": "FULL_OBSERVED",
+      "runtime_status": "NOT_TESTED",
+      "reviewer": "iam-inventory",
+      "mode": "PERSONAL_FULL_OBSERVED",
+      "semantic_complete": true,
+      "raw_literal_full_observed": true,
+      "observed_line_ranges": [
+        [
+          1,
+          28
+        ]
+      ],
+      "semantic_summary": "Personally reviewed raw source recorded in the original coverage map; auth/session/evaluator/planner/contract/controller boundaries are represented in permission-matrix.json, scope-matrix.json, cases.json and summary.json. This is source coverage, not runtime evidence."
+    },
+    {
+      "path": "backend/app/Modules/IAM/Contracts/PrincipalAuthorityReader.php",
+      "sha256": "ceff8aca56f2570d7c978a8c296573b4dbc141c784240aad59d92dc105f1d10d",
+      "lines": 18,
+      "personal_human_review": "FULL_OBSERVED",
+      "runtime_status": "NOT_TESTED",
+      "reviewer": "iam-inventory",
+      "mode": "PERSONAL_FULL_OBSERVED",
+      "semantic_complete": true,
+      "raw_literal_full_observed": true,
+      "observed_line_ranges": [
+        [
+          1,
+          18
+        ]
+      ],
+      "semantic_summary": "Personally reviewed raw source recorded in the original coverage map; auth/session/evaluator/planner/contract/controller boundaries are represented in permission-matrix.json, scope-matrix.json, cases.json and summary.json. This is source coverage, not runtime evidence."
+    },
+    {
+      "path": "backend/app/Modules/IAM/Contracts/RoleReferenceLock.php",
+      "sha256": "67c47a87ec8049c4ccf5ed9c79a0a4c80169d18b121e178cecc598ed53c6e653",
+      "lines": 20,
+      "personal_human_review": "FULL_OBSERVED",
+      "runtime_status": "NOT_TESTED",
+      "reviewer": "iam-inventory",
+      "mode": "PERSONAL_FULL_OBSERVED",
+      "semantic_complete": true,
+      "raw_literal_full_observed": true,
+      "observed_line_ranges": [
+        [
+          1,
+          20
+        ]
+      ],
+      "semantic_summary": "Personally reviewed raw source recorded in the original coverage map; auth/session/evaluator/planner/contract/controller boundaries are represented in permission-matrix.json, scope-matrix.json, cases.json and summary.json. This is source coverage, not runtime evidence."
+    },
+    {
+      "path": "backend/app/Modules/IAM/Contracts/SecurityAuditReader.php",
+      "sha256": "66df11617fdb3375dfb27765d9718d505e744c045d08eb8d317d5b85ad46b5e9",
+      "lines": 32,
+      "personal_human_review": "FULL_OBSERVED",
+      "runtime_status": "NOT_TESTED",
+      "reviewer": "iam-inventory",
+      "mode": "PERSONAL_FULL_OBSERVED",
+      "semantic_complete": true,
+      "raw_literal_full_observed": true,
+      "observed_line_ranges": [
+        [
+          1,
+          32
+        ]
+      ],
+      "semantic_summary": "Personally reviewed raw source recorded in the original coverage map; auth/session/evaluator/planner/contract/controller boundaries are represented in permission-matrix.json, scope-matrix.json, cases.json and summary.json. This is source coverage, not runtime evidence."
+    },
+    {
+      "path": "backend/app/Modules/IAM/Contracts/SessionRevoker.php",
+      "sha256": "d2cfe18a1f53288a5dcd39253afd9e442982e4102c747a549574a400724f68c1",
+      "lines": 22,
+      "personal_human_review": "FULL_OBSERVED",
+      "runtime_status": "NOT_TESTED",
+      "reviewer": "iam-inventory",
+      "mode": "PERSONAL_FULL_OBSERVED",
+      "semantic_complete": true,
+      "raw_literal_full_observed": true,
+      "observed_line_ranges": [
+        [
+          1,
+          22
+        ]
+      ],
+      "semantic_summary": "Personally reviewed raw source recorded in the original coverage map; auth/session/evaluator/planner/contract/controller boundaries are represented in permission-matrix.json, scope-matrix.json, cases.json and summary.json. This is source coverage, not runtime evidence."
+    },
+    {
+      "path": "backend/app/Modules/IAM/Contracts/UserAudienceDirectory.php",
+      "sha256": "5d48cc2fac7b1db3314e3bb6411697c3ec82e63ff20051a56460733e2148fec6",
+      "lines": 26,
+      "personal_human_review": "FULL_OBSERVED",
+      "runtime_status": "NOT_TESTED",
+      "reviewer": "iam-inventory",
+      "mode": "PERSONAL_FULL_OBSERVED",
+      "semantic_complete": true,
+      "raw_literal_full_observed": true,
+      "observed_line_ranges": [
+        [
+          1,
+          26
+        ]
+      ],
+      "semantic_summary": "Personally reviewed raw source recorded in the original coverage map; auth/session/evaluator/planner/contract/controller boundaries are represented in permission-matrix.json, scope-matrix.json, cases.json and summary.json. This is source coverage, not runtime evidence."
+    },
+    {
+      "path": "backend/app/Modules/IAM/Contracts/UserDirectory.php",
+      "sha256": "0b4416d09e89169435affc89efb1c72c22b884cff868c1c194eaf6b37187b4f6",
+      "lines": 19,
+      "personal_human_review": "FULL_OBSERVED",
+      "runtime_status": "NOT_TESTED",
+      "reviewer": "iam-inventory",
+      "mode": "PERSONAL_FULL_OBSERVED",
+      "semantic_complete": true,
+      "raw_literal_full_observed": true,
+      "observed_line_ranges": [
+        [
+          1,
+          19
+        ]
+      ],
+      "semantic_summary": "Personally reviewed raw source recorded in the original coverage map; auth/session/evaluator/planner/contract/controller boundaries are represented in permission-matrix.json, scope-matrix.json, cases.json and summary.json. This is source coverage, not runtime evidence."
+    },
+    {
+      "path": "backend/app/Modules/IAM/Http/Controllers/AccessReviewController.php",
+      "sha256": "be753aa11beeac1c9216feed09a259d89533b4639f4d1481fb90e274118d8472",
+      "lines": 79,
+      "personal_human_review": "FULL_OBSERVED",
+      "runtime_status": "NOT_TESTED",
+      "reviewer": "iam-inventory",
+      "mode": "PERSONAL_FULL_OBSERVED",
+      "semantic_complete": true,
+      "raw_literal_full_observed": true,
+      "observed_line_ranges": [
+        [
+          1,
+          79
+        ]
+      ],
+      "semantic_summary": "Read-only access-review report uses created_at older than 90 days rather than actual usage and does not apply all current-generation/state predicates. This is an UNVERIFIED report-accuracy contract, not an API authorization bypass."
+    },
+    {
+      "path": "backend/app/Modules/IAM/Http/Controllers/AuditQueryController.php",
+      "sha256": "ef7095a4bf2359f63bd998815c9a3d964ef112f23baabc9d70415d7ffe8ef10a",
+      "lines": 105,
+      "personal_human_review": "FULL_OBSERVED",
+      "runtime_status": "NOT_TESTED",
+      "reviewer": "iam-inventory",
+      "mode": "PERSONAL_FULL_OBSERVED",
+      "semantic_complete": true,
+      "raw_literal_full_observed": true,
+      "observed_line_ranges": [
+        [
+          1,
+          105
+        ]
+      ],
+      "semantic_summary": "Audit query/export validates bounded filters, requires shared administrative capability and delegates to the whitelist reader. It does not return credential/factor contents or arbitrary audit metadata."
+    },
+    {
+      "path": "backend/app/Modules/IAM/Http/Controllers/AuthController.php",
+      "sha256": "dbc697a0115556a118a0034587c3e21e1410ceea6ca6a822bed35b16d82d797c",
+      "lines": 364,
+      "personal_human_review": "FULL_OBSERVED",
+      "runtime_status": "NOT_TESTED",
+      "reviewer": "iam-inventory",
+      "mode": "PERSONAL_FULL_OBSERVED",
+      "semantic_complete": true,
+      "raw_literal_full_observed": true,
+      "observed_line_ranges": [
+        [
+          1,
+          364
+        ]
+      ],
+      "semantic_summary": "Personally reviewed raw source recorded in the original coverage map; auth/session/evaluator/planner/contract/controller boundaries are represented in permission-matrix.json, scope-matrix.json, cases.json and summary.json. This is source coverage, not runtime evidence."
+    },
+    {
+      "path": "backend/app/Modules/IAM/Http/Controllers/AuthorizationAdminController.php",
+      "sha256": "2514647cdacc7b5e1b59701f711100a3bf6358b0d14907d60fd9d268ca11e541",
+      "lines": 389,
+      "personal_human_review": "NOT_FULLY_REVIEWED",
+      "runtime_status": "NOT_TESTED",
+      "reviewer": "iam-inventory/iam-grant-review",
+      "mode": "COLLABORATOR_FULL_OBSERVED",
+      "semantic_complete": true,
+      "raw_literal_full_observed": true,
+      "collaborator_artifact": "grant-review.json",
+      "collaborator_artifact_sha256": "6569fcb8414e4b6a3be44e3dcf09403b6a28e44e5a29e203e9f81871acb6e53e",
+      "observed_line_ranges": [
+        [
+          1,
+          389
+        ]
+      ],
+      "definition_contract_ranges": [],
+      "semantic_summary": "Reviewed roles/capabilities/bindings/events readers, retained store/destroy implementations and the permanent retired-binding response. Readers require the authenticated actor and explicitly selected user; binding presentation includes history. Retained write implementations contain their old anchor/window/SoD/ceiling/transaction/materialization paths, but are not counted as active writers: parent iam-inventory confirmed actual routes POST /v1/users/{id}/bindings and DELETE /v1/bindings/{id} point to retiredBindingWrite with 410. Routes and runtime were not personally inspected in this scope. No unreachable-method defect is asserted as an active API defect.",
+      "methods_checked": [
+        "__construct",
+        "roles",
+        "capabilities",
+        "bindings",
+        "storeBinding",
+        "destroyBinding",
+        "retiredBindingWrite",
+        "authEvents"
+      ],
+      "limitations": "Peer raw FULL is independently hash/range verified and attributed, never counted as personal FULL."
+    },
+    {
+      "path": "backend/app/Modules/IAM/Http/Controllers/AuthorizationPreviewController.php",
+      "sha256": "2b83031399990305bc7ac9a03edbdd53491a3c168c292d6ece2a211d2d009de0",
+      "lines": 1076,
+      "personal_human_review": "NOT_FULLY_REVIEWED",
+      "runtime_status": "NOT_TESTED",
+      "reviewer": "iam-inventory/iam-grant-review",
+      "mode": "COLLABORATOR_FULL_OBSERVED",
+      "semantic_complete": true,
+      "raw_literal_full_observed": true,
+      "collaborator_artifact": "grant-review.json",
+      "collaborator_artifact_sha256": "6569fcb8414e4b6a3be44e3dcf09403b6a28e44e5a29e203e9f81871acb6e53e",
+      "observed_line_ranges": [
+        [
+          1,
+          1076
+        ]
+      ],
+      "definition_contract_ranges": [],
+      "semantic_summary": "Reviewed request/type/target/proposed normalization, per-surface authorization, page/move/UI/permission/role/user previews, catalog conflicts, blockers, UTC current-role/user selection, SoD and grant diffs. Preview performs no business writes or version bumps and delegates relation/UI preview to the shared services. Role preview is not the entire atomic page/capability/UI write validator. Normalized proposed grants carry mode/key/dates, but current role rows and grant-diff identity retain only capability/type/id/profile, so mode/key/date-only changes can disappear from scope deltas. Affected-user selection uses current generation, current UTC window and active role expiry.",
+      "methods_checked": [
+        "__construct",
+        "preview",
+        "respond",
+        "assertPreviewAuthorized",
+        "hasPageRelationChange",
+        "previewPage",
+        "previewPermission",
+        "previewRole",
+        "previewUser",
+        "hasPresentValue",
+        "assignmentDate",
+        "grantDiff",
+        "normaliseProposedGrants",
+        "roleGrantRows",
+        "roleGrantsForRoleCodes",
+        "activeUserIdsForRoles",
+        "value",
+        "stateValue",
+        "stringList",
+        "arrayValue",
+        "catalogVersion"
+      ],
+      "limitations": "Peer raw FULL is independently hash/range verified and attributed, never counted as personal FULL."
+    },
+    {
+      "path": "backend/app/Modules/IAM/Http/Controllers/BreakGlassController.php",
+      "sha256": "754def58e01ab879929aa83711ea0ad4db6788ff8a87541c5caf479f796e6777",
+      "lines": 80,
+      "personal_human_review": "FULL_OBSERVED",
+      "runtime_status": "NOT_TESTED",
+      "reviewer": "iam-inventory",
+      "mode": "PERSONAL_FULL_OBSERVED",
+      "semantic_complete": true,
+      "raw_literal_full_observed": true,
+      "observed_line_ranges": [
+        [
+          1,
+          80
+        ]
+      ],
+      "semantic_summary": "Personally reviewed raw source recorded in the original coverage map; auth/session/evaluator/planner/contract/controller boundaries are represented in permission-matrix.json, scope-matrix.json, cases.json and summary.json. This is source coverage, not runtime evidence."
+    },
+    {
+      "path": "backend/app/Modules/IAM/Http/Controllers/DataScopeAdminController.php",
+      "sha256": "1dc0197737514c69aac69894bbf2e2364a7ecce69c915f654b1d12fcf977d34a",
+      "lines": 189,
+      "personal_human_review": "FULL_OBSERVED",
+      "runtime_status": "NOT_TESTED",
+      "reviewer": "iam-inventory",
+      "mode": "PERSONAL_FULL_OBSERVED",
+      "semantic_complete": true,
+      "raw_literal_full_observed": true,
+      "observed_line_ranges": [
+        [
+          1,
+          189
+        ]
+      ],
+      "semantic_summary": "Request-wide forbidden predicate/sql/condition keys are rejected before body whitelisting. Templates/anchors are compiled; organization metadata does not become SQL scope. CommandRunner administrative authority is COMPANY."
+    },
+    {
+      "path": "backend/app/Modules/IAM/Http/Controllers/FieldPolicyAdminController.php",
+      "sha256": "5d5efb75469890b4c1517f997473dd9916ec240907b13aa098d7f731a99590c9",
+      "lines": 137,
+      "personal_human_review": "FULL_OBSERVED",
+      "runtime_status": "NOT_TESTED",
+      "reviewer": "iam-inventory",
+      "mode": "PERSONAL_FULL_OBSERVED",
+      "semantic_complete": true,
+      "raw_literal_full_observed": true,
+      "observed_line_ranges": [
+        [
+          1,
+          137
+        ]
+      ],
+      "semantic_summary": "Known sensitive fields/profiles and body field_profile-only updates use COMPANY administrative command authority and core tightening. can_tighten rank metadata direction is a separate UNVERIFIED candidate, not observed disclosure."
+    },
+    {
+      "path": "backend/app/Modules/IAM/Http/Controllers/MeController.php",
+      "sha256": "d0121eadc8276e43013bd41cd76125e8950ec4c3102efedcb4215df77de62906",
+      "lines": 141,
+      "personal_human_review": "FULL_OBSERVED",
+      "runtime_status": "NOT_TESTED",
+      "reviewer": "iam-inventory",
+      "mode": "PERSONAL_FULL_OBSERVED",
+      "semantic_complete": true,
+      "raw_literal_full_observed": true,
+      "observed_line_ranges": [
+        [
+          1,
+          141
+        ]
+      ],
+      "semantic_summary": "Current identity is the integer server-session actor ID; roles/bindings use ACTIVE/current-generation/UTC full-day validity and PermissionProjection. Client employee links do not create an actor or business SELF grant."
+    },
+    {
+      "path": "backend/app/Modules/IAM/Http/Controllers/MenuAdminController.php",
+      "sha256": "be60e769dbc5256933b75a5220aec2d34989daac4b48c71d4ecd49d3f8bab903",
+      "lines": 131,
+      "personal_human_review": "NOT_FULLY_REVIEWED",
+      "runtime_status": "NOT_TESTED",
+      "reviewer": "iam-inventory/iam-grant-review",
+      "mode": "COLLABORATOR_FULL_OBSERVED",
+      "semantic_complete": true,
+      "raw_literal_full_observed": true,
+      "collaborator_artifact": "grant-review.json",
+      "collaborator_artifact_sha256": "6569fcb8414e4b6a3be44e3dcf09403b6a28e44e5a29e203e9f81871acb6e53e",
+      "observed_line_ranges": [
+        [
+          1,
+          131
+        ]
+      ],
+      "definition_contract_ranges": [],
+      "semantic_summary": "Reviewed authenticated published-page menu projection, display metadata/type normalization and every legacy mutation method. Menu grouping remains presentation-only; store/update/destroy delegate to a permanent 410 retired response and do not write menu_overrides. There is no second menu/page catalog or active menu writer in this controller.",
+      "methods_checked": [
+        "__construct",
+        "index",
+        "store",
+        "update",
+        "destroy",
+        "retired",
+        "publicType"
+      ],
+      "limitations": "Peer raw FULL is independently hash/range verified and attributed, never counted as personal FULL."
+    },
+    {
+      "path": "backend/app/Modules/IAM/Http/Controllers/MfaController.php",
+      "sha256": "2b9640befe324e311d29e2dfc90890eac3f229b1b5ade88e4ef3a98b0fcb2b6a",
+      "lines": 266,
+      "personal_human_review": "FULL_OBSERVED",
+      "runtime_status": "NOT_TESTED",
+      "reviewer": "iam-inventory",
+      "mode": "PERSONAL_FULL_OBSERVED",
+      "semantic_complete": true,
+      "raw_literal_full_observed": true,
+      "observed_line_ranges": [
+        [
+          1,
+          266
+        ]
+      ],
+      "semantic_summary": "Personally reviewed raw source recorded in the original coverage map; auth/session/evaluator/planner/contract/controller boundaries are represented in permission-matrix.json, scope-matrix.json, cases.json and summary.json. This is source coverage, not runtime evidence."
+    },
+    {
+      "path": "backend/app/Modules/IAM/Http/Controllers/PageAdminController.php",
+      "sha256": "8350953d622bda5fd8383ad64e23b916731712afe2b82b37dbd7443963822ecb",
+      "lines": 414,
+      "personal_human_review": "NOT_FULLY_REVIEWED",
+      "runtime_status": "NOT_TESTED",
+      "reviewer": "iam-inventory/iam-grant-review",
+      "mode": "COLLABORATOR_FULL_OBSERVED",
+      "semantic_complete": true,
+      "raw_literal_full_observed": true,
+      "collaborator_artifact": "grant-review.json",
+      "collaborator_artifact_sha256": "6569fcb8414e4b6a3be44e3dcf09403b6a28e44e5a29e203e9f81871acb6e53e",
+      "observed_line_ranges": [
+        [
+          1,
+          414
+        ]
+      ],
+      "definition_contract_ranges": [],
+      "semantic_summary": "Reviewed page readers/catalog projection and every command envelope. The controller obtains the authenticated principal, applies strict single-company request fields and required catalog/expected versions, and sends idempotent COMPANY CommandRunner definitions to PageAdminService. Identity fields are accepted only to preserve stable service immutability errors. The catalog response uses the published compiled page/action/UI view. Capability/object authorization remains the route/command path; the controller introduces no direct table writer.",
+      "methods_checked": [
+        "__construct",
+        "index",
+        "show",
+        "store",
+        "update",
+        "publish",
+        "disable",
+        "destroy",
+        "sync",
+        "catalog",
+        "definition",
+        "respond",
+        "singleCompanyRules"
+      ],
+      "limitations": "Peer raw FULL is independently hash/range verified and attributed, never counted as personal FULL."
+    },
+    {
+      "path": "backend/app/Modules/IAM/Http/Controllers/PermissionAdminController.php",
+      "sha256": "4bffe81cab22d616f58fa161b4e44efae0a23b25ebefe343118a7ffad963ea55",
+      "lines": 497,
+      "personal_human_review": "NOT_FULLY_REVIEWED",
+      "runtime_status": "NOT_TESTED",
+      "reviewer": "iam-inventory/iam-grant-review",
+      "mode": "COLLABORATOR_FULL_OBSERVED",
+      "semantic_complete": true,
+      "raw_literal_full_observed": true,
+      "collaborator_artifact": "grant-review.json",
+      "collaborator_artifact_sha256": "6569fcb8414e4b6a3be44e3dcf09403b6a28e44e5a29e203e9f81871acb6e53e",
+      "observed_line_ranges": [
+        [
+          1,
+          497
+        ]
+      ],
+      "definition_contract_ranges": [],
+      "semantic_summary": "Reviewed permission readers/create/update/lifecycle/delete, page relation and UI snapshots, publication lock, exact move rules, strict single-company validation, command definitions and idempotency responses. Writes derive actor ID from AuthenticationContext and delegate versions/transactions to owning services. Page action raw fields are inspected before Laravel removes undeclared fields, preserving code-owned API/method/route immutability errors. UI replacement requires reason, catalog version, node expected version and service snapshot rules; relation replacement requires read capability, actions, versions and confirmation fields. The move path additionally checks canBindPagePermissions. No direct writes are added.",
+      "methods_checked": [
+        "__construct",
+        "index",
+        "show",
+        "store",
+        "update",
+        "activate",
+        "retire",
+        "destroy",
+        "pageUiPermissions",
+        "replacePageUiPermissions",
+        "replacePageUiPermissionsWithLock",
+        "pagePermissions",
+        "replacePagePermissions",
+        "definition",
+        "respond",
+        "assertNoArbitraryActionFields",
+        "identityRules",
+        "singleCompanyRules"
+      ],
+      "limitations": "Peer raw FULL is independently hash/range verified and attributed, never counted as personal FULL."
+    },
+    {
+      "path": "backend/app/Modules/IAM/Http/Controllers/PermissionPreviewController.php",
+      "sha256": "b995b7344ac803f1d9ae01c5be6dfe978ad99df3d1d96f365c30753121d175b4",
+      "lines": 38,
+      "personal_human_review": "NOT_FULLY_REVIEWED",
+      "runtime_status": "NOT_TESTED",
+      "reviewer": "iam-inventory/iam-grant-review",
+      "mode": "COLLABORATOR_FULL_OBSERVED",
+      "semantic_complete": true,
+      "raw_literal_full_observed": true,
+      "collaborator_artifact": "grant-review.json",
+      "collaborator_artifact_sha256": "6569fcb8414e4b6a3be44e3dcf09403b6a28e44e5a29e203e9f81871acb6e53e",
+      "observed_line_ranges": [
+        [
+          1,
+          38
+        ]
+      ],
+      "definition_contract_ranges": [],
+      "semantic_summary": "Reviewed explicit target-user lookup, current authorization version and delegation to the shared PermissionProjection. The response is a read-only user/grant/action-code projection, not a writer or independent evaluator. The method does not itself obtain an actor principal; its capability route guard was left to the parent's route review. Source code mentions username presentation but no user data was read.",
+      "methods_checked": [
+        "__construct",
+        "__invoke"
+      ],
+      "limitations": "Peer raw FULL is independently hash/range verified and attributed, never counted as personal FULL."
+    },
+    {
+      "path": "backend/app/Modules/IAM/Http/Controllers/RegisteredResourceController.php",
+      "sha256": "ddadf5b03643440f222f1b0b29a1dd49d9d3f8b075164e71ec424b8effe429eb",
+      "lines": 30,
+      "personal_human_review": "FULL_OBSERVED",
+      "runtime_status": "NOT_TESTED",
+      "reviewer": "iam-inventory",
+      "mode": "PERSONAL_FULL_OBSERVED",
+      "semantic_complete": true,
+      "raw_literal_full_observed": true,
+      "observed_line_ranges": [
+        [
+          1,
+          30
+        ]
+      ],
+      "semantic_summary": "Administrative registered-resource endpoint returns the single compiled resource catalogue; presence is not a live route, active page, effective user grant or functional API result."
+    },
+    {
+      "path": "backend/app/Modules/IAM/Http/Controllers/RoleAdminController.php",
+      "sha256": "d879107c6d523af540aa113a3438daf10cab430c8eea2712562e8a1e328dc1d9",
+      "lines": 408,
+      "personal_human_review": "NOT_FULLY_REVIEWED",
+      "runtime_status": "NOT_TESTED",
+      "reviewer": "iam-inventory/iam-grant-review",
+      "mode": "COLLABORATOR_FULL_OBSERVED",
+      "semantic_complete": true,
+      "raw_literal_full_observed": true,
+      "collaborator_artifact": "grant-review.json",
+      "collaborator_artifact_sha256": "6569fcb8414e4b6a3be44e3dcf09403b6a28e44e5a29e203e9f81871acb6e53e",
+      "observed_line_ranges": [
+        [
+          1,
+          408
+        ]
+      ],
+      "definition_contract_ranges": [],
+      "semantic_summary": "Reviewed role create/copy/metadata/delete/lifecycle/member-change/read envelopes, raw strict expiry/member dates, actor ceiling and idempotent COMPANY commands. Create requires code/name/purpose; capability rows use capability, anchor_type, anchor_mode, anchor_key, anchor_id and field_profile, not capability_code. Creation has no page/UI body. Existing member replacement delegates to UserRoleBindingService; the legacy capability update method returns 410. Role/code route identity is not inferred from the parameter name id; parent confirmed authorization routes use {id} carrying the role code. No request was issued.",
+      "methods_checked": [
+        "__construct",
+        "show",
+        "store",
+        "storeWithCatalogLock",
+        "assertStrictRawExpiryDate",
+        "copy",
+        "copyWithCatalogLock",
+        "update",
+        "updateWithCatalogLock",
+        "destroy",
+        "destroyWithCatalogLock",
+        "disablePreview",
+        "disable",
+        "activate",
+        "members",
+        "memberChanges",
+        "capabilities",
+        "assertStrictRawMemberDates",
+        "definition",
+        "respond"
+      ],
+      "limitations": "Peer raw FULL is independently hash/range verified and attributed, never counted as personal FULL."
+    },
+    {
+      "path": "backend/app/Modules/IAM/Http/Controllers/RoleAuthorizationController.php",
+      "sha256": "73eba1c2aa30d89905759946e6e9e3ef0c6f4fc834be291276ed18d06d4f1c64",
+      "lines": 144,
+      "personal_human_review": "NOT_FULLY_REVIEWED",
+      "runtime_status": "NOT_TESTED",
+      "reviewer": "iam-inventory/iam-grant-review",
+      "mode": "COLLABORATOR_FULL_OBSERVED",
+      "semantic_complete": true,
+      "raw_literal_full_observed": true,
+      "collaborator_artifact": "grant-review.json",
+      "collaborator_artifact_sha256": "6569fcb8414e4b6a3be44e3dcf09403b6a28e44e5a29e203e9f81871acb6e53e",
+      "observed_line_ranges": [
+        [
+          1,
+          144
+        ]
+      ],
+      "definition_contract_ranges": [],
+      "semantic_summary": "Reviewed authorization snapshot read, global publication lock, request shape, optional capability normalization, command payload and shared atomic replacement. Update requires expected_version >=1, catalog_version >=0, present pages and ui_permissions arrays; capability rows use capability and the registered anchor/profile fields. UI rows use permission_key and operations. Omitting capabilities sends null and selects a pages/UI-only replacement branch. The command requires iam.role.authorize at COMPANY with idempotency; it does not create a second write implementation.",
+      "methods_checked": [
+        "__construct",
+        "show",
+        "update",
+        "updateWithCatalogLock",
+        "respond"
+      ],
+      "limitations": "Peer raw FULL is independently hash/range verified and attributed, never counted as personal FULL."
+    },
+    {
+      "path": "backend/app/Modules/IAM/Http/Controllers/RolePageController.php",
+      "sha256": "a2c30edbb2ce058b5d9f01815ec5da071ee7641aec38f836860013418214a5d2",
+      "lines": 55,
+      "personal_human_review": "NOT_FULLY_REVIEWED",
+      "runtime_status": "NOT_TESTED",
+      "reviewer": "iam-inventory/iam-grant-review",
+      "mode": "COLLABORATOR_FULL_OBSERVED",
+      "semantic_complete": true,
+      "raw_literal_full_observed": true,
+      "collaborator_artifact": "grant-review.json",
+      "collaborator_artifact_sha256": "6569fcb8414e4b6a3be44e3dcf09403b6a28e44e5a29e203e9f81871acb6e53e",
+      "observed_line_ranges": [
+        [
+          1,
+          55
+        ]
+      ],
+      "definition_contract_ranges": [],
+      "semantic_summary": "Reviewed published assignable-page catalog and role-page reads. Legacy page update is a permanent 410 response directing clients to the atomic role authorization endpoint. Parent independently confirmed PUT /v1/roles/{id}/pages is routed to this retired path. This is not an alternate active role writer.",
+      "methods_checked": [
+        "__construct",
+        "catalog",
+        "index",
+        "update"
+      ],
+      "limitations": "Peer raw FULL is independently hash/range verified and attributed, never counted as personal FULL."
+    },
+    {
+      "path": "backend/app/Modules/IAM/Http/Controllers/UserAdminController.php",
+      "sha256": "7f60dd0b29caa4c906c24c0803ec016d007c036cfe9a9c784a45985882b5e4de",
+      "lines": 605,
+      "personal_human_review": "FULL_OBSERVED",
+      "runtime_status": "NOT_TESTED",
+      "reviewer": "iam-inventory",
+      "mode": "PERSONAL_FULL_OBSERVED",
+      "semantic_complete": true,
+      "raw_literal_full_observed": true,
+      "observed_line_ranges": [
+        [
+          1,
+          605
+        ]
+      ],
+      "semantic_summary": "Personally reviewed raw source recorded in the original coverage map; auth/session/evaluator/planner/contract/controller boundaries are represented in permission-matrix.json, scope-matrix.json, cases.json and summary.json. This is source coverage, not runtime evidence."
+    },
+    {
+      "path": "backend/app/Modules/IAM/Http/Controllers/WorkspaceController.php",
+      "sha256": "b202c7197ec28d45811f1e62c7374688a8619fc894c2d96ea1dafc6778e5537d",
+      "lines": 59,
+      "personal_human_review": "FULL_OBSERVED",
+      "runtime_status": "NOT_TESTED",
+      "reviewer": "iam-inventory",
+      "mode": "PERSONAL_FULL_OBSERVED",
+      "semantic_complete": true,
+      "raw_literal_full_observed": true,
+      "observed_line_ranges": [
+        [
+          1,
+          59
+        ]
+      ],
+      "semantic_summary": "Workspace uses current IAM actor/projection and management shortcuts. The page is a management landing surface, not an employee self-service portal."
+    },
+    {
+      "path": "backend/app/Modules/IAM/Http/Middleware/AuthenticateSession.php",
+      "sha256": "59a549f3a25e458388314e77a1082ebe9b64e1cd4c1f17b8714a6d55a2c43834",
+      "lines": 62,
+      "personal_human_review": "FULL_OBSERVED",
+      "runtime_status": "NOT_TESTED",
+      "reviewer": "iam-inventory",
+      "mode": "PERSONAL_FULL_OBSERVED",
+      "semantic_complete": true,
+      "raw_literal_full_observed": true,
+      "observed_line_ranges": [
+        [
+          1,
+          62
+        ]
+      ],
+      "semantic_summary": "Personally reviewed raw source recorded in the original coverage map; auth/session/evaluator/planner/contract/controller boundaries are represented in permission-matrix.json, scope-matrix.json, cases.json and summary.json. This is source coverage, not runtime evidence."
+    },
+    {
+      "path": "backend/app/Modules/IAM/Http/Middleware/RequireCapability.php",
+      "sha256": "c12320ea84fb5c1d75e6cf43a952df03d8e6996a17493d3bd66820f6bed086a9",
+      "lines": 145,
+      "personal_human_review": "FULL_OBSERVED",
+      "runtime_status": "NOT_TESTED",
+      "reviewer": "iam-inventory",
+      "mode": "PERSONAL_FULL_OBSERVED",
+      "semantic_complete": true,
+      "raw_literal_full_observed": true,
+      "observed_line_ranges": [
+        [
+          1,
+          145
+        ]
+      ],
+      "semantic_summary": "Personally reviewed raw source recorded in the original coverage map; auth/session/evaluator/planner/contract/controller boundaries are represented in permission-matrix.json, scope-matrix.json, cases.json and summary.json. This is source coverage, not runtime evidence."
+    },
+    {
+      "path": "backend/app/Modules/IAM/Http/Middleware/RequireMfaEnrollment.php",
+      "sha256": "7418142127ae39e0ad06c6fa09707cc577f2ea80d8e331cb567e95715d55d91f",
+      "lines": 57,
+      "personal_human_review": "FULL_OBSERVED",
+      "runtime_status": "NOT_TESTED",
+      "reviewer": "iam-inventory",
+      "mode": "PERSONAL_FULL_OBSERVED",
+      "semantic_complete": true,
+      "raw_literal_full_observed": true,
+      "observed_line_ranges": [
+        [
+          1,
+          57
+        ]
+      ],
+      "semantic_summary": "Personally reviewed raw source recorded in the original coverage map; auth/session/evaluator/planner/contract/controller boundaries are represented in permission-matrix.json, scope-matrix.json, cases.json and summary.json. This is source coverage, not runtime evidence."
+    },
+    {
+      "path": "backend/app/Modules/IAM/Http/Middleware/RequireMfaStepUp.php",
+      "sha256": "70d56655d874c623845b4cc01ae372bdff66b42a0e11a10ee176001b4970c178",
+      "lines": 46,
+      "personal_human_review": "FULL_OBSERVED",
+      "runtime_status": "NOT_TESTED",
+      "reviewer": "iam-inventory",
+      "mode": "PERSONAL_FULL_OBSERVED",
+      "semantic_complete": true,
+      "raw_literal_full_observed": true,
+      "observed_line_ranges": [
+        [
+          1,
+          46
+        ]
+      ],
+      "semantic_summary": "Personally reviewed raw source recorded in the original coverage map; auth/session/evaluator/planner/contract/controller boundaries are represented in permission-matrix.json, scope-matrix.json, cases.json and summary.json. This is source coverage, not runtime evidence."
+    },
+    {
+      "path": "backend/app/Modules/IAM/Http/Middleware/VerifyCsrfHeader.php",
+      "sha256": "3e882757f322b6275849205af49f56db0c12e43706ba22c7fd1febd02908c2f5",
+      "lines": 54,
+      "personal_human_review": "FULL_OBSERVED",
+      "runtime_status": "NOT_TESTED",
+      "reviewer": "iam-inventory",
+      "mode": "PERSONAL_FULL_OBSERVED",
+      "semantic_complete": true,
+      "raw_literal_full_observed": true,
+      "observed_line_ranges": [
+        [
+          1,
+          54
+        ]
+      ],
+      "semantic_summary": "Personally reviewed raw source recorded in the original coverage map; auth/session/evaluator/planner/contract/controller boundaries are represented in permission-matrix.json, scope-matrix.json, cases.json and summary.json. This is source coverage, not runtime evidence."
+    },
+    {
+      "path": "backend/app/Modules/IAM/Models/AuthEvent.php",
+      "sha256": "d74b3e93b48adbc37bd7ada2bb0f91554eeccbb3961e7491d009c24922ab7fac",
+      "lines": 55,
+      "personal_human_review": "FULL_OBSERVED",
+      "runtime_status": "NOT_TESTED",
+      "reviewer": "iam-inventory",
+      "mode": "PERSONAL_FULL_OBSERVED",
+      "semantic_complete": true,
+      "raw_literal_full_observed": true,
+      "observed_line_ranges": [
+        [
+          1,
+          55
+        ]
+      ],
+      "semantic_summary": "Append-only security-event definition with model update/delete protection; SecurityEventService is the owner writer. Metadata is not proof that arbitrary query-builder mutations are impossible."
+    },
+    {
+      "path": "backend/app/Modules/IAM/Models/AuthorityBinding.php",
+      "sha256": "3f322ed9a10ef3c785b7bba4b73388dee374adca12984e9be683a20a7ea3672f",
+      "lines": 88,
+      "personal_human_review": "FULL_OBSERVED",
+      "runtime_status": "NOT_TESTED",
+      "reviewer": "iam-inventory",
+      "mode": "PERSONAL_FULL_OBSERVED",
+      "semantic_complete": true,
+      "raw_literal_full_observed": true,
+      "observed_line_ranges": [
+        [
+          1,
+          88
+        ]
+      ],
+      "semantic_summary": "Persisted principal/capability/anchor/profile/validity/generation and role-source lineage. A row alone is not a live grant: evaluators additionally check current user, generation, revocation, source and concrete scope."
+    },
+    {
+      "path": "backend/app/Modules/IAM/Models/BreakGlassGrant.php",
+      "sha256": "38f9342697ef73d99f2e5ee8eed28e783db118ebbd07702c739bca80ebb0a325",
+      "lines": 55,
+      "personal_human_review": "FULL_OBSERVED",
+      "runtime_status": "NOT_TESTED",
+      "reviewer": "iam-inventory",
+      "mode": "PERSONAL_FULL_OBSERVED",
+      "semantic_complete": true,
+      "raw_literal_full_observed": true,
+      "observed_line_ranges": [
+        [
+          1,
+          55
+        ]
+      ],
+      "semantic_summary": "Requester, distinct approver, temporary scope, expiry and revocation record. The model supplies no approval workflow or MFA proof; BreakGlassService and the live elevation directory own those decisions."
+    },
+    {
+      "path": "backend/app/Modules/IAM/Models/Capability.php",
+      "sha256": "f5669244b28115be80a86a9a8a66d41ef8d23bea5bf0d65cf17094d9cea1ece7",
+      "lines": 76,
+      "personal_human_review": "FULL_OBSERVED",
+      "runtime_status": "NOT_TESTED",
+      "reviewer": "iam-inventory",
+      "mode": "PERSONAL_FULL_OBSERVED",
+      "semantic_complete": true,
+      "raw_literal_full_observed": true,
+      "observed_line_ranges": [
+        [
+          1,
+          76
+        ]
+      ],
+      "semantic_summary": "Published code-owned capability identity, allowed anchors, field ceiling, state and version metadata. ACTIVE publication must intersect the compiled catalog; database-only capability rows cannot create code authority."
+    },
+    {
+      "path": "backend/app/Modules/IAM/Models/DataScopePolicy.php",
+      "sha256": "1c9fcb4ba8eabc7e463609aba86ee6d37ecf5d25340336002e4b173dd89e6f67",
+      "lines": 26,
+      "personal_human_review": "FULL_OBSERVED",
+      "runtime_status": "NOT_TESTED",
+      "reviewer": "iam-inventory",
+      "mode": "PERSONAL_FULL_OBSERVED",
+      "semantic_complete": true,
+      "raw_literal_full_observed": true,
+      "observed_line_ranges": [
+        [
+          1,
+          26
+        ]
+      ],
+      "semantic_summary": "Legacy/single-company data-scope metadata. It is not a second arbitrary-SQL evaluator and cannot replace concrete role-grant anchors or owning-record authorization."
+    },
+    {
+      "path": "backend/app/Modules/IAM/Models/FieldPolicy.php",
+      "sha256": "62427631bd170b0c42df10c3aa833a8f7467510e373100a984a29b6d41020526",
+      "lines": 23,
+      "personal_human_review": "FULL_OBSERVED",
+      "runtime_status": "NOT_TESTED",
+      "reviewer": "iam-inventory",
+      "mode": "PERSONAL_FULL_OBSERVED",
+      "semantic_complete": true,
+      "raw_literal_full_observed": true,
+      "observed_line_ranges": [
+        [
+          1,
+          23
+        ]
+      ],
+      "semantic_summary": "Persisted field tightening policy metadata, not a broad grant. Declared sensitivity and same-row effective binding profile remain authoritative in FieldPolicyService and FieldSet."
+    },
+    {
+      "path": "backend/app/Modules/IAM/Models/IamCatalogPublicationGuard.php",
+      "sha256": "fb38d4ed0b2417bc3bf9672beca92cb6570f611ef6912b2910a56d55e19496d3",
+      "lines": 14,
+      "personal_human_review": "FULL_OBSERVED",
+      "runtime_status": "NOT_TESTED",
+      "reviewer": "iam-inventory",
+      "mode": "PERSONAL_FULL_OBSERVED",
+      "semantic_complete": true,
+      "raw_literal_full_observed": true,
+      "observed_line_ranges": [
+        [
+          1,
+          14
+        ]
+      ],
+      "semantic_summary": "Singleton catalog-publication lock record used by the canonical writer transaction. Acquiring or possessing this row does not confer page or action authority."
+    },
+    {
+      "path": "backend/app/Modules/IAM/Models/IamCatalogRevision.php",
+      "sha256": "66f04fcf8b4b1843b3a895b08c1c53cc30b2cdc70595323c53297715cc0b5d7f",
+      "lines": 55,
+      "personal_human_review": "FULL_OBSERVED",
+      "runtime_status": "NOT_TESTED",
+      "reviewer": "iam-inventory",
+      "mode": "PERSONAL_FULL_OBSERVED",
+      "semantic_complete": true,
+      "raw_literal_full_observed": true,
+      "observed_line_ranges": [
+        [
+          1,
+          55
+        ]
+      ],
+      "semantic_summary": "Version/digest/publication metadata for catalog snapshots. Immutable-history wording is a contract, not a substitute for checking the owning publication writer and migrations."
+    },
+    {
+      "path": "backend/app/Modules/IAM/Models/IamPage.php",
+      "sha256": "f3c3050db72da2c6930556448c5189b64ef520d3464600f97b43c41b557b22e9",
+      "lines": 109,
+      "personal_human_review": "FULL_OBSERVED",
+      "runtime_status": "NOT_TESTED",
+      "reviewer": "iam-inventory",
+      "mode": "PERSONAL_FULL_OBSERVED",
+      "semantic_complete": true,
+      "raw_literal_full_observed": true,
+      "observed_line_ranges": [
+        [
+          1,
+          109
+        ]
+      ],
+      "semantic_summary": "Published page/directory/route/component/read relationships with independent menu visibility. Protected account/workspace/terminal/system-page identities do not imply business action or object grants."
+    },
+    {
+      "path": "backend/app/Modules/IAM/Models/IamPageAction.php",
+      "sha256": "7d404175ba8eaa6d69377b4599292d9406fc8cd3cf84ae1d3772549e7b85bfcc",
+      "lines": 61,
+      "personal_human_review": "FULL_OBSERVED",
+      "runtime_status": "NOT_TESTED",
+      "reviewer": "iam-inventory",
+      "mode": "PERSONAL_FULL_OBSERVED",
+      "semantic_complete": true,
+      "raw_literal_full_observed": true,
+      "observed_line_ranges": [
+        [
+          1,
+          61
+        ]
+      ],
+      "semantic_summary": "Page-owned exact action/API/capability declaration with state/configuration metadata. It must match compiled action identity and does not execute an API or authorize a row by itself."
+    },
+    {
+      "path": "backend/app/Modules/IAM/Models/IamUiPermission.php",
+      "sha256": "4acbf6bf338a6412c58331d460fa13218eabd8a908ac82234ffe174f0966b2b7",
+      "lines": 60,
+      "personal_human_review": "FULL_OBSERVED",
+      "runtime_status": "NOT_TESTED",
+      "reviewer": "iam-inventory",
+      "mode": "PERSONAL_FULL_OBSERVED",
+      "semantic_complete": true,
+      "raw_literal_full_observed": true,
+      "observed_line_ranges": [
+        [
+          1,
+          60
+        ]
+      ],
+      "semantic_summary": "Published permission key, owning page and operation list. Exact UI-operation projection is independent from page/menu and API capability; custom-source behavior needs the owner contract."
+    },
+    {
+      "path": "backend/app/Modules/IAM/Models/LoginAttempt.php",
+      "sha256": "5f66b7db7160a0f2b1a449c48e97103cfd104cc99802079871e6ac42e5bb00f1",
+      "lines": 28,
+      "personal_human_review": "FULL_OBSERVED",
+      "runtime_status": "NOT_TESTED",
+      "reviewer": "iam-inventory",
+      "mode": "PERSONAL_FULL_OBSERVED",
+      "semantic_complete": true,
+      "raw_literal_full_observed": true,
+      "observed_line_ranges": [
+        [
+          1,
+          28
+        ]
+      ],
+      "semantic_summary": "Authentication-throttling attempt/window/lock metadata. No account provisioning or permission is inferred from an attempt row."
+    },
+    {
+      "path": "backend/app/Modules/IAM/Models/MfaFactor.php",
+      "sha256": "96a1075379846451b4442f487713ae78097dc5658a5baa31f3dc49351dab0a32",
+      "lines": 52,
+      "personal_human_review": "FULL_OBSERVED",
+      "runtime_status": "NOT_TESTED",
+      "reviewer": "iam-inventory",
+      "mode": "PERSONAL_FULL_OBSERVED",
+      "semantic_complete": true,
+      "raw_literal_full_observed": true,
+      "observed_line_ranges": [
+        [
+          1,
+          52
+        ]
+      ],
+      "semantic_summary": "User-owned factor and confirmation/challenge/options metadata; secret/public-key material is hidden from ordinary serialization. Verification and single-use challenge enforcement remain service responsibilities."
+    },
+    {
+      "path": "backend/app/Modules/IAM/Models/RecoveryCode.php",
+      "sha256": "4b07d0ebe2cc321d6194de37b9525d3ba7b38ba0cf22bfd9f5cc7084a28dacfe",
+      "lines": 32,
+      "personal_human_review": "FULL_OBSERVED",
+      "runtime_status": "NOT_TESTED",
+      "reviewer": "iam-inventory",
+      "mode": "PERSONAL_FULL_OBSERVED",
+      "semantic_complete": true,
+      "raw_literal_full_observed": true,
+      "observed_line_ranges": [
+        [
+          1,
+          32
+        ]
+      ],
+      "semantic_summary": "User-owned hashed recovery-code record with consumption timestamp; code hash is hidden. The MFA service, not the definition, must atomically prevent replay."
+    },
+    {
+      "path": "backend/app/Modules/IAM/Models/Role.php",
+      "sha256": "e0bd3a16556b97f05711e698083e7b9c8b56af8497788922065c4eba40083e66",
+      "lines": 51,
+      "personal_human_review": "FULL_OBSERVED",
+      "runtime_status": "NOT_TESTED",
+      "reviewer": "iam-inventory",
+      "mode": "PERSONAL_FULL_OBSERVED",
+      "semantic_complete": true,
+      "raw_literal_full_observed": true,
+      "observed_line_ranges": [
+        [
+          1,
+          51
+        ]
+      ],
+      "semantic_summary": "Code-keyed role status/kind/expiry/version definition and relations. Protection is explicit protected kind or SUPER_ADMIN; a role label is neither a user binding nor a wildcard grant."
+    },
+    {
+      "path": "backend/app/Modules/IAM/Models/RoleCapability.php",
+      "sha256": "2427946c7c7321430fc4516f0696c893bdfc85ce5858e6d69348599eca680784",
+      "lines": 55,
+      "personal_human_review": "FULL_OBSERVED",
+      "runtime_status": "NOT_TESTED",
+      "reviewer": "iam-inventory",
+      "mode": "PERSONAL_FULL_OBSERVED",
+      "semantic_complete": true,
+      "raw_literal_full_observed": true,
+      "observed_line_ranges": [
+        [
+          1,
+          55
+        ]
+      ],
+      "semantic_summary": "Role-level capability declaration, FIXED or DYNAMIC anchor shape and profile. Saving fills an empty anchor_key from anchor_id or zero; planner/evaluator still validate identity and live source."
+    },
+    {
+      "path": "backend/app/Modules/IAM/Models/RolePage.php",
+      "sha256": "004e0ac5a3a6d5d18a533c7501928d9a7572fbc8a4caa99938a9d9030f42f814",
+      "lines": 32,
+      "personal_human_review": "FULL_OBSERVED",
+      "runtime_status": "NOT_TESTED",
+      "reviewer": "iam-inventory",
+      "mode": "PERSONAL_FULL_OBSERVED",
+      "semantic_complete": true,
+      "raw_literal_full_observed": true,
+      "observed_line_ranges": [
+        [
+          1,
+          32
+        ]
+      ],
+      "semantic_summary": "Role-to-page access assignment only. It cannot imply menu visibility, action permission, API access, fields or employee scope."
+    },
+    {
+      "path": "backend/app/Modules/IAM/Models/RoleUiPermission.php",
+      "sha256": "b425bbb2df5efbd843e587505afb725b6e3f0294158e591160df4d7f4ec0d7c3",
+      "lines": 42,
+      "personal_human_review": "FULL_OBSERVED",
+      "runtime_status": "NOT_TESTED",
+      "reviewer": "iam-inventory",
+      "mode": "PERSONAL_FULL_OBSERVED",
+      "semantic_complete": true,
+      "raw_literal_full_observed": true,
+      "observed_line_ranges": [
+        [
+          1,
+          42
+        ]
+      ],
+      "semantic_summary": "Role-to-exact UI permission/operations assignment with page ownership. It is not an API capability binding and must remain separate from navigation."
+    },
+    {
+      "path": "backend/app/Modules/IAM/Models/Session.php",
+      "sha256": "f4eda8f3c6a31b7fc5f0acfd3d6769b0e5369afb6f97470e34d9877c6c742647",
+      "lines": 95,
+      "personal_human_review": "FULL_OBSERVED",
+      "runtime_status": "NOT_TESTED",
+      "reviewer": "iam-inventory",
+      "mode": "PERSONAL_FULL_OBSERVED",
+      "semantic_complete": true,
+      "raw_literal_full_observed": true,
+      "observed_line_ranges": [
+        [
+          1,
+          95
+        ]
+      ],
+      "semantic_summary": "Server-session definition stores token and CSRF hashes, hidden from ordinary serialization, with idle/absolute expiry, revocation and generation. SessionManager owns issuance/validation; no raw credential was inspected."
+    },
+    {
+      "path": "backend/app/Modules/IAM/Models/User.php",
+      "sha256": "8c62beb9d4920d5f867f0016b0d7be73841e6a716ffabd968a10ea06b5560b1f",
+      "lines": 109,
+      "personal_human_review": "FULL_OBSERVED",
+      "runtime_status": "NOT_TESTED",
+      "reviewer": "iam-inventory",
+      "mode": "PERSONAL_FULL_OBSERVED",
+      "semantic_complete": true,
+      "raw_literal_full_observed": true,
+      "observed_line_ranges": [
+        [
+          1,
+          109
+        ]
+      ],
+      "semantic_summary": "Explicit IAM account with hidden password hash and nullable employee/person link. ACTIVE/auth_version and confirmed-MFA timestamp are security facts; creating an employee never creates this account automatically."
+    },
+    {
+      "path": "backend/app/Modules/IAM/Models/UserRole.php",
+      "sha256": "21a589e15df6c2640f6b60fb5060b5eb8d12517611b3bbac320541f75c6a2294",
+      "lines": 72,
+      "personal_human_review": "FULL_OBSERVED",
+      "runtime_status": "NOT_TESTED",
+      "reviewer": "iam-inventory",
+      "mode": "PERSONAL_FULL_OBSERVED",
+      "semantic_complete": true,
+      "raw_literal_full_observed": true,
+      "observed_line_ranges": [
+        [
+          1,
+          72
+        ]
+      ],
+      "semantic_summary": "Historical role assignment with generation, state, revocation, UTC-day validity and stable generated ULID binding_key. UserRoleBindingService is the canonical replacement writer; membership is not authority until projected."
+    },
+    {
+      "path": "backend/app/Modules/IAM/Providers/IamServiceProvider.php",
+      "sha256": "7853b1f7e15b9ba237c1cc5555889a95e55651c45c934d5a59b4212ec8ca3f91",
+      "lines": 138,
+      "personal_human_review": "FULL_OBSERVED",
+      "runtime_status": "NOT_TESTED",
+      "reviewer": "iam-inventory",
+      "mode": "PERSONAL_FULL_OBSERVED",
+      "semantic_complete": true,
+      "raw_literal_full_observed": true,
+      "observed_line_ranges": [
+        [
+          1,
+          138
+        ]
+      ],
+      "semantic_summary": "Personally reviewed raw source recorded in the original coverage map; auth/session/evaluator/planner/contract/controller boundaries are represented in permission-matrix.json, scope-matrix.json, cases.json and summary.json. This is source coverage, not runtime evidence."
+    },
+    {
+      "path": "backend/app/Modules/IAM/Services/AdminProtectionException.php",
+      "sha256": "d306dceb3ed45afede356391bf4f8c24b0925e584514b4f488520091839d23eb",
+      "lines": 25,
+      "personal_human_review": "FULL_OBSERVED",
+      "runtime_status": "NOT_TESTED",
+      "reviewer": "iam-inventory",
+      "mode": "PERSONAL_FULL_OBSERVED",
+      "semantic_complete": true,
+      "raw_literal_full_observed": true,
+      "observed_line_ranges": [
+        [
+          1,
+          25
+        ]
+      ],
+      "semantic_summary": "Guard exception carries stable error code, message and details; throwing it is not evidence that any administrator protection path ran. Guard implementation is attributed to grant-review peer."
+    },
+    {
+      "path": "backend/app/Modules/IAM/Services/AdminProtectionGuard.php",
+      "sha256": "7683791f78391b9993cda34ce977b20c85fdcee9b79d2b04fcfe7bc8dcd08aac",
+      "lines": 940,
+      "personal_human_review": "NOT_FULLY_REVIEWED",
+      "runtime_status": "NOT_TESTED",
+      "reviewer": "iam-inventory/iam-grant-review",
+      "mode": "COLLABORATOR_FULL_OBSERVED",
+      "semantic_complete": true,
+      "raw_literal_full_observed": true,
+      "collaborator_artifact": "grant-review.json",
+      "collaborator_artifact_sha256": "6569fcb8414e4b6a3be44e3dcf09403b6a28e44e5a29e203e9f81871acb6e53e",
+      "observed_line_ranges": [
+        [
+          1,
+          940
+        ]
+      ],
+      "definition_contract_ranges": [],
+      "semantic_summary": "Reviewed all last-administrator, role-manager, grant-list, assignment-ceiling, validity and anchor-coverage paths. Usable SUPER_ADMIN protection checks active login-ready users, current authorization generation, active role provenance and current UTC validity. FIXED delegation calls concrete AnchorCoverageService checks. DYNAMIC coverage uses anchor-type coverage without concrete identity, resolver-key or receiver-membership comparison. Undated role-grant requests reach a null/null validity shortcut; assignment requests supply a window but not the receiver identity. These distinctions require product-contract alignment, not a runtime bypass conclusion.",
+      "methods_checked": [
+        "__construct",
+        "assertNotLastAdminDisable",
+        "assertNotLastAdminRoleRemoval",
+        "assertNotLastSuperAdmin",
+        "assertNotLastSuperAdminRoleRemoval",
+        "assertNotLastSuperAdminRoleCodeRemoval",
+        "assertNotLastSuperAdminBindingRemoval",
+        "assertGrantWithinActorCeiling",
+        "coverageFor",
+        "coverageForBatch",
+        "assertNoPrivilegeEscalation",
+        "assertRoleGrantListAllowed",
+        "assertRoleAssignmentAllowed",
+        "assertRoleAssignmentWithinActorCeiling",
+        "assertRoleGrantAllowed",
+        "isEnabledRoleManager",
+        "isSuperAdmin",
+        "otherEnabledAdminCount",
+        "isUsableSuperAdmin",
+        "effectiveWildcard",
+        "activeSuperAdminRoles",
+        "countUsableSuperAdmins",
+        "effectiveGrantsFor",
+        "bindingActive",
+        "targetAnchorShapeValid",
+        "targetValidity",
+        "holderCoversValidity",
+        "typeCovers",
+        "deny"
+      ],
+      "limitations": "Peer raw FULL is independently hash/range verified and attributed, never counted as personal FULL."
+    },
+    {
+      "path": "backend/app/Modules/IAM/Services/AnchorCoverageService.php",
+      "sha256": "5b8bb980195bc7b713b20e71bd3562ad9c874f6a72f2f6ca11e167ef3d90210a",
+      "lines": 279,
+      "personal_human_review": "NOT_FULLY_REVIEWED",
+      "runtime_status": "NOT_TESTED",
+      "reviewer": "iam-inventory/iam-grant-review",
+      "mode": "COLLABORATOR_FULL_OBSERVED",
+      "semantic_complete": true,
+      "raw_literal_full_observed": true,
+      "collaborator_artifact": "grant-review.json",
+      "collaborator_artifact_sha256": "6569fcb8414e4b6a3be44e3dcf09403b6a28e44e5a29e203e9f81871acb6e53e",
+      "observed_line_ranges": [
+        [
+          1,
+          279
+        ]
+      ],
+      "definition_contract_ranges": [],
+      "semantic_summary": "Reviewed single and batched FIXED coverage, current ROLE source-key construction, held/target shape validation and concrete existence/membership checks. Coverage is limited to active current-generation rows in the current UTC window; ROLE-origin holdings must match current active role assignments. ORG_UNIT uses exact concrete identity, subtree coverage uses descendants, managed/self scopes use employment membership, and case/run scopes use concrete membership. COMPANY coverage also validates organization existence. No application or membership lookup was executed.",
+      "methods_checked": [
+        "__construct",
+        "covers",
+        "coversMany",
+        "activeRoleSourceKeys",
+        "heldSourceRoleCurrent",
+        "bindingActive",
+        "heldShapeValid",
+        "targetShapeValid",
+        "companyCovers",
+        "subtreeCovers",
+        "orgUnitExists",
+        "caseMembership",
+        "payrollMembership"
+      ],
+      "limitations": "Peer raw FULL is independently hash/range verified and attributed, never counted as personal FULL."
+    },
+    {
+      "path": "backend/app/Modules/IAM/Services/AuthorizationMaterializer.php",
+      "sha256": "ff6d1dafeee7dd823d5f281863493373c1278522b3aad74d7feba123daa5378c",
+      "lines": 415,
+      "personal_human_review": "NOT_FULLY_REVIEWED",
+      "runtime_status": "NOT_TESTED",
+      "reviewer": "iam-inventory/iam-grant-review",
+      "mode": "COLLABORATOR_FULL_OBSERVED",
+      "semantic_complete": true,
+      "raw_literal_full_observed": true,
+      "collaborator_artifact": "grant-review.json",
+      "collaborator_artifact_sha256": "6569fcb8414e4b6a3be44e3dcf09403b6a28e44e5a29e203e9f81871acb6e53e",
+      "observed_line_ranges": [
+        [
+          1,
+          415
+        ]
+      ],
+      "definition_contract_ranges": [],
+      "semantic_summary": "Reviewed all user/role/batch planning and application paths, signatures, forced replay, source keys and materialization/deduplication audit. The service delegates planning to the shared RoleAuthorityPlanner, reconciles ROLE rows in the active authorization generation, and recreates current planned rows rather than creating an independent evaluator. Role rebuild enumerates matching generation assignments and lets the planner determine effective windows. Planner internals were separately reviewed by parent iam-inventory and are attributed as collaborator evidence below, not personally observed coverage.",
+      "methods_checked": [
+        "__construct",
+        "rebuildForUser",
+        "previewForUser",
+        "rebuildForRole",
+        "rebuildForUsers",
+        "planForUser",
+        "applyPlan",
+        "materialize",
+        "recordDeduplicationAudit",
+        "recordMaterializationAudit",
+        "rowSignature",
+        "bindingSignature",
+        "sourceKeys"
+      ],
+      "limitations": "Peer raw FULL is independently hash/range verified and attributed, never counted as personal FULL."
+    },
+    {
+      "path": "backend/app/Modules/IAM/Services/BreakGlassService.php",
+      "sha256": "1377c43bdbb399f836bbf4cba9eeb23a289cd5395f70c9948cce5522dcda5026",
+      "lines": 236,
+      "personal_human_review": "FULL_OBSERVED",
+      "runtime_status": "NOT_TESTED",
+      "reviewer": "iam-inventory",
+      "mode": "PERSONAL_FULL_OBSERVED",
+      "semantic_complete": true,
+      "raw_literal_full_observed": true,
+      "observed_line_ranges": [
+        [
+          1,
+          236
+        ]
+      ],
+      "semantic_summary": "Personally reviewed raw source recorded in the original coverage map; auth/session/evaluator/planner/contract/controller boundaries are represented in permission-matrix.json, scope-matrix.json, cases.json and summary.json. This is source coverage, not runtime evidence."
+    },
+    {
+      "path": "backend/app/Modules/IAM/Services/CatalogPublicationLock.php",
+      "sha256": "fd2f0edff2c0a04e9c86f618d1fafd53cabf00503e49f5196204a1ad85832714",
+      "lines": 87,
+      "personal_human_review": "NOT_FULLY_REVIEWED",
+      "runtime_status": "NOT_TESTED",
+      "reviewer": "iam-inventory/iam-grant-review",
+      "mode": "COLLABORATOR_FULL_OBSERVED",
+      "semantic_complete": true,
+      "raw_literal_full_observed": true,
+      "collaborator_artifact": "grant-review.json",
+      "collaborator_artifact_sha256": "6569fcb8414e4b6a3be44e3dcf09403b6a28e44e5a29e203e9f81871acb6e53e",
+      "observed_line_ranges": [
+        [
+          1,
+          87
+        ]
+      ],
+      "definition_contract_ranges": [],
+      "semantic_summary": "Reviewed the global iam:catalog-publication cache lock, 60-second lease, 10-second wait, connection/Fiber reentrancy and database revision-writer guard-row lock. The writer lock requires an existing database transaction. These are source concurrency contracts only; cache-driver behavior, lease expiry under long work and database serialization were not exercised.",
+      "methods_checked": [
+        "run",
+        "lockRevisionWriter"
+      ],
+      "limitations": "Peer raw FULL is independently hash/range verified and attributed, never counted as personal FULL."
+    },
+    {
+      "path": "backend/app/Modules/IAM/Services/DataScopePolicyService.php",
+      "sha256": "021772718abb9b24a9c038cebb8a9a1132b8111d40d94482c582c25bf3b46a88",
+      "lines": 94,
+      "personal_human_review": "FULL_OBSERVED",
+      "runtime_status": "NOT_TESTED",
+      "reviewer": "iam-inventory",
+      "mode": "PERSONAL_FULL_OBSERVED",
+      "semantic_complete": true,
+      "raw_literal_full_observed": true,
+      "observed_line_ranges": [
+        [
+          1,
+          94
+        ]
+      ],
+      "semantic_summary": "IAM-owned template-based scope policy creation/list/version handling uses the compiled catalogue and allowed capability anchor shapes. Metadata organization IDs are not a replacement for Authorizer SQL constraints."
+    },
+    {
+      "path": "backend/app/Modules/IAM/Services/EloquentActiveAdministratorDirectory.php",
+      "sha256": "497e0699ee316d50d4e5f19232b97d7cf82ab76fedee0e8e712bcd4b7194ee15",
+      "lines": 19,
+      "personal_human_review": "FULL_OBSERVED",
+      "runtime_status": "NOT_TESTED",
+      "reviewer": "iam-inventory",
+      "mode": "PERSONAL_FULL_OBSERVED",
+      "semantic_complete": true,
+      "raw_literal_full_observed": true,
+      "observed_line_ranges": [
+        [
+          1,
+          19
+        ]
+      ],
+      "semantic_summary": "Active-administrator adapter queries IAM-owned user state and implements a directory contract; a directory count does not replace usable-admin provenance/session/MFA/authority checks."
+    },
+    {
+      "path": "backend/app/Modules/IAM/Services/EloquentDemoUserDirectory.php",
+      "sha256": "2cc9df3989b14eb6258731aac471d2f8b18f38fbf101845c85feb85854b85893",
+      "lines": 20,
+      "personal_human_review": "FULL_OBSERVED",
+      "runtime_status": "NOT_TESTED",
+      "reviewer": "iam-inventory",
+      "mode": "PERSONAL_FULL_OBSERVED",
+      "semantic_complete": true,
+      "raw_literal_full_observed": true,
+      "observed_line_ranges": [
+        [
+          1,
+          20
+        ]
+      ],
+      "semantic_summary": "Demo-user directory adapter returns explicit IAM users for owning callers. No demo account, credential or role operation was executed by this review."
+    },
+    {
+      "path": "backend/app/Modules/IAM/Services/EloquentRoleReferenceLock.php",
+      "sha256": "eee0a9ef63b653e62a9b46bddf3c0e28ebb0feb13d0d51ca1884ad407f21a78d",
+      "lines": 63,
+      "personal_human_review": "FULL_OBSERVED",
+      "runtime_status": "NOT_TESTED",
+      "reviewer": "iam-inventory",
+      "mode": "PERSONAL_FULL_OBSERVED",
+      "semantic_complete": true,
+      "raw_literal_full_observed": true,
+      "observed_line_ranges": [
+        [
+          1,
+          63
+        ]
+      ],
+      "semantic_summary": "Role/reference locking coordinates IAM-owned current/history references through the role-reference contract. Source ordering is not a demonstrated DB race or successful lock acquisition."
+    },
+    {
+      "path": "backend/app/Modules/IAM/Services/EloquentSecurityAuditReader.php",
+      "sha256": "24b7c278900cdd96faf5775685ffb9f3ea0b3b01c939b56ee25f26d5731d64d2",
+      "lines": 110,
+      "personal_human_review": "FULL_OBSERVED",
+      "runtime_status": "NOT_TESTED",
+      "reviewer": "iam-inventory",
+      "mode": "PERSONAL_FULL_OBSERVED",
+      "semantic_complete": true,
+      "raw_literal_full_observed": true,
+      "observed_line_ranges": [
+        [
+          1,
+          110
+        ]
+      ],
+      "semantic_summary": "Read adapter explicitly whitelists audit fields/filters and bounds export to 5000; it omits unrestricted metadata and credential/factor values. No audit rows or PII were fetched."
+    },
+    {
+      "path": "backend/app/Modules/IAM/Services/EloquentUserAudienceDirectory.php",
+      "sha256": "f285c167a5047f034c00936b3cc7cee13f4e3948dd6d449f4dc1ef605416f17c",
+      "lines": 94,
+      "personal_human_review": "FULL_OBSERVED",
+      "runtime_status": "NOT_TESTED",
+      "reviewer": "iam-inventory",
+      "mode": "PERSONAL_FULL_OBSERVED",
+      "semantic_complete": true,
+      "raw_literal_full_observed": true,
+      "observed_line_ranges": [
+        [
+          1,
+          94
+        ]
+      ],
+      "semantic_summary": "Audience resolution filters ACTIVE users and ACTIVE/unrevoked/current-generation role assignments using UTC full-day validity. Account audience and employee-subject identity remain distinct."
+    },
+    {
+      "path": "backend/app/Modules/IAM/Services/EloquentUserDirectory.php",
+      "sha256": "adf1c703141847563f2a53e6960940a0562c4b3a065b6412f10b1d2cc2641321",
+      "lines": 31,
+      "personal_human_review": "FULL_OBSERVED",
+      "runtime_status": "NOT_TESTED",
+      "reviewer": "iam-inventory",
+      "mode": "PERSONAL_FULL_OBSERVED",
+      "semantic_complete": true,
+      "raw_literal_full_observed": true,
+      "observed_line_ranges": [
+        [
+          1,
+          31
+        ]
+      ],
+      "semantic_summary": "User directory is IAM-owned; person lookup reads users.person_id. This is not People NoticeAudienceDirectory.userIdsForEmployments, which resolves explicit IDENTITY links under a separate contract."
+    },
+    {
+      "path": "backend/app/Modules/IAM/Services/EmploymentSessionRevoker.php",
+      "sha256": "d92f8af52fc0faf9db1bb30b3b0f91d8d50d4e10218d9e959a14989c7fa1e2fb",
+      "lines": 60,
+      "personal_human_review": "FULL_OBSERVED",
+      "runtime_status": "NOT_TESTED",
+      "reviewer": "iam-inventory",
+      "mode": "PERSONAL_FULL_OBSERVED",
+      "semantic_complete": true,
+      "raw_literal_full_observed": true,
+      "observed_line_ranges": [
+        [
+          1,
+          60
+        ]
+      ],
+      "semantic_summary": "Employment-triggered IAM session invalidation locks linked owner accounts, increments the current generation and revokes sessions through IAM-owned models/contracts; no employment history is deleted."
+    },
+    {
+      "path": "backend/app/Modules/IAM/Services/FieldPolicyService.php",
+      "sha256": "bdc9ce175fc08e2366a625a9a45b51cf4fb87c8d6bdec33af95b2e28eb15c2ee",
+      "lines": 146,
+      "personal_human_review": "FULL_OBSERVED",
+      "runtime_status": "NOT_TESTED",
+      "reviewer": "iam-inventory",
+      "mode": "PERSONAL_FULL_OBSERVED",
+      "semantic_complete": true,
+      "raw_literal_full_observed": true,
+      "observed_line_ranges": [
+        [
+          1,
+          146
+        ]
+      ],
+      "semantic_summary": "Personally reviewed raw source recorded in the original coverage map; auth/session/evaluator/planner/contract/controller boundaries are represented in permission-matrix.json, scope-matrix.json, cases.json and summary.json. This is source coverage, not runtime evidence."
+    },
+    {
+      "path": "backend/app/Modules/IAM/Services/IamAssigneeDirectory.php",
+      "sha256": "01fd5c2c75c5cfc86ddacfd3ea163eb6d6c586ca1dd4492619e6b355cfea88a4",
+      "lines": 156,
+      "personal_human_review": "FULL_OBSERVED",
+      "runtime_status": "NOT_TESTED",
+      "reviewer": "iam-inventory",
+      "mode": "PERSONAL_FULL_OBSERVED",
+      "semantic_complete": true,
+      "raw_literal_full_observed": true,
+      "observed_line_ranges": [
+        [
+          1,
+          156
+        ]
+      ],
+      "semantic_summary": "Assignee discovery checks both decide/admin authority against the specific CASE and current principal. This correct concrete path does not dispose of the separate WorkflowBridge raw-capability-name candidate."
+    },
+    {
+      "path": "backend/app/Modules/IAM/Services/ImportAuthorizationAdapter.php",
+      "sha256": "80556798138f1c552ebdb6024296c2ad2108166b6e7b4356357abe96d55aeea8",
+      "lines": 66,
+      "personal_human_review": "FULL_OBSERVED",
+      "runtime_status": "NOT_TESTED",
+      "reviewer": "iam-inventory",
+      "mode": "PERSONAL_FULL_OBSERVED",
+      "semantic_complete": true,
+      "raw_literal_full_observed": true,
+      "observed_line_ranges": [
+        [
+          1,
+          66
+        ]
+      ],
+      "semantic_summary": "Import adapter requires generic import and owning-domain capability checks via shared permits. Job-owner/concrete row authorization remains the Platform/domain caller contract; feature checks alone are not resource-scope proof."
+    },
+    {
+      "path": "backend/app/Modules/IAM/Services/LoginService.php",
+      "sha256": "2116476d58ba2e568214f057de3d6d70f03bcc5d9cf23d44cd7b78f6c10b5062",
+      "lines": 35,
+      "personal_human_review": "FULL_OBSERVED",
+      "runtime_status": "NOT_TESTED",
+      "reviewer": "iam-inventory",
+      "mode": "PERSONAL_FULL_OBSERVED",
+      "semantic_complete": true,
+      "raw_literal_full_observed": true,
+      "observed_line_ranges": [
+        [
+          1,
+          35
+        ]
+      ],
+      "semantic_summary": "Personally reviewed raw source recorded in the original coverage map; auth/session/evaluator/planner/contract/controller boundaries are represented in permission-matrix.json, scope-matrix.json, cases.json and summary.json. This is source coverage, not runtime evidence."
+    },
+    {
+      "path": "backend/app/Modules/IAM/Services/MfaPolicy.php",
+      "sha256": "e68105fed566bd0633515df2f85afd111f17a7d8a91dafbee3810f9a6a4dfcb1",
+      "lines": 65,
+      "personal_human_review": "FULL_OBSERVED",
+      "runtime_status": "NOT_TESTED",
+      "reviewer": "iam-inventory",
+      "mode": "PERSONAL_FULL_OBSERVED",
+      "semantic_complete": true,
+      "raw_literal_full_observed": true,
+      "observed_line_ranges": [
+        [
+          1,
+          65
+        ]
+      ],
+      "semantic_summary": "Personally reviewed raw source recorded in the original coverage map; auth/session/evaluator/planner/contract/controller boundaries are represented in permission-matrix.json, scope-matrix.json, cases.json and summary.json. This is source coverage, not runtime evidence."
+    },
+    {
+      "path": "backend/app/Modules/IAM/Services/MfaService.php",
+      "sha256": "d5a8f6dc53ed1e1963157310026a90697a4ef1c14f89156f048eadcf03791685",
+      "lines": 181,
+      "personal_human_review": "FULL_OBSERVED",
+      "runtime_status": "NOT_TESTED",
+      "reviewer": "iam-inventory",
+      "mode": "PERSONAL_FULL_OBSERVED",
+      "semantic_complete": true,
+      "raw_literal_full_observed": true,
+      "observed_line_ranges": [
+        [
+          1,
+          181
+        ]
+      ],
+      "semantic_summary": "Personally reviewed raw source recorded in the original coverage map; auth/session/evaluator/planner/contract/controller boundaries are represented in permission-matrix.json, scope-matrix.json, cases.json and summary.json. This is source coverage, not runtime evidence."
+    },
+    {
+      "path": "backend/app/Modules/IAM/Services/PageAdminException.php",
+      "sha256": "1f06db674f904bb5d422bb24b04c372e7974e5e18051287b184859b0eaabea24",
+      "lines": 63,
+      "personal_human_review": "FULL_OBSERVED",
+      "runtime_status": "NOT_TESTED",
+      "reviewer": "iam-inventory",
+      "mode": "PERSONAL_FULL_OBSERVED",
+      "semantic_complete": true,
+      "raw_literal_full_observed": true,
+      "observed_line_ranges": [
+        [
+          1,
+          63
+        ]
+      ],
+      "semantic_summary": "Page-admin exception factories expose stable conflict/validation/not-found code and structured details; no page/catalog mutation was performed."
+    },
+    {
+      "path": "backend/app/Modules/IAM/Services/PageAdminService.php",
+      "sha256": "3757fd276d606eecf746148f30bba81344dddc2bab36bcbeb67bcb5b43e62fb5",
+      "lines": 1785,
+      "personal_human_review": "NOT_FULLY_REVIEWED",
+      "runtime_status": "NOT_TESTED",
+      "reviewer": "iam-inventory/iam-grant-review",
+      "mode": "COLLABORATOR_FULL_OBSERVED",
+      "semantic_complete": true,
+      "raw_literal_full_observed": true,
+      "collaborator_artifact": "grant-review.json",
+      "collaborator_artifact_sha256": "6569fcb8414e4b6a3be44e3dcf09403b6a28e44e5a29e203e9f81871acb6e53e",
+      "observed_line_ranges": [
+        [
+          1,
+          1785
+        ]
+      ],
+      "definition_contract_ranges": [],
+      "semantic_summary": "Reviewed directory and registered-page creation, metadata-only update, publish/disable/delete/retire, compiled sync delegation, resources, parent/cycle/protection checks, revision/optimistic locks, impact and row/tree presentation. Creates are DRAFT; registered identity/route/component/read/action atoms are code-owned. Publication checks ACTIVE directory ancestry, implementation and compiled actions; UI materialization is initially unconfigured. DISABLED is a pause retaining role pages, whereas RETIRED cannot be republished and retains historical references. Protected descendants prevent a parent directory from hiding recovery pages. Impact counts and descendant presentation are not an authorization decision. SyncCatalogCommand was not executed or personally included in this grant scope.",
+      "methods_checked": [
+        "__construct",
+        "list",
+        "show",
+        "create",
+        "update",
+        "publish",
+        "disable",
+        "delete",
+        "retire",
+        "sync",
+        "syncLocked",
+        "registeredResources",
+        "createDirectory",
+        "createRegisteredPage",
+        "resolveResource",
+        "materializeAndValidateActions",
+        "assertParentChainPublishable",
+        "assertParentChainActiveFrom",
+        "assertParent",
+        "impact",
+        "primeDescendantCache",
+        "descendantPageCodes",
+        "assertNoIdentityMutation",
+        "assertVersion",
+        "lockPage",
+        "expectedCatalogVersion",
+        "assertCatalogVersion",
+        "catalogVersion",
+        "appendRevision",
+        "pageRows",
+        "pageRow",
+        "publicType",
+        "publicTypeForResource",
+        "isProtectedPage",
+        "definitionFor",
+        "matchesFilters",
+        "sortRows",
+        "tree",
+        "publishedChainActive",
+        "nullableString"
+      ],
+      "limitations": "Peer raw FULL is independently hash/range verified and attributed, never counted as personal FULL."
+    },
+    {
+      "path": "backend/app/Modules/IAM/Services/PagePermissionService.php",
+      "sha256": "a6b39c48f03b3af28fdc88b97f5ad9ac9361eb0c5d973c0d16dab755f7541dff",
+      "lines": 1375,
+      "personal_human_review": "NOT_FULLY_REVIEWED",
+      "runtime_status": "NOT_TESTED",
+      "reviewer": "iam-inventory/iam-grant-review",
+      "mode": "COLLABORATOR_FULL_OBSERVED",
+      "semantic_complete": true,
+      "raw_literal_full_observed": true,
+      "collaborator_artifact": "grant-review.json",
+      "collaborator_artifact_sha256": "6569fcb8414e4b6a3be44e3dcf09403b6a28e44e5a29e203e9f81871acb6e53e",
+      "observed_line_ranges": [
+        [
+          1,
+          1375
+        ]
+      ],
+      "definition_contract_ranges": [],
+      "semantic_summary": "Reviewed compiled page/read/action relationships, bind authorization, read-only relation and move previews, atomic replacement/move, owner-role impact, orphan confirmation/removal, versions, audit and revision. Bind requires permission-read plus COMPANY page.bind-permission and an active exact PUT contract. Moves require confirmation, source/target versions, compiled API/capability identity and active published pages. Read identity is immutable and directory nodes cannot own actions. Losing the last non-service owner is blocked or confirmed through the shared role-grant cleanup/materializer path. Adding a relationship does not grant a role capability; role pages and binding history are retained.",
+      "methods_checked": [
+        "__construct",
+        "show",
+        "canBindPagePermissions",
+        "previewMove",
+        "previewRelationChange",
+        "replace",
+        "moveRows",
+        "prepareMove",
+        "moveRoleImpact",
+        "invalidMove",
+        "actionDiff",
+        "relationResource",
+        "detail",
+        "validateActions",
+        "removalImpact",
+        "activeUserIdsForRoles",
+        "removeOrphans",
+        "relationChanged",
+        "actionRow",
+        "capabilitySummary",
+        "pageSummary",
+        "pageImpact",
+        "pageOwnedCapabilities",
+        "serviceOwnedCapabilities",
+        "assertPageVersion",
+        "assertCatalogVersion",
+        "expectedCatalogVersion",
+        "catalogVersion",
+        "appendRevision"
+      ],
+      "limitations": "Peer raw FULL is independently hash/range verified and attributed, never counted as personal FULL."
+    },
+    {
+      "path": "backend/app/Modules/IAM/Services/PageUiPermissionService.php",
+      "sha256": "bd682db68f74cbe6511fa1b5bce2582d4a46d0d020076dd17c904648e52a37c2",
+      "lines": 491,
+      "personal_human_review": "NOT_FULLY_REVIEWED",
+      "runtime_status": "NOT_TESTED",
+      "reviewer": "iam-inventory/iam-grant-review",
+      "mode": "COLLABORATOR_FULL_OBSERVED",
+      "semantic_complete": true,
+      "raw_literal_full_observed": true,
+      "collaborator_artifact": "grant-review.json",
+      "collaborator_artifact_sha256": "6569fcb8414e4b6a3be44e3dcf09403b6a28e44e5a29e203e9f81871acb6e53e",
+      "observed_line_ranges": [
+        [
+          1,
+          491
+        ]
+      ],
+      "definition_contract_ranges": [],
+      "semantic_summary": "Reviewed UI permission show/preview/replace, snapshot XOR validation, compiled/CUSTOM candidates, operation syntax, immutable/recovery pairs, exact removal impact hashes, row versions and revisions. Writes use publication/revision/catalog/node/UI locks; affected role grants require a fresh composite impact hash and recovery-governance pairs cannot be removed. Omitted configured pairs are retired/unconfigured rather than deleting history. Compiled pairs require source and owner matches. CUSTOM full-permission rows can create syntax-valid noncompiled keys with configured/source-present flags and no source hash; shorthand operations disallow CUSTOM. That path needs explicit rule-20/display-versus-authority contract disposition.",
+      "methods_checked": [
+        "__construct",
+        "show",
+        "preview",
+        "replace",
+        "snapshotRules",
+        "node",
+        "assertEditable",
+        "rows",
+        "requestedChanges",
+        "isCustomCandidate",
+        "assertCustomOperation",
+        "assertCandidate",
+        "removedPairs",
+        "recoveryBlockers",
+        "impactHash",
+        "rowChanged",
+        "operationDetails",
+        "detail",
+        "pairKey",
+        "assertCatalogVersion",
+        "appendRevision"
+      ],
+      "limitations": "Peer raw FULL is independently hash/range verified and attributed, never counted as personal FULL."
+    },
+    {
+      "path": "backend/app/Modules/IAM/Services/PasswordHasher.php",
+      "sha256": "b2e0e22a26d34cdda0d9c901a89b3874c000c31b72745d77be2edceb1e1d6f12",
+      "lines": 44,
+      "personal_human_review": "FULL_OBSERVED",
+      "runtime_status": "NOT_TESTED",
+      "reviewer": "iam-inventory",
+      "mode": "PERSONAL_FULL_OBSERVED",
+      "semantic_complete": true,
+      "raw_literal_full_observed": true,
+      "observed_line_ranges": [
+        [
+          1,
+          44
+        ]
+      ],
+      "semantic_summary": "Personally reviewed raw source recorded in the original coverage map; auth/session/evaluator/planner/contract/controller boundaries are represented in permission-matrix.json, scope-matrix.json, cases.json and summary.json. This is source coverage, not runtime evidence."
+    },
+    {
+      "path": "backend/app/Modules/IAM/Services/PermissionAdminService.php",
+      "sha256": "e7cf04e2fbe5e278d2e3fb61ebdf8bf51f06eae7a23c30db2ab585321c0ed097",
+      "lines": 1321,
+      "personal_human_review": "NOT_FULLY_REVIEWED",
+      "runtime_status": "NOT_TESTED",
+      "reviewer": "iam-inventory/iam-grant-review",
+      "mode": "COLLABORATOR_FULL_OBSERVED",
+      "semantic_complete": true,
+      "raw_literal_full_observed": true,
+      "collaborator_artifact": "grant-review.json",
+      "collaborator_artifact_sha256": "6569fcb8414e4b6a3be44e3dcf09403b6a28e44e5a29e203e9f81871acb6e53e",
+      "observed_line_ranges": [
+        [
+          1,
+          1321
+        ]
+      ],
+      "definition_contract_ranges": [],
+      "semantic_summary": "Reviewed permission list/detail/published catalog/create/metadata/lifecycle/delete/impact, compiled identity, protected repair, reference counts, API/page context and presentation. Identity, route/API/actions/anchors/profile/risk/SoD/registry fields are code-owned; create/activate require a known compiled implemented capability. Writes use publication/revision/catalog and optimistic capability locks with audit/revision. Retire preserves role grants and activation does not declare restoration; delete is restricted to unreferenced DRAFT rows, including historical references. Some direct-authority context/impact counts are current-day but not generation/status-filtered; these are presentation counts, not a demonstrated authority decision.",
+      "methods_checked": [
+        "__construct",
+        "list",
+        "show",
+        "publishedCatalog",
+        "create",
+        "update",
+        "activate",
+        "retire",
+        "delete",
+        "impact",
+        "lockCapability",
+        "identityMutationFields",
+        "assertNoIdentityMutation",
+        "assertVersion",
+        "assertCatalogVersion",
+        "expectedCatalogVersion",
+        "catalogVersion",
+        "appendRevision",
+        "context",
+        "pageOptions",
+        "pageName",
+        "relatedPagesByCapability",
+        "apisByCapability",
+        "referenceCountsByCapability",
+        "row",
+        "matchesFilters",
+        "sortRows",
+        "implementation",
+        "databaseReferences",
+        "metadataString",
+        "metadataNullableString",
+        "nullableString"
+      ],
+      "limitations": "Peer raw FULL is independently hash/range verified and attributed, never counted as personal FULL."
+    },
+    {
+      "path": "backend/app/Modules/IAM/Services/RoleAdminService.php",
+      "sha256": "6afe8a5a1c2428e3ad39808fda5095b362dbdf83c6decc91ea1313aac7cc7281",
+      "lines": 907,
+      "personal_human_review": "PARTIAL_OBSERVED",
+      "runtime_status": "NOT_TESTED",
+      "reviewer": "iam-inventory/iam-grant-review",
+      "mode": "COLLABORATOR_FULL_OBSERVED",
+      "semantic_complete": true,
+      "raw_literal_full_observed": true,
+      "collaborator_artifact": "grant-review.json",
+      "collaborator_artifact_sha256": "6569fcb8414e4b6a3be44e3dcf09403b6a28e44e5a29e203e9f81871acb6e53e",
+      "observed_line_ranges": [
+        [
+          1,
+          907
+        ]
+      ],
+      "definition_contract_ranges": [],
+      "semantic_summary": "Reviewed role create/copy/metadata/expiry/delete/list/lifecycle/grant replacement and presentation. Normal creation validates compiled ACTIVE capabilities, permitted anchor/profile, FIXED identity or registered DYNAMIC key; TEMPORARY expiry is strict. Copy runs under publication/revision/role locks, refuses protected roles, checks actor ceilings and produces a DRAFT copy. Kind/expiry changes and deletion respect current and scheduled assignment history. Disable revokes today's effective assignment rows and rebuilds those users; activate changes status/version without reauthorizing retained scheduled bindings. Creation has no page/UI snapshot or RoleAuthorizationService page-read/action-owner validation.",
+      "methods_checked": [
+        "__construct",
+        "create",
+        "copy",
+        "rename",
+        "normalizedExpiry",
+        "delete",
+        "detail",
+        "list",
+        "listRow",
+        "disablePreview",
+        "disable",
+        "activate",
+        "effectiveAssignmentRows",
+        "getRole",
+        "replaceCapabilities",
+        "materializeRoleAuthorization",
+        "validateGrants",
+        "replaceGrants",
+        "assertRoleMutable",
+        "isProtectedRole",
+        "assertNonEmptyPurpose",
+        "payload",
+        "scopePayload"
+      ],
+      "limitations": "Peer raw FULL is independently hash/range verified and attributed, never counted as personal FULL."
+    },
+    {
+      "path": "backend/app/Modules/IAM/Services/RoleAuthorizationService.php",
+      "sha256": "c643bbb6d8d00233c3a81aee914c24e656964bf9a9eb5f5c1575a6935fb0004b",
+      "lines": 400,
+      "personal_human_review": "PARTIAL_OBSERVED",
+      "runtime_status": "NOT_TESTED",
+      "reviewer": "iam-inventory/iam-grant-review",
+      "mode": "COLLABORATOR_FULL_OBSERVED",
+      "semantic_complete": true,
+      "raw_literal_full_observed": true,
+      "collaborator_artifact": "grant-review.json",
+      "collaborator_artifact_sha256": "6569fcb8414e4b6a3be44e3dcf09403b6a28e44e5a29e203e9f81871acb6e53e",
+      "observed_line_ranges": [
+        [
+          1,
+          400
+        ]
+      ],
+      "definition_contract_ranges": [],
+      "semantic_summary": "Reviewed atomic role capability/page/UI replacement, optimistic role/catalog version checks, protected-role rejection, snapshots, one version bump, one materialization and full audit. Publication/revision/catalog/role locks serialize replacement. Capability replacement controls the branch that invokes actor grant ceiling, required page-read grants and action-owner page checks. Pages and UI are still validated and replaced when capabilities is omitted. Read/service ownership and export GET exceptions are explicit. UI page access must be assessed independently of API grant denial.",
+      "methods_checked": [
+        "__construct",
+        "replace",
+        "assertCatalogVersion",
+        "assertRoleVersion",
+        "assertPageReadsGranted",
+        "assertActionPagesGranted",
+        "pagesOwningReadOnlyCapability",
+        "snapshot"
+      ],
+      "limitations": "Peer raw FULL is independently hash/range verified and attributed, never counted as personal FULL."
+    },
+    {
+      "path": "backend/app/Modules/IAM/Services/RolePageService.php",
+      "sha256": "f5b8c8ae4a7847076cde050947a95c567fa2a2b731a691b2fd5789d2c461e481",
+      "lines": 749,
+      "personal_human_review": "NOT_FULLY_REVIEWED",
+      "runtime_status": "NOT_TESTED",
+      "reviewer": "iam-inventory/iam-grant-review",
+      "mode": "COLLABORATOR_FULL_OBSERVED",
+      "semantic_complete": true,
+      "raw_literal_full_observed": true,
+      "collaborator_artifact": "grant-review.json",
+      "collaborator_artifact_sha256": "6569fcb8414e4b6a3be44e3dcf09403b6a28e44e5a29e203e9f81871acb6e53e",
+      "observed_line_ranges": [
+        [
+          1,
+          749
+        ]
+      ],
+      "definition_contract_ranges": [],
+      "semantic_summary": "Reviewed role page/UI snapshots, compiled assignable pages, ACTIVE/DISABLED saved-page roundtrip, UI pair validation/replacement, role-impact hashing and exact-pair revocation. New pages require a published active path; retired/unknown pages are not accepted. UI grants use active configured source-present rows and compiled ownership, with a separate CUSTOM no-compiled-owner allowance. Removal previews lock roles and UI grants and require a fresh hash; revocation bumps affected role versions and records audit. The system-admin page repair helper has a hardcoded NORMAL ACTIVE role guard; its external caller was not expanded into this scope.",
+      "methods_checked": [
+        "__construct",
+        "show",
+        "authorization",
+        "validateUiPermissions",
+        "grantableUiPairs",
+        "isPausedNode",
+        "replaceUiPermissions",
+        "uiPermissionImpact",
+        "revokeUiPermissionPairs",
+        "uiPermissionPairSet",
+        "uiPermissionSnapshot",
+        "availablePageCodes",
+        "availableUiPermissionSnapshot",
+        "validateAuthorizationPages",
+        "isActiveOrPausedPath",
+        "ensureSystemAdminPermissionsPageGrant",
+        "replace",
+        "roleOrFail"
+      ],
+      "limitations": "Peer raw FULL is independently hash/range verified and attributed, never counted as personal FULL."
+    },
+    {
+      "path": "backend/app/Modules/IAM/Services/RoleReferenceService.php",
+      "sha256": "7f217e0ae1bf51f186f750e13db7dd2490436de659611d1a4e084a277a9218e3",
+      "lines": 28,
+      "personal_human_review": "FULL_OBSERVED",
+      "runtime_status": "NOT_TESTED",
+      "reviewer": "iam-inventory",
+      "mode": "PERSONAL_FULL_OBSERVED",
+      "semantic_complete": true,
+      "raw_literal_full_observed": true,
+      "observed_line_ranges": [
+        [
+          1,
+          28
+        ]
+      ],
+      "semantic_summary": "Role references are counted through the owning IAM reference service and lock contract, including preserved references; counts are not live actor authorization."
+    },
+    {
+      "path": "backend/app/Modules/IAM/Services/RoleValidityLimitService.php",
+      "sha256": "4b662b6bf6cd08b4eed60b45631cea971ad88e36ee0c8e6a52a783d1127f9854",
+      "lines": 218,
+      "personal_human_review": "NOT_FULLY_REVIEWED",
+      "runtime_status": "NOT_TESTED",
+      "reviewer": "iam-inventory/iam-grant-review",
+      "mode": "COLLABORATOR_FULL_OBSERVED",
+      "semantic_complete": true,
+      "raw_literal_full_observed": true,
+      "collaborator_artifact": "grant-review.json",
+      "collaborator_artifact_sha256": "6569fcb8414e4b6a3be44e3dcf09403b6a28e44e5a29e203e9f81871acb6e53e",
+      "observed_line_ranges": [
+        [
+          1,
+          218
+        ]
+      ],
+      "definition_contract_ranges": [],
+      "semantic_summary": "Reviewed single/batch assignment-limit calculations, role ACTIVE/expiry/grant/protected handling, target shape, grant deduplication and unassignable reasons. Coverage is requested from a start with an open end in ceiling-only mode and the result is clamped by holder end and role expiry. Deduplication does not include a DYNAMIC resolver key. Output is a proposed validity limit, not executed binding validation or authorization evidence.",
+      "methods_checked": [
+        "__construct",
+        "forRole",
+        "forRoles",
+        "targetAnchorShapeValid",
+        "unassignable"
+      ],
+      "limitations": "Peer raw FULL is independently hash/range verified and attributed, never counted as personal FULL."
+    },
+    {
+      "path": "backend/app/Modules/IAM/Services/SecurityEventService.php",
+      "sha256": "fe493e76cf3551712a66c9907d39f0eee6017728451296e23d63dc554004b0ac",
+      "lines": 59,
+      "personal_human_review": "FULL_OBSERVED",
+      "runtime_status": "NOT_TESTED",
+      "reviewer": "iam-inventory",
+      "mode": "PERSONAL_FULL_OBSERVED",
+      "semantic_complete": true,
+      "raw_literal_full_observed": true,
+      "observed_line_ranges": [
+        [
+          1,
+          59
+        ]
+      ],
+      "semantic_summary": "Security event service writes IAM-owned audit events with explicit actor/context and sanitized security metadata; no audit write or secret read occurred during inventory."
+    },
+    {
+      "path": "backend/app/Modules/IAM/Services/SessionManager.php",
+      "sha256": "a3d7644a9be009ceda4726d616175254298c790f609cc59ffa49a51ef351320f",
+      "lines": 347,
+      "personal_human_review": "FULL_OBSERVED",
+      "runtime_status": "NOT_TESTED",
+      "reviewer": "iam-inventory",
+      "mode": "PERSONAL_FULL_OBSERVED",
+      "semantic_complete": true,
+      "raw_literal_full_observed": true,
+      "observed_line_ranges": [
+        [
+          1,
+          347
+        ]
+      ],
+      "semantic_summary": "Personally reviewed raw source recorded in the original coverage map; auth/session/evaluator/planner/contract/controller boundaries are represented in permission-matrix.json, scope-matrix.json, cases.json and summary.json. This is source coverage, not runtime evidence."
+    },
+    {
+      "path": "backend/app/Modules/IAM/Services/TotpService.php",
+      "sha256": "e05e886a9d48fa183e55ce5c0d7ed212583a62c7e138933e442aaf88c6dc0abb",
+      "lines": 160,
+      "personal_human_review": "FULL_OBSERVED",
+      "runtime_status": "NOT_TESTED",
+      "reviewer": "iam-inventory",
+      "mode": "PERSONAL_FULL_OBSERVED",
+      "semantic_complete": true,
+      "raw_literal_full_observed": true,
+      "observed_line_ranges": [
+        [
+          1,
+          160
+        ]
+      ],
+      "semantic_summary": "Personally reviewed raw source recorded in the original coverage map; auth/session/evaluator/planner/contract/controller boundaries are represented in permission-matrix.json, scope-matrix.json, cases.json and summary.json. This is source coverage, not runtime evidence."
+    },
+    {
+      "path": "backend/app/Modules/IAM/Services/UiPermissionCatalogMaterializer.php",
+      "sha256": "fffd0234c001db42268d0dc0041ef1054b67ff016984524de8dea3db6da46816",
+      "lines": 113,
+      "personal_human_review": "NOT_FULLY_REVIEWED",
+      "runtime_status": "NOT_TESTED",
+      "reviewer": "iam-inventory/iam-grant-review",
+      "mode": "COLLABORATOR_FULL_OBSERVED",
+      "semantic_complete": true,
+      "raw_literal_full_observed": true,
+      "collaborator_artifact": "grant-review.json",
+      "collaborator_artifact_sha256": "6569fcb8414e4b6a3be44e3dcf09403b6a28e44e5a29e203e9f81871acb6e53e",
+      "observed_line_ranges": [
+        [
+          1,
+          113
+        ]
+      ],
+      "definition_contract_ranges": [],
+      "semantic_summary": "Reviewed compiled page UI and directory definitions, source attributes/hash, pair identity and publication transitions. Materialization selects generated definitions rather than minting executable API capabilities. A formerly source-missing pair returning to the source remains unconfigured/RETIRED until explicitly configured. Source disappearance retirement is coordinated by catalog sync outside this original scope. No materialization ran.",
+      "methods_checked": [
+        "__construct",
+        "materializePage",
+        "sourceAttributes",
+        "pairKey"
+      ],
+      "limitations": "Peer raw FULL is independently hash/range verified and attributed, never counted as personal FULL."
+    },
+    {
+      "path": "backend/app/Modules/IAM/Services/UserRoleBindingService.php",
+      "sha256": "de779cc208af459f09642ae81323b3fa5a5e765b7d01aa39823c2fba763f333f",
+      "lines": 973,
+      "personal_human_review": "PARTIAL_OBSERVED",
+      "runtime_status": "NOT_TESTED",
+      "reviewer": "iam-inventory/iam-grant-review",
+      "mode": "COLLABORATOR_FULL_OBSERVED",
+      "semantic_complete": true,
+      "raw_literal_full_observed": true,
+      "collaborator_artifact": "grant-review.json",
+      "collaborator_artifact_sha256": "6569fcb8414e4b6a3be44e3dcf09403b6a28e44e5a29e203e9f81871acb6e53e",
+      "observed_line_ranges": [
+        [
+          1,
+          973
+        ]
+      ],
+      "definition_contract_ranges": [],
+      "semantic_summary": "Reviewed user and role-member replacement, ULID binding identity/version, strict dates, catalog/user versions, sorted locks, overlap checks, unchanged-row preservation, omission revocation, SoD acknowledgement, last-SUPER_ADMIN protection, replay/session invalidation and audit. All candidate validation precedes mutation under publication/transaction/role/user locks. Writable current bindings are current-generation ACTIVE unrevoked rows effective on today's UTC day; future/history rows are retained. New or changed assignment ceiling checks pass role/window but not the receiving user. SoD replacement examines today's effective set; future-calendar policy remains a contract question.",
+      "methods_checked": [
+        "__construct",
+        "list",
+        "replace",
+        "applyReplacement",
+        "membersForRole",
+        "replaceMembers",
+        "bindingIndex",
+        "validateCandidates",
+        "assertNoOverlaps",
+        "assertLastSuperAdminPreserved",
+        "lockCurrentBindings",
+        "lockRoles",
+        "roleCodesForReplacement",
+        "replacementSodRisks",
+        "validOnDate",
+        "isCurrentWritableBinding",
+        "assertUserVersion",
+        "assertCatalogVersion",
+        "catalogVersion",
+        "displayName",
+        "bindingPayloads",
+        "bindingPayload",
+        "scopePayload"
+      ],
+      "limitations": "Peer raw FULL is independently hash/range verified and attributed, never counted as personal FULL."
+    },
+    {
+      "path": "backend/app/Modules/IAM/Services/V27IamMigrationPlanner.php",
+      "sha256": "4b54c45fc95ac283483ba812b883305092f6c627f3c69f46229c0425b0f46b09",
+      "lines": 254,
+      "personal_human_review": "FULL_OBSERVED",
+      "runtime_status": "NOT_TESTED",
+      "reviewer": "iam-inventory",
+      "mode": "PERSONAL_FULL_OBSERVED",
+      "semantic_complete": true,
+      "raw_literal_full_observed": true,
+      "observed_line_ranges": [
+        [
+          1,
+          254
+        ]
+      ],
+      "semantic_summary": "Migration planner inventories required source/schema/date blockers and never enables mutations: apply remains BLOCKED/mutation_allowed=false. A dry-run inventory is not migration readiness or test PASS."
+    },
+    {
+      "path": "backend/app/Modules/IAM/Services/WebAuthnService.php",
+      "sha256": "05c915883b993858020c8360652baa780f90b103d2816668c492c20f2b6be982",
+      "lines": 160,
+      "personal_human_review": "FULL_OBSERVED",
+      "runtime_status": "NOT_TESTED",
+      "reviewer": "iam-inventory",
+      "mode": "PERSONAL_FULL_OBSERVED",
+      "semantic_complete": true,
+      "raw_literal_full_observed": true,
+      "observed_line_ranges": [
+        [
+          1,
+          160
+        ]
+      ],
+      "semantic_summary": "Personally reviewed raw source recorded in the original coverage map; auth/session/evaluator/planner/contract/controller boundaries are represented in permission-matrix.json, scope-matrix.json, cases.json and summary.json. This is source coverage, not runtime evidence."
+    }
+  ]
+}

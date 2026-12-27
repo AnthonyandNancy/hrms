@@ -1,0 +1,1702 @@
+{
+  "schema_version": 1,
+  "round": "R26_20261225_feeb236f",
+  "created_at_utc": "2026-12-25T17:28:30.542Z",
+  "assessment_kind": "READ_ONLY_HISTORICAL_ASSET_CONSTRUCTION_NOT_BUSINESS_EXECUTION",
+  "current_business_date": "2026-12-26",
+  "business_timezone": "Asia/Shanghai",
+  "synthetic_prefix": "AI_TEST_20261226_R26_",
+  "current_round_status": "NOT_TESTED",
+  "source": {
+    "path": "docs/testing/后台管理系统全量测试与缺陷审计报告.md",
+    "sha256": "3dc2e629ba58a6ccd7c8f92b28a9c9df28e378979f2b8513616cf58d76f960a4",
+    "historical_body_sha256": "835398ca2edcd312e03aa0f87591fe42a443af0f0267b7604b0403002546cf77",
+    "historical_start_line": 167,
+    "read_bytes": 2837689,
+    "line_count": 13227,
+    "scan": "ENTIRE_UTF8_REPORT_READ_STATICALLY"
+  },
+  "formal_id_inventory": {
+    "unique_count": 222,
+    "exact_occurrence_count": 3975,
+    "high_water_numeric": 223,
+    "high_water_id": "BUG-0223",
+    "missing_formal_ids": [
+      "BUG-0173"
+    ],
+    "bug_0000_is_not_real": true,
+    "excluded_truncated_mention_count": 2,
+    "exact_bug_first_cell_table_records": 430,
+    "all_direct_definition_result_rows": 602,
+    "ids_without_definition_title": [],
+    "ids_without_explicit_or_registered_scope": []
+  },
+  "historical_round_coverage": {
+    "frozen_active_ledger_count": 52,
+    "frozen_active_ids": [
+      "BUG-0013",
+      "BUG-0029",
+      "BUG-0165",
+      "BUG-0166",
+      "BUG-0167",
+      "BUG-0168",
+      "BUG-0169",
+      "BUG-0170",
+      "BUG-0171",
+      "BUG-0172",
+      "BUG-0174",
+      "BUG-0175",
+      "BUG-0176",
+      "BUG-0177",
+      "BUG-0178",
+      "BUG-0179",
+      "BUG-0180",
+      "BUG-0181",
+      "BUG-0182",
+      "BUG-0183",
+      "BUG-0184",
+      "BUG-0185",
+      "BUG-0186",
+      "BUG-0187",
+      "BUG-0188",
+      "BUG-0189",
+      "BUG-0190",
+      "BUG-0191",
+      "BUG-0192",
+      "BUG-0193",
+      "BUG-0194",
+      "BUG-0195",
+      "BUG-0196",
+      "BUG-0197",
+      "BUG-0198",
+      "BUG-0199",
+      "BUG-0200",
+      "BUG-0201",
+      "BUG-0202",
+      "BUG-0203",
+      "BUG-0204",
+      "BUG-0205",
+      "BUG-0206",
+      "BUG-0207",
+      "BUG-0208",
+      "BUG-0209",
+      "BUG-0210",
+      "BUG-0211",
+      "BUG-0212",
+      "BUG-0213",
+      "BUG-0214",
+      "BUG-0215"
+    ],
+    "r25_new_eight_ids": [
+      "BUG-0216",
+      "BUG-0217",
+      "BUG-0218",
+      "BUG-0219",
+      "BUG-0220",
+      "BUG-0221",
+      "BUG-0222",
+      "BUG-0223"
+    ],
+    "r25_historical_active_nine_ids": [
+      "BUG-0029",
+      "BUG-0171",
+      "BUG-0172",
+      "BUG-0176",
+      "BUG-0185",
+      "BUG-0192",
+      "BUG-0197",
+      "BUG-0208",
+      "BUG-0213"
+    ],
+    "r25_individual_regression_count": 29,
+    "r25_individual_result_counts": {
+      "不再复现（通过）": 18,
+      "部分验证": 2,
+      "仍复现": 9
+    },
+    "r25_frozen_not_individually_retested_ids": [
+      "BUG-0174",
+      "BUG-0175",
+      "BUG-0177",
+      "BUG-0178",
+      "BUG-0179",
+      "BUG-0180",
+      "BUG-0181",
+      "BUG-0182",
+      "BUG-0188",
+      "BUG-0193",
+      "BUG-0198",
+      "BUG-0200",
+      "BUG-0201",
+      "BUG-0202",
+      "BUG-0203",
+      "BUG-0204",
+      "BUG-0205",
+      "BUG-0206",
+      "BUG-0207",
+      "BUG-0210",
+      "BUG-0211",
+      "BUG-0212",
+      "BUG-0214"
+    ],
+    "all_222_ids_have_current_regression_case": true,
+    "not_limited_to_latest_nine": true
+  },
+  "current_round_execution": {
+    "all_defects_NOT_TESTED": 222,
+    "all_regression_cases_NOT_TESTED": 783,
+    "http_requests": 0,
+    "db_requests_or_writes": 0,
+    "browser_actions": 0,
+    "business_tests_run": 0,
+    "business_records_created": 0,
+    "gates_run": 0,
+    "source_full_gate_completed": false,
+    "no_old_PASS_promoted_to_R26": true
+  },
+  "case_inventory": {
+    "total": 783,
+    "by_source_kind": {
+      "CANONICAL_HISTORY_BUG_REGRESSION": 222,
+      "RETAINED_LEGACY_ACCEPTANCE_CASE": 510,
+      "EXPLICIT_MULTI_SCENARIO_OR_SAFETY_REFINEMENT": 10,
+      "NON_PRODUCT_HARNESS_DISPOSITION_CONTROL": 41
+    },
+    "canonical_bug_cases": 222,
+    "legacy_index_case_count": 510,
+    "multi_scenario_cases": 10,
+    "harness_disposition_controls": 41,
+    "harness_records_are_not_new_bug_ids": true
+  },
+  "historical_status_counts": {
+    "REPORTED_OPEN_OR_REPRODUCED": 138,
+    "REPORTED_NOT_REPRODUCED": 20,
+    "REPORTED_PASSED": 30,
+    "WITHDRAWN_OR_NOT_A_DEFECT_IN_LATER_DEPLOYMENT": 4,
+    "HISTORICAL_REPORTED_DEFECT_CLAIM": 13,
+    "UNKNOWN": 8,
+    "REPORTED_FIXED": 6,
+    "PARTIALLY_VERIFIED": 2,
+    "NOT_TESTED": 1
+  },
+  "historical_evidence": {
+    "metadata_files_read": 59,
+    "evidence_manifest": [
+      {
+        "path": "docs/testing/evidence/R25/batch1-org-people.json",
+        "sha256": "e4b587dc7f0576d12551190cc8b705e29939e762e24dcd2a8f0da6637c2b0913",
+        "bytes": 12357,
+        "parse_status": "VALID_JSON",
+        "root_keys": [
+          "generatedAt",
+          "commit",
+          "total",
+          "pass",
+          "fail",
+          "results",
+          "batch",
+          "businessDate",
+          "prefix",
+          "created"
+        ],
+        "safe_case_metadata_count": 26,
+        "not_executed": true
+      },
+      {
+        "path": "docs/testing/evidence/R25/batch10-historical-regressions.json",
+        "sha256": "f496a45a04b6b22fd3c86182a66d5cc46964d1b1838f19767ac92aadca8ce6ed",
+        "bytes": 4968,
+        "parse_status": "VALID_JSON",
+        "root_keys": [
+          "generatedAt",
+          "commit",
+          "total",
+          "pass",
+          "fail",
+          "results",
+          "batch",
+          "businessDate"
+        ],
+        "safe_case_metadata_count": 3,
+        "not_executed": true
+      },
+      {
+        "path": "docs/testing/evidence/R25/batch11-historical-regressions.json",
+        "sha256": "1e23e0a3709dd1f4be33657153d8ce1fa94759e3fb99cbecb26553db634ee209",
+        "bytes": 9755,
+        "parse_status": "VALID_JSON",
+        "root_keys": [
+          "generatedAt",
+          "commit",
+          "total",
+          "pass",
+          "fail",
+          "results",
+          "batch",
+          "businessDate"
+        ],
+        "safe_case_metadata_count": 7,
+        "not_executed": true
+      },
+      {
+        "path": "docs/testing/evidence/R25/batch12-historical-runtime.json",
+        "sha256": "fce466fcda6c32186fc49f1b545e163a37d7b39957d5abae1c14346d8019459b",
+        "bytes": 2142,
+        "parse_status": "VALID_JSON",
+        "root_keys": [
+          "generatedAt",
+          "commit",
+          "total",
+          "pass",
+          "fail",
+          "results",
+          "batch",
+          "businessDate",
+          "cleanup"
+        ],
+        "safe_case_metadata_count": 1,
+        "not_executed": true
+      },
+      {
+        "path": "docs/testing/evidence/R25/batch13-historical-benefit.json",
+        "sha256": "6aa61d2ac975dff36cc74a105e34ec2a2be61910888266f8c1d128e01cb313a6",
+        "bytes": 4272,
+        "parse_status": "VALID_JSON",
+        "root_keys": [
+          "generatedAt",
+          "commit",
+          "total",
+          "pass",
+          "fail",
+          "results",
+          "batch",
+          "businessDate",
+          "cleanup"
+        ],
+        "safe_case_metadata_count": 1,
+        "not_executed": true
+      },
+      {
+        "path": "docs/testing/evidence/R25/batch14-historical-eligibility.json",
+        "sha256": "20458db6b6c088dbcfb342c40145e7c377381b95f3c7780ef7e6d772df42603e",
+        "bytes": 1547,
+        "parse_status": "VALID_JSON",
+        "root_keys": [
+          "at",
+          "batch",
+          "businessDate",
+          "method",
+          "command",
+          "runtimeClass",
+          "results",
+          "meaning",
+          "historicalBug",
+          "conclusion",
+          "source"
+        ],
+        "safe_case_metadata_count": 0,
+        "not_executed": true
+      },
+      {
+        "path": "docs/testing/evidence/R25/batch15-historical-manager.json",
+        "sha256": "d5aa8255eb95ab07af6fb74a995141cd2e9616b82280413290f273e066072ef4",
+        "bytes": 1863,
+        "parse_status": "VALID_JSON",
+        "root_keys": [
+          "at",
+          "batch",
+          "businessDate",
+          "historicalBug",
+          "method",
+          "ui",
+          "api",
+          "source",
+          "conclusion"
+        ],
+        "safe_case_metadata_count": 0,
+        "not_executed": true
+      },
+      {
+        "path": "docs/testing/evidence/R25/batch1b-followup.json",
+        "sha256": "110a5d27245898910a45dc6925862c10010af936e03c425c837a048291a3dbb6",
+        "bytes": 1705,
+        "parse_status": "VALID_JSON",
+        "root_keys": [
+          "generatedAt",
+          "commit",
+          "total",
+          "pass",
+          "fail",
+          "results",
+          "batch",
+          "businessDate"
+        ],
+        "safe_case_metadata_count": 2,
+        "not_executed": true
+      },
+      {
+        "path": "docs/testing/evidence/R25/batch2-lifecycle.json",
+        "sha256": "a02f4d0f7822a60cffd3851c6b2f3c593abcb6c1846a02dc00946bb176d56a41",
+        "bytes": 13993,
+        "parse_status": "VALID_JSON",
+        "root_keys": [
+          "generatedAt",
+          "commit",
+          "total",
+          "pass",
+          "fail",
+          "results",
+          "batch",
+          "businessDate",
+          "prefix",
+          "created"
+        ],
+        "safe_case_metadata_count": 16,
+        "not_executed": true
+      },
+      {
+        "path": "docs/testing/evidence/R25/batch2b-offboard-rehire.json",
+        "sha256": "d28ccd392141286fc098a67cf0425d74f4aa058ecf4a6d5f0a7758e49dd30984",
+        "bytes": 2523,
+        "parse_status": "VALID_JSON",
+        "root_keys": [
+          "generatedAt",
+          "commit",
+          "total",
+          "pass",
+          "fail",
+          "results",
+          "batch"
+        ],
+        "safe_case_metadata_count": 3,
+        "not_executed": true
+      },
+      {
+        "path": "docs/testing/evidence/R25/batch3-time-benefits.json",
+        "sha256": "b4f452d7bfa934726777e9767a623b2396010563b2dc3b85db5940430a68ce00",
+        "bytes": 6635,
+        "parse_status": "VALID_JSON",
+        "root_keys": [
+          "generatedAt",
+          "commit",
+          "total",
+          "pass",
+          "fail",
+          "results",
+          "batch",
+          "businessDate",
+          "prefix",
+          "error",
+          "created"
+        ],
+        "safe_case_metadata_count": 11,
+        "not_executed": true
+      },
+      {
+        "path": "docs/testing/evidence/R25/batch3b-time-benefits.json",
+        "sha256": "1276121d768fc5bef0b526e0bf458e63cbdb5ac7f3fde11340b456059aa4121d",
+        "bytes": 10883,
+        "parse_status": "VALID_JSON",
+        "root_keys": [
+          "generatedAt",
+          "commit",
+          "total",
+          "pass",
+          "fail",
+          "results",
+          "batch",
+          "businessDate",
+          "created"
+        ],
+        "safe_case_metadata_count": 10,
+        "not_executed": true
+      },
+      {
+        "path": "docs/testing/evidence/R25/batch4a-payroll-run.json",
+        "sha256": "8d90a27ef24acd1b7a332ec22613a27ba0334c3f82214d5775335388cabd85fe",
+        "bytes": 3313,
+        "parse_status": "VALID_JSON",
+        "root_keys": [
+          "generatedAt",
+          "commit",
+          "total",
+          "pass",
+          "fail",
+          "results",
+          "batch",
+          "businessDate",
+          "error",
+          "created"
+        ],
+        "safe_case_metadata_count": 6,
+        "not_executed": true
+      },
+      {
+        "path": "docs/testing/evidence/R25/batch4b-payroll-full.json",
+        "sha256": "b6ace025b3adcb73989f0699bb1eab3ef91fdbdfe43cd8ca4e3e74296568df17",
+        "bytes": 9192,
+        "parse_status": "VALID_JSON",
+        "root_keys": [
+          "generatedAt",
+          "commit",
+          "total",
+          "pass",
+          "fail",
+          "results",
+          "batch",
+          "businessDate",
+          "created"
+        ],
+        "safe_case_metadata_count": 16,
+        "not_executed": true
+      },
+      {
+        "path": "docs/testing/evidence/R25/batch5-recruitment.json",
+        "sha256": "ec9fa98b5497e069ddca1cfb241b3d94366884aa69d00c8e72c7bf94359c3ea8",
+        "bytes": 11400,
+        "parse_status": "VALID_JSON",
+        "root_keys": [
+          "generatedAt",
+          "commit",
+          "total",
+          "pass",
+          "fail",
+          "results",
+          "batch",
+          "businessDate",
+          "created"
+        ],
+        "safe_case_metadata_count": 19,
+        "not_executed": true
+      },
+      {
+        "path": "docs/testing/evidence/R25/batch6-training-performance.json",
+        "sha256": "f6ae6c9bc7d4b33eef31dd9052e87874ad5e2d10c14470c577acf4f760922f3c",
+        "bytes": 13995,
+        "parse_status": "VALID_JSON",
+        "root_keys": [
+          "generatedAt",
+          "commit",
+          "total",
+          "pass",
+          "fail",
+          "results",
+          "batch",
+          "businessDate",
+          "created"
+        ],
+        "safe_case_metadata_count": 23,
+        "not_executed": true
+      },
+      {
+        "path": "docs/testing/evidence/R25/batch6b-training-retest.json",
+        "sha256": "030fd100b221b775bb3e06fbb380a2d644614e3b9568f92e2ec9b9eabaf172c5",
+        "bytes": 1446,
+        "parse_status": "VALID_JSON",
+        "root_keys": [
+          "generatedAt",
+          "commit",
+          "total",
+          "pass",
+          "fail",
+          "results",
+          "batch"
+        ],
+        "safe_case_metadata_count": 3,
+        "not_executed": true
+      },
+      {
+        "path": "docs/testing/evidence/R25/batch6c-retests.json",
+        "sha256": "5d656735fa5ac12f251589b668999e3cce0a32aeae518358429897f9c91c9c8f",
+        "bytes": 503,
+        "parse_status": "VALID_JSON",
+        "root_keys": [
+          "generatedAt",
+          "commit",
+          "total",
+          "pass",
+          "fail",
+          "results",
+          "batch"
+        ],
+        "safe_case_metadata_count": 1,
+        "not_executed": true
+      },
+      {
+        "path": "docs/testing/evidence/R25/batch7-permission-lifecycle.json",
+        "sha256": "1fde3bfd3b52d3ce405b37e3b8988c04613104527ca7b55e3ea64a9e81727e80",
+        "bytes": 9430,
+        "parse_status": "VALID_JSON",
+        "root_keys": [
+          "generatedAt",
+          "commit",
+          "total",
+          "pass",
+          "fail",
+          "results",
+          "batch",
+          "businessDate",
+          "created"
+        ],
+        "safe_case_metadata_count": 12,
+        "not_executed": true
+      },
+      {
+        "path": "docs/testing/evidence/R25/batch7b-scope-role-retest.json",
+        "sha256": "226edf5dd2bf22a6f342b987c910f14d5e76d4bce76cfa63a4d34da7f701a487",
+        "bytes": 2276,
+        "parse_status": "VALID_JSON",
+        "root_keys": [
+          "generatedAt",
+          "commit",
+          "total",
+          "pass",
+          "fail",
+          "results",
+          "batch",
+          "businessDate",
+          "created",
+          "cleanupRoleDelete",
+          "reportCheck"
+        ],
+        "safe_case_metadata_count": 3,
+        "not_executed": true
+      },
+      {
+        "path": "docs/testing/evidence/R25/batch8-platform-engagement.json",
+        "sha256": "0e3b5c7d9aaaa13f0409fbf73f92d715c1af4ff684d00ad3f943f152688339d6",
+        "bytes": 5124,
+        "parse_status": "VALID_JSON",
+        "root_keys": [
+          "generatedAt",
+          "commit",
+          "total",
+          "pass",
+          "fail",
+          "results",
+          "batch",
+          "businessDate",
+          "error",
+          "created"
+        ],
+        "safe_case_metadata_count": 10,
+        "not_executed": true
+      },
+      {
+        "path": "docs/testing/evidence/R25/batch8b-platform.json",
+        "sha256": "688ad8ae277c2a1feb5a54151f2f16bc9774b0d3e44c76c376f3c56e07adfdb6",
+        "bytes": 9139,
+        "parse_status": "VALID_JSON",
+        "root_keys": [
+          "generatedAt",
+          "commit",
+          "total",
+          "pass",
+          "fail",
+          "results",
+          "batch",
+          "businessDate",
+          "created"
+        ],
+        "safe_case_metadata_count": 14,
+        "not_executed": true
+      },
+      {
+        "path": "docs/testing/evidence/R25/batch9-unassigned-roles.json",
+        "sha256": "1657f522e2fd80d961d2759549da86bdbb935f9e3938c59b6458722f98f215ec",
+        "bytes": 10197,
+        "parse_status": "VALID_JSON",
+        "root_keys": [
+          "generatedAt",
+          "commit",
+          "total",
+          "pass",
+          "fail",
+          "results",
+          "batch",
+          "businessDate",
+          "created",
+          "rows"
+        ],
+        "safe_case_metadata_count": 7,
+        "not_executed": true
+      },
+      {
+        "path": "docs/testing/evidence/R25/batch9b-recruiter-delegation.json",
+        "sha256": "24638aec414a3432489a9f014e166e063c7a4bba2a2b6b0c65c1e2f06661fdc8",
+        "bytes": 1406,
+        "parse_status": "VALID_JSON",
+        "root_keys": [
+          "generatedAt",
+          "commit",
+          "total",
+          "pass",
+          "fail",
+          "results",
+          "batch",
+          "businessDate",
+          "userId",
+          "delegId"
+        ],
+        "safe_case_metadata_count": 1,
+        "not_executed": true
+      },
+      {
+        "path": "docs/testing/evidence/R25/BUG-0216-reconfirm.json",
+        "sha256": "2145094003988623168ec19a203a9703fe80cf8798bf4e913596f5419b0deb3e",
+        "bytes": 568,
+        "parse_status": "VALID_JSON",
+        "root_keys": [
+          "uri",
+          "action",
+          "targetClass",
+          "targetMethod",
+          "methodExists",
+          "middleware",
+          "at",
+          "defect",
+          "source"
+        ],
+        "safe_case_metadata_count": 0,
+        "not_executed": true
+      },
+      {
+        "path": "docs/testing/evidence/R25/BUG-0217-dynamic-binding-bypass.json",
+        "sha256": "e758804f744588ebeb17dfd840e34b80d04b4dbe42d4f848419832f978ec2d4d",
+        "bytes": 4980,
+        "parse_status": "VALID_JSON",
+        "root_keys": [
+          "at",
+          "kind",
+          "steps",
+          "db",
+          "schemeId"
+        ],
+        "safe_case_metadata_count": 0,
+        "not_executed": true
+      },
+      {
+        "path": "docs/testing/evidence/R25/BUG-0220-leave-report-tab.json",
+        "sha256": "99fdfa012625f3a00b52ca68230f00016d2461a6c9ed9420396eafa1e59a1a0c",
+        "bytes": 2121,
+        "parse_status": "VALID_JSON",
+        "root_keys": [
+          "at",
+          "bug",
+          "title",
+          "severity",
+          "runtime",
+          "source",
+          "evidence",
+          "impact"
+        ],
+        "safe_case_metadata_count": 0,
+        "not_executed": true
+      },
+      {
+        "path": "docs/testing/evidence/R25/BUG-0221-travel-reset-stale.json",
+        "sha256": "0cbc1a8947c3ff73bf2afb9da456d5eb89cbe6f0db3526a5475e0484156af19d",
+        "bytes": 1715,
+        "parse_status": "VALID_JSON",
+        "root_keys": [
+          "at",
+          "bug",
+          "title",
+          "severity",
+          "runtime",
+          "source",
+          "evidence",
+          "impact"
+        ],
+        "safe_case_metadata_count": 0,
+        "not_executed": true
+      },
+      {
+        "path": "docs/testing/evidence/R25/BUG-0222-datepicker-oneway-change.json",
+        "sha256": "bdc919c724c86cbec0a496308a8cd381f328d0517844e29be511bb1bf369f6c5",
+        "bytes": 2797,
+        "parse_status": "VALID_JSON",
+        "root_keys": [
+          "at",
+          "bug",
+          "title",
+          "severity",
+          "runtime",
+          "source",
+          "evidence",
+          "impact"
+        ],
+        "safe_case_metadata_count": 0,
+        "not_executed": true
+      },
+      {
+        "path": "docs/testing/evidence/R25/BUG-0223-shift-drawer-duplicate-actions.json",
+        "sha256": "8dcc9ad7361528e8dec7eaf398ddaecb2fe8d5252c538a25a58f1fec95d5a45b",
+        "bytes": 1772,
+        "parse_status": "VALID_JSON",
+        "root_keys": [
+          "at",
+          "bug",
+          "title",
+          "severity",
+          "runtime",
+          "source",
+          "evidence",
+          "impact"
+        ],
+        "safe_case_metadata_count": 0,
+        "not_executed": true
+      },
+      {
+        "path": "docs/testing/evidence/R25/payslip-matrix-retest.json",
+        "sha256": "56c77c1a5c690236ca12404fac3a03c4d34d40a27175d95a611fbdcb7431edee",
+        "bytes": 632,
+        "parse_status": "VALID_JSON",
+        "root_keys": [
+          "at",
+          "payslipId",
+          "actors"
+        ],
+        "safe_case_metadata_count": 0,
+        "not_executed": true
+      },
+      {
+        "path": "docs/testing/evidence/R25/payslip-negative.json",
+        "sha256": "c586d61a1ce76115db6fb036121899377045e6445eeb3d2343942127d1a18e49",
+        "bytes": 254,
+        "parse_status": "VALID_JSON",
+        "root_keys": [
+          "at",
+          "role",
+          "real",
+          "nonexistent"
+        ],
+        "safe_case_metadata_count": 0,
+        "not_executed": true
+      },
+      {
+        "path": "docs/testing/evidence/R25/r25-run-summary.json",
+        "sha256": "bae1e50b830e9690fb7096c6a69f2afbb29272674cb32d6c15b1bfde3ebe00af",
+        "bytes": 6925,
+        "parse_status": "VALID_JSON",
+        "root_keys": [
+          "generatedAt",
+          "deployment",
+          "ui",
+          "api",
+          "dedicated",
+          "gate",
+          "defects",
+          "executionTotals",
+          "historicalRegressions"
+        ],
+        "safe_case_metadata_count": 17,
+        "not_executed": true
+      },
+      {
+        "path": "docs/testing/evidence/R25/reverse-audit.json",
+        "sha256": "bd6f76a1cff0e3ca18931d36123761cfa6a22182fe00590695b3af4ebcf9a623",
+        "bytes": 4177,
+        "parse_status": "VALID_JSON",
+        "root_keys": [
+          "generatedAt",
+          "deployment",
+          "staticInventory",
+          "execution",
+          "roleCoverage",
+          "gaps",
+          "defects",
+          "historicalRegressions",
+          "uiTriage"
+        ],
+        "safe_case_metadata_count": 0,
+        "not_executed": true
+      },
+      {
+        "path": "docs/testing/evidence/R25/ui-unverified-triage.json",
+        "sha256": "02fd418124b38bf7c4b2f92bdcf54a525ca6612e18dcf57a4938b6c51989df3d",
+        "bytes": 20448,
+        "parse_status": "VALID_JSON",
+        "root_keys": [
+          "generatedAt",
+          "originalUnverified",
+          "dispositions",
+          "retests",
+          "entries",
+          "retestUnverified"
+        ],
+        "safe_case_metadata_count": 0,
+        "not_executed": true
+      },
+      {
+        "path": "docs/testing/evidence/2026-12-09-f75f088e-live/live-case-index.tsv",
+        "sha256": "7c060d50d62a36715725e3a63f6aa3d1314eb79971e3032efa1482b1bd0f9aeb",
+        "bytes": 23657,
+        "parse_status": "VALID_TSV",
+        "safe_case_metadata_count": 131,
+        "not_executed": true
+      },
+      {
+        "path": "docs/testing/evidence/2026-12-09-054cf234-redeploy/live-case-index-054cf234.tsv",
+        "sha256": "ab8c194c44ba50a8cd45e0644c0254a80913f028453612b2c59940abfff6b255",
+        "bytes": 624238,
+        "parse_status": "VALID_TSV",
+        "safe_case_metadata_count": 379,
+        "not_executed": true
+      },
+      {
+        "path": "docs/testing/evidence/2026-12-09-054cf234-redeploy/get-gap-probes-round54.json",
+        "sha256": "3b961046f3e93eec424e06ee444a7cdb1a3c232e94fd44794caaea8fdb238b06",
+        "bytes": 5181,
+        "parse_status": "VALID_JSON",
+        "root_keys": [
+          "record_type",
+          "case_id",
+          "observed_at_utc",
+          "source",
+          "deployment",
+          "actor",
+          "observations",
+          "assessment",
+          "cleanup"
+        ],
+        "not_executed": true,
+        "safe_case_metadata_count": 0,
+        "purpose": "NECESSARY_OLDER_PROBES_AND_R62_R61_PRECONDITION_EVIDENCE"
+      },
+      {
+        "path": "docs/testing/evidence/2026-12-09-054cf234-redeploy/health-probes-public-r191.json",
+        "sha256": "98a0cb361dccecf628c9794d1967131d557297e5f1f1041c0fc854e004e31377",
+        "bytes": 4870,
+        "parse_status": "VALID_JSON",
+        "root_keys": [
+          "case_id",
+          "deployment_sha",
+          "company_timezone",
+          "business_date",
+          "actor",
+          "channel",
+          "page",
+          "purpose",
+          "executed",
+          "source_facts",
+          "exposure_assessment",
+          "defect",
+          "defect_note",
+          "write_scope",
+          "residual_state",
+          "session",
+          "result",
+          "assertion_limit",
+          "artifacts",
+          "sensitive_values_retained",
+          "credentials_recorded"
+        ],
+        "not_executed": true,
+        "safe_case_metadata_count": 0,
+        "purpose": "NECESSARY_OLDER_PROBES_AND_R62_R61_PRECONDITION_EVIDENCE"
+      },
+      {
+        "path": "docs/testing/evidence/2026-12-09-054cf234-redeploy/payroll-field-ceiling-round62.json",
+        "sha256": "54a70e86a518d1c25d1786628c125ae02a9fb41ad44a5e603343356e5ffbaca6",
+        "bytes": 6640,
+        "parse_status": "VALID_JSON",
+        "root_keys": [
+          "record_type",
+          "case_id",
+          "observed_at_utc",
+          "authorization",
+          "deployment",
+          "data_creation",
+          "field_ceiling_differential",
+          "assessment",
+          "cleanup"
+        ],
+        "not_executed": true,
+        "safe_case_metadata_count": 0,
+        "purpose": "NECESSARY_OLDER_PROBES_AND_R62_R61_PRECONDITION_EVIDENCE"
+      },
+      {
+        "path": "docs/testing/evidence/2026-12-09-054cf234-redeploy/read-route-probes-round53.json",
+        "sha256": "b865175b344eb2d4c7b12f8c0f705695f89d444d3dbe6af49c105fd4bad3e433",
+        "bytes": 4315,
+        "parse_status": "VALID_JSON",
+        "root_keys": [
+          "record_type",
+          "case_id",
+          "observed_at_utc",
+          "source",
+          "deployment",
+          "actor",
+          "observations",
+          "assessment",
+          "cleanup"
+        ],
+        "not_executed": true,
+        "safe_case_metadata_count": 0,
+        "purpose": "NECESSARY_OLDER_PROBES_AND_R62_R61_PRECONDITION_EVIDENCE"
+      },
+      {
+        "path": "docs/testing/evidence/2026-12-09-054cf234-redeploy/recruitment-requisition-retest-round62.json",
+        "sha256": "e24b6a63614e84fa47089799e7f6cdffd49af2904bf33ef021f98b83bf7ef744",
+        "bytes": 3785,
+        "parse_status": "VALID_JSON",
+        "root_keys": [
+          "record_type",
+          "case_id",
+          "defect",
+          "observed_at_utc",
+          "source",
+          "deployment",
+          "actor",
+          "observations",
+          "assessment",
+          "zero_write_checks",
+          "cleanup"
+        ],
+        "not_executed": true,
+        "safe_case_metadata_count": 0,
+        "purpose": "NECESSARY_OLDER_PROBES_AND_R62_R61_PRECONDITION_EVIDENCE"
+      },
+      {
+        "path": "docs/testing/evidence/2026-12-09-f75f088e-live/closeout-public-probes.json",
+        "sha256": "fa0abea3f14d18063539ed303dae2e4df418c3ce90daf8e6c0fd06d5a2fb8b08",
+        "bytes": 400,
+        "parse_status": "VALID_JSON",
+        "root_keys": [
+          "observed_utc",
+          "origin",
+          "version",
+          "build_time",
+          "environment",
+          "backend_commit",
+          "spa_build_sha",
+          "readiness",
+          "source"
+        ],
+        "not_executed": true,
+        "safe_case_metadata_count": 0,
+        "purpose": "NECESSARY_OLDER_PROBES_AND_R62_R61_PRECONDITION_EVIDENCE"
+      },
+      {
+        "path": "docs/testing/evidence/2026-12-15-3ff23a2a/detail-probe.json",
+        "sha256": "3d325c357aa8c345e800b9bb691398da0aa0a8de89f5ed65a8d713f9f7f2c515",
+        "bytes": 23595,
+        "parse_status": "VALID_JSON",
+        "root_keys": [
+          "generatedAt",
+          "roles"
+        ],
+        "not_executed": true,
+        "safe_case_metadata_count": 0,
+        "purpose": "NECESSARY_OLDER_PROBES_AND_R62_R61_PRECONDITION_EVIDENCE"
+      },
+      {
+        "path": "docs/testing/evidence/2026-12-16-51264229-live/payroll-run-contract-probe.json",
+        "sha256": "043ca977e51c8202d43a28f3449737b4537c1d71b9510e17e1798eb48ec2e175",
+        "bytes": 9476,
+        "parse_status": "VALID_JSON",
+        "root_keys": [
+          "generatedAt",
+          "detailStatus",
+          "detailKeys",
+          "detail",
+          "listItemKeys",
+          "listItem"
+        ],
+        "not_executed": true,
+        "safe_case_metadata_count": 0,
+        "purpose": "NECESSARY_OLDER_PROBES_AND_R62_R61_PRECONDITION_EVIDENCE"
+      },
+      {
+        "path": "docs/testing/evidence/2026-12-18-e17f5a24-live/BUG-0166/payroll-response.json",
+        "sha256": "0aefe246f1b5e3c5b25ca217faec37ab18886c9c59d61f927112a95cacdf29da",
+        "bytes": 203,
+        "parse_status": "VALID_JSON",
+        "root_keys": [
+          "status",
+          "code",
+          "body"
+        ],
+        "not_executed": true,
+        "safe_case_metadata_count": 0,
+        "purpose": "NECESSARY_OLDER_PROBES_AND_R62_R61_PRECONDITION_EVIDENCE"
+      },
+      {
+        "path": "docs/testing/evidence/2026-12-18-e17f5a24-live/BUG-0166/proof.json",
+        "sha256": "515f083384e270f708331c285fad317c4f3dab76ba344769ff29f8bd739aee80",
+        "bytes": 3161,
+        "parse_status": "VALID_JSON",
+        "root_keys": [
+          "generatedAt",
+          "commit",
+          "bug",
+          "module",
+          "severity",
+          "category",
+          "minimumRepro",
+          "db",
+          "authorizationFacts",
+          "relatedHistorical",
+          "reproScript"
+        ],
+        "not_executed": true,
+        "safe_case_metadata_count": 0,
+        "purpose": "NECESSARY_OLDER_PROBES_AND_R62_R61_PRECONDITION_EVIDENCE"
+      },
+      {
+        "path": "docs/testing/evidence/2026-12-19-e17f5a24-fresh/BUG-0166/proof.json",
+        "sha256": "12adb86b4fb209f9fc33d0568538fbe9205276323b0145e07954d7dc351ff1c8",
+        "bytes": 2976,
+        "parse_status": "VALID_JSON",
+        "root_keys": [
+          "generatedAt",
+          "commit",
+          "bug",
+          "steps",
+          "verdict"
+        ],
+        "not_executed": true,
+        "safe_case_metadata_count": 0,
+        "purpose": "NECESSARY_OLDER_PROBES_AND_R62_R61_PRECONDITION_EVIDENCE"
+      },
+      {
+        "path": "docs/testing/evidence/2026-12-23-r61/p1-0184-calc.json",
+        "sha256": "4810ab8856ebdc9d8762a19803df0718ffd22adc4316b71c9d1982e53e3443a3",
+        "bytes": 63287,
+        "parse_status": "VALID_JSON",
+        "root_keys": [
+          "lock",
+          "calc",
+          "inputs"
+        ],
+        "not_executed": true,
+        "safe_case_metadata_count": 0,
+        "purpose": "NECESSARY_OLDER_PROBES_AND_R62_R61_PRECONDITION_EVIDENCE"
+      },
+      {
+        "path": "docs/testing/evidence/2026-12-23-r61/p1-0184-import.json",
+        "sha256": "aeb1d681b2667ee55b9728573a4085bd9516d6ce12939ae81e549dc057a59cc5",
+        "bytes": 823,
+        "parse_status": "VALID_JSON",
+        "root_keys": [
+          "upload"
+        ],
+        "not_executed": true,
+        "safe_case_metadata_count": 0,
+        "purpose": "NECESSARY_OLDER_PROBES_AND_R62_R61_PRECONDITION_EVIDENCE"
+      },
+      {
+        "path": "docs/testing/evidence/2026-12-23-r61/p1-0184-import2.json",
+        "sha256": "fa79dd3599277396a957eaacfb7b1f2f337f885723af9e07db93c24c1add216a",
+        "bytes": 6482,
+        "parse_status": "VALID_JSON",
+        "root_keys": [
+          "upload",
+          "validate",
+          "commit"
+        ],
+        "not_executed": true,
+        "safe_case_metadata_count": 0,
+        "purpose": "NECESSARY_OLDER_PROBES_AND_R62_R61_PRECONDITION_EVIDENCE"
+      },
+      {
+        "path": "docs/testing/evidence/2026-12-23-r61/p1-0184-payroll.json",
+        "sha256": "2bd7bf22b1cf3485138e18c67796b941caf01d7774f114d08004c91475ce96fb",
+        "bytes": 2322,
+        "parse_status": "VALID_JSON",
+        "root_keys": [
+          "scheme",
+          "run",
+          "inputs"
+        ],
+        "not_executed": true,
+        "safe_case_metadata_count": 0,
+        "purpose": "NECESSARY_OLDER_PROBES_AND_R62_R61_PRECONDITION_EVIDENCE"
+      },
+      {
+        "path": "docs/testing/evidence/2026-12-23-r61/p1-0184-stage1.json",
+        "sha256": "5d8bb4256b747d6b8052d7b4c4f086f53f51099e857a15e091f15a6452e44546",
+        "bytes": 643,
+        "parse_status": "VALID_JSON",
+        "root_keys": [
+          "createPlan",
+          "createEnrollment"
+        ],
+        "not_executed": true,
+        "safe_case_metadata_count": 0,
+        "purpose": "NECESSARY_OLDER_PROBES_AND_R62_R61_PRECONDITION_EVIDENCE"
+      },
+      {
+        "path": "docs/testing/evidence/2026-12-23-r61/p1-0184-stage2.json",
+        "sha256": "030f593de26fdfd5ae4bba928ce05638724589f02b459868c53ad4bff8432f94",
+        "bytes": 605,
+        "parse_status": "VALID_JSON",
+        "root_keys": [
+          "createEnrollment",
+          "revise"
+        ],
+        "not_executed": true,
+        "safe_case_metadata_count": 0,
+        "purpose": "NECESSARY_OLDER_PROBES_AND_R62_R61_PRECONDITION_EVIDENCE"
+      },
+      {
+        "path": "docs/testing/evidence/2026-12-23-r61/p1-0184-stage3.json",
+        "sha256": "eb0095e3fa6296d60808f1c4693d1307b2d53f970b53f80c7413d6447b8fefed",
+        "bytes": 574,
+        "parse_status": "VALID_JSON",
+        "root_keys": [
+          "createTx"
+        ],
+        "not_executed": true,
+        "safe_case_metadata_count": 0,
+        "purpose": "NECESSARY_OLDER_PROBES_AND_R62_R61_PRECONDITION_EVIDENCE"
+      },
+      {
+        "path": "docs/testing/evidence/2026-12-23-r61/p1-0184-stage4.json",
+        "sha256": "0d5483222cf71b16ea797db6de55b88dfe78a6dcb3ee2ca1e061766a336889b8",
+        "bytes": 763,
+        "parse_status": "VALID_JSON",
+        "root_keys": [
+          "txOnNewVersion"
+        ],
+        "not_executed": true,
+        "safe_case_metadata_count": 0,
+        "purpose": "NECESSARY_OLDER_PROBES_AND_R62_R61_PRECONDITION_EVIDENCE"
+      },
+      {
+        "path": "docs/testing/evidence/2026-12-23-r61/p1-0209-admin-export.json",
+        "sha256": "eb3e2b26a53fd10a6403a98002f7ea116b612b7bd3c016c65dcbef3a7e449f6a",
+        "bytes": 7378,
+        "parse_status": "VALID_JSON",
+        "root_keys": [
+          "exportAdminWithKey",
+          "exportAdminNoKey",
+          "exportAdminDupKey",
+          "exportAdminDupKey2"
+        ],
+        "not_executed": true,
+        "safe_case_metadata_count": 0,
+        "purpose": "NECESSARY_OLDER_PROBES_AND_R62_R61_PRECONDITION_EVIDENCE"
+      },
+      {
+        "path": "docs/testing/evidence/2026-12-23-r61/p1-0209-auditor.json",
+        "sha256": "a900210b391e3bae4cc5fff09d36532165819a7a459021831a303535f2189766",
+        "bytes": 75455,
+        "parse_status": "VALID_JSON",
+        "root_keys": [
+          "bind",
+          "auditorMe",
+          "auditorPerms",
+          "auditorRead",
+          "auditorExportWithKey",
+          "auditorExportNoKey",
+          "auditorExportSameKey1",
+          "auditorExportSameKey2"
+        ],
+        "not_executed": true,
+        "safe_case_metadata_count": 0,
+        "purpose": "NECESSARY_OLDER_PROBES_AND_R62_R61_PRECONDITION_EVIDENCE"
+      },
+      {
+        "path": "docs/testing/evidence/2026-12-23-r61/p1-0209-reenact.json",
+        "sha256": "80761558d4c417ad81ede5619a36be4c3c3cf27b71fcdee1b63a917bc80c51ba",
+        "bytes": 7128,
+        "parse_status": "VALID_JSON",
+        "root_keys": [
+          "index",
+          "export1",
+          "export2"
+        ],
+        "not_executed": true,
+        "safe_case_metadata_count": 0,
+        "purpose": "NECESSARY_OLDER_PROBES_AND_R62_R61_PRECONDITION_EVIDENCE"
+      }
+    ],
+    "old_case_metadata_count": 212,
+    "old_evidence_0173_scan": {
+      "files_scanned": 1294,
+      "matching_files": [],
+      "policy": "Exact read-only old text evidence search; no .env/scripts/archives loaded or executed. Mention alone cannot create a product defect."
+    },
+    "report_link_resolution": {
+      "total_unique_evidence_paths": 560,
+      "missing_paths": [
+        {
+          "path": "docs/testing/evidence/2026-12-09-054cf234-redeploy/",
+          "referencing_lines": [
+            3940
+          ],
+          "exists": false
+        },
+        {
+          "path": "docs/testing/evidence/2026-12-21-live/BUG-0171/revoked-leave-stale-balance.png",
+          "referencing_lines": [
+            10922
+          ],
+          "exists": false
+        },
+        {
+          "path": "docs/testing/evidence/2026-12-21-live/role-ui-audit-r33/ui-system-admin-audit.png",
+          "referencing_lines": [
+            12072
+          ],
+          "exists": false
+        },
+        {
+          "path": "docs/testing/evidence/2026-12-21-live/role-ui-audit-r33/ui-browser-probe.json",
+          "referencing_lines": [
+            12072
+          ],
+          "exists": false
+        },
+        {
+          "path": "docs/testing/evidence/2026-12-21-live/role-ui-audit-r33/session-projection.json",
+          "referencing_lines": [
+            12072
+          ],
+          "exists": false
+        },
+        {
+          "path": "docs/testing/evidence/2026-12-21-live/role-ui-audit-r33/export-proper.json",
+          "referencing_lines": [
+            12074
+          ],
+          "exists": false
+        },
+        {
+          "path": "docs/testing/evidence/2026-12-21-live/role-ui-audit-r33/source-parity-and-built-ui.json",
+          "referencing_lines": [
+            12076
+          ],
+          "exists": false
+        },
+        {
+          "path": "docs/testing/evidence/2026-12-21-live/role-ui-audit-r33/final-readonly.json",
+          "referencing_lines": [
+            12078
+          ],
+          "exists": false
+        },
+        {
+          "path": "docs/testing/evidence/2026-12-21-live/engagement-notification-r34/read-probe.json",
+          "referencing_lines": [
+            12085
+          ],
+          "exists": false
+        },
+        {
+          "path": "docs/testing/evidence/2026-12-21-live/notification-invalid-ui-r34/manager-auth.json",
+          "referencing_lines": [
+            12085
+          ],
+          "exists": false
+        },
+        {
+          "path": "docs/testing/evidence/2026-12-21-live/notification-invalid-ui-r34/browser-first-own-script-diagnostic.json",
+          "referencing_lines": [
+            12087
+          ],
+          "exists": false
+        },
+        {
+          "path": "docs/testing/evidence/2026-12-21-live/notification-invalid-ui-r34/inbox-status-options.png",
+          "referencing_lines": [
+            12089
+          ],
+          "exists": false
+        },
+        {
+          "path": "docs/testing/evidence/2026-12-21-live/notification-invalid-ui-r34/inbox-initial.png",
+          "referencing_lines": [
+            12089
+          ],
+          "exists": false
+        },
+        {
+          "path": "docs/testing/evidence/2026-12-21-live/notification-invalid-ui-r34/browser-contrast.json",
+          "referencing_lines": [
+            12089
+          ],
+          "exists": false
+        },
+        {
+          "path": "docs/testing/evidence/2026-12-21-live/notification-invalid-ui-r34/v2-unread-settled.png",
+          "referencing_lines": [
+            12089
+          ],
+          "exists": false
+        },
+        {
+          "path": "docs/testing/evidence/2026-12-21-live/notification-invalid-ui-r34/v2-read-filter.png",
+          "referencing_lines": [
+            12089
+          ],
+          "exists": false
+        },
+        {
+          "path": "docs/testing/evidence/2026-12-21-live/notification-invalid-ui-r34/source-parity.json",
+          "referencing_lines": [
+            12091
+          ],
+          "exists": false
+        },
+        {
+          "path": "docs/testing/evidence/2026-12-21-live/notification-invalid-ui-r34/final-readonly.json",
+          "referencing_lines": [
+            12095
+          ],
+          "exists": false
+        },
+        {
+          "path": "docs/testing/evidence/2026-12-21-live/notification-action-r35/readonly-r35.json",
+          "referencing_lines": [
+            12100
+          ],
+          "exists": false
+        },
+        {
+          "path": "docs/testing/evidence/2026-12-21-live/notification-action-r35/browser-r35.json",
+          "referencing_lines": [
+            12100
+          ],
+          "exists": false
+        },
+        {
+          "path": "docs/testing/evidence/2026-12-21-live/notification-action-r35/notifications.png",
+          "referencing_lines": [
+            12100
+          ],
+          "exists": false
+        },
+        {
+          "path": "docs/testing/evidence/2026-12-21-live/training-scope-r35/readonly-r35.json",
+          "referencing_lines": [
+            12104
+          ],
+          "exists": false
+        },
+        {
+          "path": "docs/testing/evidence/2026-12-21-live/training-export-r36/readonly-r36.json",
+          "referencing_lines": [
+            12113
+          ],
+          "exists": false
+        },
+        {
+          "path": "docs/testing/evidence/2026-12-21-live/training-export-r36/browser-after-export.png",
+          "referencing_lines": [
+            12113
+          ],
+          "exists": false
+        },
+        {
+          "path": "docs/testing/evidence/2026-12-21-live/document-surface-r37/probe-r37.json",
+          "referencing_lines": [
+            12138
+          ],
+          "exists": false
+        },
+        {
+          "path": "docs/testing/evidence/2026-12-21-live/document-surface-r37/browser-r37.json",
+          "referencing_lines": [
+            12138,
+            12146
+          ],
+          "exists": false
+        },
+        {
+          "path": "docs/testing/evidence/2026-12-21-live/document-surface-r37/browser-r37.png",
+          "referencing_lines": [
+            12138
+          ],
+          "exists": false
+        },
+        {
+          "path": "docs/testing/evidence/2026-12-21-live/position-hidden-r37/probe-r37.json",
+          "referencing_lines": [
+            12146
+          ],
+          "exists": false
+        },
+        {
+          "path": "docs/testing/evidence/2026-12-21-live/export-load-r38/probe-r38.json",
+          "referencing_lines": [
+            12188
+          ],
+          "exists": false
+        },
+        {
+          "path": "docs/testing/evidence/2026-12-21-live/permissions-surface-r39/probe-r39.json",
+          "referencing_lines": [
+            12214
+          ],
+          "exists": false
+        },
+        {
+          "path": "docs/testing/evidence/2026-12-21-live/profile-retire-csrf-r40/probe-r40.json",
+          "referencing_lines": [
+            12239
+          ],
+          "exists": false
+        },
+        {
+          "path": "docs/testing/evidence/2026-12-21-live/profile-retire-csrf-r40/browser-r40.json",
+          "referencing_lines": [
+            12239
+          ],
+          "exists": false
+        },
+        {
+          "path": "docs/testing/evidence/2026-12-21-live/profile-retire-csrf-r40/browser-r40.png",
+          "referencing_lines": [
+            12239
+          ],
+          "exists": false
+        },
+        {
+          "path": "docs/testing/evidence/2026-12-21-live/change-effect-stuck-r41/probe-r41.json",
+          "referencing_lines": [
+            12282
+          ],
+          "exists": false
+        },
+        {
+          "path": "docs/testing/evidence/2026-12-21-live/change-effect-stuck-r41/browser-r41.json",
+          "referencing_lines": [
+            12282
+          ],
+          "exists": false
+        },
+        {
+          "path": "docs/testing/evidence/2026-12-21-live/change-effect-stuck-r41/browser-r41.png",
+          "referencing_lines": [
+            12282
+          ],
+          "exists": false
+        },
+        {
+          "path": "docs/testing/evidence/2026-12-21-live/notification-dispatch-r42/probe-r42.json",
+          "referencing_lines": [
+            12304
+          ],
+          "exists": false
+        },
+        {
+          "path": "docs/testing/evidence/2026-12-21-live/secondment-asof-r43/probe-r43.json",
+          "referencing_lines": [
+            12342
+          ],
+          "exists": false
+        },
+        {
+          "path": "docs/testing/evidence/2026-12-21-live/secondment-asof-r43/browser-r43.json",
+          "referencing_lines": [
+            12342
+          ],
+          "exists": false
+        },
+        {
+          "path": "docs/testing/evidence/2026-12-21-live/secondment-asof-r43/browser-r43.png",
+          "referencing_lines": [
+            12342
+          ],
+          "exists": false
+        },
+        {
+          "path": "docs/testing/evidence/2026-12-21-live/asof-family-r44/probe-r44.json",
+          "referencing_lines": [
+            12380
+          ],
+          "exists": false
+        },
+        {
+          "path": "docs/testing/evidence/2026-12-21-live/benefit-plans-asof-r45/probe-r45.json",
+          "referencing_lines": [
+            12419
+          ],
+          "exists": false
+        },
+        {
+          "path": "docs/testing/evidence/2026-12-21-live/asof-sweep-r46/probe-r46.json",
+          "referencing_lines": [
+            12457
+          ],
+          "exists": false
+        },
+        {
+          "path": "docs/testing/evidence/2026-12-21-live/asof-sweep-r47/probe-r47.json",
+          "referencing_lines": [
+            12504
+          ],
+          "exists": false
+        },
+        {
+          "path": "docs/testing/evidence/2026-12-21-live/bug0168-recheck-r48/probe-r48.json",
+          "referencing_lines": [
+            12550
+          ],
+          "exists": false
+        },
+        {
+          "path": "docs/testing/evidence/2026-12-21-live/bug0209-recheck-r49/probe-r49.json",
+          "referencing_lines": [
+            12605
+          ],
+          "exists": false
+        },
+        {
+          "path": "docs/testing/evidence/2026-12-21-live/bug0184-recheck-r50/probe-r50.json",
+          "referencing_lines": [
+            12654
+          ],
+          "exists": false
+        },
+        {
+          "path": "docs/testing/evidence/2026-12-21-live/bug0186-recheck-r51/probe-r51.json",
+          "referencing_lines": [
+            12711
+          ],
+          "exists": false
+        },
+        {
+          "path": "docs/testing/evidence/2026-12-21-live/bug0170-recheck-r52/probe-r52.json",
+          "referencing_lines": [
+            12774
+          ],
+          "exists": false
+        },
+        {
+          "path": "docs/testing/evidence/2026-12-21-live/bug0187-recheck-r53/probe-r53.json",
+          "referencing_lines": [
+            12827
+          ],
+          "exists": false
+        },
+        {
+          "path": "docs/testing/evidence/2026-12-21-live/bug0192-recheck-r54/probe-r54.json",
+          "referencing_lines": [
+            12870
+          ],
+          "exists": false
+        },
+        {
+          "path": "docs/testing/evidence/2026-12-21-live/bug0177-recheck-r55/probe-r55.json",
+          "referencing_lines": [
+            12919
+          ],
+          "exists": false
+        },
+        {
+          "path": "docs/testing/evidence/2026-12-21-live/bug0191-recheck-r56/probe-r56.json",
+          "referencing_lines": [
+            12969
+          ],
+          "exists": false
+        },
+        {
+          "path": "docs/testing/evidence/2026-12-21-live/bug0190-recheck-r57/probe-r57.json",
+          "referencing_lines": [
+            13012
+          ],
+          "exists": false
+        },
+        {
+          "path": "docs/testing/evidence/2026-12-21-live/bug0197-recheck-r58/probe-r58.json",
+          "referencing_lines": [
+            13061
+          ],
+          "exists": false
+        },
+        {
+          "path": "docs/testing/evidence/2026-12-21-live/bug0166-recheck-r59/probe-r59.json",
+          "referencing_lines": [
+            13128
+          ],
+          "exists": false
+        }
+      ],
+      "existing_count": 504,
+      "missing_links_retained_not_fabricated": true
+    },
+    "necessary_old_probes_and_r62_metadata_files": [
+      "docs/testing/evidence/2026-12-09-054cf234-redeploy/get-gap-probes-round54.json",
+      "docs/testing/evidence/2026-12-09-054cf234-redeploy/health-probes-public-r191.json",
+      "docs/testing/evidence/2026-12-09-054cf234-redeploy/payroll-field-ceiling-round62.json",
+      "docs/testing/evidence/2026-12-09-054cf234-redeploy/read-route-probes-round53.json",
+      "docs/testing/evidence/2026-12-09-054cf234-redeploy/recruitment-requisition-retest-round62.json",
+      "docs/testing/evidence/2026-12-09-f75f088e-live/closeout-public-probes.json",
+      "docs/testing/evidence/2026-12-15-3ff23a2a/detail-probe.json",
+      "docs/testing/evidence/2026-12-16-51264229-live/payroll-run-contract-probe.json",
+      "docs/testing/evidence/2026-12-18-e17f5a24-live/BUG-0166/payroll-response.json",
+      "docs/testing/evidence/2026-12-18-e17f5a24-live/BUG-0166/proof.json",
+      "docs/testing/evidence/2026-12-19-e17f5a24-fresh/BUG-0166/proof.json",
+      "docs/testing/evidence/2026-12-23-r61/p1-0184-calc.json",
+      "docs/testing/evidence/2026-12-23-r61/p1-0184-import.json",
+      "docs/testing/evidence/2026-12-23-r61/p1-0184-import2.json",
+      "docs/testing/evidence/2026-12-23-r61/p1-0184-payroll.json",
+      "docs/testing/evidence/2026-12-23-r61/p1-0184-stage1.json",
+      "docs/testing/evidence/2026-12-23-r61/p1-0184-stage2.json",
+      "docs/testing/evidence/2026-12-23-r61/p1-0184-stage3.json",
+      "docs/testing/evidence/2026-12-23-r61/p1-0184-stage4.json",
+      "docs/testing/evidence/2026-12-23-r61/p1-0209-admin-export.json",
+      "docs/testing/evidence/2026-12-23-r61/p1-0209-auditor.json",
+      "docs/testing/evidence/2026-12-23-r61/p1-0209-reenact.json"
+    ],
+    "raw_old_response_payloads_not_copied": true
+  },
+  "dispositions": {
+    "retained_withdrawn_or_later_non_defect_ids": [
+      "BUG-0009",
+      "BUG-0095",
+      "BUG-0102"
+    ],
+    "precondition_corrected_id": "BUG-0166",
+    "harness_findings_retained": 41,
+    "source_only_or_partial_caveat_ids": [
+      "BUG-0183",
+      "BUG-0186",
+      "BUG-0189",
+      "BUG-0190",
+      "BUG-0191",
+      "BUG-0215"
+    ],
+    "same_root_different_id_groups": [
+      [
+        "BUG-0029",
+        "BUG-0216"
+      ]
+    ],
+    "normalPayrollLock": "Ordinary unbounded path separately BLOCKED; safe owned DRAFT/scheme/item/validation/read NOT_TESTED, not whole Payroll blocked."
+  },
+  "redaction": {
+    "literal_auth_material_replacements": 3,
+    "credential_values_not_copied_from_old_result_detail": true,
+    "placeholder_policy": "Existing double-braced placeholders preserved exactly."
+  },
+  "validation": {
+    "pending_fresh_file_verification": false,
+    "verified_at_utc": "2026-12-25T17:34:23.802Z",
+    "three_files_fresh_parsed": true,
+    "formal_report_set_exactly_matches_222": true,
+    "max_numeric_223_gap_0173_no_0000": true,
+    "each_defect_has_core_case": true,
+    "all_783_unique_cases_NOT_TESTED": true,
+    "frozen_52_r25_29_18_2_9_new8_active9_unretested23": true,
+    "profile_refs_resolved": true,
+    "report_line_refs_checked": 4197,
+    "report_full_and_historical_SHA256_match": true,
+    "old_metadata_files_SHA256_checked": 59,
+    "raw_bearer_values": 0,
+    "business_execution_count": 0,
+    "source_full_gate_completed": false,
+    "extractor_only_regression": "Five original missing-title tests failed for expected old declaration format; five now pass, all222 have sourced titles. No product tests executed."
+  },
+  "limitations": [
+    "Historical reported evidence only, no R26 reproduction/fix claims.",
+    "Dates from explicit/enclosing dated headings; unknown chronology/scope limits retained.",
+    "Old URL/ID/page observations are not runnable templates; resolve current contract/authorizer/owned prerequisites first.",
+    "Missing links retained. Registered-section APIs may be shared and are labeled, not uniquely bug-specific.",
+    "Full report SHA/line refs identify extraction snapshot; parent may alter R26 preface, so historical-body SHA recorded separately."
+  ]
+}

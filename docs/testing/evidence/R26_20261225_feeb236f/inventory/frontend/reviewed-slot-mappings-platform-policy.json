@@ -1,0 +1,2716 @@
+{
+  "schema_version": 1,
+  "audit": "R26",
+  "read_only": true,
+  "phase": "EXPLICIT_POLICY_BINDINGS_STATIC_NOT_EXECUTED",
+  "reviewed_by": "frontend-inventory",
+  "slots": [
+    {
+      "source_path": "frontend/src/modules/platform/components/SettingsCalendarTab.vue",
+      "line": 320,
+      "column": 17,
+      "tag": "el-input-number",
+      "unit_local_ids": [
+        "PLATPOLICY-0001"
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/SettingsCalendarTab.vue",
+          "start_line": 29,
+          "end_line": 33
+        },
+        {
+          "path": "frontend/src/modules/platform/components/SettingsCalendarTab.vue",
+          "start_line": 135,
+          "end_line": 147
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/SettingsCalendarTab.vue",
+          "start_line": 308,
+          "end_line": 326
+        },
+        {
+          "path": "frontend/src/modules/platform/pages/SystemSettingsPage.vue",
+          "start_line": 100,
+          "end_line": 100
+        }
+      ],
+      "behavior": "Calendar unapplied year draft field: Typing changes yearDraft only; query/reset or an arrow applies a safe integer clamped to1970..9999. Initial fallback is browser-local currentYear, not an asserted company-clock year.\n",
+      "bindings_reviewed": [
+        {
+          "binding": "model:yearDraft",
+          "unit_local_id": "PLATPOLICY-0001"
+        }
+      ],
+      "reviewed_by": "frontend-inventory",
+      "caller_chain_status": "COMPLETE_FOR_THIS_CONTROL"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/components/SettingsCalendarTab.vue",
+      "line": 430,
+      "column": 19,
+      "tag": "el-input-number",
+      "unit_local_ids": [
+        "PLATPOLICY-0002"
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/SettingsCalendarTab.vue",
+          "start_line": 44,
+          "end_line": 49
+        },
+        {
+          "path": "frontend/src/modules/platform/components/SettingsCalendarTab.vue",
+          "start_line": 181,
+          "end_line": 200
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/SettingsCalendarTab.vue",
+          "start_line": 428,
+          "end_line": 435
+        },
+        {
+          "path": "frontend/src/modules/platform/components/SettingsCalendarTab.vue",
+          "start_line": 489,
+          "end_line": 507
+        },
+        {
+          "path": "frontend/src/modules/platform/api/settings.ts",
+          "start_line": 138,
+          "end_line": 158
+        }
+      ],
+      "behavior": "Calendar standard-day integer-minute field: Keep integer minutes distinct from money and payroll day calculations; askPublish requires a positive safe integer and publishInput sends Number(minutes). Native bounds and backend bounds must be recorded independently.\n",
+      "bindings_reviewed": [
+        {
+          "binding": "model:form.standardDayMinutes",
+          "unit_local_id": "PLATPOLICY-0002"
+        }
+      ],
+      "reviewed_by": "frontend-inventory",
+      "caller_chain_status": "COMPLETE_FOR_THIS_CONTROL"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/components/SettingsCalendarTab.vue",
+      "line": 451,
+      "column": 17,
+      "tag": "BusinessDatePicker",
+      "unit_local_ids": [
+        "PLATPOLICY-0003"
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/SettingsCalendarTab.vue",
+          "start_line": 51,
+          "end_line": 51
+        },
+        {
+          "path": "frontend/src/modules/platform/components/SettingsCalendarTab.vue",
+          "start_line": 149,
+          "end_line": 167
+        },
+        {
+          "path": "frontend/src/shared/ui/BusinessDatePicker.vue",
+          "start_line": 23,
+          "end_line": 47
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/SettingsCalendarTab.vue",
+          "start_line": 449,
+          "end_line": 455
+        },
+        {
+          "path": "frontend/src/modules/platform/components/SettingsCalendarTab.vue",
+          "start_line": 473,
+          "end_line": 473
+        },
+        {
+          "path": "frontend/src/modules/platform/api/settings.ts",
+          "start_line": 138,
+          "end_line": 158
+        }
+      ],
+      "behavior": "New calendar holiday business-date field: Retain business-date string in holidayDraft; addHoliday checks YYYY-MM-DD shape and duplicate date before adding, not a server version or authorization.\n",
+      "bindings_reviewed": [
+        {
+          "binding": "model:holidayDraft.date",
+          "unit_local_id": "PLATPOLICY-0003"
+        }
+      ],
+      "reviewed_by": "frontend-inventory",
+      "caller_chain_status": "COMPLETE_FOR_THIS_CONTROL"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/components/SettingsCalendarTab.vue",
+      "line": 457,
+      "column": 17,
+      "tag": "el-input",
+      "unit_local_ids": [
+        "PLATPOLICY-0004"
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/SettingsCalendarTab.vue",
+          "start_line": 51,
+          "end_line": 51
+        },
+        {
+          "path": "frontend/src/modules/platform/components/SettingsCalendarTab.vue",
+          "start_line": 149,
+          "end_line": 167
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/SettingsCalendarTab.vue",
+          "start_line": 456,
+          "end_line": 458
+        },
+        {
+          "path": "frontend/src/modules/platform/components/SettingsCalendarTab.vue",
+          "start_line": 473,
+          "end_line": 473
+        }
+      ],
+      "behavior": "New calendar holiday nonempty-name field: Preserve the draft while typing; addHoliday trims the name and rejects blank names, resets date/name only after a successful local add.\n",
+      "bindings_reviewed": [
+        {
+          "binding": "model:holidayDraft.name",
+          "unit_local_id": "PLATPOLICY-0004"
+        }
+      ],
+      "reviewed_by": "frontend-inventory",
+      "caller_chain_status": "COMPLETE_FOR_THIS_CONTROL"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/components/SettingsCalendarTab.vue",
+      "line": 489,
+      "column": 9,
+      "tag": "FormDialog",
+      "unit_local_ids": [
+        "PLATPOLICY-0005",
+        "PLATPOLICY-0018"
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/SettingsCalendarTab.vue",
+          "start_line": 39,
+          "end_line": 42
+        },
+        {
+          "path": "frontend/src/modules/platform/components/SettingsCalendarTab.vue",
+          "start_line": 190,
+          "end_line": 220
+        },
+        {
+          "path": "frontend/src/shared/ui/FormDialog.vue",
+          "start_line": 9,
+          "end_line": 67
+        },
+        {
+          "path": "frontend/src/modules/platform/components/SettingsCalendarTab.vue",
+          "start_line": 181,
+          "end_line": 220
+        },
+        {
+          "path": "frontend/src/modules/platform/api/settings.ts",
+          "start_line": 145,
+          "end_line": 158
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/SettingsCalendarTab.vue",
+          "start_line": 489,
+          "end_line": 507
+        },
+        {
+          "path": "frontend/src/modules/platform/pages/SystemSettingsPage.vue",
+          "start_line": 100,
+          "end_line": 100
+        },
+        {
+          "path": "frontend/src/modules/platform/components/SettingsCalendarTab.vue",
+          "start_line": 489,
+          "end_line": 507
+        },
+        {
+          "path": "frontend/src/shared/ui/FormDialog.vue",
+          "start_line": 34,
+          "end_line": 39
+        }
+      ],
+      "behavior": "Calendar publish-confirmation visibility field: askPublish opens only after local workweek/minute checks; shared FormDialog owns safe close while publishing. Visibility alone never executes publication.\nCalendar dialog-confirm publication event: publishCalendar POSTs current publishInput with a fresh calendar-publish idempotency key,announces success,closes then reloads; owner version/global-year semantics require separate contract validation.\n",
+      "bindings_reviewed": [
+        {
+          "binding": "model:confirmOpen",
+          "unit_local_id": "PLATPOLICY-0005"
+        },
+        {
+          "binding": "event:confirm",
+          "unit_local_id": "PLATPOLICY-0018"
+        }
+      ],
+      "reviewed_by": "frontend-inventory",
+      "caller_chain_status": "COMPLETE_FOR_THIS_CONTROL"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/components/SettingsCalendarTab.vue",
+      "line": 243,
+      "column": 9,
+      "tag": "el-button",
+      "unit_local_ids": [
+        "PLATPOLICY-0006"
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/SettingsCalendarTab.vue",
+          "start_line": 115,
+          "end_line": 129
+        },
+        {
+          "path": "frontend/src/modules/platform/components/SettingsCalendarTab.vue",
+          "start_line": 222,
+          "end_line": 224
+        },
+        {
+          "path": "frontend/src/modules/platform/api/settings.ts",
+          "start_line": 134,
+          "end_line": 136
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/SettingsCalendarTab.vue",
+          "start_line": 240,
+          "end_line": 250
+        },
+        {
+          "path": "frontend/src/modules/platform/components/SettingsCalendarTab.vue",
+          "start_line": 226,
+          "end_line": 232
+        }
+      ],
+      "behavior": "Calendar header refresh click: retry calls loadCalendar; observe loading,read403,error,request ID and successful DTO-to-form synchronization.\n",
+      "bindings_reviewed": [
+        {
+          "binding": "event:click",
+          "unit_local_id": "PLATPOLICY-0006"
+        }
+      ],
+      "reviewed_by": "frontend-inventory",
+      "caller_chain_status": "COMPLETE_FOR_THIS_CONTROL"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/components/SettingsCalendarTab.vue",
+      "line": 244,
+      "column": 9,
+      "tag": "el-button",
+      "unit_local_ids": [
+        "PLATPOLICY-0007"
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/SettingsCalendarTab.vue",
+          "start_line": 25,
+          "end_line": 27
+        },
+        {
+          "path": "frontend/src/modules/platform/components/SettingsCalendarTab.vue",
+          "start_line": 190,
+          "end_line": 201
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/SettingsCalendarTab.vue",
+          "start_line": 244,
+          "end_line": 259
+        },
+        {
+          "path": "frontend/src/modules/platform/components/SettingsCalendarTab.vue",
+          "start_line": 489,
+          "end_line": 507
+        }
+      ],
+      "behavior": "Open calendar publish review click: Only open confirmation after a nonempty workweek and positive safe integer minute check; native capability/loading states and backend manage authority remain independent.\n",
+      "bindings_reviewed": [
+        {
+          "binding": "event:click",
+          "unit_local_id": "PLATPOLICY-0007"
+        }
+      ],
+      "reviewed_by": "frontend-inventory",
+      "caller_chain_status": "COMPLETE_FOR_THIS_CONTROL"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/components/SettingsCalendarTab.vue",
+      "line": 289,
+      "column": 11,
+      "tag": "el-button",
+      "unit_local_ids": [
+        "PLATPOLICY-0008"
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/SettingsCalendarTab.vue",
+          "start_line": 115,
+          "end_line": 129
+        },
+        {
+          "path": "frontend/src/modules/platform/components/SettingsCalendarTab.vue",
+          "start_line": 222,
+          "end_line": 224
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/SettingsCalendarTab.vue",
+          "start_line": 280,
+          "end_line": 294
+        },
+        {
+          "path": "frontend/src/modules/platform/api/settings.ts",
+          "start_line": 134,
+          "end_line": 136
+        }
+      ],
+      "behavior": "Calendar error-panel retry click: Retry exactly the current applied year, clear read error and re-render one resulting state; do not re-publish the draft.\n",
+      "bindings_reviewed": [
+        {
+          "binding": "event:click",
+          "unit_local_id": "PLATPOLICY-0008"
+        }
+      ],
+      "reviewed_by": "frontend-inventory",
+      "caller_chain_status": "COMPLETE_FOR_THIS_CONTROL"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/components/SettingsCalendarTab.vue",
+      "line": 304,
+      "column": 15,
+      "tag": "el-button",
+      "unit_local_ids": [
+        "PLATPOLICY-0009"
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/SettingsCalendarTab.vue",
+          "start_line": 143,
+          "end_line": 147
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/SettingsCalendarTab.vue",
+          "start_line": 300,
+          "end_line": 317
+        },
+        {
+          "path": "frontend/src/modules/platform/api/settings.ts",
+          "start_line": 134,
+          "end_line": 136
+        }
+      ],
+      "behavior": "Calendar previous-year navigation click: Apply -1 to year with1970 lower clamp, synchronize yearDraft and load the new year once.\n",
+      "bindings_reviewed": [
+        {
+          "binding": "event:click",
+          "unit_local_id": "PLATPOLICY-0009"
+        }
+      ],
+      "reviewed_by": "frontend-inventory",
+      "caller_chain_status": "COMPLETE_FOR_THIS_CONTROL"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/components/SettingsCalendarTab.vue",
+      "line": 306,
+      "column": 15,
+      "tag": "el-button",
+      "unit_local_ids": [
+        "PLATPOLICY-0010"
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/SettingsCalendarTab.vue",
+          "start_line": 143,
+          "end_line": 147
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/SettingsCalendarTab.vue",
+          "start_line": 300,
+          "end_line": 317
+        },
+        {
+          "path": "frontend/src/modules/platform/api/settings.ts",
+          "start_line": 134,
+          "end_line": 136
+        }
+      ],
+      "behavior": "Calendar next-year navigation click: Apply +1 to year with9999 upper clamp, synchronize yearDraft and load the new year once.\n",
+      "bindings_reviewed": [
+        {
+          "binding": "event:click",
+          "unit_local_id": "PLATPOLICY-0010"
+        }
+      ],
+      "reviewed_by": "frontend-inventory",
+      "caller_chain_status": "COMPLETE_FOR_THIS_CONTROL"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/components/SettingsCalendarTab.vue",
+      "line": 308,
+      "column": 13,
+      "tag": "SearchPanel",
+      "unit_local_ids": [
+        "PLATPOLICY-0011",
+        "PLATPOLICY-0012"
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/SettingsCalendarTab.vue",
+          "start_line": 135,
+          "end_line": 141
+        },
+        {
+          "path": "frontend/src/modules/platform/components/SettingsCalendarTab.vue",
+          "start_line": 135,
+          "end_line": 141
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/SettingsCalendarTab.vue",
+          "start_line": 308,
+          "end_line": 326
+        },
+        {
+          "path": "frontend/src/modules/platform/api/settings.ts",
+          "start_line": 134,
+          "end_line": 136
+        },
+        {
+          "path": "frontend/src/modules/platform/components/SettingsCalendarTab.vue",
+          "start_line": 308,
+          "end_line": 326
+        },
+        {
+          "path": "frontend/src/shared/ui/SearchPanel.vue",
+          "start_line": 60,
+          "end_line": 64
+        }
+      ],
+      "behavior": "Apply calendar draft-year query event: Use value.year, normalize safe integer and clamp; only query applies the draft and reads the calendar.\nApply calendar year reset event: Reset is its own emit but shares applyYearSearch; examine the actual SearchPanel reset payload rather than assuming it selects company current year.\n",
+      "bindings_reviewed": [
+        {
+          "binding": "event:query",
+          "unit_local_id": "PLATPOLICY-0011"
+        },
+        {
+          "binding": "event:reset",
+          "unit_local_id": "PLATPOLICY-0012"
+        }
+      ],
+      "reviewed_by": "frontend-inventory",
+      "caller_chain_status": "COMPLETE_FOR_THIS_CONTROL"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/components/SettingsCalendarTab.vue",
+      "line": 413,
+      "column": 19,
+      "tag": "el-button",
+      "unit_local_ids": [
+        "PLATPOLICY-0013"
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/SettingsCalendarTab.vue",
+          "start_line": 69,
+          "end_line": 74
+        },
+        {
+          "path": "frontend/src/modules/platform/components/SettingsCalendarTab.vue",
+          "start_line": 181,
+          "end_line": 188
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/SettingsCalendarTab.vue",
+          "start_line": 410,
+          "end_line": 425
+        },
+        {
+          "path": "frontend/src/modules/platform/api/settings.ts",
+          "start_line": 138,
+          "end_line": 158
+        }
+      ],
+      "behavior": "Choose one compiled calendar timezone click: Assign only zone.value from the four locally declared timezone options; this is a draft selection until explicit publish.\n",
+      "bindings_reviewed": [
+        {
+          "binding": "event:click",
+          "unit_local_id": "PLATPOLICY-0013"
+        }
+      ],
+      "reviewed_by": "frontend-inventory",
+      "caller_chain_status": "COMPLETE_FOR_THIS_CONTROL"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/components/SettingsCalendarTab.vue",
+      "line": 437,
+      "column": 15,
+      "tag": "el-checkbox",
+      "unit_local_ids": [
+        "PLATPOLICY-0014"
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/SettingsCalendarTab.vue",
+          "start_line": 53,
+          "end_line": 61
+        },
+        {
+          "path": "frontend/src/modules/platform/components/SettingsCalendarTab.vue",
+          "start_line": 173,
+          "end_line": 179
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/SettingsCalendarTab.vue",
+          "start_line": 436,
+          "end_line": 447
+        },
+        {
+          "path": "frontend/src/modules/platform/components/SettingsCalendarTab.vue",
+          "start_line": 190,
+          "end_line": 201
+        }
+      ],
+      "behavior": "Toggle one calendar weekday change event: toggleWorkday adds/removes day.value and sorts ascending; unchecked checked-state is represented by membership, not a grant.\n",
+      "bindings_reviewed": [
+        {
+          "binding": "event:change",
+          "unit_local_id": "PLATPOLICY-0014"
+        }
+      ],
+      "reviewed_by": "frontend-inventory",
+      "caller_chain_status": "COMPLETE_FOR_THIS_CONTROL"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/components/SettingsCalendarTab.vue",
+      "line": 459,
+      "column": 19,
+      "tag": "el-button",
+      "unit_local_ids": [
+        "PLATPOLICY-0015"
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/SettingsCalendarTab.vue",
+          "start_line": 51,
+          "end_line": 51
+        },
+        {
+          "path": "frontend/src/modules/platform/components/SettingsCalendarTab.vue",
+          "start_line": 63,
+          "end_line": 67
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/SettingsCalendarTab.vue",
+          "start_line": 459,
+          "end_line": 472
+        },
+        {
+          "path": "frontend/src/modules/platform/components/SettingsCalendarTab.vue",
+          "start_line": 149,
+          "end_line": 167
+        }
+      ],
+      "behavior": "Select one calendar holiday type click: Set holidayDraft.type only from PUBLIC/COMPANY/MAKEUP declared options; preserve date/name until local add.\n",
+      "bindings_reviewed": [
+        {
+          "binding": "event:click",
+          "unit_local_id": "PLATPOLICY-0015"
+        }
+      ],
+      "reviewed_by": "frontend-inventory",
+      "caller_chain_status": "COMPLETE_FOR_THIS_CONTROL"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/components/SettingsCalendarTab.vue",
+      "line": 473,
+      "column": 17,
+      "tag": "el-button",
+      "unit_local_ids": [
+        "PLATPOLICY-0016"
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/SettingsCalendarTab.vue",
+          "start_line": 149,
+          "end_line": 167
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/SettingsCalendarTab.vue",
+          "start_line": 449,
+          "end_line": 487
+        },
+        {
+          "path": "frontend/src/modules/platform/components/SettingsCalendarTab.vue",
+          "start_line": 181,
+          "end_line": 188
+        }
+      ],
+      "behavior": "Add one unpublished calendar holiday click: Reject missing date/name and duplicate date; append one trimmed date/name/type,sort dates,and clear only added date/name. This does not POST.\n",
+      "bindings_reviewed": [
+        {
+          "binding": "event:click",
+          "unit_local_id": "PLATPOLICY-0016"
+        }
+      ],
+      "reviewed_by": "frontend-inventory",
+      "caller_chain_status": "COMPLETE_FOR_THIS_CONTROL"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/components/SettingsCalendarTab.vue",
+      "line": 481,
+      "column": 19,
+      "tag": "el-button",
+      "unit_local_ids": [
+        "PLATPOLICY-0017"
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/SettingsCalendarTab.vue",
+          "start_line": 169,
+          "end_line": 171
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/SettingsCalendarTab.vue",
+          "start_line": 476,
+          "end_line": 486
+        },
+        {
+          "path": "frontend/src/modules/platform/components/SettingsCalendarTab.vue",
+          "start_line": 181,
+          "end_line": 188
+        }
+      ],
+      "behavior": "Remove one unpublished calendar holiday click: Filter all draft holiday entries matching that exact date; no owner mutation before confirmation.\n",
+      "bindings_reviewed": [
+        {
+          "binding": "event:click",
+          "unit_local_id": "PLATPOLICY-0017"
+        }
+      ],
+      "reviewed_by": "frontend-inventory",
+      "caller_chain_status": "COMPLETE_FOR_THIS_CONTROL"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/components/SettingsCalendarTab.vue",
+      "line": 500,
+      "column": 13,
+      "tag": "el-button",
+      "unit_local_ids": [
+        "PLATPOLICY-0019"
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/shared/ui/FormDialog.vue",
+          "start_line": 52,
+          "end_line": 67
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/SettingsCalendarTab.vue",
+          "start_line": 489,
+          "end_line": 507
+        }
+      ],
+      "behavior": "Calendar confirmation-footer cancel click: Call the shared cancel slot; shared confirmLoading blocks closure while publishing,otherwise closes without a publication command.\n",
+      "bindings_reviewed": [
+        {
+          "binding": "event:click",
+          "unit_local_id": "PLATPOLICY-0019"
+        }
+      ],
+      "reviewed_by": "frontend-inventory",
+      "caller_chain_status": "COMPLETE_FOR_THIS_CONTROL"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/components/SettingsCalendarTab.vue",
+      "line": 501,
+      "column": 13,
+      "tag": "el-button",
+      "unit_local_ids": [
+        "PLATPOLICY-0020"
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/SettingsCalendarTab.vue",
+          "start_line": 203,
+          "end_line": 220
+        },
+        {
+          "path": "frontend/src/modules/platform/api/settings.ts",
+          "start_line": 145,
+          "end_line": 158
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/SettingsCalendarTab.vue",
+          "start_line": 498,
+          "end_line": 506
+        }
+      ],
+      "behavior": "Calendar confirmation-footer publish click: This independent footer click calls the same publication handler and emits no additional dialog-confirm event by itself; capture exactly which path fired.\n",
+      "bindings_reviewed": [
+        {
+          "binding": "event:click",
+          "unit_local_id": "PLATPOLICY-0020"
+        }
+      ],
+      "reviewed_by": "frontend-inventory",
+      "caller_chain_status": "COMPLETE_FOR_THIS_CONTROL"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/components/SettingsCalendarTab.vue",
+      "line": 428,
+      "column": 15,
+      "tag": "BusinessForm",
+      "unit_local_ids": [
+        "PLATPOLICY-0021"
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/SettingsCalendarTab.vue",
+          "start_line": 44,
+          "end_line": 49
+        },
+        {
+          "path": "frontend/src/modules/platform/components/SettingsCalendarTab.vue",
+          "start_line": 181,
+          "end_line": 220
+        },
+        {
+          "path": "frontend/src/shared/ui/BusinessForm.vue",
+          "start_line": 7,
+          "end_line": 34
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/SettingsCalendarTab.vue",
+          "start_line": 428,
+          "end_line": 487
+        }
+      ],
+      "behavior": "Calendar inline draft form wrapper: Render the calendar form model only; no @submit is declared on this wrapper. Explicit review/publish buttons own write initiation.\n",
+      "bindings_reviewed": [
+        {
+          "binding": "control:inline-calendar-form",
+          "unit_local_id": "PLATPOLICY-0021"
+        }
+      ],
+      "reviewed_by": "frontend-inventory",
+      "caller_chain_status": "COMPLETE_FOR_THIS_CONTROL"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/components/SettingsParameterTab.vue",
+      "line": 353,
+      "column": 11,
+      "tag": "el-input",
+      "unit_local_ids": [
+        "PLATPOLICY-0045"
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/SettingsParameterTab.vue",
+          "start_line": 26,
+          "end_line": 32
+        },
+        {
+          "path": "frontend/src/modules/platform/components/SettingsParameterTab.vue",
+          "start_line": 141,
+          "end_line": 164
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/SettingsParameterTab.vue",
+          "start_line": 349,
+          "end_line": 367
+        },
+        {
+          "path": "frontend/src/modules/platform/api/settings.ts",
+          "start_line": 226,
+          "end_line": 236
+        }
+      ],
+      "behavior": "Feature-change audited reason textarea: Store reason text separately from selected flag; confirm trims and requires at least8 code units. Rendered textarea maximum is255; never include credentials or real personal data.\n",
+      "bindings_reviewed": [
+        {
+          "binding": "model:flagReason",
+          "unit_local_id": "PLATPOLICY-0045"
+        }
+      ],
+      "reviewed_by": "frontend-inventory",
+      "caller_chain_status": "COMPLETE_FOR_THIS_CONTROL"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/components/SettingsParameterTab.vue",
+      "line": 393,
+      "column": 11,
+      "tag": "el-input",
+      "unit_local_ids": [
+        "PLATPOLICY-0046"
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/SettingsParameterTab.vue",
+          "start_line": 65,
+          "end_line": 71
+        },
+        {
+          "path": "frontend/src/modules/platform/components/SettingsParameterTab.vue",
+          "start_line": 166,
+          "end_line": 210
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/SettingsParameterTab.vue",
+          "start_line": 389,
+          "end_line": 398
+        },
+        {
+          "path": "frontend/src/modules/platform/api/settings.ts",
+          "start_line": 265,
+          "end_line": 281
+        }
+      ],
+      "behavior": "System parameter numeric-branch value input: This physical numeric branch retains decimal-string draft then validates regex and converts Number; source has no finite/safe-integer test. It is a generic parameter,not monetary arithmetic.\n",
+      "bindings_reviewed": [
+        {
+          "binding": "model:parameterDraft.value",
+          "unit_local_id": "PLATPOLICY-0046"
+        }
+      ],
+      "reviewed_by": "frontend-inventory",
+      "caller_chain_status": "COMPLETE_FOR_THIS_CONTROL"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/components/SettingsParameterTab.vue",
+      "line": 396,
+      "column": 11,
+      "tag": "el-input",
+      "unit_local_ids": [
+        "PLATPOLICY-0047"
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/SettingsParameterTab.vue",
+          "start_line": 65,
+          "end_line": 79
+        },
+        {
+          "path": "frontend/src/modules/platform/components/SettingsParameterTab.vue",
+          "start_line": 166,
+          "end_line": 210
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/SettingsParameterTab.vue",
+          "start_line": 393,
+          "end_line": 413
+        },
+        {
+          "path": "frontend/src/modules/platform/api/settings.ts",
+          "start_line": 247,
+          "end_line": 281
+        }
+      ],
+      "behavior": "System parameter text-or-masked value input: This separate physical input handles text or sensitive/masked parameters; masked opens with empty draft and requires a new nonempty value. Do not copy an actual secret into fixtures or evidence.\n",
+      "bindings_reviewed": [
+        {
+          "binding": "model:parameterDraft.value",
+          "unit_local_id": "PLATPOLICY-0047"
+        }
+      ],
+      "reviewed_by": "frontend-inventory",
+      "caller_chain_status": "COMPLETE_FOR_THIS_CONTROL"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/components/SettingsParameterTab.vue",
+      "line": 237,
+      "column": 7,
+      "tag": "el-button",
+      "unit_local_ids": [
+        "PLATPOLICY-0048"
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/SettingsParameterTab.vue",
+          "start_line": 101,
+          "end_line": 132
+        },
+        {
+          "path": "frontend/src/modules/platform/components/SettingsParameterTab.vue",
+          "start_line": 223,
+          "end_line": 227
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/SettingsParameterTab.vue",
+          "start_line": 235,
+          "end_line": 243
+        },
+        {
+          "path": "frontend/src/modules/platform/api/settings.ts",
+          "start_line": 217,
+          "end_line": 224
+        },
+        {
+          "path": "frontend/src/modules/platform/api/settings.ts",
+          "start_line": 259,
+          "end_line": 263
+        }
+      ],
+      "behavior": "Refresh both settings parameter sections click: reload independently runs both reads with Promise.all; one forbidden/error section must not fabricate success or hide the other section.\n",
+      "bindings_reviewed": [
+        {
+          "binding": "event:click",
+          "unit_local_id": "PLATPOLICY-0048"
+        }
+      ],
+      "reviewed_by": "frontend-inventory",
+      "caller_chain_status": "COMPLETE_FOR_THIS_CONTROL"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/components/SettingsParameterTab.vue",
+      "line": 261,
+      "column": 9,
+      "tag": "el-button",
+      "unit_local_ids": [
+        "PLATPOLICY-0049"
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/SettingsParameterTab.vue",
+          "start_line": 101,
+          "end_line": 114
+        },
+        {
+          "path": "frontend/src/modules/platform/api/settings.ts",
+          "start_line": 217,
+          "end_line": 224
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/SettingsParameterTab.vue",
+          "start_line": 253,
+          "end_line": 265
+        }
+      ],
+      "behavior": "Feature-list error retry click: Retry only listFeatureFlags; clear its error/forbidden state and preserve separate parameter results.\n",
+      "bindings_reviewed": [
+        {
+          "binding": "event:click",
+          "unit_local_id": "PLATPOLICY-0049"
+        }
+      ],
+      "reviewed_by": "frontend-inventory",
+      "caller_chain_status": "COMPLETE_FOR_THIS_CONTROL"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/components/SettingsParameterTab.vue",
+      "line": 277,
+      "column": 13,
+      "tag": "el-switch",
+      "unit_local_ids": [
+        "PLATPOLICY-0050"
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/SettingsParameterTab.vue",
+          "start_line": 81,
+          "end_line": 87
+        },
+        {
+          "path": "frontend/src/modules/platform/components/SettingsParameterTab.vue",
+          "start_line": 134,
+          "end_line": 139
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/SettingsParameterTab.vue",
+          "start_line": 266,
+          "end_line": 284
+        },
+        {
+          "path": "frontend/src/modules/platform/components/SettingsParameterTab.vue",
+          "start_line": 337,
+          "end_line": 367
+        }
+      ],
+      "behavior": "Open selected feature confirmation click: Actual directive is @click,not @change. Find the original flag by key,guard canManageFlags,select it and clear reason/error; switch model-value remains returned enabled state.\n",
+      "bindings_reviewed": [
+        {
+          "binding": "event:click",
+          "unit_local_id": "PLATPOLICY-0050"
+        }
+      ],
+      "reviewed_by": "frontend-inventory",
+      "caller_chain_status": "COMPLETE_FOR_THIS_CONTROL"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/components/SettingsParameterTab.vue",
+      "line": 305,
+      "column": 9,
+      "tag": "el-button",
+      "unit_local_ids": [
+        "PLATPOLICY-0051"
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/SettingsParameterTab.vue",
+          "start_line": 116,
+          "end_line": 132
+        },
+        {
+          "path": "frontend/src/modules/platform/api/settings.ts",
+          "start_line": 259,
+          "end_line": 263
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/SettingsParameterTab.vue",
+          "start_line": 297,
+          "end_line": 308
+        }
+      ],
+      "behavior": "System parameter-list error retry click: Retry only listSystemParameters page1/page_size100; preserve separate feature results and normalize items/total.\n",
+      "bindings_reviewed": [
+        {
+          "binding": "event:click",
+          "unit_local_id": "PLATPOLICY-0051"
+        }
+      ],
+      "reviewed_by": "frontend-inventory",
+      "caller_chain_status": "COMPLETE_FOR_THIS_CONTROL"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/components/SettingsParameterTab.vue",
+      "line": 321,
+      "column": 13,
+      "tag": "el-button",
+      "unit_local_ids": [
+        "PLATPOLICY-0052"
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/SettingsParameterTab.vue",
+          "start_line": 65,
+          "end_line": 71
+        },
+        {
+          "path": "frontend/src/modules/platform/components/SettingsParameterTab.vue",
+          "start_line": 89,
+          "end_line": 98
+        },
+        {
+          "path": "frontend/src/modules/platform/components/SettingsParameterTab.vue",
+          "start_line": 166,
+          "end_line": 179
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/SettingsParameterTab.vue",
+          "start_line": 310,
+          "end_line": 331
+        },
+        {
+          "path": "frontend/src/modules/platform/components/SettingsParameterTab.vue",
+          "start_line": 370,
+          "end_line": 421
+        }
+      ],
+      "behavior": "Open one explicit system parameter editor click: Resolve exact row.id,guard manage capability and preload boolean/text/number or blank masked draft; structured rows are noneditable in normal UI.\n",
+      "bindings_reviewed": [
+        {
+          "binding": "event:click",
+          "unit_local_id": "PLATPOLICY-0052"
+        }
+      ],
+      "reviewed_by": "frontend-inventory",
+      "caller_chain_status": "COMPLETE_FOR_THIS_CONTROL"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/components/SettingsParameterTab.vue",
+      "line": 337,
+      "column": 5,
+      "tag": "FormDialog",
+      "unit_local_ids": [
+        "PLATPOLICY-0053",
+        "PLATPOLICY-0054"
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/SettingsParameterTab.vue",
+          "start_line": 344,
+          "end_line": 344
+        },
+        {
+          "path": "frontend/src/shared/ui/FormDialog.vue",
+          "start_line": 52,
+          "end_line": 67
+        },
+        {
+          "path": "frontend/src/modules/platform/components/SettingsParameterTab.vue",
+          "start_line": 141,
+          "end_line": 164
+        },
+        {
+          "path": "frontend/src/modules/platform/api/settings.ts",
+          "start_line": 226,
+          "end_line": 236
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/SettingsParameterTab.vue",
+          "start_line": 337,
+          "end_line": 367
+        },
+        {
+          "path": "frontend/src/modules/platform/components/SettingsParameterTab.vue",
+          "start_line": 337,
+          "end_line": 367
+        },
+        {
+          "path": "frontend/src/shared/ui/FormDialog.vue",
+          "start_line": 34,
+          "end_line": 39
+        }
+      ],
+      "behavior": "Feature dialog model-update close event: On false set selectedFlag=null; shared FormDialog blocks normal close while flagSaving. This event is not the confirm event.\nFeature dialog confirm event: Guard selected flag and trimmed8-character reason,send PUT to encoded exact flag key with inverse captured enabled,then announce/reload only on success.\n",
+      "bindings_reviewed": [
+        {
+          "binding": "event:update:model-value",
+          "unit_local_id": "PLATPOLICY-0053"
+        },
+        {
+          "binding": "event:confirm",
+          "unit_local_id": "PLATPOLICY-0054"
+        }
+      ],
+      "reviewed_by": "frontend-inventory",
+      "caller_chain_status": "COMPLETE_FOR_THIS_CONTROL"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/components/SettingsParameterTab.vue",
+      "line": 347,
+      "column": 7,
+      "tag": "BusinessForm",
+      "unit_local_ids": [
+        "PLATPOLICY-0055"
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/SettingsParameterTab.vue",
+          "start_line": 141,
+          "end_line": 164
+        },
+        {
+          "path": "frontend/src/shared/ui/BusinessForm.vue",
+          "start_line": 57,
+          "end_line": 67
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/SettingsParameterTab.vue",
+          "start_line": 347,
+          "end_line": 362
+        },
+        {
+          "path": "frontend/src/modules/platform/api/settings.ts",
+          "start_line": 226,
+          "end_line": 236
+        }
+      ],
+      "behavior": "Feature reason form-submit event: This independently declared submit delegates confirmFlag; native textarea Enter and actual submit reachability must be recorded rather than assumed.\n",
+      "bindings_reviewed": [
+        {
+          "binding": "event:submit",
+          "unit_local_id": "PLATPOLICY-0055"
+        }
+      ],
+      "reviewed_by": "frontend-inventory",
+      "caller_chain_status": "COMPLETE_FOR_THIS_CONTROL"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/components/SettingsParameterTab.vue",
+      "line": 365,
+      "column": 9,
+      "tag": "el-button",
+      "unit_local_ids": [
+        "PLATPOLICY-0056"
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/shared/ui/FormDialog.vue",
+          "start_line": 52,
+          "end_line": 67
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/SettingsParameterTab.vue",
+          "start_line": 337,
+          "end_line": 367
+        }
+      ],
+      "behavior": "Feature footer cancel click: Use shared cancel slot without PUT; confirmLoading prevents normal close while a feature update is pending.\n",
+      "bindings_reviewed": [
+        {
+          "binding": "event:click",
+          "unit_local_id": "PLATPOLICY-0056"
+        }
+      ],
+      "reviewed_by": "frontend-inventory",
+      "caller_chain_status": "COMPLETE_FOR_THIS_CONTROL"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/components/SettingsParameterTab.vue",
+      "line": 366,
+      "column": 9,
+      "tag": "el-button",
+      "unit_local_ids": [
+        "PLATPOLICY-0057"
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/SettingsParameterTab.vue",
+          "start_line": 141,
+          "end_line": 164
+        },
+        {
+          "path": "frontend/src/modules/platform/api/settings.ts",
+          "start_line": 226,
+          "end_line": 236
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/SettingsParameterTab.vue",
+          "start_line": 365,
+          "end_line": 367
+        }
+      ],
+      "behavior": "Feature footer confirm click: Independent native click calls confirmFlag; native loading affects reachability,while handler itself has no flagSaving guard.\n",
+      "bindings_reviewed": [
+        {
+          "binding": "event:click",
+          "unit_local_id": "PLATPOLICY-0057"
+        }
+      ],
+      "reviewed_by": "frontend-inventory",
+      "caller_chain_status": "COMPLETE_FOR_THIS_CONTROL"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/components/SettingsParameterTab.vue",
+      "line": 370,
+      "column": 5,
+      "tag": "FormDialog",
+      "unit_local_ids": [
+        "PLATPOLICY-0058",
+        "PLATPOLICY-0059"
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/SettingsParameterTab.vue",
+          "start_line": 377,
+          "end_line": 377
+        },
+        {
+          "path": "frontend/src/shared/ui/FormDialog.vue",
+          "start_line": 52,
+          "end_line": 67
+        },
+        {
+          "path": "frontend/src/modules/platform/components/SettingsParameterTab.vue",
+          "start_line": 181,
+          "end_line": 221
+        },
+        {
+          "path": "frontend/src/modules/platform/api/settings.ts",
+          "start_line": 272,
+          "end_line": 281
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/SettingsParameterTab.vue",
+          "start_line": 370,
+          "end_line": 421
+        },
+        {
+          "path": "frontend/src/modules/platform/components/SettingsParameterTab.vue",
+          "start_line": 370,
+          "end_line": 421
+        },
+        {
+          "path": "frontend/src/shared/ui/FormDialog.vue",
+          "start_line": 34,
+          "end_line": 39
+        }
+      ],
+      "behavior": "Parameter dialog model-update close event: On false clear editing; shared confirmLoading prevents normal close while parameterSaving. Do not substitute this event for save.\nParameter dialog confirm event: Serialize exact editing key/scope with branch-typed value and sensitive flag plus new parameter idempotency key; close/reload only after owner success.\n",
+      "bindings_reviewed": [
+        {
+          "binding": "event:update:model-value",
+          "unit_local_id": "PLATPOLICY-0058"
+        },
+        {
+          "binding": "event:confirm",
+          "unit_local_id": "PLATPOLICY-0059"
+        }
+      ],
+      "reviewed_by": "frontend-inventory",
+      "caller_chain_status": "COMPLETE_FOR_THIS_CONTROL"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/components/SettingsParameterTab.vue",
+      "line": 380,
+      "column": 7,
+      "tag": "BusinessForm",
+      "unit_local_ids": [
+        "PLATPOLICY-0060"
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/SettingsParameterTab.vue",
+          "start_line": 181,
+          "end_line": 221
+        },
+        {
+          "path": "frontend/src/shared/ui/BusinessForm.vue",
+          "start_line": 57,
+          "end_line": 67
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/SettingsParameterTab.vue",
+          "start_line": 380,
+          "end_line": 413
+        }
+      ],
+      "behavior": "Parameter value form-submit event: Independent submit delegates saveParameter; actual native-input submission with this field count is a runtime reachability question,not proof of duplicate POST.\n",
+      "bindings_reviewed": [
+        {
+          "binding": "event:submit",
+          "unit_local_id": "PLATPOLICY-0060"
+        }
+      ],
+      "reviewed_by": "frontend-inventory",
+      "caller_chain_status": "COMPLETE_FOR_THIS_CONTROL"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/components/SettingsParameterTab.vue",
+      "line": 384,
+      "column": 11,
+      "tag": "el-switch",
+      "unit_local_ids": [
+        "PLATPOLICY-0061"
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/SettingsParameterTab.vue",
+          "start_line": 65,
+          "end_line": 71
+        },
+        {
+          "path": "frontend/src/modules/platform/components/SettingsParameterTab.vue",
+          "start_line": 166,
+          "end_line": 193
+        },
+        {
+          "path": "frontend/src/modules/platform/components/SettingsParameterTab.vue",
+          "start_line": 389,
+          "end_line": 389
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/SettingsParameterTab.vue",
+          "start_line": 384,
+          "end_line": 391
+        }
+      ],
+      "behavior": "Parameter boolean-value change event: Native switch event assigns draft literal true/false strings; save converts draft===true-string into a JSON boolean. Only the boolean branch is editable here.\n",
+      "bindings_reviewed": [
+        {
+          "binding": "event:change",
+          "unit_local_id": "PLATPOLICY-0061"
+        }
+      ],
+      "reviewed_by": "frontend-inventory",
+      "caller_chain_status": "COMPLETE_FOR_THIS_CONTROL"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/components/SettingsParameterTab.vue",
+      "line": 404,
+      "column": 9,
+      "tag": "el-checkbox",
+      "unit_local_ids": [
+        "PLATPOLICY-0062"
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/SettingsParameterTab.vue",
+          "start_line": 34,
+          "end_line": 41
+        },
+        {
+          "path": "frontend/src/modules/platform/components/SettingsParameterTab.vue",
+          "start_line": 166,
+          "end_line": 179
+        },
+        {
+          "path": "frontend/src/modules/platform/components/SettingsParameterTab.vue",
+          "start_line": 208,
+          "end_line": 209
+        },
+        {
+          "path": "frontend/src/modules/platform/components/SettingsParameterTab.vue",
+          "start_line": 408,
+          "end_line": 408
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/SettingsParameterTab.vue",
+          "start_line": 404,
+          "end_line": 413
+        },
+        {
+          "path": "frontend/src/modules/platform/api/settings.ts",
+          "start_line": 265,
+          "end_line": 281
+        }
+      ],
+      "behavior": "Parameter sensitive-marker change event: Set draft.sensitive=Boolean(native event) independently of value; flag does not confer authority or reveal a masked old value.\n",
+      "bindings_reviewed": [
+        {
+          "binding": "event:change",
+          "unit_local_id": "PLATPOLICY-0062"
+        }
+      ],
+      "reviewed_by": "frontend-inventory",
+      "caller_chain_status": "COMPLETE_FOR_THIS_CONTROL"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/components/SettingsParameterTab.vue",
+      "line": 415,
+      "column": 9,
+      "tag": "el-button",
+      "unit_local_ids": [
+        "PLATPOLICY-0063"
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/shared/ui/FormDialog.vue",
+          "start_line": 52,
+          "end_line": 67
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/SettingsParameterTab.vue",
+          "start_line": 370,
+          "end_line": 421
+        }
+      ],
+      "behavior": "Parameter footer cancel click: Shared cancel closes only when allowed and performs no parameter write; preserve sensitive values out of evidence.\n",
+      "bindings_reviewed": [
+        {
+          "binding": "event:click",
+          "unit_local_id": "PLATPOLICY-0063"
+        }
+      ],
+      "reviewed_by": "frontend-inventory",
+      "caller_chain_status": "COMPLETE_FOR_THIS_CONTROL"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/components/SettingsParameterTab.vue",
+      "line": 416,
+      "column": 9,
+      "tag": "el-button",
+      "unit_local_ids": [
+        "PLATPOLICY-0064"
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/SettingsParameterTab.vue",
+          "start_line": 181,
+          "end_line": 221
+        },
+        {
+          "path": "frontend/src/modules/platform/api/settings.ts",
+          "start_line": 272,
+          "end_line": 281
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/SettingsParameterTab.vue",
+          "start_line": 414,
+          "end_line": 419
+        }
+      ],
+      "behavior": "Parameter footer save click: Independent native click calls saveParameter with exact selected key/scope and current draft; loading/native disabled behavior does not add a handler guard.\n",
+      "bindings_reviewed": [
+        {
+          "binding": "event:click",
+          "unit_local_id": "PLATPOLICY-0064"
+        }
+      ],
+      "reviewed_by": "frontend-inventory",
+      "caller_chain_status": "COMPLETE_FOR_THIS_CONTROL"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/components/StatutoryParametersPanel.vue",
+      "line": 514,
+      "column": 5,
+      "tag": "FormDrawer",
+      "unit_local_ids": [
+        "PLATPOLICY-0086",
+        "PLATPOLICY-0105"
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/StatutoryParametersPanel.vue",
+          "start_line": 73,
+          "end_line": 91
+        },
+        {
+          "path": "frontend/src/modules/platform/components/StatutoryParametersPanel.vue",
+          "start_line": 191,
+          "end_line": 215
+        },
+        {
+          "path": "frontend/src/shared/ui/FormDrawer.vue",
+          "start_line": 9,
+          "end_line": 70
+        },
+        {
+          "path": "frontend/src/modules/platform/components/StatutoryParametersPanel.vue",
+          "start_line": 270,
+          "end_line": 394
+        },
+        {
+          "path": "frontend/src/modules/platform/api/settings.ts",
+          "start_line": 722,
+          "end_line": 764
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/StatutoryParametersPanel.vue",
+          "start_line": 514,
+          "end_line": 663
+        },
+        {
+          "path": "frontend/src/modules/platform/pages/BenefitsPage.vue",
+          "start_line": 874,
+          "end_line": 874
+        },
+        {
+          "path": "frontend/src/modules/platform/components/StatutoryParametersPanel.vue",
+          "start_line": 514,
+          "end_line": 522
+        },
+        {
+          "path": "frontend/src/shared/ui/FormDrawer.vue",
+          "start_line": 34,
+          "end_line": 39
+        }
+      ],
+      "behavior": "Statutory append-version drawer visibility field: openEditor resets an independent new-version draft and opens; shared confirmLoading guards close while saving. Caller does not bind dirty,so discard behavior must be observed explicitly.\nStatutory drawer confirm event: submit guards payroll.parameters.manage,validates exact set/version/business dates/evidence and its branch,then persist performs an append-only owner command with new idempotency key.\n",
+      "bindings_reviewed": [
+        {
+          "binding": "model:editorOpen",
+          "unit_local_id": "PLATPOLICY-0086"
+        },
+        {
+          "binding": "event:confirm",
+          "unit_local_id": "PLATPOLICY-0105"
+        }
+      ],
+      "reviewed_by": "frontend-inventory",
+      "caller_chain_status": "COMPLETE_FOR_THIS_CONTROL"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/components/StatutoryParametersPanel.vue",
+      "line": 528,
+      "column": 11,
+      "tag": "el-select",
+      "unit_local_ids": [
+        "PLATPOLICY-0087"
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/StatutoryParametersPanel.vue",
+          "start_line": 33,
+          "end_line": 45
+        },
+        {
+          "path": "frontend/src/modules/platform/components/StatutoryParametersPanel.vue",
+          "start_line": 63,
+          "end_line": 66
+        },
+        {
+          "path": "frontend/src/modules/platform/components/StatutoryParametersPanel.vue",
+          "start_line": 78,
+          "end_line": 91
+        },
+        {
+          "path": "frontend/src/modules/platform/components/StatutoryParametersPanel.vue",
+          "start_line": 132,
+          "end_line": 135
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/StatutoryParametersPanel.vue",
+          "start_line": 527,
+          "end_line": 531
+        },
+        {
+          "path": "frontend/src/modules/platform/components/StatutoryParametersPanel.vue",
+          "start_line": 298,
+          "end_line": 365
+        },
+        {
+          "path": "frontend/src/modules/platform/api/settings.ts",
+          "start_line": 698,
+          "end_line": 750
+        }
+      ],
+      "behavior": "Statutory compiled parameter-set field: Select only TAX/SOCIAL_INSURANCE/HOUSING_FUND/ROUNDING; selection determines the owner payload branch and does not edit historical rows.\n",
+      "bindings_reviewed": [
+        {
+          "binding": "model:form.parameterSet",
+          "unit_local_id": "PLATPOLICY-0087"
+        }
+      ],
+      "reviewed_by": "frontend-inventory",
+      "caller_chain_status": "COMPLETE_FOR_THIS_CONTROL"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/components/StatutoryParametersPanel.vue",
+      "line": 534,
+      "column": 11,
+      "tag": "el-input",
+      "unit_local_ids": [
+        "PLATPOLICY-0088"
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/StatutoryParametersPanel.vue",
+          "start_line": 78,
+          "end_line": 91
+        },
+        {
+          "path": "frontend/src/modules/platform/components/StatutoryParametersPanel.vue",
+          "start_line": 279,
+          "end_line": 284
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/StatutoryParametersPanel.vue",
+          "start_line": 533,
+          "end_line": 535
+        },
+        {
+          "path": "frontend/src/modules/platform/components/StatutoryParametersPanel.vue",
+          "start_line": 298,
+          "end_line": 305
+        },
+        {
+          "path": "frontend/src/modules/platform/api/settings.ts",
+          "start_line": 722,
+          "end_line": 733
+        }
+      ],
+      "behavior": "Statutory new-version identifier field: Trim then require2..64 ASCII letters/digits/dot/underscore/hyphen with alphanumeric first character; append a new version,never mutate old identity.\n",
+      "bindings_reviewed": [
+        {
+          "binding": "model:form.version",
+          "unit_local_id": "PLATPOLICY-0088"
+        }
+      ],
+      "reviewed_by": "frontend-inventory",
+      "caller_chain_status": "COMPLETE_FOR_THIS_CONTROL"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/components/StatutoryParametersPanel.vue",
+      "line": 539,
+      "column": 13,
+      "tag": "BusinessDatePicker",
+      "unit_local_ids": [
+        "PLATPOLICY-0089"
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/StatutoryParametersPanel.vue",
+          "start_line": 78,
+          "end_line": 91
+        },
+        {
+          "path": "frontend/src/modules/platform/components/StatutoryParametersPanel.vue",
+          "start_line": 191,
+          "end_line": 198
+        },
+        {
+          "path": "frontend/src/modules/platform/components/StatutoryParametersPanel.vue",
+          "start_line": 285,
+          "end_line": 292
+        },
+        {
+          "path": "frontend/src/shared/ui/BusinessDatePicker.vue",
+          "start_line": 23,
+          "end_line": 47
+        },
+        {
+          "path": "frontend/src/utils/format.ts",
+          "start_line": 196,
+          "end_line": 206
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/StatutoryParametersPanel.vue",
+          "start_line": 537,
+          "end_line": 551
+        },
+        {
+          "path": "frontend/src/modules/platform/components/StatutoryParametersPanel.vue",
+          "start_line": 298,
+          "end_line": 305
+        }
+      ],
+      "behavior": "Statutory explicit effective-from business-date field: Default todayBusinessDate is called without a timezone and therefore uses Asia/Shanghai and new Date,not an established shared company clock. Maintain a YYYY-MM-DD business date; compare the canonical company date independently.\n",
+      "bindings_reviewed": [
+        {
+          "binding": "model:form.effectiveFrom",
+          "unit_local_id": "PLATPOLICY-0089"
+        }
+      ],
+      "reviewed_by": "frontend-inventory",
+      "caller_chain_status": "COMPLETE_FOR_THIS_CONTROL"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/components/StatutoryParametersPanel.vue",
+      "line": 546,
+      "column": 13,
+      "tag": "BusinessDatePicker",
+      "unit_local_ids": [
+        "PLATPOLICY-0090"
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/StatutoryParametersPanel.vue",
+          "start_line": 78,
+          "end_line": 91
+        },
+        {
+          "path": "frontend/src/modules/platform/components/StatutoryParametersPanel.vue",
+          "start_line": 285,
+          "end_line": 305
+        },
+        {
+          "path": "frontend/src/shared/ui/BusinessDatePicker.vue",
+          "start_line": 23,
+          "end_line": 47
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/StatutoryParametersPanel.vue",
+          "start_line": 537,
+          "end_line": 551
+        },
+        {
+          "path": "frontend/src/modules/platform/api/settings.ts",
+          "start_line": 722,
+          "end_line": 733
+        }
+      ],
+      "behavior": "Statutory optional effective-to business-date field: Empty becomes null for long-term validity; nonempty date must not lexically precede normalized effectiveFrom. Backend date and overlap validation remains authoritative.\n",
+      "bindings_reviewed": [
+        {
+          "binding": "model:form.effectiveTo",
+          "unit_local_id": "PLATPOLICY-0090"
+        }
+      ],
+      "reviewed_by": "frontend-inventory",
+      "caller_chain_status": "COMPLETE_FOR_THIS_CONTROL"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/components/StatutoryParametersPanel.vue",
+      "line": 555,
+      "column": 11,
+      "tag": "el-input",
+      "unit_local_ids": [
+        "PLATPOLICY-0091"
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/StatutoryParametersPanel.vue",
+          "start_line": 78,
+          "end_line": 91
+        },
+        {
+          "path": "frontend/src/modules/platform/components/StatutoryParametersPanel.vue",
+          "start_line": 279,
+          "end_line": 305
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/StatutoryParametersPanel.vue",
+          "start_line": 554,
+          "end_line": 561
+        },
+        {
+          "path": "frontend/src/modules/platform/api/settings.ts",
+          "start_line": 722,
+          "end_line": 733
+        }
+      ],
+      "behavior": "Statutory append-version evidence-reference field: Trim and require a nonempty approval/internal-decision evidence reference; native length is255. It is not a user/employee foreign-key field.\n",
+      "bindings_reviewed": [
+        {
+          "binding": "model:form.evidenceRef",
+          "unit_local_id": "PLATPOLICY-0091"
+        }
+      ],
+      "reviewed_by": "frontend-inventory",
+      "caller_chain_status": "COMPLETE_FOR_THIS_CONTROL"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/components/StatutoryParametersPanel.vue",
+      "line": 563,
+      "column": 9,
+      "tag": "el-checkbox",
+      "unit_local_ids": [
+        "PLATPOLICY-0092"
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/StatutoryParametersPanel.vue",
+          "start_line": 78,
+          "end_line": 91
+        },
+        {
+          "path": "frontend/src/modules/platform/components/StatutoryParametersPanel.vue",
+          "start_line": 298,
+          "end_line": 305
+        },
+        {
+          "path": "frontend/src/modules/platform/components/StatutoryParametersPanel.vue",
+          "start_line": 377,
+          "end_line": 394
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/StatutoryParametersPanel.vue",
+          "start_line": 563,
+          "end_line": 563
+        },
+        {
+          "path": "frontend/src/modules/platform/api/settings.ts",
+          "start_line": 722,
+          "end_line": 763
+        }
+      ],
+      "behavior": "Statutory explicit demo-data marker field: Store native boolean demo marker independently of the rate set; send is_demo and render returned demo result honestly.\n",
+      "bindings_reviewed": [
+        {
+          "binding": "model:form.isDemo",
+          "unit_local_id": "PLATPOLICY-0092"
+        }
+      ],
+      "reviewed_by": "frontend-inventory",
+      "caller_chain_status": "COMPLETE_FOR_THIS_CONTROL"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/components/StatutoryParametersPanel.vue",
+      "line": 568,
+      "column": 15,
+      "tag": "el-input",
+      "unit_local_ids": [
+        "PLATPOLICY-0093"
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/StatutoryParametersPanel.vue",
+          "start_line": 307,
+          "end_line": 332
+        },
+        {
+          "path": "frontend/src/modules/platform/components/StatutoryParametersPanel.vue",
+          "start_line": 262,
+          "end_line": 268
+        },
+        {
+          "path": "frontend/src/utils/format.ts",
+          "start_line": 57,
+          "end_line": 70
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/StatutoryParametersPanel.vue",
+          "start_line": 567,
+          "end_line": 572
+        },
+        {
+          "path": "frontend/src/modules/platform/api/settings.ts",
+          "start_line": 745,
+          "end_line": 750
+        }
+      ],
+      "behavior": "Statutory insurance minimum-base yuan field: Parse with BigInt-safe parseYuanToCents into integer minor units; require nonnegative and minimum<=maximum before dispatch.\n",
+      "bindings_reviewed": [
+        {
+          "binding": "model:form.minBaseYuan",
+          "unit_local_id": "PLATPOLICY-0093"
+        }
+      ],
+      "reviewed_by": "frontend-inventory",
+      "caller_chain_status": "COMPLETE_FOR_THIS_CONTROL"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/components/StatutoryParametersPanel.vue",
+      "line": 571,
+      "column": 15,
+      "tag": "el-input",
+      "unit_local_ids": [
+        "PLATPOLICY-0094"
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/StatutoryParametersPanel.vue",
+          "start_line": 307,
+          "end_line": 332
+        },
+        {
+          "path": "frontend/src/modules/platform/components/StatutoryParametersPanel.vue",
+          "start_line": 262,
+          "end_line": 268
+        },
+        {
+          "path": "frontend/src/utils/format.ts",
+          "start_line": 57,
+          "end_line": 70
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/StatutoryParametersPanel.vue",
+          "start_line": 567,
+          "end_line": 572
+        },
+        {
+          "path": "frontend/src/modules/platform/api/settings.ts",
+          "start_line": 745,
+          "end_line": 750
+        }
+      ],
+      "behavior": "Statutory insurance maximum-base yuan field: Parse independent maximum to integer cents; nonnegative and max>=minimum,without binary floating monetary arithmetic.\n",
+      "bindings_reviewed": [
+        {
+          "binding": "model:form.maxBaseYuan",
+          "unit_local_id": "PLATPOLICY-0094"
+        }
+      ],
+      "reviewed_by": "frontend-inventory",
+      "caller_chain_status": "COMPLETE_FOR_THIS_CONTROL"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/components/StatutoryParametersPanel.vue",
+      "line": 576,
+      "column": 15,
+      "tag": "el-input",
+      "unit_local_ids": [
+        "PLATPOLICY-0095"
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/StatutoryParametersPanel.vue",
+          "start_line": 367,
+          "end_line": 375
+        },
+        {
+          "path": "frontend/src/modules/platform/components/StatutoryParametersPanel.vue",
+          "start_line": 307,
+          "end_line": 332
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/StatutoryParametersPanel.vue",
+          "start_line": 575,
+          "end_line": 581
+        },
+        {
+          "path": "frontend/src/modules/platform/api/settings.ts",
+          "start_line": 745,
+          "end_line": 750
+        }
+      ],
+      "behavior": "Statutory employee percentage-string field: Input accepts0..100 with up to6 decimals and returns the entered percentage padded to6 decimal places; API forwards EMPLOYEE_RATE unchanged. Canonical statutory percent-versus-fraction units must be verified with the owner.\n",
+      "bindings_reviewed": [
+        {
+          "binding": "model:form.employeePercent",
+          "unit_local_id": "PLATPOLICY-0095"
+        }
+      ],
+      "reviewed_by": "frontend-inventory",
+      "caller_chain_status": "COMPLETE_FOR_THIS_CONTROL"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/components/StatutoryParametersPanel.vue",
+      "line": 579,
+      "column": 15,
+      "tag": "el-input",
+      "unit_local_ids": [
+        "PLATPOLICY-0096"
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/StatutoryParametersPanel.vue",
+          "start_line": 367,
+          "end_line": 375
+        },
+        {
+          "path": "frontend/src/modules/platform/components/StatutoryParametersPanel.vue",
+          "start_line": 307,
+          "end_line": 332
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/StatutoryParametersPanel.vue",
+          "start_line": 575,
+          "end_line": 581
+        },
+        {
+          "path": "frontend/src/modules/platform/api/settings.ts",
+          "start_line": 745,
+          "end_line": 750
+        }
+      ],
+      "behavior": "Statutory employer percentage-string field: This independently editable company percentage follows the same6-place decimal-string validation and separate EMPLOYER_RATE payload; no employee-rate substitution.\n",
+      "bindings_reviewed": [
+        {
+          "binding": "model:form.employerPercent",
+          "unit_local_id": "PLATPOLICY-0096"
+        }
+      ],
+      "reviewed_by": "frontend-inventory",
+      "caller_chain_status": "COMPLETE_FOR_THIS_CONTROL"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/components/StatutoryParametersPanel.vue",
+      "line": 586,
+      "column": 13,
+      "tag": "el-select",
+      "unit_local_ids": [
+        "PLATPOLICY-0097"
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/StatutoryParametersPanel.vue",
+          "start_line": 56,
+          "end_line": 61
+        },
+        {
+          "path": "frontend/src/modules/platform/components/StatutoryParametersPanel.vue",
+          "start_line": 336,
+          "end_line": 343
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/StatutoryParametersPanel.vue",
+          "start_line": 584,
+          "end_line": 590
+        },
+        {
+          "path": "frontend/src/modules/platform/api/settings.ts",
+          "start_line": 743,
+          "end_line": 744
+        }
+      ],
+      "behavior": "Statutory compiled rounding-mode field: Select HALF_UP/HALF_EVEN/DOWN/UP only; submit requires an own property of MODE_LABELS and sends MODE as an enum,not a new algorithm.\n",
+      "bindings_reviewed": [
+        {
+          "binding": "model:form.mode",
+          "unit_local_id": "PLATPOLICY-0097"
+        }
+      ],
+      "reviewed_by": "frontend-inventory",
+      "caller_chain_status": "COMPLETE_FOR_THIS_CONTROL"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/components/StatutoryParametersPanel.vue",
+      "line": 594,
+      "column": 13,
+      "tag": "el-input",
+      "unit_local_ids": [
+        "PLATPOLICY-0098"
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/StatutoryParametersPanel.vue",
+          "start_line": 345,
+          "end_line": 365
+        },
+        {
+          "path": "frontend/src/modules/platform/components/StatutoryParametersPanel.vue",
+          "start_line": 262,
+          "end_line": 268
+        },
+        {
+          "path": "frontend/src/utils/format.ts",
+          "start_line": 57,
+          "end_line": 70
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/StatutoryParametersPanel.vue",
+          "start_line": 592,
+          "end_line": 595
+        },
+        {
+          "path": "frontend/src/modules/platform/api/settings.ts",
+          "start_line": 735,
+          "end_line": 742
+        }
+      ],
+      "behavior": "Statutory TAX threshold yuan field: Parse integer minor units through BigInt helper and require nonnegative; TAX requires at least one bracket and sends THRESHOLD_CENTS.\n",
+      "bindings_reviewed": [
+        {
+          "binding": "model:form.thresholdYuan",
+          "unit_local_id": "PLATPOLICY-0098"
+        }
+      ],
+      "reviewed_by": "frontend-inventory",
+      "caller_chain_status": "COMPLETE_FOR_THIS_CONTROL"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/components/StatutoryParametersPanel.vue",
+      "line": 627,
+      "column": 17,
+      "tag": "el-input",
+      "unit_local_ids": [
+        "PLATPOLICY-0099"
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/StatutoryParametersPanel.vue",
+          "start_line": 93,
+          "end_line": 100
+        },
+        {
+          "path": "frontend/src/modules/platform/components/StatutoryParametersPanel.vue",
+          "start_line": 217,
+          "end_line": 256
+        },
+        {
+          "path": "frontend/src/utils/format.ts",
+          "start_line": 57,
+          "end_line": 70
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/StatutoryParametersPanel.vue",
+          "start_line": 625,
+          "end_line": 632
+        },
+        {
+          "path": "frontend/src/modules/platform/components/StatutoryParametersPanel.vue",
+          "start_line": 641,
+          "end_line": 641
+        },
+        {
+          "path": "frontend/src/modules/platform/api/settings.ts",
+          "start_line": 735,
+          "end_line": 742
+        }
+      ],
+      "behavior": "Statutory TAX bracket lower-bound yuan field: Parse integer cents and sort added brackets by lower bound; this handler checks parse success but does not explicitly reject negative lower bounds or inter-bracket overlaps.\n",
+      "bindings_reviewed": [
+        {
+          "binding": "model:bracketDraft.lowerBoundYuan",
+          "unit_local_id": "PLATPOLICY-0099"
+        }
+      ],
+      "reviewed_by": "frontend-inventory",
+      "caller_chain_status": "COMPLETE_FOR_THIS_CONTROL"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/components/StatutoryParametersPanel.vue",
+      "line": 630,
+      "column": 17,
+      "tag": "el-input",
+      "unit_local_ids": [
+        "PLATPOLICY-0100"
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/StatutoryParametersPanel.vue",
+          "start_line": 217,
+          "end_line": 256
+        },
+        {
+          "path": "frontend/src/modules/platform/components/StatutoryParametersPanel.vue",
+          "start_line": 355,
+          "end_line": 365
+        },
+        {
+          "path": "frontend/src/utils/format.ts",
+          "start_line": 57,
+          "end_line": 70
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/StatutoryParametersPanel.vue",
+          "start_line": 625,
+          "end_line": 632
+        },
+        {
+          "path": "frontend/src/modules/platform/components/StatutoryParametersPanel.vue",
+          "start_line": 641,
+          "end_line": 641
+        },
+        {
+          "path": "frontend/src/modules/platform/api/settings.ts",
+          "start_line": 735,
+          "end_line": 742
+        }
+      ],
+      "behavior": "Statutory TAX optional bracket upper-bound yuan field: Blank means no upper bound; nonblank must parse integer cents and exceed lower. Only final submitted bracket may be unbounded.\n",
+      "bindings_reviewed": [
+        {
+          "binding": "model:bracketDraft.upperBoundYuan",
+          "unit_local_id": "PLATPOLICY-0100"
+        }
+      ],
+      "reviewed_by": "frontend-inventory",
+      "caller_chain_status": "COMPLETE_FOR_THIS_CONTROL"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/components/StatutoryParametersPanel.vue",
+      "line": 635,
+      "column": 17,
+      "tag": "el-input",
+      "unit_local_ids": [
+        "PLATPOLICY-0101"
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/StatutoryParametersPanel.vue",
+          "start_line": 174,
+          "end_line": 189
+        },
+        {
+          "path": "frontend/src/modules/platform/components/StatutoryParametersPanel.vue",
+          "start_line": 217,
+          "end_line": 256
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/StatutoryParametersPanel.vue",
+          "start_line": 633,
+          "end_line": 639
+        },
+        {
+          "path": "frontend/src/modules/platform/components/StatutoryParametersPanel.vue",
+          "start_line": 641,
+          "end_line": 641
+        },
+        {
+          "path": "frontend/src/modules/platform/api/settings.ts",
+          "start_line": 735,
+          "end_line": 742
+        }
+      ],
+      "behavior": "Statutory TAX bracket percentage-to-basis-point field: Accept0..100 with at most2 fractional places; compute integer bps=whole*100+fraction without floating arithmetic.\n",
+      "bindings_reviewed": [
+        {
+          "binding": "model:bracketDraft.ratePercent",
+          "unit_local_id": "PLATPOLICY-0101"
+        }
+      ],
+      "reviewed_by": "frontend-inventory",
+      "caller_chain_status": "COMPLETE_FOR_THIS_CONTROL"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/components/StatutoryParametersPanel.vue",
+      "line": 638,
+      "column": 17,
+      "tag": "el-input",
+      "unit_local_ids": [
+        "PLATPOLICY-0102"
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/StatutoryParametersPanel.vue",
+          "start_line": 93,
+          "end_line": 100
+        },
+        {
+          "path": "frontend/src/modules/platform/components/StatutoryParametersPanel.vue",
+          "start_line": 217,
+          "end_line": 256
+        },
+        {
+          "path": "frontend/src/utils/format.ts",
+          "start_line": 57,
+          "end_line": 70
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/StatutoryParametersPanel.vue",
+          "start_line": 633,
+          "end_line": 639
+        },
+        {
+          "path": "frontend/src/modules/platform/components/StatutoryParametersPanel.vue",
+          "start_line": 641,
+          "end_line": 641
+        },
+        {
+          "path": "frontend/src/modules/platform/api/settings.ts",
+          "start_line": 735,
+          "end_line": 742
+        }
+      ],
+      "behavior": "Statutory TAX quick-deduction yuan field: Blank defaults to integer0; otherwise parse safe integer cents and require nonnegative.\n",
+      "bindings_reviewed": [
+        {
+          "binding": "model:bracketDraft.quickDeductionYuan",
+          "unit_local_id": "PLATPOLICY-0102"
+        }
+      ],
+      "reviewed_by": "frontend-inventory",
+      "caller_chain_status": "COMPLETE_FOR_THIS_CONTROL"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/components/StatutoryParametersPanel.vue",
+      "line": 438,
+      "column": 11,
+      "tag": "el-button",
+      "unit_local_ids": [
+        "PLATPOLICY-0103"
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/StatutoryParametersPanel.vue",
+          "start_line": 29,
+          "end_line": 31
+        },
+        {
+          "path": "frontend/src/modules/platform/components/StatutoryParametersPanel.vue",
+          "start_line": 191,
+          "end_line": 215
+        },
+        {
+          "path": "frontend/src/utils/format.ts",
+          "start_line": 196,
+          "end_line": 206
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/StatutoryParametersPanel.vue",
+          "start_line": 435,
+          "end_line": 441
+        },
+        {
+          "path": "frontend/src/modules/platform/components/StatutoryParametersPanel.vue",
+          "start_line": 514,
+          "end_line": 663
+        },
+        {
+          "path": "frontend/src/modules/platform/pages/BenefitsPage.vue",
+          "start_line": 874,
+          "end_line": 874
+        }
+      ],
+      "behavior": "Open new statutory append-version editor click: ActionGate plus canManage controls the entry; openEditor resets a new draft with todayBusinessDate default Asia/Shanghai and never edits a historical parameter.\n",
+      "bindings_reviewed": [
+        {
+          "binding": "event:click",
+          "unit_local_id": "PLATPOLICY-0103"
+        }
+      ],
+      "reviewed_by": "frontend-inventory",
+      "caller_chain_status": "COMPLETE_FOR_THIS_CONTROL"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/components/StatutoryParametersPanel.vue",
+      "line": 475,
+      "column": 11,
+      "tag": "el-button",
+      "unit_local_ids": [
+        "PLATPOLICY-0104"
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/StatutoryParametersPanel.vue",
+          "start_line": 396,
+          "end_line": 422
+        },
+        {
+          "path": "frontend/src/modules/platform/api/settings.ts",
+          "start_line": 689,
+          "end_line": 696
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/StatutoryParametersPanel.vue",
+          "start_line": 470,
+          "end_line": 477
+        }
+      ],
+      "behavior": "Statutory read-error retry click: retry calls listStatutoryParameters first page; show independent read403/error/empty/table states without a create command.\n",
+      "bindings_reviewed": [
+        {
+          "binding": "event:click",
+          "unit_local_id": "PLATPOLICY-0104"
+        }
+      ],
+      "reviewed_by": "frontend-inventory",
+      "caller_chain_status": "COMPLETE_FOR_THIS_CONTROL"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/components/StatutoryParametersPanel.vue",
+      "line": 522,
+      "column": 7,
+      "tag": "BusinessForm",
+      "unit_local_ids": [
+        "PLATPOLICY-0106"
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/StatutoryParametersPanel.vue",
+          "start_line": 270,
+          "end_line": 394
+        },
+        {
+          "path": "frontend/src/shared/ui/BusinessForm.vue",
+          "start_line": 57,
+          "end_line": 67
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/StatutoryParametersPanel.vue",
+          "start_line": 522,
+          "end_line": 646
+        }
+      ],
+      "behavior": "Statutory native form-submit event: This distinct submit delegates the same guarded validation. Native Enter behavior is not assumed to trigger it; body has no saving/loading prop and late edits during a pending request must be checked.\n",
+      "bindings_reviewed": [
+        {
+          "binding": "event:submit",
+          "unit_local_id": "PLATPOLICY-0106"
+        }
+      ],
+      "reviewed_by": "frontend-inventory",
+      "caller_chain_status": "COMPLETE_FOR_THIS_CONTROL"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/components/StatutoryParametersPanel.vue",
+      "line": 613,
+      "column": 17,
+      "tag": "el-button",
+      "unit_local_ids": [
+        "PLATPOLICY-0107"
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/StatutoryParametersPanel.vue",
+          "start_line": 258,
+          "end_line": 260
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/StatutoryParametersPanel.vue",
+          "start_line": 612,
+          "end_line": 622
+        },
+        {
+          "path": "frontend/src/modules/platform/components/StatutoryParametersPanel.vue",
+          "start_line": 355,
+          "end_line": 365
+        }
+      ],
+      "behavior": "Remove one unsaved statutory TAX bracket click: Filter local brackets by current rendered index only; no parameter-history DELETE exists on this control.\n",
+      "bindings_reviewed": [
+        {
+          "binding": "event:click",
+          "unit_local_id": "PLATPOLICY-0107"
+        }
+      ],
+      "reviewed_by": "frontend-inventory",
+      "caller_chain_status": "COMPLETE_FOR_THIS_CONTROL"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/components/StatutoryParametersPanel.vue",
+      "line": 641,
+      "column": 13,
+      "tag": "el-button",
+      "unit_local_ids": [
+        "PLATPOLICY-0108"
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/StatutoryParametersPanel.vue",
+          "start_line": 217,
+          "end_line": 256
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/StatutoryParametersPanel.vue",
+          "start_line": 625,
+          "end_line": 642
+        },
+        {
+          "path": "frontend/src/modules/platform/components/StatutoryParametersPanel.vue",
+          "start_line": 355,
+          "end_line": 365
+        }
+      ],
+      "behavior": "Add one statutory TAX bracket click: Validate lower/upper/rate/quick amount,append sorted integer-cents/bps bracket and reset only bracket draft; owner global bracket contract is separate.\n",
+      "bindings_reviewed": [
+        {
+          "binding": "event:click",
+          "unit_local_id": "PLATPOLICY-0108"
+        }
+      ],
+      "reviewed_by": "frontend-inventory",
+      "caller_chain_status": "COMPLETE_FOR_THIS_CONTROL"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/components/StatutoryParametersPanel.vue",
+      "line": 650,
+      "column": 11,
+      "tag": "el-button",
+      "unit_local_ids": [
+        "PLATPOLICY-0109"
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/shared/ui/FormDrawer.vue",
+          "start_line": 55,
+          "end_line": 70
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/StatutoryParametersPanel.vue",
+          "start_line": 648,
+          "end_line": 660
+        }
+      ],
+      "behavior": "Statutory footer cancel click: Call shared cancel; native disabled=saving plus confirmLoading blocks normal pending close. Caller does not bind dirty for an otherwise editable unsaved version.\n",
+      "bindings_reviewed": [
+        {
+          "binding": "event:click",
+          "unit_local_id": "PLATPOLICY-0109"
+        }
+      ],
+      "reviewed_by": "frontend-inventory",
+      "caller_chain_status": "COMPLETE_FOR_THIS_CONTROL"
+    },
+    {
+      "source_path": "frontend/src/modules/platform/components/StatutoryParametersPanel.vue",
+      "line": 652,
+      "column": 13,
+      "tag": "el-button",
+      "unit_local_ids": [
+        "PLATPOLICY-0110"
+      ],
+      "definition_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/StatutoryParametersPanel.vue",
+          "start_line": 270,
+          "end_line": 394
+        },
+        {
+          "path": "frontend/src/modules/platform/api/settings.ts",
+          "start_line": 722,
+          "end_line": 764
+        }
+      ],
+      "caller_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/StatutoryParametersPanel.vue",
+          "start_line": 648,
+          "end_line": 660
+        }
+      ],
+      "behavior": "Statutory footer append-version submit click: Independent button click calls submit under ActionGate and loading; use exact branch command,not an update of existing history or an IAM provisioning action.\n",
+      "bindings_reviewed": [
+        {
+          "binding": "event:click",
+          "unit_local_id": "PLATPOLICY-0110"
+        }
+      ],
+      "reviewed_by": "frontend-inventory",
+      "caller_chain_status": "COMPLETE_FOR_THIS_CONTROL"
+    }
+  ]
+}

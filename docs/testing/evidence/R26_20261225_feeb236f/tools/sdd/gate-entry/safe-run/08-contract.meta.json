@@ -1,0 +1,19 @@
+{
+  "entry": 8,
+  "gate": "contract:actions-check",
+  "cwd": "D:\\code\\ai\\factoryHR",
+  "command": "node scripts/audit_action_manifest.mjs",
+  "argv": [
+    "node",
+    "scripts/audit_action_manifest.mjs"
+  ],
+  "raw": "08-contract",
+  "start_utc": "2026-12-26T04:11:10.978Z",
+  "end_utc": "2026-12-26T04:11:12.993Z",
+  "exit_code": 0,
+  "error": null,
+  "error_message": null,
+  "signal": null,
+  "stdout_bytes": 537,
+  "stderr_bytes": 0
+}

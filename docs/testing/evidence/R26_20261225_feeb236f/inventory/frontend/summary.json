@@ -1,0 +1,3729 @@
+{
+  "schema_version": 1,
+  "audit": "R26",
+  "read_only": true,
+  "source_head": "190ee518fa6a6a109241bcc2c8033b7f05e0a0c4",
+  "deployed_commit": "feeb236fe23cd2d9601058e716d24a3aef5d48b2",
+  "phase": "IN_PROGRESS_NOT_EXECUTED",
+  "denominator": {
+    "source_files": 307,
+    "source_files_by_classification": {
+      "HANDWRITTEN_RUNTIME_OR_TYPES": 295,
+      "GENERATED_MAPPING_REFERENCE": 3,
+      "MOCK_ONLY_REFERENCE": 1,
+      "SOURCE_DOCUMENTATION": 3,
+      "HANDWRITTEN_STYLE": 5
+    },
+    "reading_status": {
+      "FULL_SOURCE_READ": 304,
+      "MAPPING_ONLY_GENERATED_EXCLUDED": 3
+    },
+    "source_lines": 135364,
+    "registered_pages": 38,
+    "nested_internal_routes": 1,
+    "compiled_page_actions": 210,
+    "compiled_ui_permission_pairs": 124,
+    "ast_counts": {
+      "template_fields": 678,
+      "controls": 1684,
+      "events": 1367,
+      "functions": 2779
+    },
+    "handwritten_test_units": 5938,
+    "test_units_by_kind": {
+      "NAVIGATION": 10,
+      "PERMISSION": 22,
+      "CONTRACT": 6,
+      "CACHE": 13,
+      "ACTION": 223,
+      "FIELD": 248,
+      "STATE": 21,
+      "QUERY": 60,
+      "ERROR": 14,
+      "VALIDATION": 10,
+      "API": 54,
+      "ACCESSIBILITY": 5,
+      "VISUAL": 8,
+      "normalizer": 37,
+      "request-contract": 3,
+      "api-read": 33,
+      "api-write": 26,
+      "display": 620,
+      "error": 5,
+      "validation": 50,
+      "permission": 91,
+      "tree": 3,
+      "control": 84,
+      "navigation": 7,
+      "composition": 1,
+      "field": 399,
+      "event-control": 364,
+      "read-only-field": 279,
+      "snapshot": 3,
+      "api-boundary": 4,
+      "preview": 1,
+      "cache": 4,
+      "session": 1,
+      "compiled-selection": 1,
+      "function": 9,
+      "payload": 2,
+      "contract-field": 91,
+      "contract-enum": 21,
+      "query-field": 6,
+      "decoder-or-transport-helper": 21,
+      "owner-api-operation": 9,
+      "state-or-display-helper": 18,
+      "visual-style-rule": 242,
+      "fixture-configuration": 3,
+      "fixture-capability": 41,
+      "fixture-field": 245,
+      "fixture-session": 9,
+      "fixture-contract-field": 7,
+      "mock-helper": 19,
+      "mock-operation": 46,
+      "mock-input-field": 33,
+      "native-property-callback": 3,
+      "NATIVE_EVENT": 51,
+      "NATIVE_CONTROL": 4,
+      "NATIVE_PROPERTY_CALLBACK": 7,
+      "ROUTE_ENTRY": 11,
+      "READ_PROJECTION": 541,
+      "IDEMPOTENCY": 1,
+      "API_RESPONSE": 7,
+      "LEGACY_HELPER": 12,
+      "STYLE": 4,
+      "INTERACTION": 679,
+      "projection": 15,
+      "cache_or_idempotency": 29,
+      "query": 124,
+      "action": 282,
+      "tab": 59,
+      "route": 20,
+      "event": 407,
+      "feedback": 28,
+      "documentation": 1,
+      "export": 5,
+      "legacy_wrapper": 3,
+      "import": 1,
+      "ui_state": 45,
+      "form_coordination": 11,
+      "tab_coordination": 2,
+      "transport": 1,
+      "serialization": 5,
+      "permission_state": 3,
+      "query_coordination": 7,
+      "pagination": 2,
+      "table_state": 1,
+      "action_coordination": 1,
+      "normalization": 2,
+      "preview_state": 3,
+      "filter": 1,
+      "dom_coordination": 2,
+      "subject_state": 2,
+      "calendar_state": 1,
+      "editor_state": 9,
+      "options": 1,
+      "watcher_state": 7,
+      "company_clock": 1,
+      "route_state": 1,
+      "route_validation": 1,
+      "field_selection": 1,
+      "formatting": 1,
+      "api_boundary": 1
+    },
+    "test_units_by_module": {
+      "shared-core": 103,
+      "base-contracts-import": 62,
+      "platform-api": 100,
+      "platform-iam-relation-controls": 178,
+      "platform-owner-pages": 222,
+      "platform-settings-and-statutory-parameters": 135,
+      "platform-ui": 153,
+      "platform-workflow-human-semantic-review": 285,
+      "shared-ui-navigation": 68,
+      "shared-main-styles-human-review": 242,
+      "synthetic-mock-reference-only": 403,
+      "core-views-import-native-completion": 62,
+      "shared-ui-native-controls": 62,
+      "people": 820,
+      "payroll": 371,
+      "reporting": 342,
+      "travel": 201,
+      "attendance": 351,
+      "leave": 286,
+      "overtime": 254,
+      "talent": 7,
+      "performance": 239,
+      "recruiting": 395,
+      "training": 345,
+      "platform": 183,
+      "lead-shared-account": 69
+    },
+    "cases": 15703,
+    "cases_by_scenario": {
+      "100": 1,
+      "POSITIVE": 2082,
+      "NEGATIVE": 1938,
+      "BOUNDARY": 131,
+      "RACE_CACHE": 45,
+      "native_normal": 62,
+      "native_edge_or_unavailable": 62,
+      "normal": 2949,
+      "scope_or_error": 438,
+      "fallback": 4,
+      "success": 361,
+      "failure": 481,
+      "permission": 568,
+      "responsive_keyboard": 1,
+      "exact": 95,
+      "combined": 34,
+      "reset": 42,
+      "race": 1,
+      "deep_link": 11,
+      "cancel_confirmation": 30,
+      "empty": 1198,
+      "boundary": 763,
+      "replay": 78,
+      "subject_race": 1,
+      "special": 94,
+      "date_boundary": 1,
+      "close": 54,
+      "valid_integer_string": 2,
+      "missing_required": 3,
+      "unsafe_or_fractional_integer": 1,
+      "array_payload": 1,
+      "items_payload": 1,
+      "partial_result": 20,
+      "missing_metadata": 1,
+      "unknown": 607,
+      "same_payload_retry": 134,
+      "changed_payload_new_key": 127,
+      "close_reopen": 19,
+      "combination": 62,
+      "empty_result": 97,
+      "pagination": 20,
+      "invalid_id": 5,
+      "object_scope_denied": 2,
+      "association": 94,
+      "zero": 7,
+      "negative": 5,
+      "unsafe_integer": 3,
+      "JPY": 1,
+      "unknown_currency": 2,
+      "fractional_or_signed_or_scientific": 1,
+      "authorized": 110,
+      "hidden_or_disabled": 89,
+      "real_http_denied": 89,
+      "authorized_mount": 15,
+      "hidden_when_denied": 5,
+      "switch_reloads": 5,
+      "child_event_association": 5,
+      "valid_query": 5,
+      "unknown_tab": 2,
+      "unavailable_tab": 4,
+      "invalid_travel_id": 1,
+      "array_query": 2,
+      "preserve_detail_query": 1,
+      "route_change": 1,
+      "permission_revoked": 1,
+      "echo": 243,
+      "valid_range": 1,
+      "reversed_range": 2,
+      "next_page": 2,
+      "first_page": 1,
+      "change_page_size": 1,
+      "last_or_empty_page": 1,
+      "unavailable_state": 2,
+      "close_while_submitting": 5,
+      "special_characters": 80,
+      "save": 205,
+      "request_submitted": 1,
+      "change_submitted": 1,
+      "child_failure_no_success": 1,
+      "initial_load": 1,
+      "actor_without_employment": 5,
+      "loading": 16,
+      "server_failure": 3,
+      "retry": 7,
+      "valid": 7,
+      "empty_subject": 1,
+      "too_short_purpose": 1,
+      "invalid_change_state": 1,
+      "create_open": 1,
+      "change_echo": 1,
+      "switch_record": 2,
+      "changed_subject": 3,
+      "confirm": 6,
+      "form_enter": 2,
+      "footer_click": 1,
+      "double_trigger": 37,
+      "validation_failure": 2,
+      "retry_success": 4,
+      "unconfigured": 1,
+      "approve_start": 1,
+      "reject_start": 1,
+      "return": 1,
+      "return_while_submitting": 1,
+      "draft_edit_no_http": 2,
+      "query_applies": 1,
+      "reset_clears": 1,
+      "single_trip": 1,
+      "multiple_trips": 1,
+      "empty_trip_ids": 1,
+      "documentation_runtime_consistency": 1,
+      "module_resolution": 1,
+      "route_resolution": 8,
+      "unauthorized_navigation": 5,
+      "wrapper_param_parity": 3,
+      "detail_params": 1,
+      "workspace_resolution": 1,
+      "detail_resolution": 1,
+      "direct": 1,
+      "nested_data": 1,
+      "nested_details": 1,
+      "response_chain": 1,
+      "missing_reason": 1,
+      "api_error": 2,
+      "permission_error": 1,
+      "validation_error": 1,
+      "raw_envelope": 1,
+      "field_errors": 2,
+      "unknown_error": 3,
+      "missing_fields": 2,
+      "both_approved": 1,
+      "application_only_approved": 1,
+      "travel_only_approved": 1,
+      "cancelled_or_pending": 1,
+      "open_authorized": 1,
+      "cancel": 29,
+      "submit": 9,
+      "no_approved_trip": 1,
+      "clear": 2,
+      "mount": 16,
+      "update": 2,
+      "missing_test_id": 2,
+      "adapter_rows": 1,
+      "hidden_when_unconfigured": 1,
+      "no_write_interface": 1,
+      "change": 1,
+      "updated": 1,
+      "timeoff_settlement": 1,
+      "payroll_settlement_excluded": 1,
+      "integer_string_rejected": 1,
+      "array_or_items": 1,
+      "missing_meta": 2,
+      "known": 1,
+      "accepted_offer": 1,
+      "converted": 1,
+      "six_columns": 1,
+      "no_manual_hired": 1,
+      "accepted_offer_move": 1,
+      "filter_whitelist": 1,
+      "unique_call_keys": 1,
+      "lost_response_retry": 2,
+      "business_idempotency": 1,
+      "valid_flat": 1,
+      "nested_tree": 1,
+      "response_loss_retry": 18,
+      "no_actor_subject_default": 1,
+      "null_clear": 2,
+      "undefined_omit": 2,
+      "closed_conflict": 1,
+      "multi_application_subject": 1,
+      "illegal_hired": 2,
+      "restricted_feedback": 2,
+      "more_than_20": 1,
+      "pending_onboarding": 2,
+      "effective_employee": 2,
+      "duplicate_number": 5,
+      "not_accepted": 3,
+      "closed_requisition": 4,
+      "same_business_object": 1,
+      "no_implicit_iam_account": 6,
+      "one_page": 1,
+      "multiple_pages": 1,
+      "duplicate_ids": 1,
+      "empty_intermediate_page": 1,
+      "max_pages_cap": 1,
+      "duplicate_application": 2,
+      "opening_wrong_requisition": 1,
+      "no_application": 1,
+      "unapproved_requisition": 2,
+      "invalid_duration": 1,
+      "invalid_rating": 2,
+      "wrong_candidate_interview": 2,
+      "unfinished_interview": 2,
+      "restricted_fields": 2,
+      "sensitive_read_audit": 1,
+      "missing_consent": 2,
+      "duplicate_tag": 2,
+      "invalid_retention": 2,
+      "unapproved_application": 3,
+      "same_input_retry": 1,
+      "read_after_write": 1,
+      "unapproved_offer": 2,
+      "repeat_accept": 2,
+      "concurrent_accept": 2,
+      "duplicate_channel": 2,
+      "data_volume": 3,
+      "contract_negative": 1,
+      "unbound_reachability": 1,
+      "row_results": 2,
+      "forbidden": 7,
+      "nested_reason": 1,
+      "request_id": 7,
+      "wizard_open": 1,
+      "versioned_template": 1,
+      "preview_zero_business_writes": 1,
+      "commit_reauthorize": 1,
+      "completed": 2,
+      "failure_no_imported": 1,
+      "real_rows": 7,
+      "navigate": 1,
+      "report_permission_denied": 1,
+      "more_than_100_requisitions": 1,
+      "valid_selection": 1,
+      "clear_selection": 1,
+      "rapid_change": 1,
+      "wrong_opening": 1,
+      "reopen": 33,
+      "approved": 2,
+      "pending": 3,
+      "closed": 2,
+      "missing_status": 1,
+      "timezone_boundary": 1,
+      "invalid_time": 1,
+      "unfinished_interviews": 1,
+      "sensitive_audit": 1,
+      "accepted_outside_first20": 1,
+      "no_capability": 2,
+      "already_converted": 2,
+      "no_accepted_offer": 1,
+      "accepted": 1,
+      "payload_mismatch": 2,
+      "result_link": 1,
+      "fallback_link": 1,
+      "null_no_link": 2,
+      "destination_permission": 1,
+      "more_than20": 1,
+      "blank_salary_zero": 1,
+      "invalid_currency": 1,
+      "open": 30,
+      "date_default_echo": 1,
+      "close_while_saving": 1,
+      "six_stages": 1,
+      "empty_column": 1,
+      "unknown_stage": 1,
+      "counts_current_batch": 1,
+      "first_default": 1,
+      "manual_target": 1,
+      "candidate_stage_refresh": 1,
+      "candidate_id_reuse": 1,
+      "emit_move": 1,
+      "moving_disabled": 1,
+      "parent_success_refresh": 1,
+      "parent_failure": 2,
+      "switch": 38,
+      "empty_or_failure": 434,
+      "invalid_query": 2,
+      "open_new_record": 1,
+      "switch_openings": 1,
+      "same_open_record_change": 1,
+      "rapid_record_change": 1,
+      "unapproved_state": 2,
+      "case_link": 1,
+      "destination_scope_denied": 2,
+      "create": 6,
+      "edit": 3,
+      "department_change": 1,
+      "same_department": 1,
+      "edit_hydration": 1,
+      "empty_required": 1,
+      "headcount_boundary": 1,
+      "money_boundary": 1,
+      "currency_bad": 1,
+      "invalid_date": 3,
+      "create_payload": 1,
+      "edit_payload": 1,
+      "no_position_payload": 1,
+      "parent_success": 1,
+      "multiple_errors": 1,
+      "no_errors": 1,
+      "validation": 2,
+      "non_validation": 1,
+      "clear_error": 1,
+      "escape": 7,
+      "subject_change": 8,
+      "enter_submit": 8,
+      "invalid_field": 7,
+      "loading_disabled": 15,
+      "no_write": 17,
+      "parent_state_echo": 1,
+      "cancel_no_imported": 1,
+      "select_target": 1,
+      "no_api_write": 1,
+      "candidate_isolation": 1,
+      "open_correct_row": 1,
+      "non_approved_hidden": 1,
+      "loading_close_guard": 3,
+      "change_offer": 1,
+      "invalid_fields": 1,
+      "query_initialize": 2,
+      "manual_switch": 2,
+      "invalid_key": 1,
+      "parent_model_echo": 1,
+      "unapproved_disabled": 1,
+      "mode_change": 1,
+      "record_change": 1,
+      "confirm_valid": 1,
+      "confirm_invalid": 1,
+      "parent_save_failure": 1,
+      "enter_valid": 1,
+      "enter_invalid": 1,
+      "payload": 1,
+      "validation_rejected": 1,
+      "model_echo": 7,
+      "whitelist_unknown": 1,
+      "default_reset": 1,
+      "no_implicit_query": 3,
+      "single_filter": 2,
+      "combined_filters": 1,
+      "reset_keeps_page_size": 1,
+      "query_echo": 2,
+      "preserve_other_query": 1,
+      "same_data": 1,
+      "direct_list": 1,
+      "invalid_view": 1,
+      "query_change": 4,
+      "replace_history": 1,
+      "no_direct_import": 1,
+      "refresh": 3,
+      "retry_failure": 3,
+      "same_page": 3,
+      "size_change": 4,
+      "invalid_page": 1,
+      "page_change": 4,
+      "total_echo": 1,
+      "empty_page": 1,
+      "same_size": 1,
+      "navigate_current_candidate": 1,
+      "correct_candidate": 1,
+      "target_stage": 1,
+      "no_immediate_write": 2,
+      "open_selected_candidate": 1,
+      "multiple_applications": 2,
+      "stale_stage": 1,
+      "stage_conflict": 1,
+      "already_hired": 1,
+      "invalid_stage": 1,
+      "complete_reload": 1,
+      "failure_no_reload": 1,
+      "completed_reload": 1,
+      "failed_job_no_completed": 1,
+      "error": 12,
+      "partial": 9,
+      "positive_id": 1,
+      "array_id": 1,
+      "scope_denied": 5,
+      "candidate_not_found": 1,
+      "main_failure": 1,
+      "partial_interview": 1,
+      "partial_offer": 1,
+      "partial_org": 1,
+      "rapid_refresh": 1,
+      "forbidden_tab": 1,
+      "capability_change": 2,
+      "initial": 1,
+      "hidden_tab": 1,
+      "no_url_sync": 1,
+      "not_found": 2,
+      "real_data": 1,
+      "subject_binding": 8,
+      "changed_reload": 2,
+      "failure_no_changed": 2,
+      "more_than50": 2,
+      "directory_failure_retry": 1,
+      "unknown_key": 3,
+      "defaults": 2,
+      "directory_cached": 1,
+      "open_create": 1,
+      "reopen_clear_error": 1,
+      "empty_create": 1,
+      "no_manage": 1,
+      "no_fixture": 1,
+      "open_current_row": 2,
+      "switch_row": 2,
+      "open_edit": 1,
+      "closed_disabled": 2,
+      "rejected_status": 2,
+      "open_confirm": 1,
+      "capability": 1,
+      "failure_echo": 1,
+      "create_success": 1,
+      "edit_success": 1,
+      "failure_field_errors": 1,
+      "current_filter_mismatch": 1,
+      "close_during_request": 1,
+      "change_target": 1,
+      "loading_close": 1,
+      "already_closed": 1,
+      "concurrent_target_change": 1,
+      "found_id": 1,
+      "id_outside_first50": 1,
+      "unmount": 4,
+      "main_error": 1,
+      "directory_partial": 1,
+      "no_implicit_submit": 3,
+      "keyboard_behavior": 4,
+      "candidate_target_echo": 1,
+      "no_form_submit": 1,
+      "no_http_write": 1,
+      "authorized_tabs": 1,
+      "hidden_tabs": 1,
+      "name_key_parity": 2,
+      "six_tabs": 1,
+      "no_accept_write": 1,
+      "completed_emits_imported_then_close": 1,
+      "cancel_no_completed": 1,
+      "failure_no_completed": 1,
+      "record_contract": 1,
+      "required_text": 1,
+      "unsafe_number": 1,
+      "unsafe_numeric_string": 1,
+      "score_decimal_verbatim": 1,
+      "pagination_partial": 1,
+      "structured_goals": 1,
+      "legacy_json": 1,
+      "human_text": 1,
+      "unknown_members": 1,
+      "fresh_per_call": 1,
+      "length_limit": 1,
+      "caller_stable_key_required": 1,
+      "one_100": 1,
+      "many_total_100": 1,
+      "none": 2,
+      "fractional": 3,
+      "zero_or_101": 1,
+      "total_99_101": 1,
+      "unsafe": 3,
+      "100_fraction": 1,
+      "scientific": 1,
+      "six_seven_decimals": 1,
+      "whitespace": 1,
+      "DRAFT": 1,
+      "SUBMITTED": 1,
+      "APPEALED": 1,
+      "unknown_status": 1,
+      "PUBLISHED": 1,
+      "open_close": 1,
+      "parent_echo": 9,
+      "submit_success": 2,
+      "keyboard": 3,
+      "patch_one_index": 1,
+      "clone_identity": 1,
+      "out_of_range": 2,
+      "one_index_echo": 5,
+      "parent_draft": 5,
+      "read_only": 7,
+      "no_immediate_http": 5,
+      "append_one": 1,
+      "default_invalid_weight": 1,
+      "remove_one": 1,
+      "remove_last": 1,
+      "invalid_index": 1,
+      "initial_echo": 1,
+      "review_change": 3,
+      "reopen_reset": 1,
+      "unsaved_draft": 1,
+      "confirm_state_change": 1,
+      "valid_all": 1,
+      "invalid_weight": 1,
+      "invalid_score": 1,
+      "missing_goal": 1,
+      "manage_submit_independent": 1,
+      "saving": 1,
+      "no_http": 2,
+      "valid_opens_confirm": 1,
+      "invalid_no_open": 1,
+      "validation_recompute": 1,
+      "no_implicit_confirm": 7,
+      "draft_preserved": 2,
+      "reset_all": 1,
+      "size_preserved": 1,
+      "server_error": 1,
+      "filter_empty_reset": 1,
+      "unfiltered_empty_no_action": 1,
+      "valid_page": 1,
+      "valid_size": 1,
+      "reset_page": 1,
+      "invalid_size": 1,
+      "during_loading": 1,
+      "allowed_mount": 1,
+      "denied_unmount": 1,
+      "override": 1,
+      "query": 2,
+      "param": 1,
+      "invalid": 5,
+      "priority": 1,
+      "ten_valid_keys": 1,
+      "array": 3,
+      "cycle_change": 1,
+      "route": 1,
+      "click_route": 1,
+      "select_each": 1,
+      "query_preserved": 1,
+      "lazy_load": 1,
+      "query_key": 10,
+      "hidden_or_denied": 10,
+      "all_submitted": 1,
+      "draft_any": 1,
+      "published": 1,
+      "no_cap": 1,
+      "beyond_first100": 1,
+      "count_echo": 1,
+      "no_submit_listener": 1,
+      "selected_echo": 1,
+      "readonly": 1,
+      "cap_independent": 1,
+      "parent_close": 1,
+      "save_success": 1,
+      "immutable": 1,
+      "known_types": 1,
+      "wrong_type": 1,
+      "unsafe_string": 1,
+      "nullable": 1,
+      "alias_priority": 1,
+      "explicit_month_subject": 1,
+      "missing_month": 3,
+      "org_scope": 1,
+      "no_subject_contract": 1,
+      "malformed_response": 1,
+      "authorized_csv_bom": 1,
+      "scope_fields": 1,
+      "invalid_content_type": 1,
+      "html_json_error": 1,
+      "original_bytes": 1,
+      "filename": 1,
+      "cleanup": 1,
+      "no_client_row_rebuild": 1,
+      "base_path": 1,
+      "encoded_query": 1,
+      "credentials": 1,
+      "unauthorized": 1,
+      "network_failure": 1,
+      "full_input": 1,
+      "partial_changes": 1,
+      "false_preserved": 1,
+      "decimal_string": 1,
+      "known_exception_status": 1,
+      "present_late": 1,
+      "present_early": 1,
+      "minutes_only": 1,
+      "no_id": 1,
+      "uuid": 1,
+      "max_length": 1,
+      "caller_cache": 1,
+      "read_only_without_actor_employment": 1,
+      "manage_without_actor_employment": 1,
+      "explicit_subject": 10,
+      "revoked_capabilities": 1,
+      "devices_empty": 1,
+      "hidden": 30,
+      "switch_load": 10,
+      "query_tab": 10,
+      "child_event": 10,
+      "valid_month": 2,
+      "leap_feb": 2,
+      "year_boundary": 1,
+      "invalid_month_token": 1,
+      "visible_tab": 1,
+      "preserve_explicit_subject": 1,
+      "route_query": 1,
+      "invalid_or_unsafe_subject": 1,
+      "initial_mount": 1,
+      "query_tab_changed": 1,
+      "query_subject_changed": 1,
+      "cap_revoked": 1,
+      "devices_removed": 1,
+      "scoped_columns": 1,
+      "download_cleanup": 1,
+      "last_page": 2,
+      "concurrent_load": 2,
+      "missing_date": 1,
+      "invalid_date_shape": 1,
+      "short_reason": 2,
+      "missing_subject_server": 1,
+      "invalid_time_server": 1,
+      "resolved_excluded": 1,
+      "unknown_type": 1,
+      "no_id_date_key": 1,
+      "invalid_month": 1,
+      "leading_blanks": 1,
+      "empty_days": 1,
+      "duplicate_dates": 1,
+      "local_clock": 1,
+      "local_datetime": 1,
+      "utc_cross_day": 1,
+      "offset": 1,
+      "dst_overlap": 1,
+      "invalid_instant": 1,
+      "invalid_timezone": 1,
+      "version_invalid": 1,
+      "date_invalid": 2,
+      "threshold_invalid": 1,
+      "unsafe_threshold_server": 1,
+      "decimal": 1,
+      "missing_employee": 2,
+      "code_invalid": 1,
+      "name_empty": 1,
+      "clock_invalid": 1,
+      "date_order": 1,
+      "break_boundary": 1,
+      "hidden_config_server": 1,
+      "queued": 2,
+      "running": 2,
+      "failed": 1,
+      "blocked": 1,
+      "first_completed": 1,
+      "same_completed_reload": 1,
+      "terminal": 1,
+      "stale_generation": 1,
+      "stop": 1,
+      "late_response": 1,
+      "time_change": 1,
+      "clear_null": 2,
+      "disabled": 2,
+      "date_change": 1,
+      "month_change": 1,
+      "number": 1,
+      "numeric_string": 1,
+      "malformed_or_missing": 1,
+      "huge_numeric_string": 1,
+      "integer": 1,
+      "integer_string": 1,
+      "unsafe_or_missing": 1,
+      "zero_or_negative": 1,
+      "items_with_meta": 1,
+      "invalid_envelope": 1,
+      "hour_minutes": 1,
+      "day_projection": 1,
+      "missing_standard_day": 3,
+      "negative_available": 1,
+      "day": 1,
+      "hour": 2,
+      "blocking": 1,
+      "warning": 1,
+      "unknown_conflict": 1,
+      "grant": 1,
+      "reserve": 1,
+      "consume": 1,
+      "release": 1,
+      "reverse": 1,
+      "expire": 1,
+      "missing_subject": 5,
+      "conflict": 1,
+      "zero_business_writes": 2,
+      "legacy_caller_reachability": 1,
+      "no_business_self_grants": 1,
+      "blank_type": 1,
+      "server_business_date": 2,
+      "trim_reason": 1,
+      "attachment_present": 1,
+      "attachment_absent": 1,
+      "day_standard360": 1,
+      "day_missing_standard": 1,
+      "non_finite": 1,
+      "initial_query": 11,
+      "capability_revoked": 6,
+      "no_subject_management": 1,
+      "partial_failure": 2,
+      "all_failure": 1,
+      "reverse_responses": 17,
+      "request_more_than100": 1,
+      "unsafe_subject": 1,
+      "legacy_reachability": 1,
+      "no_self_business_grant": 1,
+      "no_http_on_open": 8,
+      "valid_preview": 1,
+      "invalid_form_no_http": 1,
+      "all": 1,
+      "rejected": 1,
+      "parent_rows_updated": 1,
+      "cancel_allowed": 1,
+      "revoke_allowed": 1,
+      "retry_reopen": 1,
+      "reason_changed_same_key": 2,
+      "frozen_period": 1,
+      "capability_revoked_in_modal": 3,
+      "different_case": 1,
+      "reset_no_http": 1,
+      "reversed_dates": 2,
+      "company_timezone_boundary": 1,
+      "async_initial_rows": 1,
+      "subject_changed": 1,
+      "request_status_changed": 1,
+      "same_context": 1,
+      "changed_asof_standard_day": 1,
+      "missing_subject_no_http": 1,
+      "code_conflict": 1,
+      "type_in_use": 1,
+      "range_overlap": 1,
+      "company_standard_day_not480": 1,
+      "hour_type": 1,
+      "already_effective": 1,
+      "zero_or_negative_integer": 1,
+      "unsafe_or_fractional": 1,
+      "number_boolean_text": 1,
+      "items": 1,
+      "malformed_meta": 1,
+      "property_order": 1,
+      "crypto_fallback": 1,
+      "key_length": 1,
+      "safe_max": 1,
+      "JPY_CNY_three_digits": 1,
+      "ICU_fallback": 1,
+      "null_or_fractional": 1,
+      "blank": 1,
+      "negative_decimal_scientific": 1,
+      "employee_only": 1,
+      "team": 2,
+      "empty_fields": 5,
+      "invalid_employee": 2,
+      "as_of": 21,
+      "empty_unconfigured": 1,
+      "employee": 2,
+      "missing_employee_legacy": 1,
+      "actual_caller_pending": 3,
+      "revoked_capability": 16,
+      "explicit_employee": 3,
+      "approved_only": 1,
+      "confirmed_unsettled": 1,
+      "frozen_null": 1,
+      "mine_alias": 1,
+      "unknown_query": 2,
+      "forbidden_query": 1,
+      "replace_failure": 2,
+      "empty_subject_team": 1,
+      "empty_subject_non_team": 1,
+      "overlap_response_order": 2,
+      "policy_failure": 1,
+      "self_failure": 1,
+      "team_failure": 1,
+      "timeoff_failure": 1,
+      "settlement_failure": 1,
+      "malformed_pair": 1,
+      "reset_to_team": 1,
+      "cancel_restart": 1,
+      "other_row_during_submit": 1,
+      "empty_dates": 1,
+      "invalid_decimal": 1,
+      "both_compensation_false": 1,
+      "same_day": 1,
+      "overnight": 1,
+      "equal": 1,
+      "invalid_clock": 1,
+      "one_minute": 1,
+      "max_single_day": 1,
+      "invalid_minutes": 1,
+      "disallowed_preference": 1,
+      "unconfigured_policy": 1,
+      "changed_picker_employee_same_parent": 1,
+      "changed_preference_same_body": 1,
+      "frozen_server_reason": 1,
+      "frozen_details_reason": 1,
+      "already_settled": 1,
+      "other_error": 1,
+      "canonical": 1,
+      "number_string_rejected": 1,
+      "null_optional": 1,
+      "malformed_items": 2,
+      "negative_safe_integer": 1,
+      "unknown_enum": 1,
+      "company_timezone": 1,
+      "UTC_day_boundary": 1,
+      "DST_boundary": 1,
+      "field_ceiling": 4,
+      "object_scope": 3,
+      "crypto": 1,
+      "length": 1,
+      "visible": 9,
+      "program_session_deep_link": 1,
+      "tab_switch": 1,
+      "clear_session": 1,
+      "denied_no_http": 6,
+      "plan_failure": 1,
+      "program_failure": 1,
+      "session_failure": 3,
+      "missing_program": 2,
+      "authorized_open": 1,
+      "denied_no_open": 1,
+      "edit_echo": 3,
+      "no_permission": 1,
+      "create_defaults": 1,
+      "UTC_storage": 1,
+      "DST_gap": 1,
+      "DST_fold_offset": 1,
+      "company_timezone_missing": 1,
+      "course_failure": 1,
+      "no_program": 1,
+      "no_permission_no_http": 1,
+      "failure_number_fallback": 1,
+      "more_than_100": 1,
+      "enrollment_failure": 3,
+      "directory_failure": 1,
+      "reset_key": 1,
+      "directory_retry": 1,
+      "loading_retry_ignored": 1,
+      "no_business_write": 2,
+      "changed_employee_new_key": 1,
+      "changed_session_new_key": 1,
+      "capability_independent": 1,
+      "missing_session": 2,
+      "default_unauthorized_tab": 1,
+      "checkins_failure": 1,
+      "checkout": 1,
+      "wrong_session_no_open": 1,
+      "already_checked_out": 1,
+      "stale_response_ignored": 1,
+      "as_of_changed": 1,
+      "open_defaults": 1,
+      "published_open": 1,
+      "draft_no_open": 1,
+      "intentional_next_attempt": 1,
+      "changed_enrollment_new_key": 1,
+      "bodyhash_mismatch_correct_rejection": 1,
+      "feedback_failure": 1,
+      "no_enrollment": 1,
+      "empty_records": 2,
+      "download_output": 2,
+      "select": 1,
+      "unselect": 1,
+      "duplicate_update": 1,
+      "invalid_bool": 1,
+      "employee_prop_changed": 1,
+      "company_as_of": 1,
+      "permission_or_busy_boundary": 56,
+      "caller_boundary": 1,
+      "exception": 62
+    },
+    "semantic_slots": 1906,
+    "semantic_slot_review_status": {
+      "HUMAN_SEMANTICALLY_REVIEWED": 1904,
+      "NEEDS_SEMANTIC_REVIEW": 2
+    },
+    "independent_binding_review_status": {
+      "EVERY_MODEL_AND_EVENT_HAS_INDEPENDENT_UNIT": 1904,
+      "PER_BINDING_VALIDATION_PENDING": 2
+    },
+    "source_only_control_hosts": 2,
+    "effective_runtime_ast_hosts": 1904
+  },
+  "unverified_source_risks": [
+    {
+      "local_id": "CORE-RISK-0001",
+      "status": "UNVERIFIED",
+      "severity": "HIGH",
+      "source_refs": [
+        {
+          "path": "frontend/src/components/ActionGate.vue",
+          "start_line": 38,
+          "end_line": 46
+        }
+      ],
+      "description": "Empty uiBusinessPermissions is treated as no projection and permits ActionGate capability-only fallback; real empty canonical projection is not distinguished.",
+      "required_dynamic_evidence": "Real account with effective page/action but zero UI business grants; inspect write controls and backend rejection. Do not report confirmed defect from source.",
+      "classification": "UNVERIFIED_SOURCE_RISK"
+    },
+    {
+      "local_id": "CORE-RISK-0002",
+      "status": "UNVERIFIED",
+      "severity": "MEDIUM",
+      "source_refs": [
+        {
+          "path": "frontend/src/components/AsOfDatePicker.vue",
+          "start_line": 22,
+          "end_line": 36
+        }
+      ],
+      "description": "Local pickerValue initializes from modelValue without a watcher; future clamp uses host clock rather than company timezone.",
+      "required_dynamic_evidence": "External reset/model update plus differing host/company midnight boundaries; observe actual datepicker and query date.",
+      "classification": "UNVERIFIED_SOURCE_RISK"
+    },
+    {
+      "local_id": "CORE-RISK-0003",
+      "status": "UNVERIFIED",
+      "severity": "MEDIUM",
+      "source_refs": [
+        {
+          "path": "frontend/src/components/NoActiveEmploymentState.vue",
+          "start_line": 14,
+          "end_line": 15
+        },
+        {
+          "path": "frontend/src/composables/useApiFeedback.ts",
+          "start_line": 31,
+          "end_line": 35
+        }
+      ],
+      "description": "Legacy NO_ACTIVE_EMPLOYMENT copy references employee self-service; reachability on current management pages requires validation.",
+      "required_dynamic_evidence": "Account without employment link using allowed management path; check explicit subject selection and error copy without restoring SELF business authority.",
+      "classification": "UNVERIFIED_SOURCE_RISK"
+    },
+    {
+      "local_id": "BASE-RISK-0001",
+      "status": "UNVERIFIED",
+      "severity": "HIGH",
+      "source_refs": [
+        {
+          "path": "frontend/src/api/contracts.ts",
+          "start_line": 1148,
+          "end_line": 1159
+        }
+      ],
+      "description": "Canonical explicit empty page_actions currently falls back to per-page page_actions, unlike explicit action_codes precedence; compatibility authority behavior needs actual projection test.",
+      "required_dynamic_evidence": "Realnormalizedcanonicalpage_actions{} with stale per-pageactions and exact grants; inspect ActionGate/router/actionHTTP, not mock success.",
+      "classification": "UNVERIFIED_SOURCE_RISK"
+    },
+    {
+      "local_id": "BASE-RISK-0002",
+      "status": "UNVERIFIED",
+      "severity": "MEDIUM",
+      "source_refs": [
+        {
+          "path": "frontend/src/views/WorkspaceView.vue",
+          "start_line": 121,
+          "end_line": 156
+        }
+      ],
+      "description": "Workspace and tasks refresh lack request sequence/unmount/grant watcher; stale response can potentially overwrite newer account/permission state.",
+      "required_dynamic_evidence": "Concurrentrefresh reversedresponses and actualpermissionrefresh/routeleave; inspect protectedtask/shortcutDOM.",
+      "classification": "UNVERIFIED_SOURCE_RISK"
+    },
+    {
+      "local_id": "BASE-RISK-0003",
+      "status": "UNVERIFIED",
+      "severity": "MEDIUM",
+      "source_refs": [
+        {
+          "path": "frontend/src/modules/platform/imports/api.ts",
+          "start_line": 123,
+          "end_line": 159
+        }
+      ],
+      "description": "Import missing numeric counts default to0 and positivefinite fractional ID passes; malformed READYprojection could appear committable/zero-error.",
+      "required_dynamic_evidence": "Controlledmissing-count contractnegative and real importJSON; no claimthat deployedserveractuallyomitsfacts.",
+      "classification": "UNVERIFIED_SOURCE_RISK"
+    },
+    {
+      "local_id": "PLATAPI-RISK-0001",
+      "status": "UNVERIFIED",
+      "severity": "MEDIUM",
+      "source_refs": [
+        {
+          "path": "frontend/src/modules/platform/api/notifications.ts",
+          "start_line": 52,
+          "end_line": 64
+        }
+      ],
+      "description": "Inbox valid defaults true unless explicitlyfalse, so absent validity with actionable payload may become navigable.",
+      "required_dynamic_evidence": "Real own-notification fixtures with missing valid, foreign/nonexistent business object and server403/404; verify no unauthorized link/effect.",
+      "classification": "UNVERIFIED_SOURCE_RISK"
+    },
+    {
+      "local_id": "PLATAPI-RISK-0002",
+      "status": "UNVERIFIED",
+      "severity": "MEDIUM",
+      "source_refs": [
+        {
+          "path": "frontend/src/modules/platform/api/settings.ts",
+          "start_line": 226,
+          "end_line": 236
+        }
+      ],
+      "description": "Feature update response forcibly risky=false despite list retaining server risky.",
+      "required_dynamic_evidence": "Verify registered caller retains/reloads risk before repeated toggle; high-risk/unknown feature must keep confirmation, no source-only assertion of bypass.",
+      "classification": "UNVERIFIED_SOURCE_RISK"
+    },
+    {
+      "local_id": "PLATAPI-RISK-0003",
+      "status": "UNVERIFIED",
+      "severity": "MEDIUM",
+      "source_refs": [
+        {
+          "path": "frontend/src/modules/platform/api/settings.ts",
+          "start_line": 259,
+          "end_line": 263
+        }
+      ],
+      "description": "Parameters/dictionaries/plans/statutory/transactions are bounded first100 despite total; caller completeness must be observable.",
+      "required_dynamic_evidence": "Synthetic >100 distinct authorized entries; paging/partial indication or documented bound, never label full directory complete.",
+      "classification": "UNVERIFIED_SOURCE_RISK"
+    },
+    {
+      "local_id": "PLATAPI-RISK-0004",
+      "status": "UNVERIFIED",
+      "severity": "MEDIUM",
+      "source_refs": [
+        {
+          "path": "frontend/src/modules/platform/api/settings.ts",
+          "start_line": 570,
+          "end_line": 588
+        }
+      ],
+      "description": "Unknown benefit entry_type becomes RECORD instead of unknown/error.",
+      "required_dynamic_evidence": "Server future/invalid entry_type response with reverse eligibility; verify backend rejects unsupported ledger operation.",
+      "classification": "UNVERIFIED_SOURCE_RISK"
+    },
+    {
+      "local_id": "PLATAPI-RISK-0005",
+      "status": "UNVERIFIED",
+      "severity": "MEDIUM",
+      "source_refs": [
+        {
+          "path": "frontend/src/modules/platform/api/settings.ts",
+          "start_line": 770,
+          "end_line": 774
+        }
+      ],
+      "description": "rateIsValid grammar accepts1.x greaterthan1, while percentToRate enforces<=100%; raw-caller use must enforce range.",
+      "required_dynamic_evidence": "Use exact decimal1.000001 in affected plan/statutory host, observe validation and owning endpoint rejection; do not write published history.",
+      "classification": "UNVERIFIED_SOURCE_RISK"
+    },
+    {
+      "local_id": "PLATAPI-RISK-0006",
+      "status": "UNVERIFIED",
+      "severity": "MEDIUM",
+      "source_refs": [
+        {
+          "path": "frontend/src/modules/platform/platformRead.ts",
+          "start_line": 52,
+          "end_line": 64
+        }
+      ],
+      "description": "Numeric-string Number conversion can becomeInfinity without postconversion finite guard.",
+      "required_dynamic_evidence": "Oversized display-only numeric string fixture; verify safe placeholder/no monetary write.",
+      "classification": "UNVERIFIED_SOURCE_RISK"
+    },
+    {
+      "local_id": "PLATAPI-RISK-0007",
+      "status": "UNVERIFIED",
+      "severity": "MEDIUM",
+      "source_refs": [
+        {
+          "path": "frontend/src/modules/platform/roleTreeSelection.ts",
+          "start_line": 229,
+          "end_line": 291
+        }
+      ],
+      "description": "Recursive role tree attachment/sort/collect lacks cycle guard for inconsistent parent graphs.",
+      "required_dynamic_evidence": "Controlled compiled-catalog cycle fixture, server prevents invalid publication; observe no UI hang, not confirmed production defect.",
+      "classification": "UNVERIFIED_SOURCE_RISK"
+    },
+    {
+      "local_id": "PLATREL-RISK-0001",
+      "status": "UNVERIFIED",
+      "severity": "MEDIUM",
+      "source_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/PagePermissionDrawer.vue",
+          "start_line": 180,
+          "end_line": 258
+        }
+      ],
+      "description": "Both page-relation and UI reads lack sequence/open/echo validation; close page A then open B while A returns last can overwrite selected-page detail and versions. Owner still independently validates target/version/whitelist; no bypass is asserted.",
+      "required_dynamic_evidence": "Synthetic two explicit compiled pages, controlled out-of-order GET, inspect displayed page/selected keys/write target and actual owner rejection. No production authority or real employee data.",
+      "classification": "UNVERIFIED_SOURCE_RISK"
+    },
+    {
+      "local_id": "PLATREL-RISK-0002",
+      "status": "UNVERIFIED",
+      "severity": "MEDIUM",
+      "source_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/PagePermissionDrawer.vue",
+          "start_line": 213,
+          "end_line": 238
+        }
+      ],
+      "description": "UI operation checkboxes remain enabled while uiSaving; a new local selection marks uiDirty=true, but old PUT success unconditionally clears uiDirty without resetting/reconciling selected set, potentially leaving unsaved selection with disabled save.",
+      "required_dynamic_evidence": "Hold original UI PUT, toggle a second exact pair, release success; compare uiSelected with returned owner snapshot, dirty/save button and reload. Any write must use synthetic temporary catalog nodes only.",
+      "classification": "UNVERIFIED_SOURCE_RISK"
+    },
+    {
+      "local_id": "PLATREL-RISK-0003",
+      "status": "UNVERIFIED",
+      "severity": "MEDIUM",
+      "source_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/PagePermissionDrawer.vue",
+          "start_line": 436,
+          "end_line": 478
+        }
+      ],
+      "description": "Close and confirm-loading cover compatibility saving/dirty only, not UI-only uiDirty/uiSaving. UI-only changes or in-flight success may outlive close/reopen without the shared discard/loading guard.",
+      "required_dynamic_evidence": "Edit only UI operation, attempt cancel/Escape/footer close and pending PUT close; confirm prompts and latest explicit page/parent refresh behavior. NOT_TESTED.",
+      "classification": "UNVERIFIED_SOURCE_RISK"
+    },
+    {
+      "local_id": "PLATREL-RISK-0004",
+      "status": "UNVERIFIED",
+      "severity": "MEDIUM",
+      "source_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/RoleMembersDrawer.vue",
+          "start_line": 152,
+          "end_line": 192
+        }
+      ],
+      "description": "Changing new-member addValidFrom triggers load, whose start clears all previously queued pending changes and reason without an explicit discard check.",
+      "required_dynamic_evidence": "Queue a synthetic other-account change/reason, alter new-binding start date, await validity/member GET and inspect pending list/reason/confirmation; no business write before explicit save.",
+      "classification": "UNVERIFIED_SOURCE_RISK"
+    },
+    {
+      "local_id": "PLATREL-RISK-0005",
+      "status": "UNVERIFIED",
+      "severity": "MEDIUM",
+      "source_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/UserRoleDrawer.vue",
+          "start_line": 214,
+          "end_line": 266
+        }
+      ],
+      "description": "Binding start update also changes validityStart; its watcher GETs unchanged server bindings, and success setRows replaces the entire local draft. This may erase the edited start date and other queued additions/removals before replacement.",
+      "required_dynamic_evidence": "Use explicit synthetic account with one current role; alter binding start with another draft edit, await GET, compare intended draft/current and save eligibility. Record real DOM/HTTP before calling it a confirmed defect.",
+      "classification": "UNVERIFIED_SOURCE_RISK"
+    },
+    {
+      "local_id": "PLATREL-RISK-0006",
+      "status": "UNVERIFIED",
+      "severity": "MEDIUM",
+      "source_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/UserRoleDrawer.vue",
+          "start_line": 246,
+          "end_line": 274
+        }
+      ],
+      "description": "Reset/open invalidates reads and clears ordinary draft but not pendingRetry/sodRisks/sodConfirmationOpen; SOD retry endpoint reads live props.userId. Cross-target stale retry requires a reachable close/reopen/state-switch path and remains unverified, not a normal API contract bypass.",
+      "required_dynamic_evidence": "Controlled exact422 SOD response, cancel/close/reopen another explicit account while component remains mounted; verify no old captured draft/key is sent to new account. Server versions/company/role ceilings still apply.",
+      "classification": "UNVERIFIED_SOURCE_RISK"
+    },
+    {
+      "local_id": "PLATREL-RISK-0007",
+      "status": "UNVERIFIED",
+      "severity": "LOW",
+      "source_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/UserRoleDrawer.vue",
+          "start_line": 496,
+          "end_line": 504
+        }
+      ],
+      "description": "User-role FormDrawer does not receive hasChanges as dirty; close() blocks submitting only. Unsaved role/date/removal draft may close without shared discard confirmation. RoleMembers similarly omits dirty at397.",
+      "required_dynamic_evidence": "Independent dirty add/remove/date/reason and cancel/Escape/overlay tests for both explicit account/role owners; preserve historical bindings, do not infer requirement or result from static source alone.",
+      "classification": "UNVERIFIED_SOURCE_RISK"
+    },
+    {
+      "local_id": "PLATPAGES-RISK-0001",
+      "status": "UNVERIFIED",
+      "classification": "UNVERIFIED_SOURCE_RISK",
+      "severity": "MEDIUM",
+      "source_refs": [
+        {
+          "path": "frontend/src/modules/platform/pages/SystemUsersPage.vue",
+          "start_line": 122,
+          "end_line": 131
+        }
+      ],
+      "description": "Account normalizer can borrow the sole previous list account id when a new row lacks a valid id and its username does not match. Canonical contract reachability and actual wrong-target mutation are unverified.",
+      "required_dynamic_evidence": "Use two newly created synthetic accounts, strict malformed-response fixture and real owning negative API/DB checks; never preset users. Capture intended username+id, chosen request path and safe no-write."
+    },
+    {
+      "local_id": "PLATPAGES-RISK-0002",
+      "status": "UNVERIFIED",
+      "classification": "UNVERIFIED_SOURCE_RISK",
+      "severity": "MEDIUM",
+      "source_refs": [
+        {
+          "path": "frontend/src/modules/platform/pages/SystemUsersPage.vue",
+          "start_line": 174,
+          "end_line": 198
+        }
+      ],
+      "description": "Account list load has no request generation guard; slower old filter/page response can replace newer rows/total and clear loading. Paging also reads live drafts despite applied-values comment.",
+      "required_dynamic_evidence": "Real synthetic server pagination/filter delayed responses and query→type draft→page case; assert stable intended query/selection and no substituted account target."
+    },
+    {
+      "local_id": "PLATPAGES-RISK-0003",
+      "status": "UNVERIFIED",
+      "classification": "UNVERIFIED_SOURCE_RISK",
+      "severity": "MEDIUM",
+      "source_refs": [
+        {
+          "path": "frontend/src/modules/platform/pages/SystemRolesPage.vue",
+          "start_line": 321,
+          "end_line": 321
+        }
+      ],
+      "description": "Role temporary expiry disabled-date compares date.toISOString UTC date with todayBusinessDate; browser/company timezones may disable or allow a different day.",
+      "required_dynamic_evidence": "Use synthetic temporary role only, frozen business clock and browser/company timezone boundary; compare displayed day and actual server expiry validation."
+    },
+    {
+      "local_id": "PLATPAGES-RISK-0004",
+      "status": "UNVERIFIED",
+      "classification": "UNVERIFIED_SOURCE_RISK",
+      "severity": "MEDIUM",
+      "source_refs": [
+        {
+          "path": "frontend/src/modules/platform/pages/SystemPagesPage.vue",
+          "start_line": 498,
+          "end_line": 536
+        }
+      ],
+      "description": "Sync apply sends current catalogVersion, not displayed syncPreview.catalog_version; a catalog refresh while preview remains open may apply a different diff than the confirmation showed.",
+      "required_dynamic_evidence": "Synthetic compiled catalog only, two concurrent temporary authorized actors; capture preview version/diff, subsequent catalog revision, apply payload and real owner conflict/sync outcome. Do not claim bypass."
+    },
+    {
+      "local_id": "PLATPAGES-RISK-0005",
+      "status": "UNVERIFIED",
+      "classification": "UNVERIFIED_SOURCE_RISK",
+      "severity": "MEDIUM",
+      "source_refs": [
+        {
+          "path": "frontend/src/modules/platform/pages/SystemPagesPage.vue",
+          "start_line": 736,
+          "end_line": 738
+        }
+      ],
+      "description": "Page updated timestamp is raw replace/slice display without explicit company timezone formatter, unlike neighboring IAM tables; business-day discrepancy remains unverified.",
+      "required_dynamic_evidence": "Known synthetic UTC timestamp across company timezone midnight; real row display and company timezone profile, no inferred local date PASS."
+    },
+    {
+      "local_id": "PLATPAGES-RISK-0006",
+      "status": "UNVERIFIED",
+      "classification": "UNVERIFIED_SOURCE_RISK",
+      "severity": "MEDIUM",
+      "source_refs": [
+        {
+          "path": "frontend/src/modules/platform/pages/SystemPageUiPermissionsView.vue",
+          "start_line": 88,
+          "end_line": 119
+        }
+      ],
+      "description": "Page UI catalog load is watched by pageCode but has no generation/target-echo guard; old page load can replace current permissions/catalogVersion, and save later reads mutable pageCode.",
+      "required_dynamic_evidence": "Two synthetic pages with disjoint keys; delay old GET/preview while changing route/prop, capture header/key/version/PUT target and owner rejection, no preset privilege edits."
+    },
+    {
+      "local_id": "PLATPAGES-RISK-0007",
+      "status": "UNVERIFIED",
+      "classification": "UNVERIFIED_SOURCE_RISK",
+      "severity": "MEDIUM",
+      "source_refs": [
+        {
+          "path": "frontend/src/modules/platform/pages/SystemPageUiPermissionsView.vue",
+          "start_line": 206,
+          "end_line": 229
+        }
+      ],
+      "description": "Reduction preview uses raw allowed!==false rather than requiring declared true, then requires nonempty impact_hash; malformed success with missing/nonboolean allowed may progress to PUT, whose server must still validate.",
+      "required_dynamic_evidence": "Malformed preview response fixture plus real permission reduction denial; capture no accepted protected change and final owner hash/version validation. This is not a confirmed authorization bypass."
+    },
+    {
+      "local_id": "PLATPOLICY-RISK-0001",
+      "status": "UNVERIFIED",
+      "classification": "UNVERIFIED_SOURCE_RISK",
+      "severity": "LOW",
+      "source_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/SettingsCalendarTab.vue",
+          "start_line": 29,
+          "end_line": 33
+        }
+      ],
+      "description": "Calendar initial currentYear uses browser-local Date rather than the shared company business clock. A company/browser cross-year boundary may select the wrong default year; no payroll/calendar algorithm defect is asserted.",
+      "required_dynamic_evidence": "Use company timezone and browser timezone on opposite sides of New Year; record shared company today,selected year and normal GET before changing any field."
+    },
+    {
+      "local_id": "PLATPOLICY-RISK-0002",
+      "status": "UNVERIFIED",
+      "classification": "UNVERIFIED_SOURCE_RISK",
+      "severity": "MEDIUM",
+      "source_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/SettingsParameterTab.vue",
+          "start_line": 184,
+          "end_line": 193
+        }
+      ],
+      "description": "Generic numeric parameter branch applies Number after decimal regex but lacks finite/safe-integer checks. Parameter-specific owner types/bounds decide whether an unsafe or rounded number is accepted; this is not a money-float claim.",
+      "required_dynamic_evidence": "Use an actually registered editable numeric parameter and synthetic boundary values; inspect serialized request,typed owner rejection or persisted exact value without recording secrets."
+    },
+    {
+      "local_id": "PLATPOLICY-RISK-0003",
+      "status": "UNVERIFIED",
+      "classification": "UNVERIFIED_SOURCE_RISK",
+      "severity": "MEDIUM",
+      "source_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/StatutoryParametersPanel.vue",
+          "start_line": 217,
+          "end_line": 256
+        }
+      ],
+      "description": "TAX bracket draft accepts a parsed negative lower bound and does not compare the new interval against existing intervals; submit only restricts nonfinal unbounded brackets. Canonical owner bracket validation must be established before claiming invalid history or algorithm impact.",
+      "required_dynamic_evidence": "Normally type synthetic negative/overlap/gap intervals,add and submit; record UI feedback and owner rejection/zero-write or exact stored validation result; never change the calculation algorithm."
+    },
+    {
+      "local_id": "PLATPOLICY-RISK-0004",
+      "status": "UNVERIFIED",
+      "classification": "UNVERIFIED_SOURCE_RISK",
+      "severity": "MEDIUM",
+      "source_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/StatutoryParametersPanel.vue",
+          "start_line": 514,
+          "end_line": 522
+        }
+      ],
+      "description": "Statutory drawer receives confirmLoading but BusinessForm has no saving/loading/disabled binding. Inputs can remain editable during the pending captured append request,then successful persist closes/resets them; normal late-edit loss needs real UI evidence.",
+      "required_dynamic_evidence": "Start one normal synthetic version append,hold response,change one native version/set/amount field,resolve original request,and inspect the submitted snapshot,displayed result and discarded late edits. Do not infer duplicate requests from a missing handler guard."
+    },
+    {
+      "local_id": "PLATPOLICY-RISK-0005",
+      "status": "UNVERIFIED",
+      "classification": "UNVERIFIED_SOURCE_RISK",
+      "severity": "LOW",
+      "source_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/StatutoryParametersPanel.vue",
+          "start_line": 514,
+          "end_line": 520
+        }
+      ],
+      "description": "Statutory new-version drawer does not bind dirty despite multiple editable business fields. Ordinary allowed cancel/Escape can discard a draft without the shared primitive dirty confirmation; actual reachability and required discard UX remain unverified.",
+      "required_dynamic_evidence": "Edit one synthetic version/evidence/amount field,exercise ordinary cancel/Escape/backdrop outside saving,reopen,and capture whether a discard prompt and retained draft exist."
+    },
+    {
+      "local_id": "PLATPOLICY-RISK-0006",
+      "status": "UNVERIFIED",
+      "classification": "UNVERIFIED_SOURCE_RISK",
+      "severity": "LOW",
+      "source_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/StatutoryParametersPanel.vue",
+          "start_line": 191,
+          "end_line": 198
+        }
+      ],
+      "description": "Statutory effectiveFrom reset calls todayBusinessDate without company timezone or shared clock; formatter196 defaults Asia/Shanghai and new Date. For a non-Shanghai company at a date boundary,the default may differ from the canonical company business date.",
+      "required_dynamic_evidence": "In an approved synthetic company-clock fixture,compare canonical profile/calendar business date with the normally opened editor default across a date boundary; do not alter a real company timezone to manufacture evidence."
+    },
+    {
+      "local_id": "PLATUI-RISK-0001",
+      "status": "UNVERIFIED",
+      "classification": "UNVERIFIED_SOURCE_RISK",
+      "severity": "MEDIUM",
+      "source_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/SettingsCompanyTab.vue",
+          "start_line": 67,
+          "end_line": 101
+        }
+      ],
+      "description": "save() lacks saving/canManage guard; BusinessForm Enter can reach it independently of disabled native footer button.",
+      "required_dynamic_evidence": "Revokemanageafterload and repeatedEnter while pending syntheticcompanyPATCH; server403/idempotency required, not assertedauthorizationbypass."
+    },
+    {
+      "local_id": "PLATUI-RISK-0002",
+      "status": "UNVERIFIED",
+      "classification": "UNVERIFIED_SOURCE_RISK",
+      "severity": "MEDIUM",
+      "source_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/SettingsDictionaryTab.vue",
+          "start_line": 60,
+          "end_line": 86
+        }
+      ],
+      "description": "save() lacks saving/canManage guard and rereads reactive editing afterawait; changed selectedrow/close may corruptsuccesscopy or race.",
+      "required_dynamic_evidence": "Repeatedsave/revokedcapability/switchdictionarywhilepending; exactselectedIDandlateststate/nofalseauditcopy."
+    },
+    {
+      "local_id": "PLATUI-RISK-0003",
+      "status": "UNVERIFIED",
+      "classification": "UNVERIFIED_SOURCE_RISK",
+      "severity": "MEDIUM",
+      "source_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/RoleUiPermissionTree.vue",
+          "start_line": 38,
+          "end_line": 154
+        }
+      ],
+      "description": "Empty published ui_nodes selects static fallback markedACTIVE/configured/grantable; RoleAuthorization loaded snapshot doesnot require nonemptyvalidui_nodes.",
+      "required_dynamic_evidence": "Controlledvalidsnapshotwithemptyuinodes/pausedpublication; observe exacttree/runtime and serverwhitelist rejection; notconfirmedsecondIAMorbypass."
+    },
+    {
+      "local_id": "PLATUI-RISK-0004",
+      "status": "UNVERIFIED",
+      "classification": "UNVERIFIED_SOURCE_RISK",
+      "severity": "MEDIUM",
+      "source_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/RoleAuthorizationDrawer.vue",
+          "start_line": 68,
+          "end_line": 116
+        }
+      ],
+      "description": "Highrisk confirmation fingerprint ignores anchor_id/key/profile and addedHighRisk compares stablegrant_key; existinghighrisk scopechangedretainsoldkey and maynot requestnewconfirmation.",
+      "required_dynamic_evidence": "Syntheticexistinghighrisk grantfixedscopeA→B andprofilechange; verify required businessconfirmation and backendauthorization, noassumedprivilegeescalation."
+    },
+    {
+      "local_id": "PLATUI-RISK-0005",
+      "status": "UNVERIFIED",
+      "classification": "UNVERIFIED_SOURCE_RISK",
+      "severity": "MEDIUM",
+      "source_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/RoleAuthorizationDrawer.vue",
+          "start_line": 501,
+          "end_line": 558
+        }
+      ],
+      "description": "Other enabled draft controls can change draftRevision during atomicPUT; late success isignoredwithoutreload/baseline, oldexpectedversionmay remain.",
+      "required_dynamic_evidence": "EditexactUI/scopewhilepending atomicPUT, inspect server persisted snapshot, latestdraft/conflict/refetch; do not callsource-local suppression a successful rollback."
+    },
+    {
+      "local_id": "PLATUI-RISK-0006",
+      "status": "UNVERIFIED",
+      "classification": "UNVERIFIED_SOURCE_RISK",
+      "severity": "MEDIUM",
+      "source_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/RoleFieldPolicyEditor.vue",
+          "start_line": 15,
+          "end_line": 32
+        }
+      ],
+      "description": "Deep prop watcher resets drafts and baseline while profileOf reads grantprofile; originalProfiles may create changed-count mismatch/lost draft.",
+      "required_dynamic_evidence": "Twoindependentgrantanchors, parentdeepupdate/originalprofilechangewhileediting; verify latestprofile/count/preservedinput."
+    },
+    {
+      "local_id": "PLATUI-RISK-0007",
+      "status": "UNVERIFIED",
+      "classification": "UNVERIFIED_SOURCE_RISK",
+      "severity": "MEDIUM",
+      "source_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/RoleScopeEditor.vue",
+          "start_line": 29,
+          "end_line": 49
+        }
+      ],
+      "description": "Fixed organization picker captures company today once; handler doesnotrecheck orgUnitsUnavailable though UI disables it.",
+      "required_dynamic_evidence": "Companytimezone/date rollover and orgreference403 fixture; exactowner fixedscope write mustrejectunauthorized/stale reference."
+    },
+    {
+      "local_id": "WF-RISK-0001",
+      "status": "UNVERIFIED",
+      "classification": "UNVERIFIED_SOURCE_RISK",
+      "severity": "MEDIUM",
+      "source_refs": [
+        {
+          "path": "frontend/src/modules/platform/pages/WorkflowCenterPage.vue",
+          "start_line": 194,
+          "end_line": 211
+        }
+      ],
+      "description": "Native permitted view buttons315-327 remain clickable while loadCases awaits; old result202/203/finally211 can overwrite the newer visible queue state, while loadTasks reads live filters. Missing sequence by itself is not proof; this is a qualified UNVERIFIED source race candidate.",
+      "required_dynamic_evidence": "Use two actually enabled native view clicks on the real deployment, delay/reverse owner GETs, capture current view,cases,total,SLA and request identities; do not invoke a handler directly."
+    },
+    {
+      "local_id": "WF-RISK-0002",
+      "status": "UNVERIFIED",
+      "classification": "UNVERIFIED_SOURCE_RISK",
+      "severity": "MEDIUM",
+      "source_refs": [
+        {
+          "path": "frontend/src/modules/platform/workflow/components/WorkflowTemplatePanel.vue",
+          "start_line": 160,
+          "end_line": 174
+        }
+      ],
+      "description": "During a genuine save, custom cancel298 directly closes and enabled header create197 can reset/open a fresh draft; old success reads live draft.version171 and closes drawer173. Native custom-footer/new-open behavior, not shared guarded close, is the candidate.",
+      "required_dynamic_evidence": "One permitted real POST pending→custom cancel→header create→new draft; settle old response and compare toast/request version and fresh drawer. No second POST or aborted owner write claimed."
+    },
+    {
+      "local_id": "WF-RISK-0003",
+      "status": "UNVERIFIED",
+      "classification": "UNVERIFIED_SOURCE_RISK",
+      "severity": "MEDIUM",
+      "source_refs": [
+        {
+          "path": "frontend/src/modules/platform/workflow/components/WorkflowTemplatePanel.vue",
+          "start_line": 170,
+          "end_line": 170
+        }
+      ],
+      "description": "Each submit creates a new key despite copy294 describing same-code/version duplicate idempotency; semantic ambiguous-response retry has no client-retained key. Owner code/version uniqueness may correctly reject duplicates.",
+      "required_dynamic_evidence": "Only a real ambiguous/failed response followed by a normal enabled retry on a synthetic allowed template; inspect both keys,owner response,persisted unique version/history. Do not claim duplicate business writes."
+    },
+    {
+      "local_id": "WF-RISK-0004",
+      "status": "UNVERIFIED",
+      "classification": "UNVERIFIED_SOURCE_RISK",
+      "severity": "MEDIUM",
+      "source_refs": [
+        {
+          "path": "frontend/src/modules/platform/workflow/components/WorkflowTemplatePanel.vue",
+          "start_line": 124,
+          "end_line": 126
+        }
+      ],
+      "description": "New declarative definition fixes ROLE/HR_ADMIN,count1,SLA24. Whether this particular code-owned role/template is allowed by the approved owner contract cannot be decided from a preset string or a general workflow exception.",
+      "required_dynamic_evidence": "Owner/compiled whitelist and accepted ADR applicability for this exact template/actor/object; do not create a privileged role,bypass antiSelf,alter workflow/payroll algorithms or generalize ADR24/40."
+    },
+    {
+      "local_id": "WF-RISK-0005",
+      "status": "UNVERIFIED",
+      "classification": "UNVERIFIED_SOURCE_RISK",
+      "severity": "MEDIUM",
+      "source_refs": [
+        {
+          "path": "frontend/src/modules/platform/workflow/pages/WorkflowCaseDetailPage.vue",
+          "start_line": 687,
+          "end_line": 705
+        }
+      ],
+      "description": "Exhausted-attempt copy says no further page retry, but FAILED/admin native retry button has no attempt/escalation disable. Owner maximum-attempt rejection can be correct; this is UI/owner-contract inconsistency only until verified.",
+      "required_dynamic_evidence": "Real FAILED synthetic effect with attempts>=5 or escalation,true effective admin; inspect actual button and owner rejection,audit and unchanged decision history; never classify owner rejection as bypass."
+    },
+    {
+      "local_id": "WF-RISK-0006",
+      "status": "UNVERIFIED",
+      "classification": "UNVERIFIED_SOURCE_RISK",
+      "severity": "MEDIUM",
+      "source_refs": [
+        {
+          "path": "frontend/src/modules/platform/workflow/pages/WorkflowCaseDetailPage.vue",
+          "start_line": 774,
+          "end_line": 820
+        }
+      ],
+      "description": "Custom withdraw/retry cancels directly clear visibility/selected effect while busy; enabled open564/696 can open another draft before an old response closes or clears it. Shared default requestClose is guarded and must not be incorrectly blamed.",
+      "required_dynamic_evidence": "Establish exact permitted native custom cancel and enabled reopen while one request is pending,then settle it; compare owning IDs,draft/error/closure. No unobserved Enter or duplicate owner command claimed."
+    },
+    {
+      "local_id": "WF-RISK-0007",
+      "status": "UNVERIFIED",
+      "classification": "UNVERIFIED_SOURCE_RISK",
+      "severity": "MEDIUM",
+      "source_refs": [
+        {
+          "path": "frontend/src/modules/platform/workflow/pages/WorkflowCaseDetailPage.vue",
+          "start_line": 188,
+          "end_line": 195
+        }
+      ],
+      "description": "Minor/cents payload money formatter is invoked without explicit payload currency; presence of currency_code is a separate allowlisted fact and does not prove the monetary display currency matches the owner.",
+      "required_dynamic_evidence": "Approved nondefault-currency synthetic case,payload field ceiling and rendered amount/currency; verify owning minor units without modifying algorithms."
+    },
+    {
+      "local_id": "UI-RISK-0001",
+      "status": "UNVERIFIED",
+      "classification": "UNVERIFIED_SOURCE_RISK",
+      "severity": "MEDIUM",
+      "source_refs": [
+        {
+          "path": "frontend/src/shared/ui/pickers/DepartmentPicker.vue",
+          "start_line": 83,
+          "end_line": 122
+        }
+      ],
+      "description": "Department load lacks stale-request sequence while asOf watcher clears cache; old date response may overwrite new context.",
+      "required_dynamic_evidence": "Two real asOf requests resolved in reverse order; inspect current displayed department rows and request count."
+    },
+    {
+      "local_id": "UI-RISK-0002",
+      "status": "UNVERIFIED",
+      "classification": "UNVERIFIED_SOURCE_RISK",
+      "severity": "MEDIUM",
+      "source_refs": [
+        {
+          "path": "frontend/src/shared/ui/pickers/EmployeePicker.vue",
+          "start_line": 177,
+          "end_line": 185
+        }
+      ],
+      "description": "Initial selected employee detail hydration watcher is not immediate; initial selection outside first50 may remain unknown until a watched dependency changes.",
+      "required_dynamic_evidence": "Preselected permitted employment beyond first50, inspect closed/open picker and actual detail requests."
+    },
+    {
+      "local_id": "UI-RISK-0003",
+      "status": "UNVERIFIED",
+      "classification": "UNVERIFIED_SOURCE_RISK",
+      "severity": "HIGH",
+      "source_refs": [
+        {
+          "path": "frontend/src/shared/ui/pickers/PositionPicker.vue",
+          "start_line": 58,
+          "end_line": 60
+        }
+      ],
+      "description": "Position/Contract/Salary failed reload retains previously known option caches; exact revocation handling must be checked, not inferred.",
+      "required_dynamic_evidence": "Permission refresh/revocation plus real403 after previous successful load; inspect selectable options and backend response."
+    },
+    {
+      "local_id": "UI-RISK-0004",
+      "status": "UNVERIFIED",
+      "classification": "UNVERIFIED_SOURCE_RISK",
+      "severity": "MEDIUM",
+      "source_refs": [
+        {
+          "path": "frontend/src/shared/ui/NavigationTabs.vue",
+          "start_line": 52,
+          "end_line": 75
+        }
+      ],
+      "description": "NavigationTabs uses @vue:mounted value as Element for tab ref; actual component vnode shape/focus behavior requires runtime verification.",
+      "required_dynamic_evidence": "Keyboard Arrow/Home/End using real Element Plus; observe active focus and tab selection."
+    },
+    {
+      "local_id": "MAINCSS-RISK-0001",
+      "status": "UNVERIFIED",
+      "classification": "UNVERIFIED_SOURCE_RISK",
+      "severity": "LOW",
+      "source_refs": [
+        {
+          "path": "frontend/src/styles/main.css",
+          "start_line": 12,
+          "end_line": 15
+        }
+      ],
+      "description": "Body min-width360 explicitly sets a support floor; a narrower320 viewport can overflow, but supported-device contract is not established. No regression claimed from a width value alone.",
+      "required_dynamic_evidence": "Confirm approved device/zoom support,then real320/360 and200% zoom with keyboard critical controls and horizontal scroll; no screenshot/MCP executed."
+    },
+    {
+      "local_id": "MAINCSS-RISK-0002",
+      "status": "UNVERIFIED",
+      "classification": "UNVERIFIED_SOURCE_RISK",
+      "severity": "LOW",
+      "source_refs": [
+        {
+          "path": "frontend/src/styles/main.css",
+          "start_line": 1364,
+          "end_line": 1475
+        }
+      ],
+      "description": "Mobile sidebarz1100/scrimz1000 and640 dialog !important width interact with actual Element/shared overlay stacking/sizing. Source layers alone do not prove a trapped focus or unusable dialog.",
+      "required_dynamic_evidence": "Real native mobile menu→permitted shared dialog/drawer,360/640/960 boundary,keyboard focus/close,scroll and long synthetic content; compare actual layers/width and owner support."
+    },
+    {
+      "local_id": "MOCKREF-RISK-0001",
+      "status": "UNVERIFIED",
+      "classification": "UNVERIFIED_SOURCE_RISK",
+      "severity": "LOW",
+      "source_refs": [
+        {
+          "path": "frontend/src/mocks/adapter.ts",
+          "start_line": 43,
+          "end_line": 147
+        }
+      ],
+      "description": "MOCK_ONLY_REFERENCE: fixed now/business date/zone coexist with Date.now session expiry. This is a reproducibility limit,not a real company-clock/session bug.",
+      "required_dynamic_evidence": "Use real single-company clock/calendar and actual session TTL in an authorized integration; keep this source-only reference NOT_TESTED."
+    },
+    {
+      "local_id": "MOCKREF-RISK-0002",
+      "status": "UNVERIFIED",
+      "classification": "UNVERIFIED_SOURCE_RISK",
+      "severity": "LOW",
+      "source_refs": [
+        {
+          "path": "frontend/src/mocks/adapter.ts",
+          "start_line": 2684,
+          "end_line": 2713
+        }
+      ],
+      "description": "MOCK_ONLY_REFERENCE: reveal checks static base catalog rather than currentSession and returns only synthetic clear values. This cannot prove a real unauthorized PII reveal or a valid field-ceiling test.",
+      "required_dynamic_evidence": "Real owner endpoint with explicit synthetic subject,actor capability/scope/profile/purpose/step-up negatives; never copy fake clear values or use masks to reconstruct real values."
+    },
+    {
+      "local_id": "MOCKREF-RISK-0003",
+      "status": "UNVERIFIED",
+      "classification": "UNVERIFIED_SOURCE_RISK",
+      "severity": "LOW",
+      "source_refs": [
+        {
+          "path": "frontend/src/mocks/adapter.ts",
+          "start_line": 2783,
+          "end_line": 2976
+        }
+      ],
+      "description": "MOCK_ONLY_REFERENCE: case effects,UTC weekday/half-day leave and direct payroll action-state mapping are simulations,not the real workflow/payroll algorithms or FSM. No blanket ADR override/bypass is inferred.",
+      "required_dynamic_evidence": "Real owner record/template/actor-qualified positive and negative workflows,calendar/ledger assertions,immutable payroll snapshots and downstream effects; all not executed here."
+    },
+    {
+      "local_id": "MOCKREF-RISK-0004",
+      "status": "UNVERIFIED",
+      "classification": "UNVERIFIED_SOURCE_RISK",
+      "severity": "LOW",
+      "source_refs": [
+        {
+          "path": "frontend/src/mocks/adapter.ts",
+          "start_line": 3106,
+          "end_line": 3144
+        }
+      ],
+      "description": "MOCK_ONLY_REFERENCE: fake export download lacks cap/expiry/count recheck,uses all payroll lines for all report codes and no CSV escaping. This is not evidence of a real HTTP export leak.",
+      "required_dynamic_evidence": "Real owner export job,reauthorization,allowed fields,job ownership,expiry/count limits,CSV formula/escaping and signed/native download validation."
+    },
+    {
+      "local_id": "MOCKREF-RISK-0005",
+      "status": "UNVERIFIED",
+      "classification": "UNVERIFIED_SOURCE_RISK",
+      "severity": "LOW",
+      "source_refs": [
+        {
+          "path": "frontend/src/mocks/adapter.ts",
+          "start_line": 2258,
+          "end_line": 2372
+        }
+      ],
+      "description": "MOCK_ONLY_REFERENCE: fixed drilldown uses legacy employees/cases hrefs; its display alone cannot prove current registered real route/navigation/record authority.",
+      "required_dynamic_evidence": "Actual compiled registry route and explicit owning record native navigation under real actor grants; no browser used."
+    },
+    {
+      "local_id": "MOCKREF-RISK-0006",
+      "status": "UNVERIFIED",
+      "classification": "UNVERIFIED_SOURCE_RISK",
+      "severity": "LOW",
+      "source_refs": [
+        {
+          "path": "frontend/src/mocks/adapter.ts",
+          "start_line": 2758,
+          "end_line": 3096
+        }
+      ],
+      "description": "MOCK_ONLY_REFERENCE: fixed org impact/no persistent move,fake binding return and repeated ack counter increments do not discharge true preview-zero-write/commit-persistence/idempotency requirements.",
+      "required_dynamic_evidence": "Authorized real owning commands with request/DB/audit/rehydration and repeat-key assertions; no writes or DB reads performed."
+    },
+    {
+      "local_id": "MOCKREF-RISK-0007",
+      "status": "UNVERIFIED",
+      "classification": "UNVERIFIED_SOURCE_RISK",
+      "severity": "LOW",
+      "source_refs": [
+        {
+          "path": "frontend/src/mocks/adapter.ts",
+          "start_line": 2589,
+          "end_line": 2647
+        }
+      ],
+      "description": "MOCK_ONLY_REFERENCE: fake six-digit MFA verification selects mockadmin; format-only confirmation and fixed enrollment secrets are deliberate demo branches,not a real account-security bypass.",
+      "required_dynamic_evidence": "Real account MFA challenge/replay/expiry/role/session negative evidence through owning IAM; no credential/secret copied and no forced real MFA behavior changed."
+    },
+    {
+      "source": {
+        "path": "frontend/src/modules/people/peopleService.ts",
+        "start_line": 40,
+        "end_line": 126
+      },
+      "description": "静态候选，未验证：旧helper以new Date().toISOString().slice(0,10)取UTC今日，与公司业务日可能不同。",
+      "verification_needed": [
+        "查清活动调用链；用跨UTC/公司午夜合成时钟比对as_of。"
+      ],
+      "status": "UNVERIFIED",
+      "classification": "UNVERIFIED_SOURCE_RISK"
+    },
+    {
+      "source": {
+        "path": "frontend/src/modules/people/peopleService.ts",
+        "start_line": 57,
+        "end_line": 107
+      },
+      "description": "静态候选，未验证：岗位资格/人员聚合仅首20岗位，total/partial未显式标注未处理岗位。",
+      "verification_needed": [
+        "核对是否仍活动；准备>20岗位/资格分页数据，比对后端全集与页面partial提示。"
+      ],
+      "status": "UNVERIFIED",
+      "classification": "UNVERIFIED_SOURCE_RISK"
+    },
+    {
+      "source": {
+        "path": "frontend/src/modules/people/peopleService.ts",
+        "start_line": 192,
+        "end_line": 204
+      },
+      "description": "静态候选，未验证：旧合同详情只能在前100行定位，与新detail API并存的调用可达性未知。",
+      "verification_needed": [
+        "根盘点确认唯一活动路由；以合同#101验证直接深链。"
+      ],
+      "status": "UNVERIFIED",
+      "classification": "UNVERIFIED_SOURCE_RISK"
+    },
+    {
+      "source": {
+        "path": "frontend/src/modules/people/employees/pages/EmployeeListPage.vue",
+        "start_line": 188,
+        "end_line": 190
+      },
+      "description": "静态候选，未验证：行查看只携带as_of，EmployeeTable.vue:140的直接查看链接不携带as_of；详情listQuery声称lossless但原列表其它过滤/页码未写入详情URL。",
+      "verification_needed": [
+        "分别行点击/查看链接，组合q/org/status/archived/page返回、跨业务日刷新；核实期望的过滤与日期保持。"
+      ],
+      "status": "UNVERIFIED",
+      "classification": "UNVERIFIED_SOURCE_RISK"
+    },
+    {
+      "source": {
+        "path": "frontend/src/modules/people/employees/components/EmployeeCreateDrawer.vue",
+        "start_line": 62,
+        "end_line": 86
+      },
+      "description": "静态候选，未验证：today与picker空日期fallback使用UTC ISO，不是todayBusinessDate；薪酬待补帮助文案称创建真实员工，但实际返回待审批Case。",
+      "verification_needed": [
+        "跨UTC/公司午夜检查默认hire_date/as_of；比对提交前后Case、employee、IAM事实与中文反馈。"
+      ],
+      "status": "UNVERIFIED",
+      "classification": "UNVERIFIED_SOURCE_RISK"
+    },
+    {
+      "source": {
+        "path": "frontend/src/modules/people/employees/components/EmployeeFileList.vue",
+        "start_line": 180,
+        "end_line": 204
+      },
+      "description": "静态候选，未验证：附件列表固定首20且DataTable没有page事件绑定；>20记录的可达性未知。",
+      "verification_needed": [
+        "以>20合成附件核对total与分页是否可操作且服务端请求变化。"
+      ],
+      "status": "UNVERIFIED",
+      "classification": "UNVERIFIED_SOURCE_RISK"
+    },
+    {
+      "source": {
+        "path": "frontend/src/modules/people/employees/components/EmployeeChangeList.vue",
+        "start_line": 333,
+        "end_line": 372
+      },
+      "description": "静态候选，未验证：编辑草稿未回填原diff而默认education/major/recordId=null/newValue空；resource变化也无field reset，所有newValue作为字符串，可能改错字段或422。",
+      "verification_needed": [
+        "重开每类已有草稿保留原diff；切目标后检查字段集合；boolean/date/id合法schema以及审批下游对象一致性。"
+      ],
+      "status": "UNVERIFIED",
+      "classification": "UNVERIFIED_SOURCE_RISK"
+    },
+    {
+      "source": {
+        "path": "frontend/src/modules/people/employees/components/EmployeeFileList.vue",
+        "start_line": 257,
+        "end_line": 321
+      },
+      "description": "静态候选，未验证：每次上传重试生成新幂等key且submitUpload没有函数级busy guard；profile/changes多数写命令同样每次新key。",
+      "verification_needed": [
+        "响应已落地但客户端丢失后的同操作重试/连点；验证不会重复document/版本/Case。"
+      ],
+      "status": "UNVERIFIED",
+      "classification": "UNVERIFIED_SOURCE_RISK"
+    },
+    {
+      "source": {
+        "path": "frontend/src/modules/people/contracts/api.ts",
+        "start_line": 315,
+        "end_line": 330
+      },
+      "description": "静态候选，未验证：续签次数只沿当前页items构建，跨页前序缺失时以version-1补；getContract总renewal_count=0，详情可能显示首次签订。",
+      "verification_needed": [
+        "构造3次跨页续签链，比对台账/详情/版本历史与server真实renewal_count/链。"
+      ],
+      "status": "UNVERIFIED",
+      "classification": "UNVERIFIED_SOURCE_RISK"
+    },
+    {
+      "source": {
+        "path": "frontend/src/modules/people/contracts/components/ContractFormDrawer.vue",
+        "start_line": 261,
+        "end_line": 306
+      },
+      "description": "静态候选，未验证：日期校验主要regex，六个月用固定183日，edit不重用183日规则；非法真实日期或月份边界可能与合同法业务规则不同。",
+      "verification_needed": [
+        "闰年/大小月/六个月临界及edit超限与服务端OpenAPI/规则对照。"
+      ],
+      "status": "UNVERIFIED",
+      "classification": "UNVERIFIED_SOURCE_RISK"
+    },
+    {
+      "source": {
+        "path": "frontend/src/modules/people/contracts/pages/ContractDetailPage.vue",
+        "start_line": 158,
+        "end_line": 209
+      },
+      "description": "静态候选，未验证：主合同load有sequence，loadVersions/loadAttachments没有subject序列；watch不包含employment_id query；路由只改employee关系可能不刷新。",
+      "verification_needed": [
+        "延迟A子read后切B/只换employment_id，验证合同+历史+附件一致与拒scope。"
+      ],
+      "status": "UNVERIFIED",
+      "classification": "UNVERIFIED_SOURCE_RISK"
+    },
+    {
+      "source": {
+        "path": "frontend/src/modules/people/contracts/pages/ContractWorkspacePage.vue",
+        "start_line": 272,
+        "end_line": 289
+      },
+      "description": "静态候选，未验证：模板状态独立templatesState，但isEmpty/isPartial和forbidden依赖主state；直接进入templates的空/partial/403呈现可能受idle主state影响。",
+      "verification_needed": [
+        "直接深链?tab=templates，合成空/partial/403与先ledger后templates对比。"
+      ],
+      "status": "UNVERIFIED",
+      "classification": "UNVERIFIED_SOURCE_RISK"
+    },
+    {
+      "source": {
+        "path": "frontend/src/modules/people/departments/api.ts",
+        "start_line": 241,
+        "end_line": 254
+      },
+      "description": "静态候选，未验证：默认业务日硬编码Asia/Shanghai而共享规则要求公司timezone/calendar；部门field/type/status缺值默认ACTIVE/DEPARTMENT可能把不可见与真实值混同。",
+      "verification_needed": [
+        "公司非上海时区午夜与P3缺field投影验证业务asOf/unknown显示。"
+      ],
+      "status": "UNVERIFIED",
+      "classification": "UNVERIFIED_SOURCE_RISK"
+    },
+    {
+      "source": {
+        "path": "frontend/src/modules/people/departments/pages/DepartmentWorkspacePage.vue",
+        "start_line": 532,
+        "end_line": 550
+      },
+      "description": "静态候选，未验证：编制上限Number空字符串=0，当前safeInt>=0校验不拒空；basic edit上级picker显示可改但update API故意不传parent_id。",
+      "verification_needed": [
+        "空编制提交是否应必填拒绝；编辑parent变化保存反馈是否明确引导受控迁移。"
+      ],
+      "status": "UNVERIFIED",
+      "classification": "UNVERIFIED_SOURCE_RISK"
+    },
+    {
+      "source": {
+        "path": "frontend/src/modules/people/departments/pages/DepartmentWorkspacePage.vue",
+        "start_line": 283,
+        "end_line": 390
+      },
+      "description": "静态候选，未验证：workspace/member/staffing均无序列/取消保护；切部门/查询日期乱序可能显示旧facts或人数；route不持久asOf/query。",
+      "verification_needed": [
+        "延迟A事实/成员/编制后切B及新asOf，刷新/后退核对唯一subject和同日。"
+      ],
+      "status": "UNVERIFIED",
+      "classification": "UNVERIFIED_SOURCE_RISK"
+    },
+    {
+      "source": {
+        "path": "frontend/src/modules/people/departments/components/DepartmentTree.vue",
+        "start_line": 81,
+        "end_line": 96
+      },
+      "description": "静态候选，未验证：treeitem内选中行仅div@click，无focus/tabindex/键盘handler；aria role本身不赋键盘操作。",
+      "verification_needed": [
+        "纯键盘展开和选择每层树，屏幕读报selected/expanded，视觉焦点与Escape。"
+      ],
+      "status": "UNVERIFIED",
+      "classification": "UNVERIFIED_SOURCE_RISK"
+    },
+    {
+      "source": {
+        "path": "frontend/src/modules/people/positions/api.ts",
+        "start_line": 439,
+        "end_line": 486
+      },
+      "description": "静态候选，未验证：任职资格current UI changedRows把被编辑的原object/array/boolean/number值写成string；列举history最新version不保证最新effective版本；POST newkey重复追加风险。",
+      "verification_needed": [
+        "编辑已有typedextra字段与未来版本、响应uncertain同payload重试，核对requirements_json类型/当前版/history。"
+      ],
+      "status": "UNVERIFIED",
+      "classification": "UNVERIFIED_SOURCE_RISK"
+    },
+    {
+      "source": {
+        "path": "frontend/src/modules/people/positions/components/PositionFormDrawer.vue",
+        "start_line": 158,
+        "end_line": 183
+      },
+      "description": "静态候选，未验证：编制digits超safeInt通过regex但numeric返回null，可能无提示清编制；edit缺/unknownstatus会转换ACTIVE。",
+      "verification_needed": [
+        "超MAX_SAFE_INTEGER编制和UNKNOWN岗位编辑保存，验证422/不意外clear/不enable。"
+      ],
+      "status": "UNVERIFIED",
+      "classification": "UNVERIFIED_SOURCE_RISK"
+    },
+    {
+      "source": {
+        "path": "frontend/src/modules/people/positions/pages/PositionWorkspacePage.vue",
+        "start_line": 300,
+        "end_line": 337
+      },
+      "description": "静态候选，未验证：ensureSelectedPosition无独立sequence，load序列检查只在其调用前；URL change position watcher清external却不再次ensure；URL只保存tab/position/detail。",
+      "verification_needed": [
+        "延迟深链selectedread后换position/日期；从页外对象切ID和后退，确保selected不空或串旧subject，query/asOf不意外丢。"
+      ],
+      "status": "UNVERIFIED",
+      "classification": "UNVERIFIED_SOURCE_RISK"
+    },
+    {
+      "source": {
+        "path": "frontend/src/modules/people/positions/components/PositionStaffPanel.vue",
+        "start_line": 105,
+        "end_line": 131
+      },
+      "description": "静态候选，未验证：staff partial/partial_reason未渲染，table page1/pageSize=total但API可能只返回partial rows；读者可能把局部人员视为完整。",
+      "verification_needed": [
+        "模拟staff partial=true,total>items，核对明确警示和真实可用分页。"
+      ],
+      "status": "UNVERIFIED",
+      "classification": "UNVERIFIED_SOURCE_RISK"
+    },
+    {
+      "source": {
+        "path": "frontend/src/modules/people/lifecycle/api.ts",
+        "start_line": 509,
+        "end_line": 551
+      },
+      "description": "静态候选，未验证：listMovementLedger把items.length<total标partial，即正常10/100分页也显示部分数据；calendar只有first100且无pager，无法查看total剩余。",
+      "verification_needed": [
+        "total=21普通ledger页与total=150calendar，核实真实partial契约、警示准确/可达所有records。"
+      ],
+      "status": "UNVERIFIED",
+      "classification": "UNVERIFIED_SOURCE_RISK"
+    },
+    {
+      "source": {
+        "path": "frontend/src/modules/people/lifecycle/pages/MovementDetailPage.vue",
+        "start_line": 415,
+        "end_line": 473
+      },
+      "description": "静态候选，未验证：decision/withdraw稳定fingerprint未包含caseId，route切case保留decisionKey/comment/checklistkeys且load无sequence；可能跨subject reusedkey/晚到旧detail。",
+      "verification_needed": [
+        "同action/comment跨caseA→B操作与延迟detail并发，核实不同key/服务器不返回旧case结果；全部负例NOT_TESTED。"
+      ],
+      "status": "UNVERIFIED",
+      "classification": "UNVERIFIED_SOURCE_RISK"
+    },
+    {
+      "source": {
+        "path": "frontend/src/modules/people/lifecycle/pages/MovementDetailPage.vue",
+        "start_line": 486,
+        "end_line": 521
+      },
+      "description": "静态候选，未验证：secondmentWindowStatus UTCtoISOString而非公司clock；工资view有termsmanage但rawbefore/after/effect snapshot不单独mask；compiled detailUI为空却uiCan listkey。",
+      "verification_needed": [
+        "公司跨UTC午夜借调window、lowP3/termscap撤销snapshot、只有listapprove在detail的真实compiledgate；根registry复核不能当defect。"
+      ],
+      "status": "UNVERIFIED",
+      "classification": "UNVERIFIED_SOURCE_RISK"
+    },
+    {
+      "source": {
+        "path": "frontend/src/modules/people/lifecycle/components/MovementFormDrawer.vue",
+        "start_line": 145,
+        "end_line": 163
+      },
+      "description": "静态候选，未验证：scheme有效日期lookup无sequence；切kind不重置hidden draft字段，位置onboardpayload有position_id但onboard模板无entry；employee/manager固定first100。",
+      "verification_needed": [
+        "快速切salarydate/kind并延迟响应，targetorg变后旧position、onboardhiddenposition/manager、101号employee；确保schema/权限不串。"
+      ],
+      "status": "UNVERIFIED",
+      "classification": "UNVERIFIED_SOURCE_RISK"
+    },
+    {
+      "source": {
+        "path": "frontend/src/modules/payroll/components/PayrollBatchesPanel.vue",
+        "start_line": 185,
+        "end_line": 241
+      },
+      "description": "静态候选，未验证：创建每save freshidempotencykey/no function canCreate或busyguard；scheme缓存reopen选项不自动重选；timeout再提交可能多run。",
+      "verification_needed": [
+        "samepayload doubleClick/timeout/撤createUIcap后directhandler，与serverduplicate/membergates；不把静态风险当confirmed。"
+      ],
+      "status": "UNVERIFIED",
+      "classification": "UNVERIFIED_SOURCE_RISK"
+    },
+    {
+      "source": {
+        "path": "frontend/src/modules/payroll/components/PayrollRuleVersionEditor.vue",
+        "start_line": 66,
+        "end_line": 158
+      },
+      "description": "静态候选，未验证：规则方案项目与依赖为rawFK输入违反compactpicker约束；create/publish/retirehandler无can/busy再guard、默认freshkey，UNKNOWNstatus默DRAFT。",
+      "verification_needed": [
+        "syntheticrawID越scope/超safeid/重复deps/unknownnode/unknownstatus，重试、cap撤销；核对serverAST与版本不误建。"
+      ],
+      "status": "UNVERIFIED",
+      "classification": "UNVERIFIED_SOURCE_RISK"
+    },
+    {
+      "source": {
+        "path": "frontend/src/modules/payroll/components/PayrollPayslipsPanel.vue",
+        "start_line": 120,
+        "end_line": 166
+      },
+      "description": "静态候选，未验证：管理工资条publishedrun目录三状态各first100无后续分页；列表API未page，drawerload无sequence关闭晚到可重开；publishedAt sliceUTCdate。",
+      "verification_needed": [
+        "每状态101run、selectedrun101employee明细、A/B延迟及close后response、公司UTC边界，记录不可达/日期实际证据。"
+      ],
+      "status": "UNVERIFIED",
+      "classification": "UNVERIFIED_SOURCE_RISK"
+    },
+    {
+      "source": {
+        "path": "frontend/src/modules/payroll/components/PayrollReportsPanel.vue",
+        "start_line": 26,
+        "end_line": 44
+      },
+      "description": "静态候选，未验证：报表columns/rows使用draftgroupBy而summary仍旧servergroup；MoneyText未传summary.currency，跨币种显示与draft未query可能重投影旧数据。",
+      "verification_needed": [
+        "先periodserverdata切draftdepartment但不query，mixedcurrency4minorDigits与noquery labels，真实公司currency策略后确认。"
+      ],
+      "status": "UNVERIFIED",
+      "classification": "UNVERIFIED_SOURCE_RISK"
+    },
+    {
+      "source": {
+        "path": "frontend/src/modules/payroll/components/PayrollActionBar.vue",
+        "start_line": 140,
+        "end_line": 165
+      },
+      "description": "静态候选，未验证：payment validateEvidence在reference>160但manual有效时true，paymentPayload优先仍选长reference；keyfingerprint只action/payload不runId。",
+      "verification_needed": [
+        "synthetic161 reference+10 manual需服务端拒绝/fieldcopy；A/Brun切换pending相同markPaidpayload检查同key跨owner和oldresponse关新窗，禁止真实付款。"
+      ],
+      "status": "UNVERIFIED",
+      "classification": "UNVERIFIED_SOURCE_RISK"
+    },
+    {
+      "source": {
+        "path": "frontend/src/modules/payroll/pages/PayrollRunDetailPage.vue",
+        "start_line": 106,
+        "end_line": 153
+      },
+      "description": "静态候选，未验证：更多命令 rawIAM FK输入；reopen[同ID,同ID]计为两且silently丢无效；submitMore缺allows/busy初始guard且新key，创建correction返回新run但仅load旧run。",
+      "verification_needed": [
+        "UserPicker约束、distinctapprovers/SoD/MFA/servercap负向，timeoutsameintent、correctionactualroute/chaincount；无动态证据不确认缺陷。"
+      ],
+      "status": "UNVERIFIED",
+      "classification": "UNVERIFIED_SOURCE_RISK"
+    },
+    {
+      "source": {
+        "path": "frontend/src/modules/payroll/pages/PayrollRunDetailPage.vue",
+        "start_line": 238,
+        "end_line": 304
+      },
+      "description": "静态候选，未验证：详情employees/inputs只GETdefault页却展示items.length总数、无pager；nosequence可旧A详情/weakreads污染B；review差异空时passedfalse仍显示一致。",
+      "verification_needed": [
+        "101employee/input/actualtotal、A/Bdelay、passedfalse+emptydifferences，按ownerprojecteddata/复核状态机验证。"
+      ],
+      "status": "UNVERIFIED",
+      "classification": "UNVERIFIED_SOURCE_RISK"
+    },
+    {
+      "source": {
+        "path": "frontend/src/modules/payroll/components/PayrollConfigPanel.vue",
+        "start_line": 192,
+        "end_line": 219
+      },
+      "description": "静态候选，未验证：配置load失败保留旧items/schemes，compensationweak两failure无warning；first100历史无pager；方案MoneyText未currency，档案command固定CNY。",
+      "verification_needed": [
+        "旧成功后403/500/不同asof，101compensation/history，companyallowedcurrency与schemecurrency合成边界；server字段投影/contract守护确认前候选。"
+      ],
+      "status": "UNVERIFIED",
+      "classification": "UNVERIFIED_SOURCE_RISK"
+    },
+    {
+      "source": {
+        "path": "frontend/src/modules/reporting/api.ts",
+        "start_line": 421,
+        "end_line": 449
+      },
+      "description": "静态候选，未验证：report数字字符串转换允许decimal/scientific；invalidinteger默认0，missingMetricvalue直接丢不可用metric，nonrecorddashboard回emptyLIVE；definition缺exportable默许非P3 true，malformedjob空id/count0。",
+      "verification_needed": [
+        "syntheticmissing/invalid/unsafeintegermoney与explicitFORBIDDEN/value缺失、badrecordshape、ownerrowcap/fieldprofile，检查不假已加载/0/可导出；仅静态候选未验证。"
+      ],
+      "status": "UNVERIFIED",
+      "classification": "UNVERIFIED_SOURCE_RISK"
+    },
+    {
+      "source": {
+        "path": "frontend/src/modules/reporting/pages/DashboardPage.vue",
+        "start_line": 85,
+        "end_line": 147
+      },
+      "description": "静态候选，未验证：dashboard主/metric请求无sequence或authoritywatch；serverroute只startsWith/且unknownroute原样返回，可能//或未登记路径；knowncapdenied回metricGET不是导航放行。",
+      "verification_needed": [
+        "延迟A日期/metric与B返回、logout/撤权，以及//和未知routeownercontract/router隔离；不能借knowncapgate宣全route安全。"
+      ],
+      "status": "UNVERIFIED",
+      "classification": "UNVERIFIED_SOURCE_RISK"
+    },
+    {
+      "source": {
+        "path": "frontend/src/modules/reporting/pages/ReportsPage.vue",
+        "start_line": 116,
+        "end_line": 203
+      },
+      "description": "静态候选，未验证：reports execute无running/context sequence，old reportA可在B选择后回写；subscription只初始load，无executionidwatch，selectedCodewatch与fullpayload执行可能清结果/filters。",
+      "verification_needed": [
+        "A/B定义快速切换/datedelay、subscriptionURL后退/更新、asyncselectedwatch顺序；ownerquerysnapshot与当前标题一致，不假历史rows。"
+      ],
+      "status": "UNVERIFIED",
+      "classification": "UNVERIFIED_SOURCE_RISK"
+    },
+    {
+      "source": {
+        "path": "frontend/src/modules/reporting/components/ExportPanel.vue",
+        "start_line": 50,
+        "end_line": 59
+      },
+      "description": "静态候选，未验证：serverdownloadUrl优先直接resourceGetBlob，无localpathallowlist；可能owner/host/path合同越界，但该组件已实现authority/context/history保护，不能笼统标下载竞态。",
+      "verification_needed": [
+        "受控same-origin/foreignurl/非法path/token/field/range/expiry/revocation；不访问真实外部PII，不把report切换保留已claimedbytes当缺陷。"
+      ],
+      "status": "UNVERIFIED",
+      "classification": "UNVERIFIED_SOURCE_RISK"
+    },
+    {
+      "source": {
+        "path": "frontend/src/modules/reporting/components/NoticeComposer.vue",
+        "start_line": 173,
+        "end_line": 346
+      },
+      "description": "静态候选，未验证：composer preview无scope/context sequence；7fields全loadedorg/roles非compactlazy；save/submit/publish/revision只有busy无handlerstate/cap initial，nativeformsubmit可绕footereditable呈现。",
+      "verification_needed": [
+        "A/B受众延迟response/close/reopen，APPROVEDformsubmit、撤权/改state、newintentfreshkeytimeout，ownerreject零业务写、oldrevisionimmutable；候选需contract/API证据。"
+      ],
+      "status": "UNVERIFIED",
+      "classification": "UNVERIFIED_SOURCE_RISK"
+    },
+    {
+      "source": {
+        "path": "frontend/src/modules/reporting/components/noticeApi.ts",
+        "start_line": 262,
+        "end_line": 309
+      },
+      "description": "静态候选，未验证：notice camel-only若与真实合同snake不匹配会drop时间/label、isCurrent缺省false/count0；approvalWith先要求topnoticeid，nested-only notice shape可能502；需真实OpenAPI排除合法shape。",
+      "verification_needed": [
+        "合法camel合同与明确snake/malformednegative分别，nested-only是否合同允许、缺recipient/readcounts不fake0；未验证不可确认接口缺陷。"
+      ],
+      "status": "UNVERIFIED",
+      "classification": "UNVERIFIED_SOURCE_RISK"
+    },
+    {
+      "source": {
+        "path": "frontend/src/modules/reporting/components/NoticeDetailDrawer.vue",
+        "start_line": 203,
+        "end_line": 316
+      },
+      "description": "静态候选，未验证：drawer reads/template/preview独立请求无generation，notice变更重置state但lateA可赋B；receipt/recipient未知fallback0，first20无pager；export按钮只table无CSV。",
+      "verification_needed": [
+        "delayA→B、close/reopen/authority撤权、21receipt/actualtotal、未加载unknowncount、export实际需求与blob合同；父loadDetail已有generation不能笼统风险。"
+      ],
+      "status": "UNVERIFIED",
+      "classification": "UNVERIFIED_SOURCE_RISK"
+    },
+    {
+      "source": {
+        "path": "frontend/src/modules/reporting/pages/NoticesPage.vue",
+        "start_line": 343,
+        "end_line": 370
+      },
+      "description": "静态候选，未验证：notice主列表无sequence且canManage orglookup没有orgreadguard，lookup失败catch清已成功notice；pendingchip仅当前页未确认数易当全量；row危险publish/retract无二次确认。",
+      "verification_needed": [
+        "不同页/query迟到/authority撤权、read/manage无org.unit.read、partial100条、doubleclick/timeoutfreshkey、dangerconfirm UI指南；仅静态候选未验证。"
+      ],
+      "status": "UNVERIFIED",
+      "classification": "UNVERIFIED_SOURCE_RISK"
+    },
+    {
+      "source": [
+        {
+          "path": "frontend/src/modules/time/travel/components/TravelRequestDrawer.vue",
+          "start_line": 133,
+          "end_line": 174
+        }
+      ],
+      "description": "仅源码待验证风险，非已确认缺陷：request稳定指纹漏form.employmentId但HTTP body包含它，props watch不因Picker变化清key。仅真实失败/模糊响应后同开drawer仍可改A→B、其余payload不变再正常提交构成误复用候选；success submitted导致关闭后不能推同实例A→B。",
+      "verification_needed": "先核失败catch及busy恢复、drawer未close/reopen且key保留的真实路径，再仅改显式Picker A→B；对照两个body与key，依owner bodyhash合同检查409/replay/行数。backend bodyhash409是正确拒绝，不推错误subject写入或算法绕过；管理actor始终来自server session。",
+      "status": "UNVERIFIED",
+      "classification": "UNVERIFIED_SOURCE_RISK"
+    },
+    {
+      "source": [
+        {
+          "path": "frontend/src/modules/time/travel/components/TravelPoliciesPanel.vue",
+          "start_line": 75,
+          "end_line": 89
+        }
+      ],
+      "description": "仅源码待验证风险，非已确认缺陷：getTravelPolicies固定page1,size20，UI未处理partial/page切换。",
+      "verification_needed": "合成超过20政策版本；核对partial_reason提示、后续版本可见性以及实HTTP分页合同。",
+      "status": "UNVERIFIED",
+      "classification": "UNVERIFIED_SOURCE_RISK"
+    },
+    {
+      "source": [
+        {
+          "path": "frontend/src/modules/time/travel/components/TravelApprovalPanel.vue",
+          "start_line": 63,
+          "end_line": 78
+        }
+      ],
+      "description": "仅源码待验证风险，非已确认缺陷：审批列表固定首100且未消费partial；不能据空/当前队列断言全部待办完成。",
+      "verification_needed": "超过100授权待办，验证翻页/截断提示与处理后剩余待办可见性。",
+      "status": "UNVERIFIED",
+      "classification": "UNVERIFIED_SOURCE_RISK"
+    },
+    {
+      "source": [
+        {
+          "path": "frontend/src/modules/time/travel/components/TravelExpensesPanel.vue",
+          "start_line": 106,
+          "end_line": 124
+        }
+      ],
+      "description": "仅源码待验证风险，非已确认缺陷：费用/行程两个查询固定首100且Promise.all全成全败，部分授权/截断时可能隐藏可用数据或行程选择。",
+      "verification_needed": "仅费用read无travel.read、单接口失败、超过100批准行程/费用；核对空与权限文案、partial、可选择对象完整性。",
+      "status": "UNVERIFIED",
+      "classification": "UNVERIFIED_SOURCE_RISK"
+    },
+    {
+      "source": [
+        {
+          "path": "frontend/src/modules/time/travel/components/TravelRequestsPanel.vue",
+          "start_line": 177,
+          "end_line": 190
+        }
+      ],
+      "description": "仅源码待验证风险，非已确认缺陷：列表有loadSequence，详情请求没有对应序号保护，快速切行详情可能显示晚到的旧响应。",
+      "verification_needed": "两合成行程交替开详情并制造响应逆序；核对标题/正文/route.travel_id始终同一对象。",
+      "status": "UNVERIFIED",
+      "classification": "UNVERIFIED_SOURCE_RISK"
+    },
+    {
+      "source": [
+        {
+          "path": "frontend/src/modules/time/travel/components/TravelReportPanel.vue",
+          "start_line": 190,
+          "end_line": 219
+        }
+      ],
+      "description": "仅源码待验证风险，非已确认缺陷：统计DataTable仅用month作row-key，行同时含departmentId；明细只取travelIds[0]。",
+      "verification_needed": "同月多部门/多个travelIds统计行，核对行key稳定性和明细范围是否符合产品预期；不得直接报缺陷。",
+      "status": "UNVERIFIED",
+      "classification": "UNVERIFIED_SOURCE_RISK"
+    },
+    {
+      "source": [
+        {
+          "path": "frontend/src/modules/time/travel/README.md",
+          "start_line": 3,
+          "end_line": 17
+        }
+      ],
+      "description": "仅源码待验证风险，非已确认缺陷：six-tab含mine说明与当前管理five-tab不一致，report capability文档为条件保留。",
+      "verification_needed": "对照现registry、实际五Tab/权限以及FOLD清退，更新由父任务决定，本子任务不改文档。",
+      "status": "UNVERIFIED",
+      "classification": "UNVERIFIED_SOURCE_RISK"
+    },
+    {
+      "source": [
+        {
+          "path": "frontend/src/modules/time/travel/components/TravelExpensesPanel.vue",
+          "start_line": 85,
+          "end_line": 88
+        }
+      ],
+      "description": "仅源码待验证风险，非已确认缺陷：新费用预览币种取费用列表第一行而提交无币种字段；多币种历史费用可能产生预览与服务端币种差异。",
+      "verification_needed": "用两个合法币种的合成历史费用及新行程，核对输入预览、真实登记响应币种和金额；不修改业务算法。",
+      "status": "UNVERIFIED",
+      "classification": "UNVERIFIED_SOURCE_RISK"
+    },
+    {
+      "source": [
+        {
+          "path": "docs/07-business-rules.md",
+          "start_line": 297,
+          "end_line": 363
+        }
+      ],
+      "description": "仅源码待验证风险，非已确认缺陷：历史规则仍写legal entity/tenant/business SELF，当前AGENTS 11–13/19–20及ADR0034已明确单公司/管理入口；仅文档历史冲突，不能据此恢复SELF。",
+      "verification_needed": "核对当前编译权限/公司TZ/管理actor-subject与文档版本；父任务记录文档同步，不改权限或业务算法。",
+      "status": "UNVERIFIED",
+      "classification": "UNVERIFIED_SOURCE_RISK"
+    },
+    {
+      "source": [
+        {
+          "path": "frontend/src/modules/talent/recruiting/api.ts",
+          "start_line": 683,
+          "end_line": 690
+        }
+      ],
+      "description": "仅源码待验证风险，非已确认缺陷：Offer列表固定第一页20条，Conversion用find ACCEPTED；较老accepted在后页时可能被误认为无可接受Offer。",
+      "verification_needed": "创建超过20个合成版本并让合法accepted位于后页，真实GET/详情/转入职资格核对，不从列表截断断言业务不存在。",
+      "status": "UNVERIFIED",
+      "classification": "UNVERIFIED_SOURCE_RISK"
+    },
+    {
+      "source": [
+        {
+          "path": "frontend/src/modules/talent/recruiting/api.ts",
+          "start_line": 419,
+          "end_line": 422
+        }
+      ],
+      "description": "仅源码待验证风险，非已确认缺陷：招聘写边界每次调用都新键，响应丢失重试不会客户端复用；实体唯一约束可能提供business replay，也可能重复Case/记录。",
+      "verification_needed": "逐动作记录初次/响应丢失重试HTTP Idempotency-Key，核对唯一申请、Offer、面试、面评、沟通、标签、onboarding/employee；未确认重复缺陷。",
+      "status": "UNVERIFIED",
+      "classification": "UNVERIFIED_SOURCE_RISK"
+    },
+    {
+      "source": [
+        {
+          "path": "frontend/src/modules/talent/recruiting/api.ts",
+          "start_line": 1088,
+          "end_line": 1128
+        }
+      ],
+      "description": "仅源码待验证风险，非已确认缺陷：旧直接rows导入仍被编译动作清单描述，而Web CandidateImportDrawer改走platform ImportWizard，契约/动作可达性需核验。",
+      "verification_needed": "父任务核对OpenAPI/当前route/action/platform type=candidates；preview零业务写、commit重授权，不直接调用旧导入当Web闭环完成。",
+      "status": "UNVERIFIED",
+      "classification": "UNVERIFIED_SOURCE_RISK"
+    },
+    {
+      "source": [
+        {
+          "path": "frontend/src/modules/talent/recruiting/components/RequisitionBudgetPanel.vue",
+          "start_line": 22,
+          "end_line": 29
+        }
+      ],
+      "description": "仅源码待验证风险，非已确认缺陷：预算表formatMoney未传本行budgetCurrency；非默认币种预算/承诺/差异可能显示错误符号。",
+      "verification_needed": "以两种合法合成币种核对GET字段与显示，不修改金额算法；只源码风险非确认缺陷。",
+      "status": "UNVERIFIED",
+      "classification": "UNVERIFIED_SOURCE_RISK"
+    },
+    {
+      "source": [
+        {
+          "path": "frontend/src/modules/talent/recruiting/components/CandidateApplicationsPanel.vue",
+          "start_line": 73,
+          "end_line": 88
+        }
+      ],
+      "description": "仅源码待验证风险，非已确认缺陷：岗位开放请求无sequence，快速切需求可能旧openings返回覆盖新需求；错误静默空也掩盖失败。",
+      "verification_needed": "真实延迟反序响应与合法合成需求/渠道，核对提交opening属于当前requisition及服务端跨关联拒绝。",
+      "status": "UNVERIFIED",
+      "classification": "UNVERIFIED_SOURCE_RISK"
+    },
+    {
+      "source": [
+        {
+          "path": "frontend/src/modules/talent/recruiting/components/CandidateEvaluationsPanel.vue",
+          "start_line": 57,
+          "end_line": 72
+        }
+      ],
+      "description": "仅源码待验证风险，非已确认缺陷：评分1–5只label，提交Number未范围校验；面试选项全部而提示“已完成”，完成/评分规则前后端可能不一致。",
+      "verification_needed": "真实HTTP用0/1/5/6/小数及未完成/其他candidate面试；核对422/409、无伪造评价及错误回显。",
+      "status": "UNVERIFIED",
+      "classification": "UNVERIFIED_SOURCE_RISK"
+    },
+    {
+      "source": [
+        {
+          "path": "frontend/src/modules/talent/recruiting/components/CandidateOffersPanel.vue",
+          "start_line": 71,
+          "end_line": 78
+        }
+      ],
+      "description": "仅源码待验证风险，非已确认缺陷：基本薪资Number空字符串=0，空仍可能通过本地校验；币种只maxlength无本地校验。",
+      "verification_needed": "真实UI/HTTP核对金额空/0与币种空/非法；判断required契约是否一致，不将源行为直接报后端缺陷。",
+      "status": "UNVERIFIED",
+      "classification": "UNVERIFIED_SOURCE_RISK"
+    },
+    {
+      "source": [
+        {
+          "path": "frontend/src/modules/talent/recruiting/components/CandidateOffersPanel.vue",
+          "start_line": 161,
+          "end_line": 168
+        }
+      ],
+      "description": "仅源码待验证风险，非已确认缺陷：Offer金额formatMoney不传salaryCurrency，Conversion同样；非默认币种可能符号和代码不一致。",
+      "verification_needed": "用合法合成非CNY币种和整数分，核对显示/API/存储，不改money算法。",
+      "status": "UNVERIFIED",
+      "classification": "UNVERIFIED_SOURCE_RISK"
+    },
+    {
+      "source": [
+        {
+          "path": "frontend/src/modules/talent/recruiting/components/CandidatePipeline.vue",
+          "start_line": 93,
+          "end_line": 96
+        }
+      ],
+      "description": "仅源码待验证风险，非已确认缺陷：下次面试直接UTC样式字符串.slice日期，可能与公司本地业务日期跨日不一致。",
+      "verification_needed": "准备UTC前晚/后午夜的合成面试，对比面试Tab公司TZ显示与看板日期，不改原瞬时值。",
+      "status": "UNVERIFIED",
+      "classification": "UNVERIFIED_SOURCE_RISK"
+    },
+    {
+      "source": [
+        {
+          "path": "frontend/src/modules/talent/recruiting/components/RequisitionDetailTabs.vue",
+          "start_line": 216,
+          "end_line": 218
+        }
+      ],
+      "description": "仅源码待验证风险，非已确认缺陷：详情内部预算/看板/统计不传当前requisition，子API是全公司，用户可能以为当前需求范围。",
+      "verification_needed": "核对产品标识与合成多需求数值，真实切换详情不应混淆范围；若设计全公司应清楚标注。",
+      "status": "UNVERIFIED",
+      "classification": "UNVERIFIED_SOURCE_RISK"
+    },
+    {
+      "source": [
+        {
+          "path": "frontend/src/modules/talent/recruiting/components/RequisitionFormDrawer.vue",
+          "start_line": 273,
+          "end_line": 283
+        }
+      ],
+      "description": "仅源码待验证风险，非已确认缺陷：岗位目录可选且部门联动，但提交payload199–233不带position_id且title不联动，是否仅辅助引用需产品核验。",
+      "verification_needed": "真实选合成position保存/重开与需求API字段对照；如设计不存需文案清楚，不能视作已绑定岗位。",
+      "status": "UNVERIFIED",
+      "classification": "UNVERIFIED_SOURCE_RISK"
+    },
+    {
+      "source": [
+        {
+          "path": "frontend/src/modules/talent/recruiting/pages/CandidateWorkspacePage.vue",
+          "start_line": 229,
+          "end_line": 242
+        }
+      ],
+      "description": "仅源码待验证风险，非已确认缺陷：阶段移动二次确认文案441–444说从服务器重新读取，但实际只本地map；statusLabel=stageLabel(OFFER_ACCEPTED)可能显示未知阶段。",
+      "verification_needed": "真实移动OFFER_ACCEPTED/其他status后对比页面、GET candidate/application与audit，不以本地echo证明新状态。",
+      "status": "UNVERIFIED",
+      "classification": "UNVERIFIED_SOURCE_RISK"
+    },
+    {
+      "source": [
+        {
+          "path": "frontend/src/modules/talent/recruiting/pages/CandidateWorkspacePage.vue",
+          "start_line": 229,
+          "end_line": 229
+        }
+      ],
+      "description": "仅源码待验证风险，非已确认缺陷：候选人可多申请，但confirmMove调用API省略applicationId，虽API支持该参数；candidate级默认对象选择可能与屏幕卡片申请不一致。",
+      "verification_needed": "合成candidate两需求申请，明确选中application，真实PATCH/GET核对目标申请/actor/Case，不确认默认有错。",
+      "status": "UNVERIFIED",
+      "classification": "UNVERIFIED_SOURCE_RISK"
+    },
+    {
+      "source": [
+        {
+          "path": "frontend/src/modules/talent/recruiting/pages/CandidateDetailPage.vue",
+          "start_line": 207,
+          "end_line": 216
+        }
+      ],
+      "description": "仅源码待验证风险，非已确认缺陷：只watch route.query.tab未watch params.id；若RouterView复用页面，候选链接换ID但旧资料/子面板可能不reload。",
+      "verification_needed": "先核对实际RouterView remount/key，再真实同query不同candidate.id导航与HTTP，对比旧对象是否留存；不直接判缺陷。",
+      "status": "UNVERIFIED",
+      "classification": "UNVERIFIED_SOURCE_RISK"
+    },
+    {
+      "source": [
+        {
+          "path": "frontend/src/modules/talent/recruiting/pages/CandidateDetailPage.vue",
+          "start_line": 94,
+          "end_line": 94
+        }
+      ],
+      "description": "仅源码待验证风险，非已确认缺陷：Offer tab以offer.manage控制，offer.accept能力独立；仅accept而无manage角色可能无接受入口，详情子Offers changed也未监听。",
+      "verification_needed": "实际compiled菜单/角色/页面能力矩阵验证accept-only是否可达，接受后overview刷新一致性，不加权限捷径。",
+      "status": "UNVERIFIED",
+      "classification": "UNVERIFIED_SOURCE_RISK"
+    },
+    {
+      "source": [
+        {
+          "path": "frontend/src/modules/talent/recruiting/pages/RequisitionWorkspacePage.vue",
+          "start_line": 102,
+          "end_line": 127
+        }
+      ],
+      "description": "仅源码待验证风险，非已确认缺陷：需求默认只page1/50，DataTable用rows.length当total，深链只首批find；后页授权需求可能无入口/无partial。",
+      "verification_needed": "超过50个合成需求且目标后页，真实GET total/UI/深链核对是否漏列，不能声称首批为全量。",
+      "status": "UNVERIFIED",
+      "classification": "UNVERIFIED_SOURCE_RISK"
+    },
+    {
+      "source": [
+        {
+          "path": "frontend/src/modules/talent/recruiting/pages/RequisitionWorkspacePage.vue",
+          "start_line": 108,
+          "end_line": 115
+        }
+      ],
+      "description": "仅源码待验证风险，非已确认缺陷：orgUnitsLoaded在GET前即true且失败后保持，刷新又clear error而不重试目录；错误提示可能消失。",
+      "verification_needed": "首次真实目录失败再恢复，刷新核对是否再次GET和创建picker/组织label恢复，未确认缺陷。",
+      "status": "UNVERIFIED",
+      "classification": "UNVERIFIED_SOURCE_RISK"
+    },
+    {
+      "source": [
+        {
+          "path": "frontend/src/modules/talent/recruiting/pages/RequisitionWorkspacePage.vue",
+          "start_line": 209,
+          "end_line": 213
+        }
+      ],
+      "description": "仅源码待验证风险，非已确认缺陷：开启时间符合日期前缀就slice UTC样式前10，调用又String(null??empty)使null变empty，可能跨公司TZ日期或空占位不一致。",
+      "verification_needed": "合成UTC跨日/null openedAt真实显示，对比formatDateTimeInTimezone/company business day，不改原时间。",
+      "status": "UNVERIFIED",
+      "classification": "UNVERIFIED_SOURCE_RISK"
+    },
+    {
+      "source": [
+        {
+          "path": "frontend/src/modules/talent/performance/api.ts",
+          "start_line": 536,
+          "end_line": 548
+        }
+      ],
+      "description": "仅源码待验证风险，非已确认缺陷：validateScoreInput仅integerPart>100检查，100.000001/100.999999语法满足且integerPart=100；需确认0–100合同和真实server拒绝，不能源代码就报已确认缺陷。",
+      "verification_needed": "先合同边界unit，再真实带权限管理评分API的100/100.000001对照，不修改算法。",
+      "status": "UNVERIFIED",
+      "classification": "UNVERIFIED_SOURCE_RISK"
+    },
+    {
+      "source": [
+        {
+          "path": "frontend/src/modules/talent/performance/components/PerformanceBonusMappingDialog.vue",
+          "start_line": 60,
+          "end_line": 66
+        }
+      ],
+      "description": "仅源码待验证风险，非已确认缺陷：奖金映射只读首100，table用本批rows.length，无paging，且缺publish账号文案只读但load不发GET。",
+      "verification_needed": "角色read/publish拆开真实HTTP比对，构造>100映射验服务器总数和UI，不把上限等同业务全集。",
+      "status": "UNVERIFIED",
+      "classification": "UNVERIFIED_SOURCE_RISK"
+    },
+    {
+      "source": [
+        {
+          "path": "frontend/src/modules/talent/performance/pages/PerformanceCycleDetailPage.vue",
+          "start_line": 299,
+          "end_line": 328
+        }
+      ],
+      "description": "仅源码待验证风险，非已确认缺陷：cycles最多50page查找、reviews只首100；pendingCount/发布disabledReason只检查已读评估，表total真实但无paginationlisteners。",
+      "verification_needed": "构造第51页周期和>100评估且第101条DRAFT，对照server总数/发布拒绝；不得改状态机或假判已确认。",
+      "status": "UNVERIFIED",
+      "classification": "UNVERIFIED_SOURCE_RISK"
+    },
+    {
+      "source": [
+        {
+          "path": "frontend/src/modules/talent/performance/pages/PerformanceCycleDetailPage.vue",
+          "start_line": 499,
+          "end_line": 601
+        }
+      ],
+      "description": "仅源码待验证风险，非已确认缺陷：loadTab mount/watch独立执行且无canRead guard/seq；主load无seq，快速route/tab切换或无cycle.read directtab需核对上层compiledPage是否阻止mount，FORBIDDEN文案不请求实际是在GET后。",
+      "verification_needed": "父registry/router/sharedPage完整链先核验，再真实负权限/route快速切换/延迟HTTP证据；不据UI源码称授权漏洞。",
+      "status": "UNVERIFIED",
+      "classification": "UNVERIFIED_SOURCE_RISK"
+    },
+    {
+      "source": [
+        {
+          "path": "frontend/src/modules/time/attendance/api.ts",
+          "start_line": 154,
+          "end_line": 171
+        }
+      ],
+      "description": "仅源码待验证风险，非已确认缺陷：normalisePeriod/pageOf错误envelope容错为空，关账status缺用fallback、补卡accepted缺默认true；需真实合同与caller证明不能把无必要字段当成功。",
+      "verification_needed": "只静态候选；用真实异常HTTP格式/契约测试与后续再读取事实ID/Case/状态核验，禁止mock或源码推PASS。",
+      "status": "UNVERIFIED",
+      "classification": "UNVERIFIED_SOURCE_RISK"
+    },
+    {
+      "source": [
+        {
+          "path": "frontend/src/modules/time/attendance/pages/AttendanceWorkspacePage.vue",
+          "start_line": 148,
+          "end_line": 152
+        }
+      ],
+      "description": "仅源码待验证风险，非已确认缺陷：isSelfSubject由缺manage推导；818–827无任职read-only管理actor即使明确选subject且period返回也先NoActiveEmployment，可能遮住合法管理读取。",
+      "verification_needed": "核验compiled page/read权与真实explicit-subject GET，再观察无任职actor的日历；仅条件源风险，不恢复SELF/不要求绑定actor。",
+      "status": "UNVERIFIED",
+      "classification": "UNVERIFIED_SOURCE_RISK"
+    },
+    {
+      "source": [
+        {
+          "path": "frontend/src/modules/time/attendance/pages/AttendanceWorkspacePage.vue",
+          "start_line": 267,
+          "end_line": 338
+        }
+      ],
+      "description": "仅源码待验证风险，非已确认缺陷：month/rules/shifts/schedule无latest序列（records/punch有）；输入watch即时改month/subject但apply snapshot只部分caller使用，快速切筛选/Tab/分页可能旧投影与动作subject不同。",
+      "verification_needed": "真实并发GET/明确定义点击查询后快照行为；核对periodowner与correct subject、export/currentquery；不模拟HTTP宣称缺陷。",
+      "status": "UNVERIFIED",
+      "classification": "UNVERIFIED_SOURCE_RISK"
+    },
+    {
+      "source": [
+        {
+          "path": "frontend/src/modules/time/attendance/pages/AttendanceWorkspacePage.vue",
+          "start_line": 461,
+          "end_line": 490
+        }
+      ],
+      "description": "仅源码待验证风险，非已确认缺陷：closing只取默认首20丢meta；device读取失败吞空且Tab隐藏，错误与无设备不可区分。",
+      "verification_needed": "准备>20closings和真实device403/网络失败；核对是否父page禁止挂载、产品是否要求分页；不将source首批当实测遗漏。",
+      "status": "UNVERIFIED",
+      "classification": "UNVERIFIED_SOURCE_RISK"
+    },
+    {
+      "source": [
+        {
+          "path": "frontend/src/modules/time/attendance/components/AttendanceCorrectionDrawer.vue",
+          "start_line": 103,
+          "end_line": 128
+        }
+      ],
+      "description": "仅源码待验证风险，非已确认缺陷：submit无busy/cap/subject内部guard且每尝试新key；父header在period尚未返回时只取periodowner不取当前已选employee，可能提交缺explicit subject/重复响应丢失新Case。",
+      "verification_needed": "真实management actor无employment先选employee但停留punches/header补卡，核验payload+422；另同payload丢响应重试看key/Case唯一，不补SELF。",
+      "status": "UNVERIFIED",
+      "classification": "UNVERIFIED_SOURCE_RISK"
+    },
+    {
+      "source": [
+        {
+          "path": "frontend/src/modules/time/attendance/components/AttendanceRecordTable.vue",
+          "start_line": 137,
+          "end_line": 150
+        }
+      ],
+      "description": "仅源码待验证风险，非已确认缺陷：records API可无employee返回多个授权subject，row-key只有businessDate（testID有employee），同日多employee可能重复Vuekey。",
+      "verification_needed": "真实两受管employee同date list，核对DataTable渲染/事件row关联；基础组件由父task核验，source不等确认缺陷。",
+      "status": "UNVERIFIED",
+      "classification": "UNVERIFIED_SOURCE_RISK"
+    },
+    {
+      "source": [
+        {
+          "path": "frontend/src/modules/time/attendance/components/AttendanceRecordTable.vue",
+          "start_line": 173,
+          "end_line": 205
+        }
+      ],
+      "description": "仅源码待验证风险，非已确认缺陷：原始punch API本身分页，但子只punches/当前len且page1，父与records共享页和records.total；当punch页多于record页，后续punch可能无入口。",
+      "verification_needed": "准备同subject31天多次punch>records页数，真实GETtotal/分页按钮/原始证据完整性；不据首批source直接声称数据丢失。",
+      "status": "UNVERIFIED",
+      "classification": "UNVERIFIED_SOURCE_RISK"
+    },
+    {
+      "source": [
+        {
+          "path": "frontend/src/modules/time/attendance/components/AttendanceShiftAdmin.vue",
+          "start_line": 55,
+          "end_line": 83
+        }
+      ],
+      "description": "仅源码待验证风险，非已确认缺陷：新建默认validFrom固定2026-11-01；validate trimcode/name但POST/PATCH rawspread，跨夜/hidden标准工时由server处理，可能默认历史窗/空白校验差异。",
+      "verification_needed": "真实contract边界：不改validFrom创建、代码周围空白、非8小时窗口/跨夜，核对server版本/有效窗/字段归一；不改业务算法，不报source确认缺陷。",
+      "status": "UNVERIFIED",
+      "classification": "UNVERIFIED_SOURCE_RISK"
+    },
+    {
+      "source": [
+        {
+          "path": "frontend/src/modules/time/attendance/components/AttendanceClosingPanel.vue",
+          "start_line": 97,
+          "end_line": 141
+        }
+      ],
+      "description": "仅源码待验证风险，非已确认缺陷：close/reopen每次freshkey且handler无busy/cap/state复核；其他recalc/retry使用intent稳定key，轮询generation只覆盖GET，不覆盖并发POST结果。",
+      "verification_needed": "真实samepayload失响应close/reopen重试、在管理cap撤销或两个recalc intent快速提交下验证server唯一/403/422及job正确关联；不模拟业务PASS。",
+      "status": "UNVERIFIED",
+      "classification": "UNVERIFIED_SOURCE_RISK"
+    },
+    {
+      "source": [
+        {
+          "path": "frontend/src/modules/time/leave/api.ts",
+          "start_line": 227,
+          "end_line": 511
+        }
+      ],
+      "description": "仅源码待验证风险，非已确认缺陷：容错归一化把缺status/default ACTIVE、PUBLISHED、SUBMITTED以及余额零/preview standardDay=1当正常投影；数字字符串转换后没有finite二次校验，items丢分页meta。",
+      "verification_needed": "对照canonical OpenAPI和真实成功envelope，缺字段/超长数字/首批meta fixtures；不能仅容错默认推断业务配置、申请或Effect成功，owner合同未核验前非算法缺陷。",
+      "status": "UNVERIFIED",
+      "classification": "UNVERIFIED_SOURCE_RISK"
+    },
+    {
+      "source": [
+        {
+          "path": "frontend/src/modules/time/leave/pages/LeaveWorkspacePage.vue",
+          "start_line": 46,
+          "end_line": 165
+        }
+      ],
+      "description": "仅源码待验证风险，非已确认缺陷：hasEmployment与legacy SELF入口仍可见分支；openSelfDrawer无内部capguard，read管理入口是否被actor链接限制须compiled证据，不能据此恢复SELF。",
+      "verification_needed": "管理actor无任职但explicit subject+授权GET/UI可用；SELF业务grant不存在、legacy请求真实拒绝与前向处置，由IAM/owner peer核验。",
+      "status": "UNVERIFIED",
+      "classification": "UNVERIFIED_SOURCE_RISK"
+    },
+    {
+      "source": [
+        {
+          "path": "frontend/src/modules/time/leave/pages/LeaveWorkspacePage.vue",
+          "start_line": 184,
+          "end_line": 261
+        }
+      ],
+      "description": "仅源码待验证风险，非已确认缺陷：管理requests固定page_size100且itemsOf丢meta；RequestList622行无服务器pager，Calendar使用同首批。",
+      "verification_needed": "合成>100授权Case，核对接口total/next/partial与UI列表/过滤count/calendar是否可访问全部；当前仅源码候选。",
+      "status": "UNVERIFIED",
+      "classification": "UNVERIFIED_SOURCE_RISK"
+    },
+    {
+      "source": [
+        {
+          "path": "frontend/src/modules/time/leave/components/LeaveRequestDrawer.vue",
+          "start_line": 199,
+          "end_line": 340
+        }
+      ],
+      "description": "仅源码待验证风险，非已确认缺陷：canPreview不检查实际mode on-behalf subject/modelOpen/submitEnabled；subjectwatch清preview但没有独立invalidate token，null subject可经preview helper不带employee，closed自动fieldwatch也可能发预览。",
+      "verification_needed": "真实管理actor无任职、subject A→null/关闭并制造in-flight响应；核对无subject请求拒绝、不actor fallback、关闭后不回填错误context、preview零业务写；owner/compiled链未验不确认。",
+      "status": "UNVERIFIED",
+      "classification": "UNVERIFIED_SOURCE_RISK"
+    },
+    {
+      "source": [
+        {
+          "path": "frontend/src/modules/time/leave/components/LeaveRequestDrawer.vue",
+          "start_line": 247,
+          "end_line": 329
+        }
+      ],
+      "description": "仅源码待验证风险，非已确认缺陷：失败retry在同open复用key，但关闭重开清key而日期/原因材料保留，响应丢失后的同payload重试可能变新命令。",
+      "verification_needed": "首次真实响应丢失后关闭重开不改payload；核对键、唯一Case/预占/审计，下游防重合同由owner核验，不能仅源码称重复写入。",
+      "status": "UNVERIFIED",
+      "classification": "UNVERIFIED_SOURCE_RISK"
+    },
+    {
+      "source": [
+        {
+          "path": "frontend/src/modules/time/leave/components/LeaveRequestList.vue",
+          "start_line": 297,
+          "end_line": 304
+        }
+      ],
+      "description": "仅源码待验证风险，非已确认缺陷：代申请提示用actorUserId !== employmentId比较两个不同ID namespace，数字偶然相等或不等不证明是否同一人。",
+      "verification_needed": "合成actor-user ID与subject-employment ID相同/不同但真实link关系相反，owner返回明确on_behalf/actor/employee投影；核对不错误隐藏或标记，非确认缺陷。",
+      "status": "UNVERIFIED",
+      "classification": "UNVERIFIED_SOURCE_RISK"
+    },
+    {
+      "source": [
+        {
+          "path": "frontend/src/modules/time/leave/components/LeaveRequestList.vue",
+          "start_line": 191,
+          "end_line": 244
+        }
+      ],
+      "description": "仅源码待验证风险，非已确认缺陷：unknown serverReason查表undefined与空字符串比较会进入原因分支；取消key只Case ID且reason可编辑，失败后变化payload仍同key、modal内能力变化可切API路线。",
+      "verification_needed": "真实未知业务reason与同target改reason失败retry，核对无undefined文案/409幂等指纹/唯一副作用；cap撤销server必须拒绝，不依赖UI打开时守卫。",
+      "status": "UNVERIFIED",
+      "classification": "UNVERIFIED_SOURCE_RISK"
+    },
+    {
+      "source": [
+        {
+          "path": "frontend/src/modules/time/leave/components/LeaveBalancePanel.vue",
+          "start_line": 329,
+          "end_line": 347
+        }
+      ],
+      "description": "仅源码待验证风险，非已确认缺陷：summary row-key仅month而维度含假别/部门，数量固定minutes/480标天，canonical row无standardDay元数据；多维同月/非480公司日/HOUR展示可能不准确。",
+      "verification_needed": "owner OpenAPI/API对同月多假别部门唯一key及分钟单位；非480标准日/HOUR真实fixtures与UI，未获owner peer不确认算法缺陷、不修改业务算法。",
+      "status": "UNVERIFIED",
+      "classification": "UNVERIFIED_SOURCE_RISK"
+    },
+    {
+      "source": [
+        {
+          "path": "frontend/src/modules/time/leave/components/LeaveCalendarPanel.vue",
+          "start_line": 26,
+          "end_line": 53
+        }
+      ],
+      "description": "仅源码待验证风险，非已确认缺陷：cells setup一次从props.requests生成，父Workspace加载时已挂Calendar/v-show，后续requests及subject A→B更新未重建格；月份来自browser new Date而非公司business clock。",
+      "verification_needed": "真实异步初load、申请审批状态/subject变化、公司TZ跨月边界；比较cells/pendingCount/明细与server当前subject，不用源码或fixture当实测缺陷。",
+      "status": "UNVERIFIED",
+      "classification": "UNVERIFIED_SOURCE_RISK"
+    },
+    {
+      "source": [
+        {
+          "path": "frontend/src/modules/time/leave/components/LeaveTypesPanel.vue",
+          "start_line": 63,
+          "end_line": 67
+        }
+      ],
+      "description": "仅源码待验证风险，非已确认缺陷：假别额度显示entitlementMinutes/480标天，不考虑HOUR或公司standardDayMinutes；服务端投影没有在此提供标准日。",
+      "verification_needed": "owner确认该字段合同/单位，非480日及HOUR真实fixture/UI；无owner peer不确认算法缺陷。",
+      "status": "UNVERIFIED",
+      "classification": "UNVERIFIED_SOURCE_RISK"
+    },
+    {
+      "source": [
+        {
+          "path": "frontend/src/modules/time/leave/components/LeaveTypesPanel.vue",
+          "start_line": 97,
+          "end_line": 175
+        }
+      ],
+      "description": "仅源码待验证风险，非已确认缺陷：创建/编辑/状态每次newLeaveIdempotencyKey，无同payload失败重试缓存；save只busyguard不重新canManage，modal revocation与close竞态需真验。",
+      "verification_needed": "真实响应丢失重试/权限撤销后确认/创建code冲突；检查唯一type、没有重复审计/版本副作用和server403，不改业务算法。",
+      "status": "UNVERIFIED",
+      "classification": "UNVERIFIED_SOURCE_RISK"
+    },
+    {
+      "source": [
+        {
+          "path": "frontend/src/modules/time/leave/components/LeavePoliciesPanel.vue",
+          "start_line": 68,
+          "end_line": 159
+        }
+      ],
+      "description": "仅源码待验证风险，非已确认缺陷：政策输入/复制/显示固定480且HOUR与DAY复制两支相同；UI提示server按公司标准日折算但POST已minutes_per_year=round days*480，公司day非480可能不一致。",
+      "verification_needed": "owner canonical accrual输入单位/标准日与HOUR合同，非480公司日真实preview/create/read闭环；无backendownerpeer不确认、不修改business算法。",
+      "status": "UNVERIFIED",
+      "classification": "UNVERIFIED_SOURCE_RISK"
+    },
+    {
+      "source": [
+        {
+          "path": "frontend/src/modules/time/leave/components/LeavePoliciesPanel.vue",
+          "start_line": 138,
+          "end_line": 210
+        }
+      ],
+      "description": "仅源码待验证风险，非已确认缺陷：政策创建/停用每次freshkey，失败同payloadretry没有稳定命令身份；save/confirm未再次canManageguard，modal关闭/权限撤销要实际server证据。",
+      "verification_needed": "真实响应丢失重试，核对唯一政策版本/retire审计/旧生效历史；revokedcap POST拒绝，不能以busy/UIcap当server授权。",
+      "status": "UNVERIFIED",
+      "classification": "UNVERIFIED_SOURCE_RISK"
+    },
+    {
+      "source": [
+        {
+          "path": "frontend/src/modules/time/overtime/api.ts",
+          "start_line": 355,
+          "end_line": 504
+        }
+      ],
+      "description": "仅源码待验证风险，非已确认缺陷：若响应缺值/别名不同，allowPay/allowTimeoff默认允许、分钟默认0、业务status默认approved等可能把未知当事实；requiredInteger并不正值检查，未知结算method使整组列表失败。",
+      "verification_needed": "先核对owner OpenAPI canonical必需字段，再用合成真实HTTP缺值/未知状态/越界数据检查降级；不用mock或单凭源码报业务算法缺陷。",
+      "status": "UNVERIFIED",
+      "classification": "UNVERIFIED_SOURCE_RISK"
+    },
+    {
+      "source": [
+        {
+          "path": "frontend/src/modules/time/overtime/pages/OvertimeWorkspacePage.vue",
+          "start_line": 176,
+          "end_line": 288
+        }
+      ],
+      "description": "仅源码待验证风险，非已确认缺陷：员工query/reset与刷新可能重叠；load没有序号/cancel，先发的员工A响应可覆盖后选员工B的投影或清除loading。",
+      "verification_needed": "员工A/B合成真实读取制造响应逆序，核对显示subject、行归属、loading和后续确认/结算对象；范围授权由server继续强制。",
+      "status": "UNVERIFIED",
+      "classification": "UNVERIFIED_SOURCE_RISK"
+    },
+    {
+      "source": [
+        {
+          "path": "frontend/src/modules/time/overtime/pages/OvertimeWorkspacePage.vue",
+          "start_line": 470,
+          "end_line": 480
+        }
+      ],
+      "description": "仅源码待验证风险，非已确认缺陷：请求API默认pageSize20，而DataTable以当前items.length作total且无分页事件；服务端total大于items时可能遗漏后续授权记录，partial只有server显式true才提示。",
+      "verification_needed": "合成超过20授权申请并核对真实响应total/partial、table后续页与确认/结算待办完整性；先核owner分页合同，不据源码断言全部处理完成。",
+      "status": "UNVERIFIED",
+      "classification": "UNVERIFIED_SOURCE_RISK"
+    },
+    {
+      "source": [
+        {
+          "path": "frontend/src/modules/time/overtime/components/OvertimeConfirmPanel.vue",
+          "start_line": 49,
+          "end_line": 91
+        }
+      ],
+      "description": "仅源码待验证风险，非已确认缺陷：确认期间其他行start及minutes输入可用，start清共享key/换activeId；旧请求成功再清activeId可关闭新行编辑器，null考勤分钟还可能展示0。",
+      "verification_needed": "两条合成APPROVED申请制造真实响应延迟/逆序，检查请求ID、分钟、editor和消息；缺分钟字段先核owner投影合同，不推断真实工时。",
+      "status": "UNVERIFIED",
+      "classification": "UNVERIFIED_SOURCE_RISK"
+    },
+    {
+      "source": [
+        {
+          "path": "frontend/src/modules/time/overtime/components/OvertimePolicyPanel.vue",
+          "start_line": 78,
+          "end_line": 180
+        }
+      ],
+      "description": "仅源码待验证风险，非已确认缺陷：dialog重新open清发布key但保留form；停用每次attempt fresh key。若网络失响应后重复同一body，是否应复用key待owner合同，不能据此确认新建/停用幂等完成。",
+      "verification_needed": "使用合成政策版本，真实HTTP首请求成功但响应丢失，再open或retry；核policy版本数/retired事实/audit与409/replay，不能mock替代。",
+      "status": "UNVERIFIED",
+      "classification": "UNVERIFIED_SOURCE_RISK"
+    },
+    {
+      "source": [
+        {
+          "path": "frontend/src/modules/time/overtime/components/OvertimeRequestDrawer.vue",
+          "start_line": 188,
+          "end_line": 223
+        }
+      ],
+      "description": "仅源码待验证风险，非已确认缺陷：首次真实失败/模糊响应catch保留key且不关闭，finally恢复busy；不close/open保持同drawer，将EmployeePicker从合成员工A改B而parent subject和其他值不变，指纹仍同、实际body不同。首次success会关闭，不适用于此路径；反之改偏好会换key但body相同。",
+      "verification_needed": "核owner幂等fingerprint/explicit-subject合同；真实失败重试核body employment_id、Idempotency-Key、409/replay/行数。bodyhash409是backend正确拒绝旧key新body，不推写错subject或算法绕过；仅客户端可恢复登记/key对齐风险，未验证不确认缺陷。",
+      "status": "UNVERIFIED",
+      "classification": "UNVERIFIED_SOURCE_RISK"
+    },
+    {
+      "source": [
+        {
+          "path": "frontend/src/modules/time/overtime/components/OvertimeRequestDrawer.vue",
+          "start_line": 87,
+          "end_line": 95
+        }
+      ],
+      "description": "仅源码待验证风险，非已确认缺陷：打开drawer重置key但保留form，在submit期间输入未disabled且overlay关闭路径未由本文件guard；关闭重开/换subject可能形成旧响应关闭新editor或重复同body新key。",
+      "verification_needed": "真实合成请求延迟，关闭重开及切换parent/Picker employee；检查响应所属overlay、清理和key。共享FormDrawer关闭/disabled语义父任务待核，不凭局部文件判定。",
+      "status": "UNVERIFIED",
+      "classification": "UNVERIFIED_SOURCE_RISK"
+    },
+    {
+      "source": [
+        {
+          "path": "frontend/src/modules/time/overtime/components/OvertimeRecordTable.vue",
+          "start_line": 66,
+          "end_line": 114
+        }
+      ],
+      "description": "仅源码待验证风险，非已确认缺陷：legacy start/confirm没有canSettle本地guard，method输入在pending中可改而成功emit当前method而非response。当前Workspace未挂载，不能描述为当前管理加班漏洞。",
+      "verification_needed": "先证实实际legacy caller/compiled动作；再合成cap撤销、pending改method的真实HTTP/UI验证；server拒绝及实际结算事实仍为owner权威。",
+      "status": "UNVERIFIED",
+      "classification": "UNVERIFIED_SOURCE_RISK"
+    },
+    {
+      "source": [
+        {
+          "path": "frontend/src/modules/time/overtime/components/OvertimeSettlementPanel.vue",
+          "start_line": 111,
+          "end_line": 182
+        }
+      ],
+      "description": "仅源码待验证风险，非已确认缺陷：响应PAYROLL_PERIOD_FROZEN仅写serverError.frozen，不更新frozenPeriod；初始false/null仍可能让PAY选项可选且null显示未冻结，null确认分钟被Number转0。",
+      "verification_needed": "真实合成冻结record但初始投影未知/旧值，验证一次拒绝后可选项/第二次请求和server副作用为0；先核owner三态投影合同，不把未知宣称未冻结。",
+      "status": "UNVERIFIED",
+      "classification": "UNVERIFIED_SOURCE_RISK"
+    },
+    {
+      "source": [
+        {
+          "path": "frontend/src/modules/time/overtime/components/TravelRequestDrawer.vue",
+          "start_line": 104,
+          "end_line": 136
+        }
+      ],
+      "description": "仅源码待验证风险，非已确认缺陷：legacy出差body没有显式employee；当前Workspace没有挂载，旧comment不能证明当前管理合同允许该body。不能通过恢复SELF执行该组件，也不能混记time/travel当前管理路径缺陷。",
+      "verification_needed": "先父任务确认真实caller/compiled动作/owner OpenAPI；如无caller记录legacy UNREACHABLE/HUMAN；如存在用管理actor无任职、合成explicit employee做真实正负HTTP验证。",
+      "status": "UNVERIFIED",
+      "classification": "UNVERIFIED_SOURCE_RISK"
+    },
+    {
+      "source": [
+        {
+          "path": "frontend/src/modules/time/overtime/components/TravelExpensePanel.vue",
+          "start_line": 86,
+          "end_line": 155
+        }
+      ],
+      "description": "仅源码待验证风险，非已确认缺陷：legacy费用success在submitting=true调用closeClaim，其guard直接return，当前金额/备注/key不会走清理。当前Workspace未挂载，不能当当前管理travel费用路径的确认缺陷。",
+      "verification_needed": "先判真实legacy caller；再真实合成费用成功回包核字段/key/再次点击与业务行数，server replay/CLAIM_ONLY副作用。不能mock或恢复SELF绕过caller门禁。",
+      "status": "UNVERIFIED",
+      "classification": "UNVERIFIED_SOURCE_RISK"
+    },
+    {
+      "source": [
+        {
+          "path": "frontend/src/modules/talent/training/api.ts",
+          "start_line": 962,
+          "end_line": 968
+        }
+      ],
+      "description": "仅源码待验证风险，非已确认缺陷：大多数command wrapper在每次调用生成新key，失败/模糊响应后正常重试是否复用业务命令身份无法仅凭header确认；enroll是caller传键例外。",
+      "verification_needed": "按各真实caller failed-open路径核key/body/owner唯一约束/行数；plan/program同code冲突及backend bodyhash拒绝是正确保护，不能一概推重复写或算法缺陷。",
+      "status": "UNVERIFIED",
+      "classification": "UNVERIFIED_SOURCE_RISK"
+    },
+    {
+      "source": [
+        {
+          "path": "frontend/src/modules/talent/training/api.ts",
+          "start_line": 322,
+          "end_line": 700
+        }
+      ],
+      "description": "仅源码待验证风险，非已确认缺陷：普通items读取舍弃分页/partial，employees固定首100；export missing items变空数组，booleans只true/status RECORDED常量有投影假设。",
+      "verification_needed": "先核owner canonical OpenAPI及真实权限/field ceilings；超过首批合成投影检查姓名fallback/数据完整性，picker自身远程能力父任务核验；不推管理员选员工被首100限制。",
+      "status": "UNVERIFIED",
+      "classification": "UNVERIFIED_SOURCE_RISK"
+    },
+    {
+      "source": [
+        {
+          "path": "frontend/src/modules/talent/training/pages/TrainingWorkspacePage.vue",
+          "start_line": 199,
+          "end_line": 279
+        }
+      ],
+      "description": "仅源码待验证风险，非已确认缺陷：load/reload/select没有sequence或context fence；切项目/业务日响应逆序可能覆盖新上下文；plans GET失败被[]吞掉，缺route.program watch使外部query变更未同步。",
+      "verification_needed": "真实授权合成项目A/B、场次与业务日期制造逆序、plans独立500/403及同页back/forward query；检查显示关联、消息和恢复；不以源码推错误subject写入。",
+      "status": "UNVERIFIED",
+      "classification": "UNVERIFIED_SOURCE_RISK"
+    },
+    {
+      "source": [
+        {
+          "path": "frontend/src/modules/talent/training/components/TrainingPlansPanel.vue",
+          "start_line": 55,
+          "end_line": 72
+        }
+      ],
+      "description": "仅源码待验证风险，非已确认缺陷：计划年度默认用UTC year而不是共享company businessDate；公司新年与UTC跨年窗口可能显示前一年度。",
+      "verification_needed": "公司时区年度边界合成clock核默认值与年度产品要求；year可显式编辑，尚未证明业务算法或保存事实错误。",
+      "status": "UNVERIFIED",
+      "classification": "UNVERIFIED_SOURCE_RISK"
+    },
+    {
+      "source": [
+        {
+          "path": "frontend/src/modules/talent/training/components/TrainingCoursesPanel.vue",
+          "start_line": 248,
+          "end_line": 248
+        }
+      ],
+      "description": "仅源码待验证风险，非已确认缺陷：课程列表成本formatMoney仅传integer cents未传row.currency，而创建currency可编辑。",
+      "verification_needed": "以不同minor-unit/currency的合法合成课程核sharedformatter与row单位标签；unknown owner货币允许集仍HUMAN，不改money算法。",
+      "status": "UNVERIFIED",
+      "classification": "UNVERIFIED_SOURCE_RISK"
+    },
+    {
+      "source": [
+        {
+          "path": "frontend/src/modules/talent/training/components/TrainingSessionsPanel.vue",
+          "start_line": 116,
+          "end_line": 261
+        }
+      ],
+      "description": "仅源码待验证风险，非已确认缺陷：场次load/watch无sequence/context fence，courses错误静默[]；在program/as_of改动时旧rows/option响应或save completion可能覆盖新context。",
+      "verification_needed": "真实合成A/B、日期逆序、courses403/500；核实际row.programId、unknown关联与错误恢复，ownerID及后台scope应正确拒错，不推跨subject写。",
+      "status": "UNVERIFIED",
+      "classification": "UNVERIFIED_SOURCE_RISK"
+    },
+    {
+      "source": [
+        {
+          "path": "frontend/src/modules/talent/training/components/TrainingEnrollmentPanel.vue",
+          "start_line": 114,
+          "end_line": 120
+        }
+      ],
+      "description": "仅源码待验证风险，非已确认缺陷：撤销people.employee.read分支只设置partialNote，不清已加载employees；同组件重载可能仍由employeeById显示旧姓名。",
+      "verification_needed": "真实compiled授权切换/重新鉴权后触发load，确认目录缓存/行显示与字段ceiling；session生命周期重建父任务核验，不推已证实泄漏。",
+      "status": "UNVERIFIED",
+      "classification": "UNVERIFIED_SOURCE_RISK"
+    },
+    {
+      "source": [
+        {
+          "path": "frontend/src/modules/talent/training/components/TrainingEnrollmentPanel.vue",
+          "start_line": 132,
+          "end_line": 270
+        }
+      ],
+      "description": "仅源码待验证风险，非已确认缺陷：报名load没有context fence，三个watch可重叠；dialog不随session/program/as_of变更清target，submitting与busyTarget共用。",
+      "verification_needed": "真实合成sessionA/B逆序、开完成/取消后变context及失败重试；核每个request owning enrollment/explicit employee、展示与target回显，不以source推错误subject命令已发生。",
+      "status": "UNVERIFIED",
+      "classification": "UNVERIFIED_SOURCE_RISK"
+    },
+    {
+      "source": [
+        {
+          "path": "frontend/src/modules/talent/training/components/TrainingCheckinPanel.vue",
+          "start_line": 87,
+          "end_line": 96
+        }
+      ],
+      "description": "仅源码待验证风险，非已确认缺陷：签到列表没有传props.asOf而enrollment列表有；enrollment读取失败吞[]使名单空，用户可能得到未报名的UI结论。",
+      "verification_needed": "历史asOf合成对照及报名GET403/500核错误/名单/正常签到能力；已有token保护不否认；owner再校验应拒无效员工，不推算法缺陷。",
+      "status": "UNVERIFIED",
+      "classification": "UNVERIFIED_SOURCE_RISK"
+    },
+    {
+      "source": [
+        {
+          "path": "frontend/src/modules/talent/training/components/TrainingExamPanel.vue",
+          "start_line": 86,
+          "end_line": 217
+        }
+      ],
+      "description": "仅源码待验证风险，非已确认缺陷：考试列表忽略asOf且load/options无context fence；prop变更保旧exam/报名选项；空score Number转0。",
+      "verification_needed": "合成sessionA/B及历史asOf、逆序、空score与真实失败后同formretry；确认显示/owning target/命令身份和owner分数合同，不推多attempt就是重复缺陷。",
+      "status": "UNVERIFIED",
+      "classification": "UNVERIFIED_SOURCE_RISK"
+    },
+    {
+      "source": [
+        {
+          "path": "frontend/src/modules/talent/training/components/TrainingFeedbackPanel.vue",
+          "start_line": 69,
+          "end_line": 141
+        }
+      ],
+      "description": "仅源码待验证风险，非已确认缺陷：反馈GET companytoday但报名GET props.asOf，option未过滤inactive且dialog未随session清；load无token。",
+      "verification_needed": "历史asOf及sessionA/B逆序、cancelledenrollment选择、真实失败同bodyretry，核server拒绝/追加身份与UI说明；append-only多次有意反馈不一概算重复写。",
+      "status": "UNVERIFIED",
+      "classification": "UNVERIFIED_SOURCE_RISK"
+    },
+    {
+      "source": [
+        {
+          "path": "frontend/src/modules/talent/training/components/TrainingRecordsPanel.vue",
+          "start_line": 107,
+          "end_line": 122
+        }
+      ],
+      "description": "仅源码待验证风险，非已确认缺陷：导出只接JSON rows并设置已导出/已写审计文案，未见文件产出或审计事实核验；前端没有独立export cap/action检查。",
+      "verification_needed": "核真实owner合同、返回headers与download需求、read-only/export-denied/字段deny角色的GET和审计；server正确拒绝不算绕过，不能把条数文案当文件证据。",
+      "status": "UNVERIFIED",
+      "classification": "UNVERIFIED_SOURCE_RISK"
+    },
+    {
+      "source": [
+        {
+          "path": "frontend/src/modules/talent/training/components/TrainingRecordsPanel.vue",
+          "start_line": 75,
+          "end_line": 105
+        }
+      ],
+      "description": "仅源码待验证风险，非已确认缺陷：员工筛选load无sequence/snapshot，快速A/B可能旧rows覆盖新applied filter，导出始终使用最新applied而非旧屏幕row。",
+      "verification_needed": "合成A/B授权员工制造reverseHTTP；核screen context及export范围，不推后端错subject写。",
+      "status": "UNVERIFIED",
+      "classification": "UNVERIFIED_SOURCE_RISK"
+    },
+    {
+      "source": [
+        {
+          "path": "frontend/src/modules/talent/training/components/EmployeeTrainingRecordsPanel.vue",
+          "start_line": 78,
+          "end_line": 122
+        }
+      ],
+      "description": "仅源码待验证风险，非已确认缺陷：组件只调用一次load无employee prop/cap watch；若People复用实例改变employee，旧rows可能保留但export按新prop；导出仅条数文案无文件。",
+      "verification_needed": "父核People具体:key/remount/watch/session生命周期及download合同；真实合成profileA/B复用时再核rows/export/field scope，不按未知host确认问题。",
+      "status": "UNVERIFIED",
+      "classification": "UNVERIFIED_SOURCE_RISK"
+    },
+    {
+      "source": [
+        {
+          "path": "frontend/src/modules/talent/training/components/TrainingReportsPanel.vue",
+          "start_line": 23,
+          "end_line": 126
+        }
+      ],
+      "description": "仅源码待验证风险，非已确认缺陷：列feedback无cell-feedback且projection为feedbackCount；currency未传formatMoney，平均评分沿用percentage rate；server字段别名/单位与sharedtableformatter可能不一致。",
+      "verification_needed": "父核DataTable默认cell键与formatter、owner bps/货币单位合同，再真实非zero feedback/不同币种合成报表核显示；只source candidate，不宣称统计算法改变。",
+      "status": "UNVERIFIED",
+      "classification": "UNVERIFIED_SOURCE_RISK"
+    },
+    {
+      "source": {
+        "path": "frontend/src/modules/platform/pages/BenefitsPage.vue",
+        "start_line": 422,
+        "end_line": 472
+      },
+      "description": "静态候选，未验证：主列表/as_of读取无generation隔离；旧请求可能覆盖新业务日。plans+enrollments局部失败时counts/truncated未清旧值，新plans可能显示旧聚合。",
+      "verification_needed": [
+        "用延迟错序as_of A/B与enrollment失败合成响应核对rows/asOf/count；区分有保护的reference sequence，不笼统指所有请求竞态。"
+      ],
+      "status": "UNVERIFIED",
+      "classification": "UNVERIFIED_SOURCE_RISK"
+    },
+    {
+      "source": {
+        "path": "frontend/src/modules/platform/pages/BenefitsPage.vue",
+        "start_line": 230,
+        "end_line": 250
+      },
+      "description": "静态候选，未验证：只读plans/enrollments/transactions固定首100条且表格total用loaded长度、无server翻页；transaction状态/冲销可用性只看loaded REVERSAL集合，不用owner reversedById，跨页冲销可能仍显示已登记/可冲销。",
+      "verification_needed": [
+        "用>100合成记录且原记录与REVERSAL分不同页，比较真实total、status/reversed_by_id和可访问记录；owner重复冲销必须拒绝、原记录不改。"
+      ],
+      "status": "UNVERIFIED",
+      "classification": "UNVERIFIED_SOURCE_RISK"
+    },
+    {
+      "source": {
+        "path": "frontend/src/modules/platform/pages/BenefitsPage.vue",
+        "start_line": 719,
+        "end_line": 777
+      },
+      "description": "静态候选，未验证：三submit handler均先cap+UI校验但无saving/enrollmentSaving/transactionSaving起始guard；native BusinessForm submit与footer click并存，每次fresh key，busy控件不证明重复提交隔离，drawer还未传busy close契约。",
+      "verification_needed": [
+        "在busy期间Enter+click/重复native事件和关闭尝试，以合成版本/台账核对owner唯一性与稳定幂等；不以静态loading推出双写已发生。"
+      ],
+      "status": "UNVERIFIED",
+      "classification": "UNVERIFIED_SOURCE_RISK"
+    },
+    {
+      "source": {
+        "path": "frontend/src/modules/platform/pages/NotificationsPage.vue",
+        "start_line": 165,
+        "end_line": 189
+      },
+      "description": "静态候选，未验证：openNotice共享单一openingNoticeId、无generation/notice-context guard；A/B并发旧响应可覆盖openedNotice，refresh list也不清旧openedNotice；fetchVisibleNotice非object成功可fallback空标题/摘要并报成功。",
+      "verification_needed": [
+        "仅合成notice延迟A/B、撤权/撤回、malformed 200与refresh失败，核对新详情/稳定错误、无旧正文回显；owner scope与field独立重授权。"
+      ],
+      "status": "UNVERIFIED",
+      "classification": "UNVERIFIED_SOURCE_RISK"
+    },
+    {
+      "source": {
+        "path": "frontend/src/modules/platform/pages/NotificationsPage.vue",
+        "start_line": 248,
+        "end_line": 278
+      },
+      "description": "静态候选，未验证：markAllRead不检查marking，而单条进行中全部按钮仍可能触发，重叠单条/read；handler本身未再核对ActionGate/cap，batch不按当前type筛选且无原子性。",
+      "verification_needed": [
+        "单条pending时触发all、role projection撤权、第三项失败与切筛选，核对owner重授权/重复幂等、completed提示与未读残余；不是确认backend越权。"
+      ],
+      "status": "UNVERIFIED",
+      "classification": "UNVERIFIED_SOURCE_RISK"
+    },
+    {
+      "source": {
+        "path": "frontend/src/modules/platform/pages/NotificationsPage.vue",
+        "start_line": 134,
+        "end_line": 139
+      },
+      "description": "静态候选，未验证：string notice_id只digits后Number，无safe-positive整数再验；其它case_id仅typeof number即可路由。unread filter未排invalid，而unreadCount只含valid，可能统计/行不同。",
+      "verification_needed": [
+        "超safe整数/0/NaN/负/小数的合成payload与valid=false read=false，检查不可打开/当前筛选计数及owner404/403，不用真实用户通知。"
+      ],
+      "status": "UNVERIFIED",
+      "classification": "UNVERIFIED_SOURCE_RISK"
+    },
+    {
+      "source": {
+        "path": "frontend/src/modules/platform/pages/SystemAuditPage.vue",
+        "start_line": 91,
+        "end_line": 101
+      },
+      "description": "静态候选，未验证：五query字段无draft/applied快照，翻页/刷新/导出读取未应用draft；主events/import reads无sequence，错序可覆盖新页。",
+      "verification_needed": [
+        "改未应用filters后翻页/导出，延迟页A/B与import历史错序，核对server参数与applied预期；不把正常显式query本身判错。"
+      ],
+      "status": "UNVERIFIED",
+      "classification": "UNVERIFIED_SOURCE_RISK"
+    },
+    {
+      "source": {
+        "path": "frontend/src/modules/platform/pages/SystemAuditPage.vue",
+        "start_line": 221,
+        "end_line": 235
+      },
+      "description": "静态候选，未验证：compiled system.audit.export要求confirm=danger但本页直接POST无二次确认/起始exporting guard；返回rows/fields只用于成功message，无下载或结果呈现，是否满足产品导出需契约核验。",
+      "verification_needed": [
+        "以合成安全事件测试取消应零敏感导出/审计访问写、重复click与独立iam.audit.export撤权；确认产品是否要求文件交付，不能推backend授权绕过。"
+      ],
+      "status": "UNVERIFIED",
+      "classification": "UNVERIFIED_SOURCE_RISK"
+    },
+    {
+      "source": {
+        "path": "frontend/src/modules/platform/pages/SystemAuditPage.vue",
+        "start_line": 157,
+        "end_line": 165
+      },
+      "description": "静态候选，未验证：resetFilters/loadEvents不清selected，旧明细可在新列表/失败后保留；其它apply/page改变会清selected，范围/字段重新授权后的旧metadata是否仍可见需实测。",
+      "verification_needed": [
+        "打开合成明细后reset/refresh失败与field profile收紧，检查close/旧字段清除及session revocation；本地缓存存在不是已证实信息泄露。"
+      ],
+      "status": "UNVERIFIED",
+      "classification": "UNVERIFIED_SOURCE_RISK"
+    },
+    {
+      "source": {
+        "path": "frontend/src/modules/platform/labels.ts",
+        "start_line": 382,
+        "end_line": 410
+      },
+      "description": "静态候选，未验证：pick及METADATA_KEYS/REASONS/ANCHOR/FACTOR均plain object直接索引，constructor/__proto__/toString等继承属性不经own-property检查，未知码fallback/metadata白名单可能被继承键绕过。",
+      "verification_needed": [
+        "纯合成unknown/prototype键测试所有label/metadataRows输出，核对中性字符串与非白名单过滤；不执行产品测试，现全部NOT_TESTED。"
+      ],
+      "status": "UNVERIFIED",
+      "classification": "UNVERIFIED_SOURCE_RISK"
+    },
+    {
+      "local_id": "LEAD-STATIC-001",
+      "status": "UNVERIFIED_SOURCE_RISK",
+      "severity": "MEDIUM",
+      "source_review_path": "docs/testing/evidence/R26_20261225_feeb236f/inventory/lead-semantic-review.json",
+      "source_refs": [
+        {
+          "path": "frontend/src/modules/platform/components/ChangePasswordDialog.vue",
+          "start_line": 75,
+          "end_line": 97
+        }
+      ],
+      "description": "mapServerErrors assigns fieldErrors[field] using current_password/new_password/new_password_confirmation, while displayed keys are currentPassword/newPassword/confirmation. BAD_CURRENT_PASSWORD separately maps camelcase, but max-length server validation may be swallowed as mapped without a visible field/form error.",
+      "required_dynamic_evidence": "Only a this-round temporary account with an oversized new/current field and no actual password change; assert HTTP422 and visible error, never target preset credentials"
+    }
+  ],
+  "possible_omissions": [
+    "最小模板字段/查询/按钮/事件统一保留在semantic-slots.json；NEEDS_SEMANTIC_REVIEW不是已确认功能分母。",
+    "人工逐文件阅读仍进行中，READ_PENDING不得当作已读。",
+    "动态v-for选项、对象字段、服务端字典和已发布角色/菜单/UI配对需实HTTP补全。",
+    "共享组件/API适配器、后端契约、角色实际配置与timepay旧payroll页不在本子scope；需根盘点合并。",
+    {
+      "full_source_read_remaining": [],
+      "notes": [
+        "只统计人工已阅读全文并确认的独立业务行为；未读文件候选不混入最终分母。",
+        "字段/查询/按钮/事件/校验/缓存/权限须逐项核对；仍未FULL的实际文件见full_source_read_remaining。已FULL源码不自动代表全部真实directive映射或共享caller链完成。",
+        "旧包装无独立业务行为，只计转接/参数/路由，不把类型成员、内部ref、重复渲染容器计单元。"
+      ]
+    },
+    "StatutoryParametersPanel/AuditHealthPanel/ImportWizard/pickers/API适配器由父已分配scope独立负责；本四文件宿主不虚构内部字段/动作。",
+    "DataTable/SearchPanel/el-tabs AST props当前为空；真实事件已清单记录，但未列入显式manual tuple的节点/binding仍NEEDS_SEMANTIC_REVIEW，FULL文件不代表全绑定闭合。",
+    "compiled notifications.delivery.retry有注册但本源通知页无实际按钮；没有bulk-read或channel-preference endpoint，未虚构这些节点。",
+    "未查真实角色配置、OpenAPI/后端完整调用链、真实部署API/DB/browser；候选全部未验证，不提升为confirmed bug。"
+  ],
+  "dynamic_completion": [
+    "真实页面可达、DOM控件实际显隐、二次确认/焦点/键盘/响应式/错误反馈。",
+    "真实角色/页面状态/menu_visible/capability/object scope/field ceiling独立负向矩阵。",
+    "写动作必须由主代理在合成数据上执行并核对拥有模块数据及下游业务效果。",
+    "部署HTTP模式mock功能差异需逐项处分，不能以mock PASS替代。",
+    {
+      "status": "NOT_TESTED",
+      "executed_cases": 0,
+      "executed_browser_cases": 0,
+      "executed_api_cases": 0,
+      "executed_database_assertions": 0,
+      "reason": "受委派只读静态盘点且禁止浏览器/业务及权限数据库变更；无本轮真实动态证据。",
+      "required": "在feeb236f真实部署以合成对象和已批准角色独立执行正常、失败、撤权、范围、状态机、下游一致性与无障碍场景；不得以旧PASS/fixture/mock替代。"
+    },
+    {
+      "status": "NOT_TESTED",
+      "browser": "未使用且禁止",
+      "http": "未执行；需父任务实际请求核验",
+      "database": "未查询/未修改；需父任务授权的只读闭环核验",
+      "required": [
+        "全部cases真实正反例，不用fixture/mock/历史PASS替代",
+        "UTC存储→公司时区及DST/跨日/跨月边界",
+        "管理actor没有任职也能选择受管subject；未授权subject不得执行",
+        "Case申请状态与Effect/考勤关联生效状态分离",
+        "UI原子操作、page_access、menu_visible、capability/对象scope/字段天花板的真实HTTP差异",
+        "审批/取消/变更幂等与关联考勤、费用CLAIM_ONLY不入工资",
+        "招聘/绩效奖金/考勤/请假/加班源码已全文核对，动态闭环仍NOT_TESTED；其余源码完成程度只依据逐文件read metadata，不能凭快速路径推PASS"
+      ]
+    },
+    {
+      "status": "NOT_TESTED",
+      "executed_cases": 0,
+      "executed_browser_cases": 0,
+      "executed_api_cases": 0,
+      "executed_database_assertions": 0,
+      "reason": "只读静态受委派盘点，禁止browser/真实PII/业务及权限写；没有本轮真实动态证据。",
+      "required": "在feeb236f真实部署以合成对象和批准角色执行正常/失败/撤权/scope/field/版本/历史不变及下游核对；fixture/mock/旧PASS不能替代。"
+    }
+  ],
+  "integrity": {
+    "unresolved_case_unit_references": [],
+    "duplicate_local_unit_ids": [],
+    "handwritten_read_pending": [],
+    "ast_parse_errors": [],
+    "semantic_slots_without_explicit_review": 2,
+    "semantic_slots_without_independent_binding_units": 2,
+    "duplicate_exact_slot_mapping_tuples": [],
+    "unmatched_slot_mapping_tuples": [],
+    "slot_mapping_validation_errors": [
+      {
+        "slot_id": "R26-FE-SLOT-0594",
+        "tuple": "frontend/src/modules/platform/components/RoleActionMatrix.vue|50|7|el-button",
+        "evidence_path": "docs/testing/evidence/R26_20261225_feeb236f/inventory/frontend/reviewed-slot-mappings.json",
+        "errors": [
+          "DECLARED_CALLER_CHAIN_NOT_CLOSED"
+        ],
+        "invalid_refs": []
+      },
+      {
+        "slot_id": "R26-FE-SLOT-0595",
+        "tuple": "frontend/src/modules/platform/components/RoleActionMatrix.vue|52|188|el-checkbox",
+        "evidence_path": "docs/testing/evidence/R26_20261225_feeb236f/inventory/frontend/reviewed-slot-mappings.json",
+        "errors": [
+          "DECLARED_CALLER_CHAIN_NOT_CLOSED"
+        ],
+        "invalid_refs": []
+      }
+    ]
+  },
+  "source_only_disposition": {
+    "path": "docs/testing/evidence/R26_20261225_feeb236f/inventory/frontend/source-only-disposition.json",
+    "sha256": "bcae2e8003ace9f270fcdfe7af117f26397f3b42ecdf520d415656bf6e8e261c",
+    "scope": "EXACT_TWO_LEGACY_CONTROLS_ONLY",
+    "actual_related_cases": 4,
+    "case_ids": [
+      "TC26-FE-1746",
+      "TC26-FE-1747",
+      "TC26-FE-1748",
+      "TC26-FE-1749"
+    ],
+    "raw_case_status": "NOT_TESTED",
+    "effective_case_status": "NOT_APPLICABLE",
+    "raw_ast_and_mapping_statuses_unchanged": true,
+    "dynamic_executed": 0
+  },
+  "effective_execution_case_status_counts": {
+    "NOT_TESTED": 15699,
+    "NOT_APPLICABLE": 4,
+    "PASS": 0,
+    "FAIL": 0
+  }
+}

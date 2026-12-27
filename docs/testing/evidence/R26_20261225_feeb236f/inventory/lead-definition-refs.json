@@ -1,0 +1,973 @@
+{
+  "review_mode": "POSITION_INDEX_ONLY_FROM_ALREADY_FULL_READ_SOURCE",
+  "files": [
+    {
+      "path": "frontend/src/layouts/AppShell.vue",
+      "definitions": [
+        {
+          "name": "route",
+          "path": "frontend/src/layouts/AppShell.vue",
+          "start_line": 44,
+          "end_line": 44
+        },
+        {
+          "name": "router",
+          "path": "frontend/src/layouts/AppShell.vue",
+          "start_line": 45,
+          "end_line": 45
+        },
+        {
+          "name": "session",
+          "path": "frontend/src/layouts/AppShell.vue",
+          "start_line": 46,
+          "end_line": 46
+        },
+        {
+          "name": "tabs",
+          "path": "frontend/src/layouts/AppShell.vue",
+          "start_line": 47,
+          "end_line": 47
+        },
+        {
+          "name": "routeChunkLoadFailed",
+          "path": "frontend/src/layouts/AppShell.vue",
+          "start_line": 49,
+          "end_line": 49
+        },
+        {
+          "name": "removeRouterErrorListener",
+          "path": "frontend/src/layouts/AppShell.vue",
+          "start_line": 50,
+          "end_line": 50
+        },
+        {
+          "name": "reloadPage",
+          "path": "frontend/src/layouts/AppShell.vue",
+          "start_line": 52,
+          "end_line": 54
+        },
+        {
+          "name": "activeBefore",
+          "path": "frontend/src/layouts/AppShell.vue",
+          "start_line": 83,
+          "end_line": 83
+        },
+        {
+          "name": "tab",
+          "path": "frontend/src/layouts/AppShell.vue",
+          "start_line": 84,
+          "end_line": 84
+        },
+        {
+          "name": "pageCode",
+          "path": "frontend/src/layouts/AppShell.vue",
+          "start_line": 85,
+          "end_line": 85
+        },
+        {
+          "name": "pageCodeOf",
+          "path": "frontend/src/layouts/AppShell.vue",
+          "start_line": 94,
+          "end_line": 97
+        },
+        {
+          "name": "page",
+          "path": "frontend/src/layouts/AppShell.vue",
+          "start_line": 95,
+          "end_line": 95
+        },
+        {
+          "name": "mfaEnabled",
+          "path": "frontend/src/layouts/AppShell.vue",
+          "start_line": 99,
+          "end_line": 99
+        },
+        {
+          "name": "companyLabel",
+          "path": "frontend/src/layouts/AppShell.vue",
+          "start_line": 100,
+          "end_line": 100
+        },
+        {
+          "name": "app",
+          "path": "frontend/src/layouts/AppShell.vue",
+          "start_line": 102,
+          "end_line": 102
+        },
+        {
+          "name": "icons",
+          "path": "frontend/src/layouts/AppShell.vue",
+          "start_line": 104,
+          "end_line": 129
+        },
+        {
+          "name": "NavTreeNode",
+          "path": "frontend/src/layouts/AppShell.vue",
+          "start_line": 131,
+          "end_line": 230
+        },
+        {
+          "name": "NavTreeNode.name",
+          "path": "frontend/src/layouts/AppShell.vue",
+          "start_line": 132,
+          "end_line": 132
+        },
+        {
+          "name": "NavTreeNode.props",
+          "path": "frontend/src/layouts/AppShell.vue",
+          "start_line": 133,
+          "end_line": 141
+        },
+        {
+          "name": "NavTreeNode.emits",
+          "path": "frontend/src/layouts/AppShell.vue",
+          "start_line": 142,
+          "end_line": 145
+        },
+        {
+          "name": "NavTreeNode.setup",
+          "path": "frontend/src/layouts/AppShell.vue",
+          "start_line": 146,
+          "end_line": 229
+        },
+        {
+          "name": "ElementButton",
+          "path": "frontend/src/layouts/AppShell.vue",
+          "start_line": 147,
+          "end_line": 147
+        },
+        {
+          "name": "ElementIcon",
+          "path": "frontend/src/layouts/AppShell.vue",
+          "start_line": 148,
+          "end_line": 148
+        },
+        {
+          "name": "iconNode",
+          "path": "frontend/src/layouts/AppShell.vue",
+          "start_line": 150,
+          "end_line": 154
+        },
+        {
+          "name": "renderNode",
+          "path": "frontend/src/layouts/AppShell.vue",
+          "start_line": 156,
+          "end_line": 226
+        },
+        {
+          "name": "active",
+          "path": "frontend/src/layouts/AppShell.vue",
+          "start_line": 158,
+          "end_line": 158
+        },
+        {
+          "name": "open",
+          "path": "frontend/src/layouts/AppShell.vue",
+          "start_line": 179,
+          "end_line": 179
+        },
+        {
+          "name": "badge",
+          "path": "frontend/src/layouts/AppShell.vue",
+          "start_line": 180,
+          "end_line": 180
+        },
+        {
+          "name": "children",
+          "path": "frontend/src/layouts/AppShell.vue",
+          "start_line": 181,
+          "end_line": 200
+        },
+        {
+          "name": "buildSha",
+          "path": "frontend/src/layouts/AppShell.vue",
+          "start_line": 232,
+          "end_line": 232
+        },
+        {
+          "name": "currentNavKey",
+          "path": "frontend/src/layouts/AppShell.vue",
+          "start_line": 233,
+          "end_line": 233
+        },
+        {
+          "name": "groupedNavigation",
+          "path": "frontend/src/layouts/AppShell.vue",
+          "start_line": 234,
+          "end_line": 234
+        },
+        {
+          "name": "NAV_EXPANDED_KEY",
+          "path": "frontend/src/layouts/AppShell.vue",
+          "start_line": 236,
+          "end_line": 236
+        },
+        {
+          "name": "readExpandedGroups",
+          "path": "frontend/src/layouts/AppShell.vue",
+          "start_line": 239,
+          "end_line": 249
+        },
+        {
+          "name": "raw",
+          "path": "frontend/src/layouts/AppShell.vue",
+          "start_line": 241,
+          "end_line": 241
+        },
+        {
+          "name": "parsed",
+          "path": "frontend/src/layouts/AppShell.vue",
+          "start_line": 242,
+          "end_line": 242
+        },
+        {
+          "name": "expandedGroups",
+          "path": "frontend/src/layouts/AppShell.vue",
+          "start_line": 251,
+          "end_line": 251
+        },
+        {
+          "name": "persistExpandedGroups",
+          "path": "frontend/src/layouts/AppShell.vue",
+          "start_line": 253,
+          "end_line": 259
+        },
+        {
+          "name": "nodeHasActive",
+          "path": "frontend/src/layouts/AppShell.vue",
+          "start_line": 261,
+          "end_line": 265
+        },
+        {
+          "name": "isGroupOpen",
+          "path": "frontend/src/layouts/AppShell.vue",
+          "start_line": 267,
+          "end_line": 269
+        },
+        {
+          "name": "toggleGroup",
+          "path": "frontend/src/layouts/AppShell.vue",
+          "start_line": 271,
+          "end_line": 282
+        },
+        {
+          "name": "directory",
+          "path": "frontend/src/layouts/AppShell.vue",
+          "start_line": 273,
+          "end_line": 273
+        },
+        {
+          "name": "next",
+          "path": "frontend/src/layouts/AppShell.vue",
+          "start_line": 274,
+          "end_line": 274
+        },
+        {
+          "name": "isChildActive",
+          "path": "frontend/src/layouts/AppShell.vue",
+          "start_line": 284,
+          "end_line": 286
+        },
+        {
+          "name": "breadcrumbs",
+          "path": "frontend/src/layouts/AppShell.vue",
+          "start_line": 288,
+          "end_line": 288
+        },
+        {
+          "name": "badgeFor",
+          "path": "frontend/src/layouts/AppShell.vue",
+          "start_line": 290,
+          "end_line": 295
+        },
+        {
+          "name": "closeMobileNav",
+          "path": "frontend/src/layouts/AppShell.vue",
+          "start_line": 297,
+          "end_line": 299
+        },
+        {
+          "name": "activateTab",
+          "path": "frontend/src/layouts/AppShell.vue",
+          "start_line": 301,
+          "end_line": 305
+        },
+        {
+          "name": "tab",
+          "path": "frontend/src/layouts/AppShell.vue",
+          "start_line": 302,
+          "end_line": 302
+        },
+        {
+          "name": "closeTab",
+          "path": "frontend/src/layouts/AppShell.vue",
+          "start_line": 307,
+          "end_line": 313
+        },
+        {
+          "name": "activeBefore",
+          "path": "frontend/src/layouts/AppShell.vue",
+          "start_line": 308,
+          "end_line": 308
+        },
+        {
+          "name": "nextKey",
+          "path": "frontend/src/layouts/AppShell.vue",
+          "start_line": 309,
+          "end_line": 309
+        },
+        {
+          "name": "next",
+          "path": "frontend/src/layouts/AppShell.vue",
+          "start_line": 311,
+          "end_line": 311
+        },
+        {
+          "name": "refreshActiveTab",
+          "path": "frontend/src/layouts/AppShell.vue",
+          "start_line": 315,
+          "end_line": 317
+        },
+        {
+          "name": "cacheKeyOf",
+          "path": "frontend/src/layouts/AppShell.vue",
+          "start_line": 319,
+          "end_line": 322
+        },
+        {
+          "name": "key",
+          "path": "frontend/src/layouts/AppShell.vue",
+          "start_line": 320,
+          "end_line": 320
+        },
+        {
+          "name": "handleResize",
+          "path": "frontend/src/layouts/AppShell.vue",
+          "start_line": 324,
+          "end_line": 326
+        },
+        {
+          "name": "handleCommand",
+          "path": "frontend/src/layouts/AppShell.vue",
+          "start_line": 328,
+          "end_line": 341
+        }
+      ]
+    },
+    {
+      "path": "frontend/src/modules/platform/pages/AccountSecurityPage.vue",
+      "definitions": [
+        {
+          "name": "router",
+          "path": "frontend/src/modules/platform/pages/AccountSecurityPage.vue",
+          "start_line": 28,
+          "end_line": 28
+        },
+        {
+          "name": "session",
+          "path": "frontend/src/modules/platform/pages/AccountSecurityPage.vue",
+          "start_line": 29,
+          "end_line": 29
+        },
+        {
+          "name": "profileLoading",
+          "path": "frontend/src/modules/platform/pages/AccountSecurityPage.vue",
+          "start_line": 31,
+          "end_line": 31
+        },
+        {
+          "name": "profileError",
+          "path": "frontend/src/modules/platform/pages/AccountSecurityPage.vue",
+          "start_line": 32,
+          "end_line": 32
+        },
+        {
+          "name": "profile",
+          "path": "frontend/src/modules/platform/pages/AccountSecurityPage.vue",
+          "start_line": 33,
+          "end_line": 33
+        },
+        {
+          "name": "sessionsLoading",
+          "path": "frontend/src/modules/platform/pages/AccountSecurityPage.vue",
+          "start_line": 35,
+          "end_line": 35
+        },
+        {
+          "name": "sessionsError",
+          "path": "frontend/src/modules/platform/pages/AccountSecurityPage.vue",
+          "start_line": 36,
+          "end_line": 36
+        },
+        {
+          "name": "sessions",
+          "path": "frontend/src/modules/platform/pages/AccountSecurityPage.vue",
+          "start_line": 37,
+          "end_line": 37
+        },
+        {
+          "name": "revokingId",
+          "path": "frontend/src/modules/platform/pages/AccountSecurityPage.vue",
+          "start_line": 38,
+          "end_line": 38
+        },
+        {
+          "name": "mfaLoading",
+          "path": "frontend/src/modules/platform/pages/AccountSecurityPage.vue",
+          "start_line": 40,
+          "end_line": 40
+        },
+        {
+          "name": "mfaError",
+          "path": "frontend/src/modules/platform/pages/AccountSecurityPage.vue",
+          "start_line": 41,
+          "end_line": 41
+        },
+        {
+          "name": "mfaStatus",
+          "path": "frontend/src/modules/platform/pages/AccountSecurityPage.vue",
+          "start_line": 42,
+          "end_line": 42
+        },
+        {
+          "name": "mfaFormError",
+          "path": "frontend/src/modules/platform/pages/AccountSecurityPage.vue",
+          "start_line": 43,
+          "end_line": 43
+        },
+        {
+          "name": "enrollment",
+          "path": "frontend/src/modules/platform/pages/AccountSecurityPage.vue",
+          "start_line": 44,
+          "end_line": 44
+        },
+        {
+          "name": "enrollmentCode",
+          "path": "frontend/src/modules/platform/pages/AccountSecurityPage.vue",
+          "start_line": 45,
+          "end_line": 45
+        },
+        {
+          "name": "enrolling",
+          "path": "frontend/src/modules/platform/pages/AccountSecurityPage.vue",
+          "start_line": 46,
+          "end_line": 46
+        },
+        {
+          "name": "confirming",
+          "path": "frontend/src/modules/platform/pages/AccountSecurityPage.vue",
+          "start_line": 47,
+          "end_line": 47
+        },
+        {
+          "name": "recoveryCodes",
+          "path": "frontend/src/modules/platform/pages/AccountSecurityPage.vue",
+          "start_line": 48,
+          "end_line": 48
+        },
+        {
+          "name": "disableCode",
+          "path": "frontend/src/modules/platform/pages/AccountSecurityPage.vue",
+          "start_line": 49,
+          "end_line": 49
+        },
+        {
+          "name": "disableFactorType",
+          "path": "frontend/src/modules/platform/pages/AccountSecurityPage.vue",
+          "start_line": 50,
+          "end_line": 50
+        },
+        {
+          "name": "disabling",
+          "path": "frontend/src/modules/platform/pages/AccountSecurityPage.vue",
+          "start_line": 51,
+          "end_line": 51
+        },
+        {
+          "name": "showDisable",
+          "path": "frontend/src/modules/platform/pages/AccountSecurityPage.vue",
+          "start_line": 52,
+          "end_line": 52
+        },
+        {
+          "name": "passwordOpen",
+          "path": "frontend/src/modules/platform/pages/AccountSecurityPage.vue",
+          "start_line": 54,
+          "end_line": 54
+        },
+        {
+          "name": "canOpen",
+          "path": "frontend/src/modules/platform/pages/AccountSecurityPage.vue",
+          "start_line": 56,
+          "end_line": 56
+        },
+        {
+          "name": "canManageSessions",
+          "path": "frontend/src/modules/platform/pages/AccountSecurityPage.vue",
+          "start_line": 57,
+          "end_line": 57
+        },
+        {
+          "name": "canManageMfa",
+          "path": "frontend/src/modules/platform/pages/AccountSecurityPage.vue",
+          "start_line": 58,
+          "end_line": 58
+        },
+        {
+          "name": "companyName",
+          "path": "frontend/src/modules/platform/pages/AccountSecurityPage.vue",
+          "start_line": 59,
+          "end_line": 59
+        },
+        {
+          "name": "roleLabel",
+          "path": "frontend/src/modules/platform/pages/AccountSecurityPage.vue",
+          "start_line": 60,
+          "end_line": 63
+        },
+        {
+          "name": "roles",
+          "path": "frontend/src/modules/platform/pages/AccountSecurityPage.vue",
+          "start_line": 61,
+          "end_line": 61
+        },
+        {
+          "name": "partial",
+          "path": "frontend/src/modules/platform/pages/AccountSecurityPage.vue",
+          "start_line": 64,
+          "end_line": 66
+        },
+        {
+          "name": "mfaVisible",
+          "path": "frontend/src/modules/platform/pages/AccountSecurityPage.vue",
+          "start_line": 67,
+          "end_line": 67
+        },
+        {
+          "name": "errorLabel",
+          "path": "frontend/src/modules/platform/pages/AccountSecurityPage.vue",
+          "start_line": 69,
+          "end_line": 71
+        },
+        {
+          "name": "requestIdOf",
+          "path": "frontend/src/modules/platform/pages/AccountSecurityPage.vue",
+          "start_line": 73,
+          "end_line": 75
+        },
+        {
+          "name": "loadProfile",
+          "path": "frontend/src/modules/platform/pages/AccountSecurityPage.vue",
+          "start_line": 77,
+          "end_line": 88
+        },
+        {
+          "name": "reason",
+          "path": "frontend/src/modules/platform/pages/AccountSecurityPage.vue",
+          "start_line": 82,
+          "end_line": 82
+        },
+        {
+          "name": "loadSessions",
+          "path": "frontend/src/modules/platform/pages/AccountSecurityPage.vue",
+          "start_line": 90,
+          "end_line": 101
+        },
+        {
+          "name": "reason",
+          "path": "frontend/src/modules/platform/pages/AccountSecurityPage.vue",
+          "start_line": 95,
+          "end_line": 95
+        },
+        {
+          "name": "loadMfaStatus",
+          "path": "frontend/src/modules/platform/pages/AccountSecurityPage.vue",
+          "start_line": 103,
+          "end_line": 116
+        },
+        {
+          "name": "reason",
+          "path": "frontend/src/modules/platform/pages/AccountSecurityPage.vue",
+          "start_line": 108,
+          "end_line": 108
+        },
+        {
+          "name": "loadAll",
+          "path": "frontend/src/modules/platform/pages/AccountSecurityPage.vue",
+          "start_line": 118,
+          "end_line": 120
+        },
+        {
+          "name": "logoutForReauth",
+          "path": "frontend/src/modules/platform/pages/AccountSecurityPage.vue",
+          "start_line": 122,
+          "end_line": 126
+        },
+        {
+          "name": "onPasswordChanged",
+          "path": "frontend/src/modules/platform/pages/AccountSecurityPage.vue",
+          "start_line": 128,
+          "end_line": 133
+        },
+        {
+          "name": "suffix",
+          "path": "frontend/src/modules/platform/pages/AccountSecurityPage.vue",
+          "start_line": 129,
+          "end_line": 129
+        },
+        {
+          "name": "askRevoke",
+          "path": "frontend/src/modules/platform/pages/AccountSecurityPage.vue",
+          "start_line": 135,
+          "end_line": 166
+        },
+        {
+          "name": "label",
+          "path": "frontend/src/modules/platform/pages/AccountSecurityPage.vue",
+          "start_line": 137,
+          "end_line": 137
+        },
+        {
+          "name": "copy",
+          "path": "frontend/src/modules/platform/pages/AccountSecurityPage.vue",
+          "start_line": 138,
+          "end_line": 140
+        },
+        {
+          "name": "result",
+          "path": "frontend/src/modules/platform/pages/AccountSecurityPage.vue",
+          "start_line": 154,
+          "end_line": 154
+        },
+        {
+          "name": "reason",
+          "path": "frontend/src/modules/platform/pages/AccountSecurityPage.vue",
+          "start_line": 161,
+          "end_line": 161
+        },
+        {
+          "name": "askRevokeAll",
+          "path": "frontend/src/modules/platform/pages/AccountSecurityPage.vue",
+          "start_line": 168,
+          "end_line": 187
+        },
+        {
+          "name": "reason",
+          "path": "frontend/src/modules/platform/pages/AccountSecurityPage.vue",
+          "start_line": 184,
+          "end_line": 184
+        },
+        {
+          "name": "beginEnrollment",
+          "path": "frontend/src/modules/platform/pages/AccountSecurityPage.vue",
+          "start_line": 189,
+          "end_line": 202
+        },
+        {
+          "name": "reason",
+          "path": "frontend/src/modules/platform/pages/AccountSecurityPage.vue",
+          "start_line": 197,
+          "end_line": 197
+        },
+        {
+          "name": "mfaFormErrorFor",
+          "path": "frontend/src/modules/platform/pages/AccountSecurityPage.vue",
+          "start_line": 204,
+          "end_line": 213
+        },
+        {
+          "name": "confirmEnrollment",
+          "path": "frontend/src/modules/platform/pages/AccountSecurityPage.vue",
+          "start_line": 215,
+          "end_line": 237
+        },
+        {
+          "name": "reason",
+          "path": "frontend/src/modules/platform/pages/AccountSecurityPage.vue",
+          "start_line": 232,
+          "end_line": 232
+        },
+        {
+          "name": "submitDisable",
+          "path": "frontend/src/modules/platform/pages/AccountSecurityPage.vue",
+          "start_line": 239,
+          "end_line": 257
+        },
+        {
+          "name": "reason",
+          "path": "frontend/src/modules/platform/pages/AccountSecurityPage.vue",
+          "start_line": 252,
+          "end_line": 252
+        }
+      ]
+    },
+    {
+      "path": "frontend/src/modules/platform/components/SessionList.vue",
+      "definitions": [
+        {
+          "name": "props",
+          "path": "frontend/src/modules/platform/components/SessionList.vue",
+          "start_line": 7,
+          "end_line": 16
+        },
+        {
+          "name": "props.loading",
+          "path": "frontend/src/modules/platform/components/SessionList.vue",
+          "start_line": 15,
+          "end_line": 15
+        },
+        {
+          "name": "props.revokingId",
+          "path": "frontend/src/modules/platform/components/SessionList.vue",
+          "start_line": 15,
+          "end_line": 15
+        },
+        {
+          "name": "props.canManage",
+          "path": "frontend/src/modules/platform/components/SessionList.vue",
+          "start_line": 15,
+          "end_line": 15
+        },
+        {
+          "name": "emit",
+          "path": "frontend/src/modules/platform/components/SessionList.vue",
+          "start_line": 18,
+          "end_line": 22
+        },
+        {
+          "name": "hasError",
+          "path": "frontend/src/modules/platform/components/SessionList.vue",
+          "start_line": 24,
+          "end_line": 24
+        },
+        {
+          "name": "errorMessage",
+          "path": "frontend/src/modules/platform/components/SessionList.vue",
+          "start_line": 25,
+          "end_line": 25
+        },
+        {
+          "name": "hasSessions",
+          "path": "frontend/src/modules/platform/components/SessionList.vue",
+          "start_line": 26,
+          "end_line": 26
+        },
+        {
+          "name": "showOtherSessions",
+          "path": "frontend/src/modules/platform/components/SessionList.vue",
+          "start_line": 27,
+          "end_line": 27
+        },
+        {
+          "name": "otherSessionCount",
+          "path": "frontend/src/modules/platform/components/SessionList.vue",
+          "start_line": 28,
+          "end_line": 28
+        },
+        {
+          "name": "visibleSessions",
+          "path": "frontend/src/modules/platform/components/SessionList.vue",
+          "start_line": 29,
+          "end_line": 29
+        },
+        {
+          "name": "isEmpty",
+          "path": "frontend/src/modules/platform/components/SessionList.vue",
+          "start_line": 30,
+          "end_line": 30
+        },
+        {
+          "name": "seenAt",
+          "path": "frontend/src/modules/platform/components/SessionList.vue",
+          "start_line": 32,
+          "end_line": 34
+        },
+        {
+          "name": "deviceIcon",
+          "path": "frontend/src/modules/platform/components/SessionList.vue",
+          "start_line": 36,
+          "end_line": 41
+        },
+        {
+          "name": "device",
+          "path": "frontend/src/modules/platform/components/SessionList.vue",
+          "start_line": 37,
+          "end_line": 37
+        }
+      ]
+    },
+    {
+      "path": "frontend/src/modules/platform/components/ChangePasswordDialog.vue",
+      "definitions": [
+        {
+          "name": "props",
+          "path": "frontend/src/modules/platform/components/ChangePasswordDialog.vue",
+          "start_line": 9,
+          "end_line": 15
+        },
+        {
+          "name": "props.canManage",
+          "path": "frontend/src/modules/platform/components/ChangePasswordDialog.vue",
+          "start_line": 14,
+          "end_line": 14
+        },
+        {
+          "name": "emit",
+          "path": "frontend/src/modules/platform/components/ChangePasswordDialog.vue",
+          "start_line": 17,
+          "end_line": 21
+        },
+        {
+          "name": "open",
+          "path": "frontend/src/modules/platform/components/ChangePasswordDialog.vue",
+          "start_line": 23,
+          "end_line": 26
+        },
+        {
+          "name": "open.get",
+          "path": "frontend/src/modules/platform/components/ChangePasswordDialog.vue",
+          "start_line": 24,
+          "end_line": 24
+        },
+        {
+          "name": "open.set",
+          "path": "frontend/src/modules/platform/components/ChangePasswordDialog.vue",
+          "start_line": 25,
+          "end_line": 25
+        },
+        {
+          "name": "MIN_LENGTH",
+          "path": "frontend/src/modules/platform/components/ChangePasswordDialog.vue",
+          "start_line": 28,
+          "end_line": 28
+        },
+        {
+          "name": "form",
+          "path": "frontend/src/modules/platform/components/ChangePasswordDialog.vue",
+          "start_line": 30,
+          "end_line": 34
+        },
+        {
+          "name": "form.currentPassword",
+          "path": "frontend/src/modules/platform/components/ChangePasswordDialog.vue",
+          "start_line": 31,
+          "end_line": 31
+        },
+        {
+          "name": "form.newPassword",
+          "path": "frontend/src/modules/platform/components/ChangePasswordDialog.vue",
+          "start_line": 32,
+          "end_line": 32
+        },
+        {
+          "name": "form.confirmation",
+          "path": "frontend/src/modules/platform/components/ChangePasswordDialog.vue",
+          "start_line": 33,
+          "end_line": 33
+        },
+        {
+          "name": "fieldErrors",
+          "path": "frontend/src/modules/platform/components/ChangePasswordDialog.vue",
+          "start_line": 35,
+          "end_line": 35
+        },
+        {
+          "name": "formError",
+          "path": "frontend/src/modules/platform/components/ChangePasswordDialog.vue",
+          "start_line": 36,
+          "end_line": 36
+        },
+        {
+          "name": "submitting",
+          "path": "frontend/src/modules/platform/components/ChangePasswordDialog.vue",
+          "start_line": 37,
+          "end_line": 37
+        },
+        {
+          "name": "step",
+          "path": "frontend/src/modules/platform/components/ChangePasswordDialog.vue",
+          "start_line": 38,
+          "end_line": 38
+        },
+        {
+          "name": "canSubmit",
+          "path": "frontend/src/modules/platform/components/ChangePasswordDialog.vue",
+          "start_line": 40,
+          "end_line": 40
+        },
+        {
+          "name": "reset",
+          "path": "frontend/src/modules/platform/components/ChangePasswordDialog.vue",
+          "start_line": 42,
+          "end_line": 49
+        },
+        {
+          "name": "clearFieldErrors",
+          "path": "frontend/src/modules/platform/components/ChangePasswordDialog.vue",
+          "start_line": 51,
+          "end_line": 53
+        },
+        {
+          "name": "key",
+          "path": "frontend/src/modules/platform/components/ChangePasswordDialog.vue",
+          "start_line": 52,
+          "end_line": 52
+        },
+        {
+          "name": "validate",
+          "path": "frontend/src/modules/platform/components/ChangePasswordDialog.vue",
+          "start_line": 55,
+          "end_line": 73
+        },
+        {
+          "name": "mapServerErrors",
+          "path": "frontend/src/modules/platform/components/ChangePasswordDialog.vue",
+          "start_line": 75,
+          "end_line": 100
+        },
+        {
+          "name": "fields",
+          "path": "frontend/src/modules/platform/components/ChangePasswordDialog.vue",
+          "start_line": 78,
+          "end_line": 78
+        },
+        {
+          "name": "mapping",
+          "path": "frontend/src/modules/platform/components/ChangePasswordDialog.vue",
+          "start_line": 79,
+          "end_line": 84
+        },
+        {
+          "name": "mapped",
+          "path": "frontend/src/modules/platform/components/ChangePasswordDialog.vue",
+          "start_line": 86,
+          "end_line": 86
+        },
+        {
+          "name": "submit",
+          "path": "frontend/src/modules/platform/components/ChangePasswordDialog.vue",
+          "start_line": 102,
+          "end_line": 130
+        },
+        {
+          "name": "result",
+          "path": "frontend/src/modules/platform/components/ChangePasswordDialog.vue",
+          "start_line": 112,
+          "end_line": 116
+        },
+        {
+          "name": "error",
+          "path": "frontend/src/modules/platform/components/ChangePasswordDialog.vue",
+          "start_line": 123,
+          "end_line": 123
+        },
+        {
+          "name": "close",
+          "path": "frontend/src/modules/platform/components/ChangePasswordDialog.vue",
+          "start_line": 132,
+          "end_line": 135
+        }
+      ]
+    }
+  ]
+}

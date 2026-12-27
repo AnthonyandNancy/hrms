@@ -1,0 +1,92 @@
+{
+  "run_id": "R26_20261225_feeb236f",
+  "input_evidence": [
+    {
+      "path": "docs/testing/evidence/R26_20261225_feeb236f/inventory/data/source-files.json",
+      "sha256": "f17e382989e728202301480b502d699f0a229ba3f9c7b7c98399cd27f9e5d068",
+      "bytes": 10242288
+    },
+    {
+      "path": "docs/testing/evidence/R26_20261225_feeb236f/inventory/data/tables.json",
+      "sha256": "2496714307b4707193222f727d0a0b09411517ba337b42315b87d6bb5cf687a4",
+      "bytes": 6232718
+    },
+    {
+      "path": "docs/testing/evidence/R26_20261225_feeb236f/inventory/data/modules.json",
+      "sha256": "7b81ae6c5a4e7746ffe8c534d3e91d45292f07a5283b7dedac0f98aaef0bed40",
+      "bytes": 3827094
+    },
+    {
+      "path": "docs/testing/evidence/R26_20261225_feeb236f/inventory/data/flows.json",
+      "sha256": "a466607b21d171c9cfe4076f34e9fe4cb59ed0b03e548b68756105dda7d933e6",
+      "bytes": 1203670
+    },
+    {
+      "path": "docs/testing/evidence/R26_20261225_feeb236f/inventory/data/cases.json",
+      "sha256": "15297bf98f23b8738f51df0abf15bf1488d264b0d5abb55c632edc23eabdd95d",
+      "bytes": 16068237
+    },
+    {
+      "path": "docs/testing/evidence/R26_20261225_feeb236f/inventory/data/summary.json",
+      "sha256": "6d85b771ff2b073c3aeb40fa8652f155c6ac0efbbacadafcd039a7be6062c226",
+      "bytes": 3554145
+    }
+  ],
+  "current_source_gap_count": 4,
+  "current_source_gaps": [
+    {
+      "path": "backend/app/Modules/IAM/Services/PageAdminService.php",
+      "sha256": "3757fd276d606eecf746148f30bba81344dddc2bab36bcbeb67bcb5b43e62fb5",
+      "bytes": 65068,
+      "lines": 1785,
+      "source_semantic_status": "NOT_FULL_SEMANTIC_REVIEWED",
+      "qualified_full": false,
+      "proof_records": [],
+      "actual_source_reading_gap": true,
+      "gap_disposition": "OLD_GRANT_REVIEW_FULL_FLAG_RETRACTED_ROOT_ASSIGNMENT_NEW_RAW_READER_PENDING"
+    },
+    {
+      "path": "backend/app/Modules/IAM/Services/PagePermissionService.php",
+      "sha256": "a6b39c48f03b3af28fdc88b97f5ad9ac9361eb0c5d973c0d16dab755f7541dff",
+      "bytes": 56969,
+      "lines": 1375,
+      "source_semantic_status": "NOT_FULL_SEMANTIC_REVIEWED",
+      "qualified_full": false,
+      "proof_records": [],
+      "actual_source_reading_gap": true,
+      "gap_disposition": "OLD_GRANT_REVIEW_FULL_FLAG_RETRACTED_ROOT_ASSIGNMENT_NEW_RAW_READER_PENDING"
+    },
+    {
+      "path": "backend/app/Modules/IAM/Services/PageUiPermissionService.php",
+      "sha256": "bd682db68f74cbe6511fa1b5bce2582d4a46d0d020076dd17c904648e52a37c2",
+      "bytes": 25754,
+      "lines": 491,
+      "source_semantic_status": "NOT_FULL_SEMANTIC_REVIEWED",
+      "qualified_full": false,
+      "proof_records": [],
+      "actual_source_reading_gap": true,
+      "gap_disposition": "OLD_GRANT_REVIEW_FULL_FLAG_RETRACTED_ROOT_ASSIGNMENT_NEW_RAW_READER_PENDING"
+    },
+    {
+      "path": "backend/app/Modules/IAM/Services/PermissionAdminService.php",
+      "sha256": "e7cf04e2fbe5e278d2e3fb61ebdf8bf51f06eae7a23c30db2ab585321c0ed097",
+      "bytes": 50316,
+      "lines": 1321,
+      "source_semantic_status": "NOT_FULL_SEMANTIC_REVIEWED",
+      "qualified_full": false,
+      "proof_records": [],
+      "actual_source_reading_gap": true,
+      "gap_disposition": "OLD_GRANT_REVIEW_FULL_FLAG_RETRACTED_ROOT_ASSIGNMENT_NEW_RAW_READER_PENDING"
+    }
+  ],
+  "historical_gap_count": 21,
+  "historical_gap_resolution": "Current IAM21 independently qualified source records accepted by exact current SHA/bytes/line-count/full flags/ranges/specific note.",
+  "supplemental_caller_evidence": {
+    "path": "docs/testing/evidence/R26_20261225_feeb236f/inventory/iam/caller-source-semantic-review.json",
+    "sha256": "caf9e302f4eb05f6e2324ab0b7859b1a65ab7829d0daa4b3edc94cbc8f6cb425",
+    "bytes": 89716,
+    "lines": 2963
+  },
+  "runtime_status": "NOT_RUN",
+  "all_model_caller_chains_closed": false
+}
