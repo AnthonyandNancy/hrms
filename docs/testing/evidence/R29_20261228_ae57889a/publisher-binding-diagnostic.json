@@ -1,0 +1,183 @@
+{
+  "at": "2026-12-28T03:44:09.680Z",
+  "admin": {
+    "me": 200,
+    "permissions": 200,
+    "wildcard": true,
+    "roles": [
+      {
+        "code": "SUPER_ADMIN",
+        "name": "超级管理员",
+        "valid_from": "2026-12-27",
+        "valid_to": "2027-01-26"
+      },
+      {
+        "code": "SYSTEM_ADMIN",
+        "name": "系统管理员",
+        "valid_from": "2026-12-27",
+        "valid_to": "2027-12-27"
+      }
+    ],
+    "hasAssignRoles": true
+  },
+  "target": {
+    "listStatus": 200,
+    "user": {
+      "id": 12,
+      "username": "ai_r29_payroll_publisher_619ff97e80",
+      "status": "DISABLED"
+    },
+    "enableStatus": 200,
+    "enableBody": {
+      "code": "OK",
+      "message": "OK",
+      "data": {
+        "id": 12,
+        "status": "ACTIVE",
+        "auth_version": 2,
+        "sessions_revoked": 0
+      },
+      "request_id": "01MAXBZ5WQXY38QKTGXFD2K3C9"
+    },
+    "bindingsStatus": 200,
+    "bindingsBody": {
+      "code": "OK",
+      "message": "OK",
+      "data": {
+        "user": {
+          "id": 12,
+          "username": "ai_r29_payroll_publisher_619ff97e80",
+          "display_name": "AI_TEST_20261228_R29_PUBLISHER_619ff97e80"
+        },
+        "expected_version": 1,
+        "catalog_version": 1,
+        "current": [],
+        "history": [],
+        "validity_limits": [
+          {
+            "role_code": "ATTENDANCE_SPECIALIST",
+            "valid_from": "2026-12-28",
+            "max_valid_to": "2027-01-26",
+            "unbounded_allowed": false,
+            "assignable": true,
+            "reason": null
+          },
+          {
+            "role_code": "AUDITOR",
+            "valid_from": "2026-12-28",
+            "max_valid_to": "2027-01-26",
+            "unbounded_allowed": false,
+            "assignable": true,
+            "reason": null
+          },
+          {
+            "role_code": "BENEFITS_ADMIN",
+            "valid_from": "2026-12-28",
+            "max_valid_to": "2027-01-26",
+            "unbounded_allowed": false,
+            "assignable": true,
+            "reason": null
+          },
+          {
+            "role_code": "HR_ADMIN",
+            "valid_from": "2026-12-28",
+            "max_valid_to": "2027-01-26",
+            "unbounded_allowed": false,
+            "assignable": true,
+            "reason": null
+          },
+          {
+            "role_code": "HR_SPECIALIST",
+            "valid_from": "2026-12-28",
+            "max_valid_to": "2027-01-26",
+            "unbounded_allowed": false,
+            "assignable": true,
+            "reason": null
+          },
+          {
+            "role_code": "LINE_MANAGER",
+            "valid_from": "2026-12-28",
+            "max_valid_to": "2027-01-26",
+            "unbounded_allowed": false,
+            "assignable": true,
+            "reason": null
+          },
+          {
+            "role_code": "ONBOARDING_CLERK",
+            "valid_from": "2026-12-28",
+            "max_valid_to": "2027-01-26",
+            "unbounded_allowed": false,
+            "assignable": true,
+            "reason": null
+          },
+          {
+            "role_code": "PAYROLL_APPROVER",
+            "valid_from": "2026-12-28",
+            "max_valid_to": "2027-01-26",
+            "unbounded_allowed": false,
+            "assignable": true,
+            "reason": null
+          },
+          {
+            "role_code": "PAYROLL_SPECIALIST",
+            "valid_from": "2026-12-28",
+            "max_valid_to": "2027-01-26",
+            "unbounded_allowed": false,
+            "assignable": true,
+            "reason": null
+          },
+          {
+            "role_code": "RECRUITER",
+            "valid_from": "2026-12-28",
+            "max_valid_to": "2027-01-26",
+            "unbounded_allowed": false,
+            "assignable": true,
+            "reason": null
+          },
+          {
+            "role_code": "REPORT_VIEWER",
+            "valid_from": "2026-12-28",
+            "max_valid_to": "2027-01-26",
+            "unbounded_allowed": false,
+            "assignable": true,
+            "reason": null
+          },
+          {
+            "role_code": "SUPER_ADMIN",
+            "valid_from": "2026-12-28",
+            "max_valid_to": "2027-01-26",
+            "unbounded_allowed": false,
+            "assignable": true,
+            "reason": null
+          },
+          {
+            "role_code": "SYSTEM_ADMIN",
+            "valid_from": "2026-12-28",
+            "max_valid_to": "2027-12-27",
+            "unbounded_allowed": false,
+            "assignable": true,
+            "reason": null
+          },
+          {
+            "role_code": "TRAINING_ADMIN",
+            "valid_from": "2026-12-28",
+            "max_valid_to": "2027-01-26",
+            "unbounded_allowed": false,
+            "assignable": true,
+            "reason": null
+          }
+        ]
+      },
+      "request_id": "01MAXBZ6DXER88YFZH26DAC663"
+    },
+    "bindStatus": 403,
+    "bindBody": {
+      "code": "FORBIDDEN",
+      "message": "授权有效期不能超过操作者自身的授权有效期。",
+      "data": {
+        "reason": "PRIVILEGE_ESCALATION_FORBIDDEN"
+      },
+      "request_id": "01MAXBZ73YEY1HSAE6JQS4XS9B"
+    }
+  }
+}

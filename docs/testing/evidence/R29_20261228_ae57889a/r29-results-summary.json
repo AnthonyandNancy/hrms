@@ -1,0 +1,116 @@
+{
+  "capturedAt": "2026-12-28T03:53:05.8708405Z",
+  "gate": {
+    "elapsedSeconds": 1606.5,
+    "frontendTests": 1611,
+    "gates": 22,
+    "backendTests": 3471,
+    "exit": 0,
+    "backendSkipped": 1,
+    "assertions": 82927,
+    "backendPassed": 3470
+  },
+  "api": {
+    "runtimePassed": 26,
+    "runtimeCases": 26,
+    "getCandidates": 113,
+    "roleGuardRows": 1222,
+    "roleGuardForbidden": 1222,
+    "targetedCounts": {
+      "200": 15,
+      "403": 1,
+      "422": 9
+    },
+    "targeted": 25,
+    "getCounts": {
+      "200": 99,
+      "403": 1,
+      "422": 13
+    }
+  },
+  "browser": {
+    "passed": 189,
+    "denied": 113,
+    "actors": 7,
+    "transport": 0.0,
+    "allowed": 76,
+    "consoleErrors": 0.0,
+    "routesPerActor": 27,
+    "pageErrors": 0.0,
+    "rows": 189
+  },
+  "business": {
+    "consolidatedPassed": 9,
+    "correctedCounts": {
+      "PASS": 4,
+      "FAIL": 2,
+      "BLOCKED": 0,
+      "NOT_TESTED": 0,
+      "UNVERIFIED": 0,
+      "NOT_APPLICABLE": 0
+    },
+    "consolidatedTotal": 9,
+    "rawCounts": {
+      "PASS": 2,
+      "FAIL": 7,
+      "BLOCKED": 0,
+      "NOT_TESTED": 0,
+      "UNVERIFIED": 0,
+      "NOT_APPLICABLE": 0
+    },
+    "terminalCounts": {
+      "PASS": 3,
+      "FAIL": 0,
+      "BLOCKED": 0,
+      "NOT_TESTED": 0,
+      "UNVERIFIED": 0,
+      "NOT_APPLICABLE": 0
+    }
+  },
+  "payroll": {
+    "terminal": {
+      "status": "CLOSED",
+      "gross_cents": "34520000",
+      "deductions_cents": "7458400",
+      "net_cents": "27061600",
+      "snapshot_version": "1",
+      "input_hash": "ffc2fdb8363d4d27e0a1180504a7203eb4f0ed3aec2d6635d0cffcae280898be",
+      "reopen_count": "0",
+      "payslip_status": "PUBLISHED",
+      "disbursement_status": "REGISTERED",
+      "published_by": "13",
+      "paid_by": "13",
+      "published_at": "2026-12-28 03:45:50.000000",
+      "paid_at": "2026-12-28 03:45:50.000000",
+      "closed_at": "2026-12-28 03:45:50.000000"
+    },
+    "counts": {
+      "PASS": 4,
+      "FAIL": 0,
+      "BLOCKED": 0,
+      "NOT_TESTED": 0,
+      "UNVERIFIED": 0,
+      "NOT_APPLICABLE": 0
+    },
+    "runId": 3,
+    "payslipCount": 18
+  },
+  "attendanceRecalc": {
+    "status": "COMPLETED",
+    "processedUnits": 30,
+    "totalUnits": 30,
+    "auditEvents": 0,
+    "jobId": 3,
+    "durableJobTrace": true,
+    "idempotencyReceipt": true,
+    "auditEventCount": 0
+  },
+  "bug0225": {
+    "beforeCollisions": 5.0,
+    "afterCollisions": 0.0,
+    "beforeAllInside": 0,
+    "afterAllInside": 5,
+    "afterBuild": "构建 ae57889a3bb89574fc7b9c6e1471ae86e79bf343",
+    "beforeBuild": "构建 542170b496500ffc80a85992715f59e7c257cb69"
+  }
+}

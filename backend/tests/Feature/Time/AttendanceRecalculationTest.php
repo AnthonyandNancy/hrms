@@ -28,6 +28,7 @@ use App\Shared\Authorization\Contracts\AccessSubjectStateDirectory;
 use App\Shared\Authorization\Contracts\AuthorityBindingRepository;
 use App\Shared\Authorization\Contracts\OrganizationScopeDirectory;
 use App\Shared\Authorization\FieldProfile;
+use App\Shared\Observability\AuditRecorder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Testing\TestResponse;
@@ -108,13 +109,51 @@ final class AttendanceRecalculationTest extends TimeTestCase
         $this->getJson('/v1/time/attendance/recalculations/'.$id)->assertOk()->assertJsonPath('data.status', 'COMPLETED');
     }
 
+    public function test_recalculation_audits_requested_and_completed_boundaries_once(): void
+    {
+        Queue::fake();
+
+        $response = $this->submit()->assertAccepted();
+        $id = (int) $response->json('data.id');
+        $this->assertSame(
+            ['time.attendance.recalculation.requested'],
+            $this->recalculationAuditActions($id),
+        );
+
+        $this->deliver($id);
+        $this->deliver($id);
+
+        $audits = $this->recalculationAudits($id);
+        $this->assertSame([
+            'time.attendance.recalculation.requested',
+            'time.attendance.recalculation.completed',
+        ], array_column($audits, 'action'));
+        $this->assertSame(10, $audits[0]['actor_user_id']);
+        $this->assertNull($audits[1]['actor_user_id']);
+        $this->assertSame('USER', $audits[0]['actor_type']);
+        $this->assertSame('SYSTEM', $audits[1]['actor_type']);
+        $this->assertSame($response->json('request_id'), $audits[0]['request_id']);
+        $this->assertSame('COMPLETED', $audits[1]['after']['status']);
+        $this->assertSame(30, $audits[1]['after']['processed_units']);
+        $this->assertSame(0, $audits[1]['after']['failed_units']);
+        $this->assertSame(30, $audits[1]['after']['total_units']);
+        $this->assertSame('WORKER', $audits[1]['metadata']['trigger']);
+        $this->assertSame(10, $audits[1]['metadata']['requested_by']);
+        $this->assertSame(7, $audits[1]['metadata']['requested_auth_version']);
+    }
+
     public function test_same_key_replays_one_job_changed_payload_conflicts_and_missing_key_is_rejected(): void
     {
         Queue::fake();
         $first = $this->submit(key: 'same-key')->assertAccepted();
+        $id = (int) $first->json('data.id');
         $this->submit(key: 'same-key')->assertOk()->assertHeader('Idempotency-Replayed', 'true')->assertJsonPath('data.id', $first->json('data.id'));
         $this->submit(month: '2026-10', key: 'same-key')->assertConflict()->assertJsonPath('data.reason', 'IDEMPOTENCY_PAYLOAD_MISMATCH');
         $this->submit(key: '')->assertUnprocessable()->assertJsonPath('data.reason', 'IDEMPOTENCY_KEY_REQUIRED');
+        $this->assertSame(
+            ['time.attendance.recalculation.requested'],
+            $this->recalculationAuditActions($id),
+        );
         $this->assertDatabaseCount('attendance_recalculation_jobs', 1);
         Queue::assertPushed(RecalculateAttendanceJob::class, 1);
         $this->assertDatabaseCount('idempotency_keys', 1);
@@ -133,6 +172,10 @@ final class AttendanceRecalculationTest extends TimeTestCase
         $this->retry($id)->assertConflict()->assertJsonPath('data.reason', 'AUTH_VERSION_CHANGED');
         $this->assertJob($id, 'BLOCKED', 0, 'REQUESTER_DISABLED');
         $this->assertSame(7, AttendanceRecalculationJob::query()->findOrFail($id)->requested_auth_version);
+        $this->assertSame([
+            'time.attendance.recalculation.requested',
+            'time.attendance.recalculation.blocked',
+        ], $this->recalculationAuditActions($id));
         $this->assertDatabaseCount('attendance_days', 0);
     }
 
@@ -192,6 +235,13 @@ final class AttendanceRecalculationTest extends TimeTestCase
         $id = (int) $this->submit()->assertAccepted()->json('data.id');
         $this->deliver($id);
         $this->assertJob($id, 'BLOCKED', 0, 'LEAVE_PERIOD_FROZEN');
+        $audits = $this->recalculationAudits($id);
+        $this->assertSame([
+            'time.attendance.recalculation.requested',
+            'time.attendance.recalculation.blocked',
+        ], array_column($audits, 'action'));
+        $this->assertSame('LEAVE_PERIOD_FROZEN', $audits[1]['after']['failure_reason']);
+        $this->assertSame(0, $audits[1]['after']['processed_units']);
         $this->assertDatabaseCount('attendance_days', 0);
         $this->assertDatabaseHas('attendance_recalculation_jobs', ['id' => $id, 'cursor_offset' => 0]);
     }
@@ -201,7 +251,16 @@ final class AttendanceRecalculationTest extends TimeTestCase
         Queue::fake();
         $this->clock->set('2026-12-07T01:00:00Z');
         $response = $this->submit(month: '2026-12', key: 'midmonth-current')->assertAccepted();
-        $this->assertJob((int) $response->json('data.id'), 'BLOCKED', 0, 'CURRENT_DAY_BOUNDARY_REQUIRED');
+        $id = (int) $response->json('data.id');
+        $this->assertJob($id, 'BLOCKED', 0, 'CURRENT_DAY_BOUNDARY_REQUIRED');
+        $audits = $this->recalculationAudits($id);
+        $this->assertSame([
+            'time.attendance.recalculation.requested',
+            'time.attendance.recalculation.blocked',
+        ], array_column($audits, 'action'));
+        $this->assertSame('CURRENT_DAY_BOUNDARY_REQUIRED', $audits[1]['after']['failure_reason']);
+        $this->assertSame(['2026-12-01~2026-12-31'], $audits[1]['after']['not_processed']);
+        $this->assertSame('REQUEST_PRECONDITION', $audits[1]['metadata']['trigger']);
         $this->assertSame(['2026-12-01~2026-12-31'], $response->json('data.notProcessed'));
         Queue::assertNothingPushed();
         $this->assertDatabaseCount('attendance_days', 0);
@@ -213,6 +272,13 @@ final class AttendanceRecalculationTest extends TimeTestCase
         $id = (int) $this->submit()->assertAccepted()->json('data.id');
         $this->clock->advanceSeconds(301);
         $this->getJson('/v1/time/attendance/recalculations/'.$id)->assertOk()->assertJsonPath('data.status', 'FAILED')->assertJsonPath('data.failureReason', 'DISPATCH_UNCONFIRMED');
+        $this->assertSame([
+            'time.attendance.recalculation.requested',
+            'time.attendance.recalculation.failed',
+        ], $this->recalculationAuditActions($id));
+        $this->assertSame('DISPATCH_UNCONFIRMED', $this->recalculationAudits($id)[1]['metadata']['trigger']);
+        $this->getJson('/v1/time/attendance/recalculations/'.$id)->assertOk();
+        $this->assertCount(2, $this->recalculationAudits($id));
         $this->retry($id)->assertAccepted();
         $this->assertDatabaseHas('attendance_recalculation_jobs', ['id' => $id, 'status' => 'QUEUED']);
     }
@@ -226,6 +292,13 @@ final class AttendanceRecalculationTest extends TimeTestCase
         });
         $this->deliver($id);
         $this->assertJob($id, 'BLOCKED', 1, 'CAPABILITY_REVOKED');
+        $audits = $this->recalculationAudits($id);
+        $this->assertSame([
+            'time.attendance.recalculation.requested',
+            'time.attendance.recalculation.blocked',
+        ], array_column($audits, 'action'));
+        $this->assertSame('CAPABILITY_REVOKED', $audits[1]['after']['failure_reason']);
+        $this->assertSame(1, $audits[1]['after']['processed_units']);
         $this->assertDatabaseCount('attendance_days', 1);
     }
 
@@ -240,6 +313,13 @@ final class AttendanceRecalculationTest extends TimeTestCase
         });
         $this->deliver($id);
         $this->assertJob($id, 'BLOCKED', 1, 'SCOPE_REVOKED');
+        $audits = $this->recalculationAudits($id);
+        $this->assertSame([
+            'time.attendance.recalculation.requested',
+            'time.attendance.recalculation.blocked',
+        ], array_column($audits, 'action'));
+        $this->assertSame('SCOPE_REVOKED', $audits[1]['after']['failure_reason']);
+        $this->assertSame(1, $audits[1]['after']['processed_units']);
         $this->assertDatabaseCount('attendance_days', 1);
     }
 
@@ -250,6 +330,13 @@ final class AttendanceRecalculationTest extends TimeTestCase
         Capability::query()->whereKey('time.attendance.manage')->update(['state' => 'DISABLED']);
         $this->deliver($id);
         $this->assertJob($id, 'BLOCKED', 0, 'CAPABILITY_REVOKED');
+        $audits = $this->recalculationAudits($id);
+        $this->assertSame([
+            'time.attendance.recalculation.requested',
+            'time.attendance.recalculation.blocked',
+        ], array_column($audits, 'action'));
+        $this->assertSame('CAPABILITY_REVOKED', $audits[1]['after']['failure_reason']);
+        $this->assertSame(0, $audits[1]['after']['processed_units']);
         $this->assertDatabaseCount('attendance_days', 0);
     }
 
@@ -278,14 +365,43 @@ final class AttendanceRecalculationTest extends TimeTestCase
         });
         $this->deliver($id);
         $this->assertJob($id, 'FAILED', 1, 'RECALCULATION_FAILED');
+        $audits = $this->recalculationAudits($id);
+        $this->assertSame([
+            'time.attendance.recalculation.requested',
+            'time.attendance.recalculation.failed',
+        ], array_column($audits, 'action'));
+        $failedAudit = $audits[1];
+        $this->assertSame('time.attendance.recalculation.failed', $failedAudit['action']);
+        $this->assertSame('RECALCULATION_FAILED', $failedAudit['after']['failure_reason']);
+        $this->assertSame(1, $failedAudit['after']['processed_units']);
+        $serialized = json_encode($failedAudit['after'], JSON_THROW_ON_ERROR)
+            .json_encode($failedAudit['metadata'], JSON_THROW_ON_ERROR);
+        $this->assertStringNotContainsString('SQLSTATE', $serialized);
+        $this->assertStringNotContainsString('password', $serialized);
+        $this->assertStringNotContainsString('private-file', $serialized);
         $this->assertDatabaseCount('attendance_days', 1);
         $this->assertDatabaseMissing('attendance_days', ['business_date' => '2026-11-02']);
         $this->punch('2026-11-01', '01:00:00', 'after-commit-in');
         $this->punch('2026-11-01', '10:00:00', 'after-commit-out');
         $this->getJson('/v1/time/attendance/recalculations/'.$id)->assertOk()->assertDontSee('SQLSTATE')->assertDontSee('private-file');
         $this->retry($id)->assertAccepted();
+        $this->assertSame([
+            'time.attendance.recalculation.requested',
+            'time.attendance.recalculation.failed',
+            'time.attendance.recalculation.retried',
+        ], $this->recalculationAuditActions($id));
         $this->deliver($id);
         $this->assertJob($id, 'COMPLETED', 30);
+        $retriedAudits = $this->recalculationAudits($id);
+        $this->assertSame([
+            'time.attendance.recalculation.requested',
+            'time.attendance.recalculation.failed',
+            'time.attendance.recalculation.retried',
+            'time.attendance.recalculation.completed',
+        ], array_column($retriedAudits, 'action'));
+        $this->assertSame(1, $retriedAudits[3]['after']['failed_units']);
+        $this->assertSame('RETRY', $retriedAudits[2]['metadata']['trigger']);
+        $this->assertSame(10, $retriedAudits[2]['actor_user_id']);
         $this->assertDatabaseHas('attendance_days', ['business_date' => '2026-11-01', 'worked_minutes' => 0]);
         $this->assertDatabaseCount('attendance_days', 30);
     }
@@ -299,8 +415,74 @@ final class AttendanceRecalculationTest extends TimeTestCase
         });
         $this->deliver($id);
         $this->assertJob($id, 'BLOCKED', 1, 'PERIOD_CLOSED');
+        $this->assertSame([
+            'time.attendance.recalculation.requested',
+            'time.attendance.recalculation.blocked',
+        ], $this->recalculationAuditActions($id));
+        $this->assertSame('PERIOD_CLOSED', $this->recalculationAudits($id)[1]['after']['failure_reason']);
         $this->retry($id)->assertConflict()->assertJsonPath('data.reason', 'PERIOD_CLOSED');
         $this->assertSame(1, AttendanceRecalculationJob::query()->findOrFail($id)->processed_units);
+    }
+
+    public function test_rejected_retry_does_not_append_recalculation_audit(): void
+    {
+        Queue::fake();
+        $id = (int) $this->submit()->assertAccepted()->json('data.id');
+        $this->deliver($id);
+
+        $before = $this->recalculationAuditActions($id);
+        $this->retry($id)->assertConflict()->assertJsonPath('data.reason', 'ATTENDANCE_RECALCULATION_NOT_RETRYABLE');
+
+        $this->assertSame($before, $this->recalculationAuditActions($id));
+    }
+
+    public function test_audit_failure_rolls_back_request_and_idempotency_reservation(): void
+    {
+        Queue::fake();
+        $inner = $this->app->make(AuditRecorder::class);
+        $failing = new FailingRecalculationAuditRecorder($inner);
+        $this->app->instance(AuditRecorder::class, $failing);
+        $failing->fail = true;
+
+        $this->submit(key: 'audit-request-rollback')->assertStatus(500);
+
+        $this->assertDatabaseCount('attendance_recalculation_jobs', 0);
+        $this->assertDatabaseCount('idempotency_keys', 0);
+        $failing->fail = false;
+    }
+
+    public function test_audit_failure_rolls_back_completion_but_preserves_committed_progress(): void
+    {
+        Queue::fake();
+        $id = (int) $this->submit()->assertAccepted()->json('data.id');
+        $inner = $this->app->make(AuditRecorder::class);
+        $failing = new FailingRecalculationAuditRecorder($inner);
+        $this->app->instance(AuditRecorder::class, $failing);
+
+        $failing->fail = true;
+
+        try {
+            $this->deliver($id);
+            $this->fail('Expected audit persistence to abort the terminal transition.');
+        } catch (RuntimeException $exception) {
+            $this->assertSame('Synthetic audit failure.', $exception->getMessage());
+        }
+
+        $this->assertJob($id, 'RUNNING', 30);
+        $this->assertSame(
+            ['time.attendance.recalculation.requested'],
+            $this->recalculationAuditActions($id),
+        );
+
+        $failing->fail = false;
+        $this->clock->advanceSeconds(181);
+        $this->deliver($id);
+
+        $this->assertJob($id, 'COMPLETED', 30);
+        $this->assertSame([
+            'time.attendance.recalculation.requested',
+            'time.attendance.recalculation.completed',
+        ], $this->recalculationAuditActions($id));
     }
 
     public function test_duplicate_delivery_cannot_claim_an_active_worker(): void
@@ -317,6 +499,10 @@ final class AttendanceRecalculationTest extends TimeTestCase
         $this->deliver($id);
         $this->deliver($id);
         $this->assertJob($id, 'COMPLETED', 30);
+        $this->assertSame([
+            'time.attendance.recalculation.requested',
+            'time.attendance.recalculation.completed',
+        ], $this->recalculationAuditActions($id));
         $this->assertDatabaseCount('attendance_days', 30);
     }
 
@@ -332,6 +518,11 @@ final class AttendanceRecalculationTest extends TimeTestCase
         });
         $id = (int) $this->submit()->assertAccepted()->json('data.id');
         $this->assertJob($id, 'FAILED', 0, 'DISPATCH_FAILED');
+        $this->assertSame([
+            'time.attendance.recalculation.requested',
+            'time.attendance.recalculation.failed',
+        ], $this->recalculationAuditActions($id));
+        $this->assertSame('DISPATCH_FAILED', $this->recalculationAudits($id)[1]['after']['failure_reason']);
         $this->assertDatabaseCount('idempotency_keys', 1);
         $this->getJson('/v1/time/attendance/recalculations/'.$id)->assertOk()->assertDontSee('credential');
         $this->app->forgetInstance(AttendanceRecalculationDispatcher::class);
@@ -368,6 +559,11 @@ final class AttendanceRecalculationTest extends TimeTestCase
         AttendanceRecalculationJob::query()->findOrFail($id2)->forceFill(['status' => 'RUNNING', 'claim_token' => 'timeout', 'claim_delivery_id' => $delivery->deliveryId, 'lease_expires_at' => $this->clock->now()->addMinute()])->save();
         $delivery->failed(new RuntimeException('private timeout stack'));
         $this->assertJob($id2, 'FAILED', 0, 'WORKER_INTERRUPTED');
+        $this->assertSame([
+            'time.attendance.recalculation.requested',
+            'time.attendance.recalculation.failed',
+        ], $this->recalculationAuditActions($id2));
+        $this->assertSame('WORKER_INTERRUPTED', $this->recalculationAudits($id2)[1]['after']['failure_reason']);
         $this->retry($id2)->assertAccepted();
         $this->deliver($id2);
         $this->assertJob($id2, 'COMPLETED', 30);
@@ -384,6 +580,14 @@ final class AttendanceRecalculationTest extends TimeTestCase
         $future = $this->submit(month: '2027-01', key: 'future-month')->assertAccepted();
         $this->assertJob((int) $future->json('data.id'), 'BLOCKED', 0, 'FUTURE_DATES');
         $this->assertSame(['2027-01-01~2027-01-31'], $future->json('data.notProcessed'));
+        $futureId = (int) $future->json('data.id');
+        $futureAudits = $this->recalculationAudits($futureId);
+        $this->assertSame([
+            'time.attendance.recalculation.requested',
+            'time.attendance.recalculation.blocked',
+        ], array_column($futureAudits, 'action'));
+        $this->assertSame('FUTURE_DATES', $futureAudits[1]['after']['failure_reason']);
+        $this->assertSame(['2027-01-01~2027-01-31'], $futureAudits[1]['after']['not_processed']);
         $this->assertSame(0, AttendanceDay::query()->where('business_date', '>=', '2026-12-01')->count());
     }
 
@@ -405,6 +609,10 @@ final class AttendanceRecalculationTest extends TimeTestCase
         }
         $id = (int) $this->submit(employmentId: null)->assertAccepted()->json('data.id');
         $this->deliver($id);
+        $this->assertSame(
+            ['time.attendance.recalculation.requested'],
+            $this->recalculationAuditActions($id),
+        );
         $job = AttendanceRecalculationJob::query()->findOrFail($id);
         $this->assertSame('QUEUED', $job->status);
         $this->assertSame(100, $job->processed_units);
@@ -412,6 +620,10 @@ final class AttendanceRecalculationTest extends TimeTestCase
         $this->assertSame(5, $job->cursor_employment_id);
         $this->deliver($id);
         $this->assertJob($id, 'COMPLETED', 150);
+        $this->assertSame([
+            'time.attendance.recalculation.requested',
+            'time.attendance.recalculation.completed',
+        ], $this->recalculationAuditActions($id));
         $this->assertDatabaseCount('attendance_days', 150);
     }
 
@@ -421,6 +633,47 @@ final class AttendanceRecalculationTest extends TimeTestCase
         $this->app->instance(Principal::class, $principal);
         $this->app->instance(AuthenticatedPrincipal::class, $principal);
         $this->app->make(AuthenticationContext::class)->set($principal);
+    }
+
+    /**
+     * @return list<array{
+     *   action:string,
+     *   actor_user_id:int|null,
+     *   actor_type:string,
+     *   request_id:string|null,
+     *   after:array<string,mixed>,
+     *   metadata:array<string,mixed>
+     * }>
+     */
+    private function recalculationAudits(int $id): array
+    {
+        $rows = DB::table('audit_events')
+            ->where('aggregate_type', 'attendance_recalculation_job')
+            ->where('aggregate_id', (string) $id)
+            ->orderBy('id')
+            ->get()
+            ->map(static function (object $row): array {
+                return [
+                    'action' => (string) $row->action,
+                    'actor_user_id' => $row->actor_user_id === null ? null : (int) $row->actor_user_id,
+                    'actor_type' => (string) $row->actor_type,
+                    'request_id' => $row->request_id === null ? null : (string) $row->request_id,
+                    'after' => (array) json_decode((string) $row->after_json, true, flags: JSON_THROW_ON_ERROR),
+                    'metadata' => (array) json_decode((string) $row->metadata_json, true, flags: JSON_THROW_ON_ERROR),
+                ];
+            })
+            ->all();
+
+        return array_values($rows);
+    }
+
+    /** @return list<string> */
+    private function recalculationAuditActions(int $id): array
+    {
+        return array_map(
+            static fn (array $event): string => (string) $event['action'],
+            $this->recalculationAudits($id),
+        );
     }
 
     /** @return TestResponse<\Illuminate\Http\JsonResponse> */
@@ -494,5 +747,28 @@ final class RecalculationBindings implements AuthorityBindingRepository
         }
 
         return [new BindingGrant(1, $principalId, $capabilityCode, $this->orgId === null ? AnchorType::COMPANY : AnchorType::ORG_UNIT, $this->orgId, FieldProfile::P2_SENSITIVE, '2020-01-01', null, $authVersion, 'SYNTHETIC_TEST')];
+    }
+}
+
+final class FailingRecalculationAuditRecorder implements AuditRecorder
+{
+    public bool $fail = false;
+
+    public function __construct(private readonly AuditRecorder $inner) {}
+
+    public function record(
+        ?int $actorUserId,
+        string $action,
+        string $aggregateType,
+        int|string $aggregateId,
+        array $before = [],
+        array $after = [],
+        array $metadata = [],
+    ): void {
+        if ($this->fail) {
+            throw new RuntimeException('Synthetic audit failure.');
+        }
+
+        $this->inner->record($actorUserId, $action, $aggregateType, $aggregateId, $before, $after, $metadata);
     }
 }

@@ -1,0 +1,6 @@
+{
+  "servedHtml": "<!doctype html>\r\n<html lang=\"zh-CN\">\r\n  <head>\r\n    <meta charset=\"UTF-8\" />\r\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\" />\r\n    <meta name=\"theme-color\" content=\"#0f4c5c\" />\r\n    <meta name=\"description\" content=\"HRMS 人事管理系统 — 人员、组织、假勤、薪酬与权限的一体化工作台\" />\r\n    <link rel=\"icon\" href=\"/favicon.svg\" type=\"image/svg+xml\" />\r\n    <title>HRMS · 人事工作台</title>\r\n    <script type=\"module\" crossorigin src=\"/assets/index-B6BeTclf.js\"></script>\n    <link rel=\"stylesheet\" crossorigin href=\"/assets/index-C2UzN1Jc.css\">\n  </head>\r\n  <body>\r\n    <div id=\"app\"></div>\r\r\n  </body>\r\n</html>\r\n",
+  "asset": "/assets/index-B6BeTclf.js",
+  "containsSha": false,
+  "fetchedAt": "2026-12-28T03:25:20.7926845Z"
+}

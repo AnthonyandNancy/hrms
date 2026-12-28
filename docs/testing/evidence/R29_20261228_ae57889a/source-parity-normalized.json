@@ -1,0 +1,72 @@
+{
+  "checkedAt": "2026-12-28T03:48:55.115Z",
+  "comparedFileCount": 1218,
+  "rawMismatchCount": 4,
+  "normalizedMatchCount": 4,
+  "rows": [
+    {
+      "file": "backend/app/Modules/Time/Console/SeedCalendarCommand.php",
+      "deployedSha": "f3800dfc44ee4ff32767577efdc52680eb1c139284d7659f965c39e022c4db3e",
+      "sourceSha": "1cf3092b90da1307d6c659295eaa1027745579b6b4f332fd9a3995a3213b5868",
+      "deployedNormalizedSha": "f3800dfc44ee4ff32767577efdc52680eb1c139284d7659f965c39e022c4db3e",
+      "sourceNormalizedSha": "f3800dfc44ee4ff32767577efdc52680eb1c139284d7659f965c39e022c4db3e",
+      "normalizedMatches": true,
+      "deployedLineEndings": {
+        "crlf": 0,
+        "lf": 92
+      },
+      "sourceLineEndings": {
+        "crlf": 4,
+        "lf": 88
+      }
+    },
+    {
+      "file": "backend/app/Modules/Time/Console/SeedLeaveTypesCommand.php",
+      "deployedSha": "01b6cdce1e813814c895abac53679bcaab24d02565736c69ddeddd17c9050fe7",
+      "sourceSha": "7e39af53ec32398027111ed7ee349397dfccc5b6182fdf914c78a78d14a57de0",
+      "deployedNormalizedSha": "01b6cdce1e813814c895abac53679bcaab24d02565736c69ddeddd17c9050fe7",
+      "sourceNormalizedSha": "01b6cdce1e813814c895abac53679bcaab24d02565736c69ddeddd17c9050fe7",
+      "normalizedMatches": true,
+      "deployedLineEndings": {
+        "crlf": 0,
+        "lf": 149
+      },
+      "sourceLineEndings": {
+        "crlf": 2,
+        "lf": 147
+      }
+    },
+    {
+      "file": "backend/app/Modules/Organization/Http/Controllers/PositionController.php",
+      "deployedSha": "b113c01c77eec8e6c72e2d45d7245abc338ff26e6057a70dbb3f38f9d5100059",
+      "sourceSha": "d87e864441e6f5808632866724499541040fbc656dc8ecafe3a883b61d03e53e",
+      "deployedNormalizedSha": "b113c01c77eec8e6c72e2d45d7245abc338ff26e6057a70dbb3f38f9d5100059",
+      "sourceNormalizedSha": "b113c01c77eec8e6c72e2d45d7245abc338ff26e6057a70dbb3f38f9d5100059",
+      "normalizedMatches": true,
+      "deployedLineEndings": {
+        "crlf": 0,
+        "lf": 335
+      },
+      "sourceLineEndings": {
+        "crlf": 2,
+        "lf": 333
+      }
+    },
+    {
+      "file": "backend/app/Modules/Payroll/Console/SeedDemoPayrollRunCommand.php",
+      "deployedSha": "ce295e76f26c2138b1221b148a45e34597ad2fc68a4832742b5d3cd24a285a96",
+      "sourceSha": "4e6c71028f1a8d0c7b5ff2a19f05ae4230e96a6d0bbbf1486842427084aafa41",
+      "deployedNormalizedSha": "ce295e76f26c2138b1221b148a45e34597ad2fc68a4832742b5d3cd24a285a96",
+      "sourceNormalizedSha": "ce295e76f26c2138b1221b148a45e34597ad2fc68a4832742b5d3cd24a285a96",
+      "normalizedMatches": true,
+      "deployedLineEndings": {
+        "crlf": 0,
+        "lf": 131
+      },
+      "sourceLineEndings": {
+        "crlf": 2,
+        "lf": 129
+      }
+    }
+  ]
+}

@@ -16,6 +16,7 @@ use App\Shared\Authorization\Contracts\AccessSubjectStateDirectory;
 use App\Shared\Exceptions\ConflictException;
 use App\Shared\Exceptions\NotFoundOrForbiddenException;
 use App\Shared\Exceptions\ValidationException;
+use App\Shared\Observability\AuditRecorder;
 use App\Shared\Time\Clock;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
@@ -31,6 +32,18 @@ final class AttendanceRecalculationService
 
     private const CAPABILITY = 'time.attendance.manage';
 
+    private const AUDIT_AGGREGATE_TYPE = 'attendance_recalculation_job';
+
+    private const AUDIT_REQUESTED = 'time.attendance.recalculation.requested';
+
+    private const AUDIT_RETRIED = 'time.attendance.recalculation.retried';
+
+    private const AUDIT_COMPLETED = 'time.attendance.recalculation.completed';
+
+    private const AUDIT_FAILED = 'time.attendance.recalculation.failed';
+
+    private const AUDIT_BLOCKED = 'time.attendance.recalculation.blocked';
+
     public function __construct(
         private readonly AttendanceCalculator $calculator,
         private readonly EmploymentDirectory $employments,
@@ -40,6 +53,7 @@ final class AttendanceRecalculationService
         private readonly Clock $clock,
         private readonly AttendanceRecalculationDispatcher $dispatcher,
         private readonly PayrollFreezeGuard $freezeGuard,
+        private readonly AuditRecorder $audit,
     ) {}
 
     /** @param array{month:string, employment_id?:int|null} $input
@@ -69,8 +83,19 @@ final class AttendanceRecalculationService
             'not_processed_json' => $notProcessed,
             'created_at' => $this->clock->now()->utc(), 'updated_at' => $this->clock->now()->utc(),
         ]);
+
+        $this->recordAudit($principal->userId(), self::AUDIT_REQUESTED, $job, [
+            'trigger' => 'REQUEST',
+            'actor_auth_version' => $principal->authVersion(),
+        ]);
+
         if ($initialReason === null) {
             $this->dispatchAfterCommit((int) $job->id);
+        } else {
+            $this->recordAudit($principal->userId(), self::AUDIT_BLOCKED, $job, [
+                'trigger' => 'REQUEST_PRECONDITION',
+                'actor_auth_version' => $principal->authVersion(),
+            ]);
         }
 
         return $this->payload($job);
@@ -89,7 +114,7 @@ final class AttendanceRecalculationService
     public function show(int $jobId, Principal $principal): array
     {
         $job = $this->authorizedJob($jobId, $principal);
-        $this->expireInterrupted($job);
+        $this->expireInterrupted($job, $principal->userId());
 
         return $this->payload($job->refresh());
     }
@@ -103,7 +128,7 @@ final class AttendanceRecalculationService
     public function retry(int $jobId, Principal $principal): array
     {
         $job = $this->authorizedJob($jobId, $principal);
-        $this->expireInterrupted($job);
+        $this->expireInterrupted($job, $principal->userId());
         if (! in_array((string) $job->status, ['FAILED', 'BLOCKED'], true)) {
             throw new ConflictException('Only a failed or blocked recalculation can be retried.', ['reason' => 'ATTENDANCE_RECALCULATION_NOT_RETRYABLE']);
         }
@@ -117,16 +142,37 @@ final class AttendanceRecalculationService
             throw new ConflictException('This request has no established processing boundary.', ['reason' => $job->failure_reason]);
         }
         $this->assertOpen((string) $job->month);
-        $changed = AttendanceRecalculationJob::query()->whereKey($jobId)->whereIn('status', ['FAILED', 'BLOCKED'])->update([
-            'status' => 'QUEUED', 'failure_reason' => null, 'claim_token' => null, 'claim_delivery_id' => null, 'lease_expires_at' => null,
-            'updated_at' => $this->clock->now()->utc(),
-        ]);
-        if ($changed !== 1) {
+        $retried = DB::transaction(function () use ($jobId, $principal): ?AttendanceRecalculationJob {
+            $job = AttendanceRecalculationJob::query()->whereKey($jobId)->lockForUpdate()->first();
+
+            if ($job === null || ! in_array((string) $job->status, ['FAILED', 'BLOCKED'], true)) {
+                return null;
+            }
+
+            $job->forceFill([
+                'status' => 'QUEUED',
+                'failure_reason' => null,
+                'claim_token' => null,
+                'claim_delivery_id' => null,
+                'lease_expires_at' => null,
+                'updated_at' => $this->clock->now()->utc(),
+            ])->save();
+
+            $this->recordAudit($principal->userId(), self::AUDIT_RETRIED, $job, [
+                'trigger' => 'RETRY',
+                'actor_auth_version' => $principal->authVersion(),
+            ]);
+
+            return $job;
+        });
+
+        if ($retried === null) {
             throw new ConflictException('Only a failed or blocked recalculation can be retried.', ['reason' => 'ATTENDANCE_RECALCULATION_NOT_RETRYABLE']);
         }
+
         $this->dispatchAfterCommit($jobId);
 
-        return $this->payload($job->refresh());
+        return $this->payload($retried);
     }
 
     public function run(int $jobId, ?string $deliveryId = null): void
@@ -155,7 +201,7 @@ final class AttendanceRecalculationService
                     $this->assertCapability($principal);
                     $next = $this->nextUnit($job);
                     if ($next === null) {
-                        $job->forceFill(['status' => 'COMPLETED', 'claim_token' => null, 'claim_delivery_id' => null, 'lease_expires_at' => null, 'failure_reason' => null])->save();
+                        $this->complete($job, 'WORKER');
 
                         return false;
                     }
@@ -179,8 +225,16 @@ final class AttendanceRecalculationService
                     return;
                 }
                 $done = $this->nextUnit($job) === null;
-                $job->forceFill(['status' => $done ? 'COMPLETED' : 'QUEUED', 'claim_token' => null, 'claim_delivery_id' => null, 'lease_expires_at' => null])->save();
-                if (! $done) {
+                if ($done) {
+                    $this->complete($job, 'WORKER_BATCH');
+                } else {
+                    $job->forceFill([
+                        'status' => 'QUEUED',
+                        'claim_token' => null,
+                        'claim_delivery_id' => null,
+                        'lease_expires_at' => null,
+                        'updated_at' => $this->clock->now()->utc(),
+                    ])->save();
                     $this->dispatchAfterCommit($jobId);
                 }
             });
@@ -197,8 +251,23 @@ final class AttendanceRecalculationService
 
     public function interrupted(int $jobId, string $deliveryId): void
     {
-        AttendanceRecalculationJob::query()->whereKey($jobId)->where('status', 'RUNNING')->where('claim_delivery_id', $deliveryId)
-            ->update(['status' => 'FAILED', 'failure_reason' => 'WORKER_INTERRUPTED', 'claim_token' => null, 'claim_delivery_id' => null, 'lease_expires_at' => null, 'updated_at' => $this->clock->now()->utc()]);
+        $this->transitionWithAudit(
+            jobId: $jobId,
+            scope: static function (\Illuminate\Database\Eloquent\Builder $query) use ($deliveryId): void {
+                $query->where('status', 'RUNNING')->where('claim_delivery_id', $deliveryId);
+            },
+            attributes: [
+                'status' => 'FAILED',
+                'failure_reason' => 'WORKER_INTERRUPTED',
+                'claim_token' => null,
+                'claim_delivery_id' => null,
+                'lease_expires_at' => null,
+                'updated_at' => $this->clock->now()->utc(),
+            ],
+            action: self::AUDIT_FAILED,
+            actorUserId: null,
+            metadata: ['trigger' => 'WORKER_FAILURE_HOOK'],
+        );
     }
 
     /** @return array<string,mixed> */
@@ -211,6 +280,93 @@ final class AttendanceRecalculationService
             'totalUnits' => (int) $job->total_units, 'failureReason' => $job->failure_reason, 'notProcessed' => $job->not_processed_json ?? []];
     }
 
+    private function complete(AttendanceRecalculationJob $job, string $trigger): void
+    {
+        $job->forceFill([
+            'status' => 'COMPLETED',
+            'claim_token' => null,
+            'claim_delivery_id' => null,
+            'lease_expires_at' => null,
+            'failure_reason' => null,
+            'updated_at' => $this->clock->now()->utc(),
+        ])->save();
+
+        $this->recordAudit(null, self::AUDIT_COMPLETED, $job, [
+            'trigger' => $trigger,
+        ]);
+    }
+
+    /** @return array<string,mixed> */
+    private function auditSnapshot(AttendanceRecalculationJob $job): array
+    {
+        return [
+            'status' => (string) $job->status,
+            'month' => (string) $job->month,
+            'employment_id' => $job->employment_id,
+            'requested_from' => $job->requested_from->toDateString(),
+            'requested_to' => $job->requested_to->toDateString(),
+            'processable_from' => $job->processable_from?->toDateString(),
+            'processable_to' => $job->processable_to?->toDateString(),
+            'cursor_date' => $job->cursor_date?->toDateString(),
+            'cursor_employment_id' => (int) $job->cursor_employment_id,
+            'processed_units' => (int) $job->processed_units,
+            'failed_units' => (int) $job->failed_units,
+            'total_units' => (int) $job->total_units,
+            'failure_reason' => $job->failure_reason === null ? null : (string) $job->failure_reason,
+            'not_processed' => array_values((array) ($job->not_processed_json ?? [])),
+        ];
+    }
+
+    /** @param array<string,mixed> $metadata */
+    private function recordAudit(
+        ?int $actorUserId,
+        string $action,
+        AttendanceRecalculationJob $job,
+        array $metadata,
+    ): void {
+        $this->audit->record(
+            actorUserId: $actorUserId,
+            action: $action,
+            aggregateType: self::AUDIT_AGGREGATE_TYPE,
+            aggregateId: (int) $job->id,
+            after: $this->auditSnapshot($job),
+            metadata: [
+                'requested_by' => (int) $job->requested_by,
+                'requested_auth_version' => (int) $job->requested_auth_version,
+                ...$metadata,
+            ],
+        );
+    }
+
+    /**
+     * @param  \Closure(\Illuminate\Database\Eloquent\Builder<AttendanceRecalculationJob>): void  $scope
+     * @param  array<string,mixed>  $attributes
+     * @param  array<string,mixed>  $metadata
+     */
+    private function transitionWithAudit(
+        int $jobId,
+        \Closure $scope,
+        array $attributes,
+        string $action,
+        ?int $actorUserId,
+        array $metadata,
+    ): bool {
+        return DB::transaction(function () use ($jobId, $scope, $attributes, $action, $actorUserId, $metadata): bool {
+            $query = AttendanceRecalculationJob::query()->whereKey($jobId);
+            $scope($query);
+            $changed = $query->update($attributes);
+
+            if ($changed !== 1) {
+                return false;
+            }
+
+            $job = AttendanceRecalculationJob::query()->whereKey($jobId)->firstOrFail();
+            $this->recordAudit($actorUserId, $action, $job, $metadata);
+
+            return true;
+        });
+    }
+
     private function dispatchAfterCommit(int $jobId): void
     {
         DB::afterCommit(function () use ($jobId): void {
@@ -218,9 +374,20 @@ final class AttendanceRecalculationService
                 $this->dispatcher->dispatch($jobId);
             } catch (Throwable $exception) {
                 report($exception);
-                AttendanceRecalculationJob::query()->whereKey($jobId)->where('status', 'QUEUED')->update([
-                    'status' => 'FAILED', 'failure_reason' => 'DISPATCH_FAILED', 'updated_at' => $this->clock->now()->utc(),
-                ]);
+                $this->transitionWithAudit(
+                    jobId: $jobId,
+                    scope: static function (\Illuminate\Database\Eloquent\Builder $query): void {
+                        $query->where('status', 'QUEUED');
+                    },
+                    attributes: [
+                        'status' => 'FAILED',
+                        'failure_reason' => 'DISPATCH_FAILED',
+                        'updated_at' => $this->clock->now()->utc(),
+                    ],
+                    action: self::AUDIT_FAILED,
+                    actorUserId: null,
+                    metadata: ['trigger' => 'DISPATCH_FAILED'],
+                );
             }
         });
     }
@@ -342,23 +509,70 @@ final class AttendanceRecalculationService
 
     private function finishFailure(int $id, string $status, string $reason, ?string $token = null): void
     {
-        $query = AttendanceRecalculationJob::query()->whereKey($id);
-        if ($token !== null) {
-            $query->where('status', 'RUNNING')->where('claim_token', $token);
-        } else {
-            $query->whereIn('status', ['FAILED', 'BLOCKED']);
-        }
-        $query->update(['status' => $status, 'failure_reason' => $reason, 'failed_units' => DB::raw('failed_units + 1'),
-            'claim_token' => null, 'claim_delivery_id' => null, 'lease_expires_at' => null, 'updated_at' => $this->clock->now()->utc()]);
+        $action = $status === 'BLOCKED' ? self::AUDIT_BLOCKED : self::AUDIT_FAILED;
+
+        $this->transitionWithAudit(
+            jobId: $id,
+            scope: static function (\Illuminate\Database\Eloquent\Builder $query) use ($token): void {
+                if ($token !== null) {
+                    $query->where('status', 'RUNNING')->where('claim_token', $token);
+                } else {
+                    $query->whereIn('status', ['FAILED', 'BLOCKED']);
+                }
+            },
+            attributes: [
+                'status' => $status,
+                'failure_reason' => $reason,
+                'failed_units' => DB::raw('failed_units + 1'),
+                'claim_token' => null,
+                'claim_delivery_id' => null,
+                'lease_expires_at' => null,
+                'updated_at' => $this->clock->now()->utc(),
+            ],
+            action: $action,
+            actorUserId: null,
+            metadata: ['trigger' => $token === null ? 'RETRY_PRECONDITION' : 'WORKER'],
+        );
     }
 
-    private function expireInterrupted(AttendanceRecalculationJob $job): void
+    private function expireInterrupted(AttendanceRecalculationJob $job, int $observedBy): void
     {
         $now = $this->clock->now()->utc();
-        AttendanceRecalculationJob::query()->whereKey($job->id)->where('status', 'RUNNING')->where('lease_expires_at', '<=', $now)
-            ->update(['status' => 'FAILED', 'failure_reason' => 'WORKER_INTERRUPTED', 'claim_token' => null, 'claim_delivery_id' => null, 'lease_expires_at' => null, 'updated_at' => $now]);
-        AttendanceRecalculationJob::query()->whereKey($job->id)->where('status', 'QUEUED')->where('updated_at', '<=', $now->subSeconds(self::DISPATCH_DEADLINE_SECONDS))
-            ->update(['status' => 'FAILED', 'failure_reason' => 'DISPATCH_UNCONFIRMED', 'updated_at' => $now]);
+
+        $this->transitionWithAudit(
+            jobId: (int) $job->id,
+            scope: static function (\Illuminate\Database\Eloquent\Builder $query) use ($now): void {
+                $query->where('status', 'RUNNING')->where('lease_expires_at', '<=', $now);
+            },
+            attributes: [
+                'status' => 'FAILED',
+                'failure_reason' => 'WORKER_INTERRUPTED',
+                'claim_token' => null,
+                'claim_delivery_id' => null,
+                'lease_expires_at' => null,
+                'updated_at' => $now,
+            ],
+            action: self::AUDIT_FAILED,
+            actorUserId: null,
+            metadata: ['trigger' => 'LEASE_EXPIRED', 'observed_by' => $observedBy],
+        );
+
+        $this->transitionWithAudit(
+            jobId: (int) $job->id,
+            scope: static function (\Illuminate\Database\Eloquent\Builder $query) use ($now): void {
+                $query->where('status', 'QUEUED')
+                    ->where('updated_at', '<=', $now->subSeconds(self::DISPATCH_DEADLINE_SECONDS));
+            },
+            attributes: [
+                'status' => 'FAILED',
+                'failure_reason' => 'DISPATCH_UNCONFIRMED',
+                'updated_at' => $now,
+            ],
+            action: self::AUDIT_FAILED,
+            actorUserId: null,
+            metadata: ['trigger' => 'DISPATCH_UNCONFIRMED', 'observed_by' => $observedBy],
+        );
+
         $job->refresh();
     }
 

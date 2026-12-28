@@ -1,0 +1,155 @@
+{
+  "capturedAt": "2026-12-28T03:52:43.434Z",
+  "tables": {
+    "users": [
+      {
+        "status": "ACTIVE",
+        "n": "7"
+      },
+      {
+        "status": "DISABLED",
+        "n": "6"
+      }
+    ],
+    "syntheticUsers": [
+      {
+        "id": "9",
+        "username": "ai_r27_recruiter_20261227233541",
+        "status": "DISABLED"
+      },
+      {
+        "id": "10",
+        "username": "ai_r27_payroll_publisher_b1828c9e45",
+        "status": "DISABLED"
+      },
+      {
+        "id": "11",
+        "username": "ai_r29_recruiter_20261228032936",
+        "status": "DISABLED"
+      },
+      {
+        "id": "12",
+        "username": "ai_r29_payroll_publisher_619ff97e80",
+        "status": "DISABLED"
+      },
+      {
+        "id": "13",
+        "username": "ai_r29_payroll_publisher_25b4160e49",
+        "status": "DISABLED"
+      }
+    ],
+    "syntheticActiveSessions": [
+      {
+        "n": "0"
+      }
+    ],
+    "employments": [
+      {
+        "status": "ACTIVE",
+        "n": "19"
+      },
+      {
+        "status": "PROBATION",
+        "n": "3"
+      }
+    ],
+    "payrollRuns": [
+      {
+        "id": "1",
+        "period": "2026-12",
+        "status": "CLOSED",
+        "payslip_status": "PUBLISHED",
+        "disbursement_status": "REGISTERED",
+        "published_by": "10",
+        "paid_by": "10"
+      },
+      {
+        "id": "2",
+        "period": "2026-11",
+        "status": "CANCELLED",
+        "payslip_status": "UNPUBLISHED",
+        "disbursement_status": "NOT_REGISTERED",
+        "published_by": null,
+        "paid_by": null
+      },
+      {
+        "id": "3",
+        "period": "2026-10",
+        "status": "CLOSED",
+        "payslip_status": "PUBLISHED",
+        "disbursement_status": "REGISTERED",
+        "published_by": "13",
+        "paid_by": "13"
+      }
+    ],
+    "payrollRunCounts": [
+      {
+        "status": "CANCELLED",
+        "n": "1"
+      },
+      {
+        "status": "CLOSED",
+        "n": "2"
+      }
+    ],
+    "payslips": [
+      {
+        "total": "56",
+        "published": "38",
+        "unpublished": "18"
+      }
+    ],
+    "recalculationJobs": [
+      {
+        "status": "COMPLETED",
+        "n": "3"
+      }
+    ],
+    "leaveRequests": [
+      {
+        "state": "REVOKED",
+        "n": "2"
+      }
+    ],
+    "travelRecords": [
+      {
+        "status": "APPROVED",
+        "n": "2"
+      }
+    ],
+    "notices": [
+      {
+        "status": "DRAFT",
+        "n": "2"
+      }
+    ],
+    "auditEvents": [
+      {
+        "n": "267"
+      }
+    ],
+    "idempotencyKeys": [
+      {
+        "n": "177"
+      }
+    ],
+    "migrations": [
+      {
+        "n": "137"
+      }
+    ]
+  },
+  "runtime": {
+    "at": "2026-12-28T03:52:02.398Z",
+    "commit": "542170b496500ffc80a85992715f59e7c257cb69",
+    "frontendBuildSha": "ae57889a3bb89574fc7b9c6e1471ae86e79bf343",
+    "deployedAsset": "/assets/index-B6BeTclf.js",
+    "routeCount": 453,
+    "tableCount": 190,
+    "columnCount": 2276,
+    "migrationCount": 137,
+    "roleCount": 14,
+    "capabilityCount": 206,
+    "pageCount": 55
+  }
+}
