@@ -1,0 +1,195 @@
+{
+  "generatedAt": "2026-12-28T00:18:03.658Z",
+  "run": "R27_20261228_542170b4",
+  "commit": "542170b496500ffc80a85992715f59e7c257cb69",
+  "round": "R27_20261228_live",
+  "testToolContinuation": true,
+  "runId": 1,
+  "publisherId": 10,
+  "sessionsLoggedOut": 2,
+  "total": 2,
+  "applicable": 2,
+  "executed": 2,
+  "counts": {
+    "PASS": 2,
+    "FAIL": 0,
+    "BLOCKED": 0,
+    "NOT_TESTED": 0,
+    "UNVERIFIED": 0,
+    "NOT_APPLICABLE": 0
+  },
+  "executionCoverage": 100,
+  "passCoverage": 100,
+  "results": [
+    {
+      "at": "2026-12-28T00:18:03.464Z",
+      "id": "R27-PAYROLL-DISTINCT-PUBLISHER-CLOSED",
+      "name": "独立合成发布人通过动态锚点发布、登记发放回执并关账",
+      "status": "PASS",
+      "details": {
+        "runId": 1,
+        "publisherId": 10,
+        "created": 201,
+        "bound": 200,
+        "member": 201,
+        "publishGrantFound": true,
+        "publish": 200,
+        "markPaid": 200,
+        "close": 200,
+        "runRow": {
+          "status": "CLOSED",
+          "gross_cents": "36959130",
+          "deductions_cents": "7048067",
+          "net_cents": "29911063",
+          "snapshot_version": "2",
+          "input_hash": "6a2e358e56b94938ed197e3fbaa978f2024fdcac361cc6298b963585f4133fde",
+          "reopen_count": "1",
+          "payslip_status": "PUBLISHED",
+          "disbursement_status": "REGISTERED",
+          "published_by": "10",
+          "paid_by": "10",
+          "published_at": "2026-12-28 00:18:02.000000",
+          "paid_at": "2026-12-28 00:18:02.000000",
+          "closed_at": "2026-12-28 00:18:02.000000"
+        },
+        "payslipCount": 20,
+        "blockedCount": 0,
+        "auditCount": 13,
+        "failureCodes": {
+          "publish": "OK",
+          "markPaid": "OK",
+          "close": "OK"
+        }
+      },
+      "assertions": [
+        {
+          "key": "publisherCreated",
+          "actual": 201,
+          "expected": 201,
+          "pass": true
+        },
+        {
+          "key": "publisherIdReturned",
+          "actual": true,
+          "expected": true,
+          "pass": true
+        },
+        {
+          "key": "publisherRoleBound",
+          "actual": 200,
+          "expected": 200,
+          "pass": true
+        },
+        {
+          "key": "publisherMembershipCreated",
+          "actual": 201,
+          "expected": 201,
+          "pass": true
+        },
+        {
+          "key": "publisherCapabilityAnchored",
+          "actual": true,
+          "expected": true,
+          "pass": true
+        },
+        {
+          "key": "publishAccepted",
+          "actual": 200,
+          "expected": 200,
+          "pass": true
+        },
+        {
+          "key": "markPaidAccepted",
+          "actual": 200,
+          "expected": 200,
+          "pass": true
+        },
+        {
+          "key": "closeAccepted",
+          "actual": 200,
+          "expected": 200,
+          "pass": true
+        },
+        {
+          "key": "terminalClosed",
+          "actual": "CLOSED",
+          "expected": "CLOSED",
+          "pass": true
+        },
+        {
+          "key": "payslipsPublished",
+          "actual": "PUBLISHED",
+          "expected": "PUBLISHED",
+          "pass": true
+        },
+        {
+          "key": "disbursementRegistered",
+          "actual": "REGISTERED",
+          "expected": "REGISTERED",
+          "pass": true
+        },
+        {
+          "key": "publisherDistinct",
+          "actual": 10,
+          "expected": 10,
+          "pass": true
+        },
+        {
+          "key": "blockersCleared",
+          "actual": 0,
+          "expected": 0,
+          "pass": true
+        },
+        {
+          "key": "payslipsCreated",
+          "actual": true,
+          "expected": true,
+          "pass": true
+        },
+        {
+          "key": "integerMoney",
+          "actual": true,
+          "expected": true,
+          "pass": true
+        },
+        {
+          "key": "netNotAboveGross",
+          "actual": true,
+          "expected": true,
+          "pass": true
+        },
+        {
+          "key": "auditEventsPresent",
+          "actual": true,
+          "expected": true,
+          "pass": true
+        }
+      ]
+    },
+    {
+      "at": "2026-12-28T00:18:03.578Z",
+      "id": "R27-PAYROLL-PUBLISHER-CLEANUP",
+      "name": "停用合成发布人后旧会话应失效",
+      "status": "PASS",
+      "details": {
+        "publisherId": 10,
+        "disableStatus": 200,
+        "oldSessionMeStatus": 401
+      },
+      "assertions": [
+        {
+          "key": "disableAccepted",
+          "actual": 200,
+          "expected": 200,
+          "pass": true
+        },
+        {
+          "key": "oldSessionRevoked",
+          "actual": 401,
+          "expected": 401,
+          "pass": true
+        }
+      ]
+    }
+  ]
+}

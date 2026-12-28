@@ -1,0 +1,93 @@
+{
+  "generatedAt": "2026-12-28T00:08:47.422Z",
+  "readOnlyTerminalVerification": true,
+  "checks": [
+    {
+      "key": "leaveProjectionRevoked",
+      "actual": "REVOKED",
+      "expected": "REVOKED",
+      "pass": true
+    },
+    {
+      "key": "leaveBalanceRestored",
+      "actual": 7200,
+      "expected": 7200,
+      "pass": true
+    },
+    {
+      "key": "leaveLedgerRetained",
+      "actual": true,
+      "expected": true,
+      "pass": true
+    },
+    {
+      "key": "leaveBalanceApiReadable",
+      "actual": 200,
+      "expected": 200,
+      "pass": true
+    },
+    {
+      "key": "benefitOriginalRecorded",
+      "actual": "RECORDED",
+      "expected": "RECORDED",
+      "pass": true
+    },
+    {
+      "key": "benefitReversalStatus",
+      "actual": "REVERSAL",
+      "expected": "REVERSAL",
+      "pass": true
+    },
+    {
+      "key": "benefitReversalLinksOriginal",
+      "actual": 1,
+      "expected": 1,
+      "pass": true
+    },
+    {
+      "key": "benefitsApiReadable",
+      "actual": 200,
+      "expected": 200,
+      "pass": true
+    },
+    {
+      "key": "benefitsApiContainsReversal",
+      "actual": true,
+      "expected": true,
+      "pass": true
+    }
+  ],
+  "evidence": {
+    "leaveProjection": {
+      "case_id": "2",
+      "state": "REVOKED",
+      "minutes": "480",
+      "from_date": "2027-12-20",
+      "to_date": "2027-12-20"
+    },
+    "leaveBalance": {
+      "granted": "7200",
+      "reserved": "480",
+      "consumed": "0",
+      "released": "0",
+      "reversed": "480",
+      "balance": "7200"
+    },
+    "leaveLedgerCount": 4,
+    "leaveApiStatus": 200,
+    "original": {
+      "id": "1",
+      "status": "RECORDED",
+      "period": "2027-04",
+      "reversal_of_id": null
+    },
+    "reversal": {
+      "id": "2",
+      "status": "REVERSAL",
+      "period": "2027-04",
+      "reversal_of_id": "1"
+    },
+    "benefitsApiStatus": 200,
+    "benefitsApiCount": 2
+  }
+}

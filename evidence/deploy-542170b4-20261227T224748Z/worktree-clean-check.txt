@@ -1,0 +1,9 @@
+commit=542170b496500ffc80a85992715f59e7c257cb69
+branch=detached
+worktree=.worktrees/main-deploy-542170b4-20261227T224748Z
+git_head=542170b496500ffc80a85992715f59e7c257cb69
+tracked_status_lines=0
+staged_diff_exit=0
+tracked_diff_exit=0
+compose_env_present=yes
+backend_env_present=yes

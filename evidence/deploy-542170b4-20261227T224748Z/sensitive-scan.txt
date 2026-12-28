@@ -1,0 +1,4 @@
+text_files_scanned=53
+secret_samples=6
+pattern_samples=2
+hits=0

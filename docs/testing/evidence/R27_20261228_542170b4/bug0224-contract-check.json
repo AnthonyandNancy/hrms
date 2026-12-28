@@ -1,0 +1,67 @@
+{
+  "generatedAt": "2026-12-28T00:27:06.348Z",
+  "contract": "docs/openapi/openapi.yaml",
+  "rows": [
+    {
+      "path": "/v1/time/attendance/records",
+      "method": "GET",
+      "operationId": "listAttendanceRecords",
+      "hasOperation": true,
+      "queryNames": [
+        "employment_id",
+        "from",
+        "to",
+        "page",
+        "page_size"
+      ],
+      "fromRequired": true,
+      "toRequired": true
+    },
+    {
+      "path": "/v1/time/punches",
+      "method": "GET",
+      "operationId": "listRawPunches",
+      "hasOperation": true,
+      "queryNames": [
+        "employment_id",
+        "from",
+        "to",
+        "page",
+        "page_size"
+      ],
+      "fromRequired": true,
+      "toRequired": true
+    },
+    {
+      "path": "/v1/time/leave/reports/summary",
+      "method": "GET",
+      "operationId": "leaveReportSummary",
+      "hasOperation": true,
+      "queryNames": [
+        "from",
+        "to",
+        "leave_type_id",
+        "employment_id",
+        "org_unit_id",
+        "as_of"
+      ],
+      "fromRequired": true,
+      "toRequired": true
+    },
+    {
+      "path": "/v1/travel/reports/summary",
+      "method": "GET",
+      "operationId": "travelReportSummary",
+      "hasOperation": true,
+      "queryNames": [
+        "from",
+        "to",
+        "employment_id",
+        "department_id"
+      ],
+      "fromRequired": true,
+      "toRequired": true
+    }
+  ],
+  "allFourFixed": true
+}

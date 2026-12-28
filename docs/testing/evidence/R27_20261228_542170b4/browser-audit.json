@@ -1,0 +1,5190 @@
+{
+  "generatedAt": "2026-12-27T23:58:23.137Z",
+  "commit": "542170b496500ffc80a85992715f59e7c257cb69",
+  "complete": true,
+  "routesPerActor": 27,
+  "actors": [
+    {
+      "actor": "A",
+      "usernameMatches": true,
+      "roles": [
+        "SUPER_ADMIN",
+        "SYSTEM_ADMIN"
+      ],
+      "pageCount": 38,
+      "actionCount": 206
+    },
+    {
+      "actor": "H",
+      "usernameMatches": true,
+      "roles": [
+        "HR_ADMIN"
+      ],
+      "pageCount": 30,
+      "actionCount": 138
+    },
+    {
+      "actor": "M",
+      "usernameMatches": true,
+      "roles": [
+        "LINE_MANAGER"
+      ],
+      "pageCount": 16,
+      "actionCount": 34
+    },
+    {
+      "actor": "E",
+      "usernameMatches": true,
+      "roles": [],
+      "pageCount": 0,
+      "actionCount": 0
+    },
+    {
+      "actor": "P",
+      "usernameMatches": true,
+      "roles": [
+        "PAYROLL_SPECIALIST"
+      ],
+      "pageCount": 7,
+      "actionCount": 21
+    },
+    {
+      "actor": "Q",
+      "usernameMatches": true,
+      "roles": [
+        "PAYROLL_APPROVER"
+      ],
+      "pageCount": 7,
+      "actionCount": 15
+    },
+    {
+      "actor": "R",
+      "usernameMatches": true,
+      "roles": [
+        "PAYROLL_APPROVER"
+      ],
+      "pageCount": 7,
+      "actionCount": 15
+    }
+  ],
+  "counts": {
+    "PASS": 189
+  },
+  "rows": [
+    {
+      "actor": "A",
+      "route": "/dashboard",
+      "routeName": "dashboard",
+      "expectedAllowed": true,
+      "status": "PASS",
+      "reason": "Allowed page rendered without runtime, alert or API error",
+      "finalPath": "/dashboard",
+      "search": "",
+      "title": "首页看板 · HRMS",
+      "h1": "人力仪表盘",
+      "mainTextLength": 1103,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "A",
+      "route": "/reports",
+      "routeName": "reports",
+      "expectedAllowed": true,
+      "status": "PASS",
+      "reason": "Allowed page rendered without runtime, alert or API error",
+      "finalPath": "/reports",
+      "search": "?report=CONTRACT_EXPIRY",
+      "title": "报表目录 · HRMS",
+      "h1": "报表与导出",
+      "mainTextLength": 564,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "A",
+      "route": "/hr/employees",
+      "routeName": "hr-employees",
+      "expectedAllowed": true,
+      "status": "PASS",
+      "reason": "Allowed page rendered without runtime, alert or API error",
+      "finalPath": "/hr/employees",
+      "search": "",
+      "title": "员工列表 · HRMS",
+      "h1": "员工列表",
+      "mainTextLength": 1132,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "A",
+      "route": "/hr/movements",
+      "routeName": "hr-movements",
+      "expectedAllowed": true,
+      "status": "PASS",
+      "reason": "Allowed page rendered without runtime, alert or API error",
+      "finalPath": "/hr/movements",
+      "search": "",
+      "title": "异动列表 · HRMS",
+      "h1": "员工异动工作台",
+      "mainTextLength": 310,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "A",
+      "route": "/hr/departments",
+      "routeName": "hr-departments",
+      "expectedAllowed": true,
+      "status": "PASS",
+      "reason": "Allowed page rendered without runtime, alert or API error",
+      "finalPath": "/hr/departments",
+      "search": "?tab=overview&dept=1",
+      "title": "组织架构树 · HRMS",
+      "h1": "部门工作台",
+      "mainTextLength": 401,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "A",
+      "route": "/hr/positions",
+      "routeName": "hr-positions",
+      "expectedAllowed": true,
+      "status": "PASS",
+      "reason": "Allowed page rendered without runtime, alert or API error",
+      "finalPath": "/hr/positions",
+      "search": "",
+      "title": "岗位目录 · HRMS",
+      "h1": "岗位工作台",
+      "mainTextLength": 151,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "A",
+      "route": "/hr/contracts",
+      "routeName": "hr-contracts",
+      "expectedAllowed": true,
+      "status": "PASS",
+      "reason": "Allowed page rendered without runtime, alert or API error",
+      "finalPath": "/hr/contracts",
+      "search": "",
+      "title": "合同台账 · HRMS",
+      "h1": "劳动合同",
+      "mainTextLength": 158,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "A",
+      "route": "/attendance",
+      "routeName": "attendance",
+      "expectedAllowed": true,
+      "status": "PASS",
+      "reason": "Allowed page rendered without runtime, alert or API error",
+      "finalPath": "/attendance",
+      "search": "",
+      "title": "员工考勤 · HRMS",
+      "h1": "考勤工作台",
+      "mainTextLength": 164,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "A",
+      "route": "/leave",
+      "routeName": "leave",
+      "expectedAllowed": true,
+      "status": "PASS",
+      "reason": "Allowed page rendered without runtime, alert or API error",
+      "finalPath": "/leave",
+      "search": "",
+      "title": "请假管理 · HRMS",
+      "h1": "请假与假期余额",
+      "mainTextLength": 299,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "A",
+      "route": "/overtime",
+      "routeName": "overtime",
+      "expectedAllowed": true,
+      "status": "PASS",
+      "reason": "Allowed page rendered without runtime, alert or API error",
+      "finalPath": "/overtime",
+      "search": "?tab=requests",
+      "title": "加班管理 · HRMS",
+      "h1": "加班工作台",
+      "mainTextLength": 320,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "A",
+      "route": "/travel",
+      "routeName": "travel",
+      "expectedAllowed": true,
+      "status": "PASS",
+      "reason": "Allowed page rendered without runtime, alert or API error",
+      "finalPath": "/travel",
+      "search": "",
+      "title": "出差管理 · HRMS",
+      "h1": "出差工作台",
+      "mainTextLength": 219,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "A",
+      "route": "/payroll",
+      "routeName": "payroll",
+      "expectedAllowed": true,
+      "status": "PASS",
+      "reason": "Allowed page rendered without runtime, alert or API error",
+      "finalPath": "/payroll",
+      "search": "",
+      "title": "薪资概览 · HRMS",
+      "h1": "薪资工作台",
+      "mainTextLength": 251,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "A",
+      "route": "/performance",
+      "routeName": "performance",
+      "expectedAllowed": true,
+      "status": "PASS",
+      "reason": "Allowed page rendered without runtime, alert or API error",
+      "finalPath": "/performance",
+      "search": "",
+      "title": "绩效周期 · HRMS",
+      "h1": "绩效考核工作台",
+      "mainTextLength": 142,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "A",
+      "route": "/account",
+      "routeName": "account",
+      "expectedAllowed": true,
+      "status": "PASS",
+      "reason": "Allowed page rendered without runtime, alert or API error",
+      "finalPath": "/account",
+      "search": "",
+      "title": "登录与账号安全 · HRMS",
+      "h1": "登录与账号安全",
+      "mainTextLength": 455,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "A",
+      "route": "/system/users",
+      "routeName": "system-users",
+      "expectedAllowed": true,
+      "status": "PASS",
+      "reason": "Allowed page rendered without runtime, alert or API error",
+      "finalPath": "/system/users",
+      "search": "",
+      "title": "用户管理 · HRMS",
+      "h1": "用户与角色",
+      "mainTextLength": 1101,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "A",
+      "route": "/system/roles",
+      "routeName": "system-roles",
+      "expectedAllowed": true,
+      "status": "PASS",
+      "reason": "Allowed page rendered without runtime, alert or API error",
+      "finalPath": "/system/roles",
+      "search": "",
+      "title": "角色管理 · HRMS",
+      "h1": "角色工作台",
+      "mainTextLength": 1708,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "A",
+      "route": "/system/pages",
+      "routeName": "system-pages",
+      "expectedAllowed": true,
+      "status": "PASS",
+      "reason": "Allowed page rendered without runtime, alert or API error",
+      "finalPath": "/system/pages",
+      "search": "",
+      "title": "页面管理 · HRMS",
+      "h1": "页面与权限",
+      "mainTextLength": 2555,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "A",
+      "route": "/system/permissions",
+      "routeName": "system-permissions",
+      "expectedAllowed": true,
+      "status": "PASS",
+      "reason": "Allowed page rendered without runtime, alert or API error",
+      "finalPath": "/system/permissions",
+      "search": "",
+      "title": "权限管理 · HRMS",
+      "h1": "页面与权限",
+      "mainTextLength": 2555,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "A",
+      "route": "/workflow",
+      "routeName": "workflow",
+      "expectedAllowed": true,
+      "status": "PASS",
+      "reason": "Allowed page rendered without runtime, alert or API error",
+      "finalPath": "/workflow",
+      "search": "",
+      "title": "审批流程中心 · HRMS",
+      "h1": "审批流程中心",
+      "mainTextLength": 202,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "A",
+      "route": "/benefits",
+      "routeName": "benefits",
+      "expectedAllowed": true,
+      "status": "PASS",
+      "reason": "Allowed page rendered without runtime, alert or API error",
+      "finalPath": "/benefits",
+      "search": "",
+      "title": "社保公积金与福利 · HRMS",
+      "h1": "社保公积金与福利",
+      "mainTextLength": 154,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "A",
+      "route": "/system/settings",
+      "routeName": "system-settings",
+      "expectedAllowed": true,
+      "status": "PASS",
+      "reason": "Allowed page rendered without runtime, alert or API error",
+      "finalPath": "/system/settings",
+      "search": "",
+      "title": "公司设置 · HRMS",
+      "h1": "公司设置",
+      "mainTextLength": 147,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "A",
+      "route": "/notifications",
+      "routeName": "notifications",
+      "expectedAllowed": true,
+      "status": "PASS",
+      "reason": "Allowed page rendered without runtime, alert or API error",
+      "finalPath": "/notifications",
+      "search": "",
+      "title": "消息与通知中心 · HRMS",
+      "h1": "消息与通知中心",
+      "mainTextLength": 159,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "A",
+      "route": "/system/audit",
+      "routeName": "system-audit",
+      "expectedAllowed": true,
+      "status": "PASS",
+      "reason": "Allowed page rendered without runtime, alert or API error",
+      "finalPath": "/system/audit",
+      "search": "",
+      "title": "日志审计与运维 · HRMS",
+      "h1": "日志审计与运维",
+      "mainTextLength": 2240,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "A",
+      "route": "/recruitment/requests",
+      "routeName": "recruitment-requests",
+      "expectedAllowed": true,
+      "status": "PASS",
+      "reason": "Allowed page rendered without runtime, alert or API error",
+      "finalPath": "/recruitment/requests",
+      "search": "",
+      "title": "招聘需求列表 · HRMS",
+      "h1": "招聘需求",
+      "mainTextLength": 163,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "A",
+      "route": "/recruitment/candidates",
+      "routeName": "recruitment-candidates",
+      "expectedAllowed": true,
+      "status": "PASS",
+      "reason": "Allowed page rendered without runtime, alert or API error",
+      "finalPath": "/recruitment/candidates",
+      "search": "",
+      "title": "候选人列表 · HRMS",
+      "h1": "候选人管道",
+      "mainTextLength": 178,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "A",
+      "route": "/training",
+      "routeName": "training",
+      "expectedAllowed": true,
+      "status": "PASS",
+      "reason": "Allowed page rendered without runtime, alert or API error",
+      "finalPath": "/training",
+      "search": "",
+      "title": "培训计划 · HRMS",
+      "h1": "培训工作台",
+      "mainTextLength": 249,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "A",
+      "route": "/notices",
+      "routeName": "notices",
+      "expectedAllowed": true,
+      "status": "PASS",
+      "reason": "Allowed page rendered without runtime, alert or API error",
+      "finalPath": "/notices",
+      "search": "",
+      "title": "公告列表 · HRMS",
+      "h1": "公告工作台",
+      "mainTextLength": 221,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "H",
+      "route": "/dashboard",
+      "routeName": "dashboard",
+      "expectedAllowed": true,
+      "status": "PASS",
+      "reason": "Allowed page rendered without runtime, alert or API error",
+      "finalPath": "/dashboard",
+      "search": "",
+      "title": "首页看板 · HRMS",
+      "h1": "人力仪表盘",
+      "mainTextLength": 1174,
+      "alertCount": 1,
+      "alerts": [
+        "薪酬成本（无权查看）：当前账号无权查看薪酬金额，成本与单人明细均不展示。"
+      ],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "H",
+      "route": "/reports",
+      "routeName": "reports",
+      "expectedAllowed": true,
+      "status": "PASS",
+      "reason": "Allowed page rendered without runtime, alert or API error",
+      "finalPath": "/reports",
+      "search": "?report=CONTRACT_EXPIRY",
+      "title": "报表目录 · HRMS",
+      "h1": "报表与导出",
+      "mainTextLength": 457,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "H",
+      "route": "/hr/employees",
+      "routeName": "hr-employees",
+      "expectedAllowed": true,
+      "status": "PASS",
+      "reason": "Allowed page rendered without runtime, alert or API error",
+      "finalPath": "/hr/employees",
+      "search": "",
+      "title": "员工列表 · HRMS",
+      "h1": "员工列表",
+      "mainTextLength": 1060,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "H",
+      "route": "/hr/movements",
+      "routeName": "hr-movements",
+      "expectedAllowed": true,
+      "status": "PASS",
+      "reason": "Allowed page rendered without runtime, alert or API error",
+      "finalPath": "/hr/movements",
+      "search": "",
+      "title": "异动列表 · HRMS",
+      "h1": "员工异动工作台",
+      "mainTextLength": 305,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "H",
+      "route": "/hr/departments",
+      "routeName": "hr-departments",
+      "expectedAllowed": true,
+      "status": "PASS",
+      "reason": "Allowed page rendered without runtime, alert or API error",
+      "finalPath": "/hr/departments",
+      "search": "?tab=overview&dept=1",
+      "title": "组织架构树 · HRMS",
+      "h1": "部门工作台",
+      "mainTextLength": 381,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "H",
+      "route": "/hr/positions",
+      "routeName": "hr-positions",
+      "expectedAllowed": true,
+      "status": "PASS",
+      "reason": "Allowed page rendered without runtime, alert or API error",
+      "finalPath": "/hr/positions",
+      "search": "",
+      "title": "岗位目录 · HRMS",
+      "h1": "岗位工作台",
+      "mainTextLength": 141,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "H",
+      "route": "/hr/contracts",
+      "routeName": "hr-contracts",
+      "expectedAllowed": true,
+      "status": "PASS",
+      "reason": "Allowed page rendered without runtime, alert or API error",
+      "finalPath": "/hr/contracts",
+      "search": "",
+      "title": "合同台账 · HRMS",
+      "h1": "劳动合同",
+      "mainTextLength": 153,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "H",
+      "route": "/attendance",
+      "routeName": "attendance",
+      "expectedAllowed": true,
+      "status": "PASS",
+      "reason": "Allowed page rendered without runtime, alert or API error",
+      "finalPath": "/attendance",
+      "search": "",
+      "title": "员工考勤 · HRMS",
+      "h1": "考勤工作台",
+      "mainTextLength": 158,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "H",
+      "route": "/leave",
+      "routeName": "leave",
+      "expectedAllowed": true,
+      "status": "PASS",
+      "reason": "Allowed page rendered without runtime, alert or API error",
+      "finalPath": "/leave",
+      "search": "",
+      "title": "请假管理 · HRMS",
+      "h1": "请假与假期余额",
+      "mainTextLength": 273,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "H",
+      "route": "/overtime",
+      "routeName": "overtime",
+      "expectedAllowed": true,
+      "status": "PASS",
+      "reason": "Allowed page rendered without runtime, alert or API error",
+      "finalPath": "/overtime",
+      "search": "?tab=requests",
+      "title": "加班管理 · HRMS",
+      "h1": "加班工作台",
+      "mainTextLength": 305,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "H",
+      "route": "/travel",
+      "routeName": "travel",
+      "expectedAllowed": true,
+      "status": "PASS",
+      "reason": "Allowed page rendered without runtime, alert or API error",
+      "finalPath": "/travel",
+      "search": "",
+      "title": "出差管理 · HRMS",
+      "h1": "出差工作台",
+      "mainTextLength": 201,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "H",
+      "route": "/payroll",
+      "routeName": "payroll",
+      "expectedAllowed": true,
+      "status": "PASS",
+      "reason": "Allowed page rendered without runtime, alert or API error",
+      "finalPath": "/payroll",
+      "search": "",
+      "title": "薪资概览 · HRMS",
+      "h1": "薪资工作台",
+      "mainTextLength": 134,
+      "alertCount": 1,
+      "alerts": [
+        "无权访问薪资工作台当前账号缺少 payroll.run.read 能力，页面不会发起任何工资批次读取请求。"
+      ],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "H",
+      "route": "/performance",
+      "routeName": "performance",
+      "expectedAllowed": true,
+      "status": "PASS",
+      "reason": "Allowed page rendered without runtime, alert or API error",
+      "finalPath": "/performance",
+      "search": "",
+      "title": "绩效周期 · HRMS",
+      "h1": "绩效考核工作台",
+      "mainTextLength": 130,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "H",
+      "route": "/account",
+      "routeName": "account",
+      "expectedAllowed": true,
+      "status": "PASS",
+      "reason": "Allowed page rendered without runtime, alert or API error",
+      "finalPath": "/account",
+      "search": "",
+      "title": "登录与账号安全 · HRMS",
+      "h1": "登录与账号安全",
+      "mainTextLength": 423,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "H",
+      "route": "/system/users",
+      "routeName": "system-users",
+      "expectedAllowed": false,
+      "status": "PASS",
+      "reason": "Authenticated direct URL reached the explicit denial boundary",
+      "finalPath": "/forbidden",
+      "search": "?from=/system/users&reason=PAGE_NOT_GRANTED",
+      "title": "无权访问 · HRMS",
+      "h1": "你没有访问此页面的权限",
+      "mainTextLength": 130,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "H",
+      "route": "/system/roles",
+      "routeName": "system-roles",
+      "expectedAllowed": false,
+      "status": "PASS",
+      "reason": "Authenticated direct URL reached the explicit denial boundary",
+      "finalPath": "/forbidden",
+      "search": "?from=/system/roles&reason=PAGE_NOT_GRANTED",
+      "title": "无权访问 · HRMS",
+      "h1": "你没有访问此页面的权限",
+      "mainTextLength": 130,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "H",
+      "route": "/system/pages",
+      "routeName": "system-pages",
+      "expectedAllowed": false,
+      "status": "PASS",
+      "reason": "Authenticated direct URL reached the explicit denial boundary",
+      "finalPath": "/forbidden",
+      "search": "?from=/system/pages&reason=PAGE_NOT_GRANTED",
+      "title": "无权访问 · HRMS",
+      "h1": "你没有访问此页面的权限",
+      "mainTextLength": 130,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "H",
+      "route": "/system/permissions",
+      "routeName": "system-permissions",
+      "expectedAllowed": false,
+      "status": "PASS",
+      "reason": "Authenticated direct URL reached the explicit denial boundary",
+      "finalPath": "/forbidden",
+      "search": "?from=/system/permissions&reason=PAGE_NOT_GRANTED",
+      "title": "无权访问 · HRMS",
+      "h1": "你没有访问此页面的权限",
+      "mainTextLength": 136,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "H",
+      "route": "/workflow",
+      "routeName": "workflow",
+      "expectedAllowed": true,
+      "status": "PASS",
+      "reason": "Allowed page rendered without runtime, alert or API error",
+      "finalPath": "/workflow",
+      "search": "",
+      "title": "审批流程中心 · HRMS",
+      "h1": "审批流程中心",
+      "mainTextLength": 202,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "H",
+      "route": "/benefits",
+      "routeName": "benefits",
+      "expectedAllowed": true,
+      "status": "PASS",
+      "reason": "Allowed page rendered without runtime, alert or API error",
+      "finalPath": "/benefits",
+      "search": "",
+      "title": "社保公积金与福利 · HRMS",
+      "h1": "社保公积金与福利",
+      "mainTextLength": 141,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "H",
+      "route": "/system/settings",
+      "routeName": "system-settings",
+      "expectedAllowed": true,
+      "status": "PASS",
+      "reason": "Allowed page rendered without runtime, alert or API error",
+      "finalPath": "/system/settings",
+      "search": "",
+      "title": "公司设置 · HRMS",
+      "h1": "公司设置",
+      "mainTextLength": 141,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "H",
+      "route": "/notifications",
+      "routeName": "notifications",
+      "expectedAllowed": true,
+      "status": "PASS",
+      "reason": "Allowed page rendered without runtime, alert or API error",
+      "finalPath": "/notifications",
+      "search": "",
+      "title": "消息与通知中心 · HRMS",
+      "h1": "消息与通知中心",
+      "mainTextLength": 159,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "H",
+      "route": "/system/audit",
+      "routeName": "system-audit",
+      "expectedAllowed": false,
+      "status": "PASS",
+      "reason": "Authenticated direct URL reached the explicit denial boundary",
+      "finalPath": "/forbidden",
+      "search": "?from=/system/audit&reason=PAGE_NOT_GRANTED",
+      "title": "无权访问 · HRMS",
+      "h1": "你没有访问此页面的权限",
+      "mainTextLength": 130,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "H",
+      "route": "/recruitment/requests",
+      "routeName": "recruitment-requests",
+      "expectedAllowed": true,
+      "status": "PASS",
+      "reason": "Allowed page rendered without runtime, alert or API error",
+      "finalPath": "/recruitment/requests",
+      "search": "",
+      "title": "招聘需求列表 · HRMS",
+      "h1": "招聘需求",
+      "mainTextLength": 163,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "H",
+      "route": "/recruitment/candidates",
+      "routeName": "recruitment-candidates",
+      "expectedAllowed": true,
+      "status": "PASS",
+      "reason": "Allowed page rendered without runtime, alert or API error",
+      "finalPath": "/recruitment/candidates",
+      "search": "",
+      "title": "候选人列表 · HRMS",
+      "h1": "候选人管道",
+      "mainTextLength": 173,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "H",
+      "route": "/training",
+      "routeName": "training",
+      "expectedAllowed": true,
+      "status": "PASS",
+      "reason": "Allowed page rendered without runtime, alert or API error",
+      "finalPath": "/training",
+      "search": "",
+      "title": "培训计划 · HRMS",
+      "h1": "培训工作台",
+      "mainTextLength": 225,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "H",
+      "route": "/notices",
+      "routeName": "notices",
+      "expectedAllowed": true,
+      "status": "PASS",
+      "reason": "Allowed page rendered without runtime, alert or API error",
+      "finalPath": "/notices",
+      "search": "",
+      "title": "公告列表 · HRMS",
+      "h1": "公告工作台",
+      "mainTextLength": 214,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "M",
+      "route": "/dashboard",
+      "routeName": "dashboard",
+      "expectedAllowed": true,
+      "status": "PASS",
+      "reason": "Allowed page rendered without runtime, alert or API error",
+      "finalPath": "/dashboard",
+      "search": "",
+      "title": "首页看板 · HRMS",
+      "h1": "人力仪表盘",
+      "mainTextLength": 1097,
+      "alertCount": 1,
+      "alerts": [
+        "薪酬成本（无权查看）：当前账号无权查看薪酬金额，成本与单人明细均不展示。"
+      ],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "M",
+      "route": "/reports",
+      "routeName": "reports",
+      "expectedAllowed": true,
+      "status": "PASS",
+      "reason": "Allowed page rendered without runtime, alert or API error",
+      "finalPath": "/reports",
+      "search": "?report=CONTRACT_EXPIRY",
+      "title": "报表目录 · HRMS",
+      "h1": "报表与导出",
+      "mainTextLength": 457,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "M",
+      "route": "/hr/employees",
+      "routeName": "hr-employees",
+      "expectedAllowed": true,
+      "status": "PASS",
+      "reason": "Allowed page rendered without runtime, alert or API error",
+      "finalPath": "/hr/employees",
+      "search": "",
+      "title": "员工列表 · HRMS",
+      "h1": "员工列表",
+      "mainTextLength": 391,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "M",
+      "route": "/hr/movements",
+      "routeName": "hr-movements",
+      "expectedAllowed": false,
+      "status": "PASS",
+      "reason": "Authenticated direct URL reached the explicit denial boundary",
+      "finalPath": "/forbidden",
+      "search": "?from=/hr/movements&reason=PAGE_NOT_GRANTED",
+      "title": "无权访问 · HRMS",
+      "h1": "你没有访问此页面的权限",
+      "mainTextLength": 130,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "M",
+      "route": "/hr/departments",
+      "routeName": "hr-departments",
+      "expectedAllowed": false,
+      "status": "PASS",
+      "reason": "Authenticated direct URL reached the explicit denial boundary",
+      "finalPath": "/forbidden",
+      "search": "?from=/hr/departments&reason=PAGE_NOT_GRANTED",
+      "title": "无权访问 · HRMS",
+      "h1": "你没有访问此页面的权限",
+      "mainTextLength": 132,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "M",
+      "route": "/hr/positions",
+      "routeName": "hr-positions",
+      "expectedAllowed": false,
+      "status": "PASS",
+      "reason": "Authenticated direct URL reached the explicit denial boundary",
+      "finalPath": "/forbidden",
+      "search": "?from=/hr/positions&reason=PAGE_NOT_GRANTED",
+      "title": "无权访问 · HRMS",
+      "h1": "你没有访问此页面的权限",
+      "mainTextLength": 130,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "M",
+      "route": "/hr/contracts",
+      "routeName": "hr-contracts",
+      "expectedAllowed": false,
+      "status": "PASS",
+      "reason": "Authenticated direct URL reached the explicit denial boundary",
+      "finalPath": "/forbidden",
+      "search": "?from=/hr/contracts&reason=PAGE_NOT_GRANTED",
+      "title": "无权访问 · HRMS",
+      "h1": "你没有访问此页面的权限",
+      "mainTextLength": 130,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "M",
+      "route": "/attendance",
+      "routeName": "attendance",
+      "expectedAllowed": true,
+      "status": "PASS",
+      "reason": "Allowed page rendered without runtime, alert or API error",
+      "finalPath": "/attendance",
+      "search": "",
+      "title": "员工考勤 · HRMS",
+      "h1": "考勤工作台",
+      "mainTextLength": 165,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "M",
+      "route": "/leave",
+      "routeName": "leave",
+      "expectedAllowed": true,
+      "status": "PASS",
+      "reason": "Allowed page rendered without runtime, alert or API error",
+      "finalPath": "/leave",
+      "search": "",
+      "title": "请假管理 · HRMS",
+      "h1": "请假与假期余额",
+      "mainTextLength": 273,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "M",
+      "route": "/overtime",
+      "routeName": "overtime",
+      "expectedAllowed": true,
+      "status": "PASS",
+      "reason": "Allowed page rendered without runtime, alert or API error",
+      "finalPath": "/overtime",
+      "search": "?tab=requests",
+      "title": "加班管理 · HRMS",
+      "h1": "加班工作台",
+      "mainTextLength": 304,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "M",
+      "route": "/travel",
+      "routeName": "travel",
+      "expectedAllowed": true,
+      "status": "PASS",
+      "reason": "Allowed page rendered without runtime, alert or API error",
+      "finalPath": "/travel",
+      "search": "",
+      "title": "出差管理 · HRMS",
+      "h1": "出差工作台",
+      "mainTextLength": 201,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "M",
+      "route": "/payroll",
+      "routeName": "payroll",
+      "expectedAllowed": false,
+      "status": "PASS",
+      "reason": "Authenticated direct URL reached the explicit denial boundary",
+      "finalPath": "/forbidden",
+      "search": "?from=/payroll&reason=PAGE_NOT_GRANTED",
+      "title": "无权访问 · HRMS",
+      "h1": "你没有访问此页面的权限",
+      "mainTextLength": 125,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "M",
+      "route": "/performance",
+      "routeName": "performance",
+      "expectedAllowed": true,
+      "status": "PASS",
+      "reason": "Allowed page rendered without runtime, alert or API error",
+      "finalPath": "/performance",
+      "search": "",
+      "title": "绩效周期 · HRMS",
+      "h1": "绩效考核工作台",
+      "mainTextLength": 130,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "M",
+      "route": "/account",
+      "routeName": "account",
+      "expectedAllowed": true,
+      "status": "PASS",
+      "reason": "Allowed page rendered without runtime, alert or API error",
+      "finalPath": "/account",
+      "search": "",
+      "title": "登录与账号安全 · HRMS",
+      "h1": "登录与账号安全",
+      "mainTextLength": 437,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "M",
+      "route": "/system/users",
+      "routeName": "system-users",
+      "expectedAllowed": false,
+      "status": "PASS",
+      "reason": "Authenticated direct URL reached the explicit denial boundary",
+      "finalPath": "/forbidden",
+      "search": "?from=/system/users&reason=PAGE_NOT_GRANTED",
+      "title": "无权访问 · HRMS",
+      "h1": "你没有访问此页面的权限",
+      "mainTextLength": 130,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "M",
+      "route": "/system/roles",
+      "routeName": "system-roles",
+      "expectedAllowed": false,
+      "status": "PASS",
+      "reason": "Authenticated direct URL reached the explicit denial boundary",
+      "finalPath": "/forbidden",
+      "search": "?from=/system/roles&reason=PAGE_NOT_GRANTED",
+      "title": "无权访问 · HRMS",
+      "h1": "你没有访问此页面的权限",
+      "mainTextLength": 130,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "M",
+      "route": "/system/pages",
+      "routeName": "system-pages",
+      "expectedAllowed": false,
+      "status": "PASS",
+      "reason": "Authenticated direct URL reached the explicit denial boundary",
+      "finalPath": "/forbidden",
+      "search": "?from=/system/pages&reason=PAGE_NOT_GRANTED",
+      "title": "无权访问 · HRMS",
+      "h1": "你没有访问此页面的权限",
+      "mainTextLength": 130,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "M",
+      "route": "/system/permissions",
+      "routeName": "system-permissions",
+      "expectedAllowed": false,
+      "status": "PASS",
+      "reason": "Authenticated direct URL reached the explicit denial boundary",
+      "finalPath": "/forbidden",
+      "search": "?from=/system/permissions&reason=PAGE_NOT_GRANTED",
+      "title": "无权访问 · HRMS",
+      "h1": "你没有访问此页面的权限",
+      "mainTextLength": 136,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "M",
+      "route": "/workflow",
+      "routeName": "workflow",
+      "expectedAllowed": true,
+      "status": "PASS",
+      "reason": "Allowed page rendered without runtime, alert or API error",
+      "finalPath": "/workflow",
+      "search": "",
+      "title": "审批流程中心 · HRMS",
+      "h1": "审批流程中心",
+      "mainTextLength": 202,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "M",
+      "route": "/benefits",
+      "routeName": "benefits",
+      "expectedAllowed": false,
+      "status": "PASS",
+      "reason": "Authenticated direct URL reached the explicit denial boundary",
+      "finalPath": "/forbidden",
+      "search": "?from=/benefits&reason=PAGE_NOT_GRANTED",
+      "title": "无权访问 · HRMS",
+      "h1": "你没有访问此页面的权限",
+      "mainTextLength": 126,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "M",
+      "route": "/system/settings",
+      "routeName": "system-settings",
+      "expectedAllowed": false,
+      "status": "PASS",
+      "reason": "Authenticated direct URL reached the explicit denial boundary",
+      "finalPath": "/forbidden",
+      "search": "?from=/system/settings&reason=PAGE_NOT_GRANTED",
+      "title": "无权访问 · HRMS",
+      "h1": "你没有访问此页面的权限",
+      "mainTextLength": 133,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "M",
+      "route": "/notifications",
+      "routeName": "notifications",
+      "expectedAllowed": true,
+      "status": "PASS",
+      "reason": "Allowed page rendered without runtime, alert or API error",
+      "finalPath": "/notifications",
+      "search": "",
+      "title": "消息与通知中心 · HRMS",
+      "h1": "消息与通知中心",
+      "mainTextLength": 159,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "M",
+      "route": "/system/audit",
+      "routeName": "system-audit",
+      "expectedAllowed": false,
+      "status": "PASS",
+      "reason": "Authenticated direct URL reached the explicit denial boundary",
+      "finalPath": "/forbidden",
+      "search": "?from=/system/audit&reason=PAGE_NOT_GRANTED",
+      "title": "无权访问 · HRMS",
+      "h1": "你没有访问此页面的权限",
+      "mainTextLength": 130,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "M",
+      "route": "/recruitment/requests",
+      "routeName": "recruitment-requests",
+      "expectedAllowed": false,
+      "status": "PASS",
+      "reason": "Authenticated direct URL reached the explicit denial boundary",
+      "finalPath": "/forbidden",
+      "search": "?from=/recruitment/requests&reason=PAGE_NOT_GRANTED",
+      "title": "无权访问 · HRMS",
+      "h1": "你没有访问此页面的权限",
+      "mainTextLength": 138,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "M",
+      "route": "/recruitment/candidates",
+      "routeName": "recruitment-candidates",
+      "expectedAllowed": false,
+      "status": "PASS",
+      "reason": "Authenticated direct URL reached the explicit denial boundary",
+      "finalPath": "/forbidden",
+      "search": "?from=/recruitment/candidates&reason=PAGE_NOT_GRANTED",
+      "title": "无权访问 · HRMS",
+      "h1": "你没有访问此页面的权限",
+      "mainTextLength": 140,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "M",
+      "route": "/training",
+      "routeName": "training",
+      "expectedAllowed": false,
+      "status": "PASS",
+      "reason": "Authenticated direct URL reached the explicit denial boundary",
+      "finalPath": "/forbidden",
+      "search": "?from=/training&reason=PAGE_NOT_GRANTED",
+      "title": "无权访问 · HRMS",
+      "h1": "你没有访问此页面的权限",
+      "mainTextLength": 126,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "M",
+      "route": "/notices",
+      "routeName": "notices",
+      "expectedAllowed": true,
+      "status": "PASS",
+      "reason": "Allowed page rendered without runtime, alert or API error",
+      "finalPath": "/notices",
+      "search": "",
+      "title": "公告列表 · HRMS",
+      "h1": "公告工作台",
+      "mainTextLength": 202,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "E",
+      "route": "/dashboard",
+      "routeName": "dashboard",
+      "expectedAllowed": false,
+      "status": "PASS",
+      "reason": "Authenticated direct URL reached the explicit denial boundary",
+      "finalPath": "/forbidden",
+      "search": "?from=/dashboard&reason=PAGE_NOT_GRANTED",
+      "title": "无权访问 · HRMS",
+      "h1": "你没有访问此页面的权限",
+      "mainTextLength": 127,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "E",
+      "route": "/reports",
+      "routeName": "reports",
+      "expectedAllowed": false,
+      "status": "PASS",
+      "reason": "Authenticated direct URL reached the explicit denial boundary",
+      "finalPath": "/forbidden",
+      "search": "?from=/reports&reason=PAGE_NOT_GRANTED",
+      "title": "无权访问 · HRMS",
+      "h1": "你没有访问此页面的权限",
+      "mainTextLength": 125,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "E",
+      "route": "/hr/employees",
+      "routeName": "hr-employees",
+      "expectedAllowed": false,
+      "status": "PASS",
+      "reason": "Authenticated direct URL reached the explicit denial boundary",
+      "finalPath": "/forbidden",
+      "search": "?from=/hr/employees&reason=PAGE_NOT_GRANTED",
+      "title": "无权访问 · HRMS",
+      "h1": "你没有访问此页面的权限",
+      "mainTextLength": 130,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "E",
+      "route": "/hr/movements",
+      "routeName": "hr-movements",
+      "expectedAllowed": false,
+      "status": "PASS",
+      "reason": "Authenticated direct URL reached the explicit denial boundary",
+      "finalPath": "/forbidden",
+      "search": "?from=/hr/movements&reason=PAGE_NOT_GRANTED",
+      "title": "无权访问 · HRMS",
+      "h1": "你没有访问此页面的权限",
+      "mainTextLength": 130,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "E",
+      "route": "/hr/departments",
+      "routeName": "hr-departments",
+      "expectedAllowed": false,
+      "status": "PASS",
+      "reason": "Authenticated direct URL reached the explicit denial boundary",
+      "finalPath": "/forbidden",
+      "search": "?from=/hr/departments&reason=PAGE_NOT_GRANTED",
+      "title": "无权访问 · HRMS",
+      "h1": "你没有访问此页面的权限",
+      "mainTextLength": 132,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "E",
+      "route": "/hr/positions",
+      "routeName": "hr-positions",
+      "expectedAllowed": false,
+      "status": "PASS",
+      "reason": "Authenticated direct URL reached the explicit denial boundary",
+      "finalPath": "/forbidden",
+      "search": "?from=/hr/positions&reason=PAGE_NOT_GRANTED",
+      "title": "无权访问 · HRMS",
+      "h1": "你没有访问此页面的权限",
+      "mainTextLength": 130,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "E",
+      "route": "/hr/contracts",
+      "routeName": "hr-contracts",
+      "expectedAllowed": false,
+      "status": "PASS",
+      "reason": "Authenticated direct URL reached the explicit denial boundary",
+      "finalPath": "/forbidden",
+      "search": "?from=/hr/contracts&reason=PAGE_NOT_GRANTED",
+      "title": "无权访问 · HRMS",
+      "h1": "你没有访问此页面的权限",
+      "mainTextLength": 130,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "E",
+      "route": "/attendance",
+      "routeName": "attendance",
+      "expectedAllowed": false,
+      "status": "PASS",
+      "reason": "Authenticated direct URL reached the explicit denial boundary",
+      "finalPath": "/forbidden",
+      "search": "?from=/attendance&reason=PAGE_NOT_GRANTED",
+      "title": "无权访问 · HRMS",
+      "h1": "你没有访问此页面的权限",
+      "mainTextLength": 128,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "E",
+      "route": "/leave",
+      "routeName": "leave",
+      "expectedAllowed": false,
+      "status": "PASS",
+      "reason": "Authenticated direct URL reached the explicit denial boundary",
+      "finalPath": "/forbidden",
+      "search": "?from=/leave&reason=PAGE_NOT_GRANTED",
+      "title": "无权访问 · HRMS",
+      "h1": "你没有访问此页面的权限",
+      "mainTextLength": 123,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "E",
+      "route": "/overtime",
+      "routeName": "overtime",
+      "expectedAllowed": false,
+      "status": "PASS",
+      "reason": "Authenticated direct URL reached the explicit denial boundary",
+      "finalPath": "/forbidden",
+      "search": "?from=/overtime&reason=PAGE_NOT_GRANTED",
+      "title": "无权访问 · HRMS",
+      "h1": "你没有访问此页面的权限",
+      "mainTextLength": 126,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "E",
+      "route": "/travel",
+      "routeName": "travel",
+      "expectedAllowed": false,
+      "status": "PASS",
+      "reason": "Authenticated direct URL reached the explicit denial boundary",
+      "finalPath": "/forbidden",
+      "search": "?from=/travel&reason=PAGE_NOT_GRANTED",
+      "title": "无权访问 · HRMS",
+      "h1": "你没有访问此页面的权限",
+      "mainTextLength": 124,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "E",
+      "route": "/payroll",
+      "routeName": "payroll",
+      "expectedAllowed": false,
+      "status": "PASS",
+      "reason": "Authenticated direct URL reached the explicit denial boundary",
+      "finalPath": "/forbidden",
+      "search": "?from=/payroll&reason=PAGE_NOT_GRANTED",
+      "title": "无权访问 · HRMS",
+      "h1": "你没有访问此页面的权限",
+      "mainTextLength": 125,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "E",
+      "route": "/performance",
+      "routeName": "performance",
+      "expectedAllowed": false,
+      "status": "PASS",
+      "reason": "Authenticated direct URL reached the explicit denial boundary",
+      "finalPath": "/forbidden",
+      "search": "?from=/performance&reason=PAGE_NOT_GRANTED",
+      "title": "无权访问 · HRMS",
+      "h1": "你没有访问此页面的权限",
+      "mainTextLength": 129,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "E",
+      "route": "/account",
+      "routeName": "account",
+      "expectedAllowed": false,
+      "status": "PASS",
+      "reason": "Authenticated direct URL reached the explicit denial boundary",
+      "finalPath": "/forbidden",
+      "search": "?from=/account&reason=PAGE_NOT_GRANTED",
+      "title": "无权访问 · HRMS",
+      "h1": "你没有访问此页面的权限",
+      "mainTextLength": 125,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "E",
+      "route": "/system/users",
+      "routeName": "system-users",
+      "expectedAllowed": false,
+      "status": "PASS",
+      "reason": "Authenticated direct URL reached the explicit denial boundary",
+      "finalPath": "/forbidden",
+      "search": "?from=/system/users&reason=PAGE_NOT_GRANTED",
+      "title": "无权访问 · HRMS",
+      "h1": "你没有访问此页面的权限",
+      "mainTextLength": 130,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "E",
+      "route": "/system/roles",
+      "routeName": "system-roles",
+      "expectedAllowed": false,
+      "status": "PASS",
+      "reason": "Authenticated direct URL reached the explicit denial boundary",
+      "finalPath": "/forbidden",
+      "search": "?from=/system/roles&reason=PAGE_NOT_GRANTED",
+      "title": "无权访问 · HRMS",
+      "h1": "你没有访问此页面的权限",
+      "mainTextLength": 130,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "E",
+      "route": "/system/pages",
+      "routeName": "system-pages",
+      "expectedAllowed": false,
+      "status": "PASS",
+      "reason": "Authenticated direct URL reached the explicit denial boundary",
+      "finalPath": "/forbidden",
+      "search": "?from=/system/pages&reason=PAGE_NOT_GRANTED",
+      "title": "无权访问 · HRMS",
+      "h1": "你没有访问此页面的权限",
+      "mainTextLength": 130,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "E",
+      "route": "/system/permissions",
+      "routeName": "system-permissions",
+      "expectedAllowed": false,
+      "status": "PASS",
+      "reason": "Authenticated direct URL reached the explicit denial boundary",
+      "finalPath": "/forbidden",
+      "search": "?from=/system/permissions&reason=PAGE_NOT_GRANTED",
+      "title": "无权访问 · HRMS",
+      "h1": "你没有访问此页面的权限",
+      "mainTextLength": 136,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "E",
+      "route": "/workflow",
+      "routeName": "workflow",
+      "expectedAllowed": false,
+      "status": "PASS",
+      "reason": "Authenticated direct URL reached the explicit denial boundary",
+      "finalPath": "/forbidden",
+      "search": "?from=/workflow&reason=PAGE_NOT_GRANTED",
+      "title": "无权访问 · HRMS",
+      "h1": "你没有访问此页面的权限",
+      "mainTextLength": 126,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "E",
+      "route": "/benefits",
+      "routeName": "benefits",
+      "expectedAllowed": false,
+      "status": "PASS",
+      "reason": "Authenticated direct URL reached the explicit denial boundary",
+      "finalPath": "/forbidden",
+      "search": "?from=/benefits&reason=PAGE_NOT_GRANTED",
+      "title": "无权访问 · HRMS",
+      "h1": "你没有访问此页面的权限",
+      "mainTextLength": 126,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "E",
+      "route": "/system/settings",
+      "routeName": "system-settings",
+      "expectedAllowed": false,
+      "status": "PASS",
+      "reason": "Authenticated direct URL reached the explicit denial boundary",
+      "finalPath": "/forbidden",
+      "search": "?from=/system/settings&reason=PAGE_NOT_GRANTED",
+      "title": "无权访问 · HRMS",
+      "h1": "你没有访问此页面的权限",
+      "mainTextLength": 133,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "E",
+      "route": "/notifications",
+      "routeName": "notifications",
+      "expectedAllowed": false,
+      "status": "PASS",
+      "reason": "Authenticated direct URL reached the explicit denial boundary",
+      "finalPath": "/forbidden",
+      "search": "?from=/notifications&reason=PAGE_NOT_GRANTED",
+      "title": "无权访问 · HRMS",
+      "h1": "你没有访问此页面的权限",
+      "mainTextLength": 131,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "E",
+      "route": "/system/audit",
+      "routeName": "system-audit",
+      "expectedAllowed": false,
+      "status": "PASS",
+      "reason": "Authenticated direct URL reached the explicit denial boundary",
+      "finalPath": "/forbidden",
+      "search": "?from=/system/audit&reason=PAGE_NOT_GRANTED",
+      "title": "无权访问 · HRMS",
+      "h1": "你没有访问此页面的权限",
+      "mainTextLength": 130,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "E",
+      "route": "/recruitment/requests",
+      "routeName": "recruitment-requests",
+      "expectedAllowed": false,
+      "status": "PASS",
+      "reason": "Authenticated direct URL reached the explicit denial boundary",
+      "finalPath": "/forbidden",
+      "search": "?from=/recruitment/requests&reason=PAGE_NOT_GRANTED",
+      "title": "无权访问 · HRMS",
+      "h1": "你没有访问此页面的权限",
+      "mainTextLength": 138,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "E",
+      "route": "/recruitment/candidates",
+      "routeName": "recruitment-candidates",
+      "expectedAllowed": false,
+      "status": "PASS",
+      "reason": "Authenticated direct URL reached the explicit denial boundary",
+      "finalPath": "/forbidden",
+      "search": "?from=/recruitment/candidates&reason=PAGE_NOT_GRANTED",
+      "title": "无权访问 · HRMS",
+      "h1": "你没有访问此页面的权限",
+      "mainTextLength": 140,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "E",
+      "route": "/training",
+      "routeName": "training",
+      "expectedAllowed": false,
+      "status": "PASS",
+      "reason": "Authenticated direct URL reached the explicit denial boundary",
+      "finalPath": "/forbidden",
+      "search": "?from=/training&reason=PAGE_NOT_GRANTED",
+      "title": "无权访问 · HRMS",
+      "h1": "你没有访问此页面的权限",
+      "mainTextLength": 126,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "E",
+      "route": "/notices",
+      "routeName": "notices",
+      "expectedAllowed": false,
+      "status": "PASS",
+      "reason": "Authenticated direct URL reached the explicit denial boundary",
+      "finalPath": "/forbidden",
+      "search": "?from=/notices&reason=PAGE_NOT_GRANTED",
+      "title": "无权访问 · HRMS",
+      "h1": "你没有访问此页面的权限",
+      "mainTextLength": 125,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "P",
+      "route": "/dashboard",
+      "routeName": "dashboard",
+      "expectedAllowed": true,
+      "status": "PASS",
+      "reason": "Allowed page rendered without runtime, alert or API error",
+      "finalPath": "/dashboard",
+      "search": "",
+      "title": "首页看板 · HRMS",
+      "h1": "人力仪表盘",
+      "mainTextLength": 1174,
+      "alertCount": 1,
+      "alerts": [
+        "薪酬成本（无权查看）：当前账号无权查看薪酬金额，成本与单人明细均不展示。"
+      ],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "P",
+      "route": "/reports",
+      "routeName": "reports",
+      "expectedAllowed": true,
+      "status": "PASS",
+      "reason": "Allowed page rendered without runtime, alert or API error",
+      "finalPath": "/reports",
+      "search": "?report=CONTRACT_EXPIRY",
+      "title": "报表目录 · HRMS",
+      "h1": "报表与导出",
+      "mainTextLength": 457,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "P",
+      "route": "/hr/employees",
+      "routeName": "hr-employees",
+      "expectedAllowed": false,
+      "status": "PASS",
+      "reason": "Authenticated direct URL reached the explicit denial boundary",
+      "finalPath": "/forbidden",
+      "search": "?from=/hr/employees&reason=PAGE_NOT_GRANTED",
+      "title": "无权访问 · HRMS",
+      "h1": "你没有访问此页面的权限",
+      "mainTextLength": 130,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "P",
+      "route": "/hr/movements",
+      "routeName": "hr-movements",
+      "expectedAllowed": false,
+      "status": "PASS",
+      "reason": "Authenticated direct URL reached the explicit denial boundary",
+      "finalPath": "/forbidden",
+      "search": "?from=/hr/movements&reason=PAGE_NOT_GRANTED",
+      "title": "无权访问 · HRMS",
+      "h1": "你没有访问此页面的权限",
+      "mainTextLength": 130,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "P",
+      "route": "/hr/departments",
+      "routeName": "hr-departments",
+      "expectedAllowed": false,
+      "status": "PASS",
+      "reason": "Authenticated direct URL reached the explicit denial boundary",
+      "finalPath": "/forbidden",
+      "search": "?from=/hr/departments&reason=PAGE_NOT_GRANTED",
+      "title": "无权访问 · HRMS",
+      "h1": "你没有访问此页面的权限",
+      "mainTextLength": 132,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "P",
+      "route": "/hr/positions",
+      "routeName": "hr-positions",
+      "expectedAllowed": false,
+      "status": "PASS",
+      "reason": "Authenticated direct URL reached the explicit denial boundary",
+      "finalPath": "/forbidden",
+      "search": "?from=/hr/positions&reason=PAGE_NOT_GRANTED",
+      "title": "无权访问 · HRMS",
+      "h1": "你没有访问此页面的权限",
+      "mainTextLength": 130,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "P",
+      "route": "/hr/contracts",
+      "routeName": "hr-contracts",
+      "expectedAllowed": false,
+      "status": "PASS",
+      "reason": "Authenticated direct URL reached the explicit denial boundary",
+      "finalPath": "/forbidden",
+      "search": "?from=/hr/contracts&reason=PAGE_NOT_GRANTED",
+      "title": "无权访问 · HRMS",
+      "h1": "你没有访问此页面的权限",
+      "mainTextLength": 130,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "P",
+      "route": "/attendance",
+      "routeName": "attendance",
+      "expectedAllowed": false,
+      "status": "PASS",
+      "reason": "Authenticated direct URL reached the explicit denial boundary",
+      "finalPath": "/forbidden",
+      "search": "?from=/attendance&reason=PAGE_NOT_GRANTED",
+      "title": "无权访问 · HRMS",
+      "h1": "你没有访问此页面的权限",
+      "mainTextLength": 128,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "P",
+      "route": "/leave",
+      "routeName": "leave",
+      "expectedAllowed": false,
+      "status": "PASS",
+      "reason": "Authenticated direct URL reached the explicit denial boundary",
+      "finalPath": "/forbidden",
+      "search": "?from=/leave&reason=PAGE_NOT_GRANTED",
+      "title": "无权访问 · HRMS",
+      "h1": "你没有访问此页面的权限",
+      "mainTextLength": 123,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "P",
+      "route": "/overtime",
+      "routeName": "overtime",
+      "expectedAllowed": false,
+      "status": "PASS",
+      "reason": "Authenticated direct URL reached the explicit denial boundary",
+      "finalPath": "/forbidden",
+      "search": "?from=/overtime&reason=PAGE_NOT_GRANTED",
+      "title": "无权访问 · HRMS",
+      "h1": "你没有访问此页面的权限",
+      "mainTextLength": 126,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "P",
+      "route": "/travel",
+      "routeName": "travel",
+      "expectedAllowed": false,
+      "status": "PASS",
+      "reason": "Authenticated direct URL reached the explicit denial boundary",
+      "finalPath": "/forbidden",
+      "search": "?from=/travel&reason=PAGE_NOT_GRANTED",
+      "title": "无权访问 · HRMS",
+      "h1": "你没有访问此页面的权限",
+      "mainTextLength": 124,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "P",
+      "route": "/payroll",
+      "routeName": "payroll",
+      "expectedAllowed": true,
+      "status": "PASS",
+      "reason": "Allowed page rendered without runtime, alert or API error",
+      "finalPath": "/payroll",
+      "search": "",
+      "title": "薪资概览 · HRMS",
+      "h1": "薪资工作台",
+      "mainTextLength": 201,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "P",
+      "route": "/performance",
+      "routeName": "performance",
+      "expectedAllowed": false,
+      "status": "PASS",
+      "reason": "Authenticated direct URL reached the explicit denial boundary",
+      "finalPath": "/forbidden",
+      "search": "?from=/performance&reason=PAGE_NOT_GRANTED",
+      "title": "无权访问 · HRMS",
+      "h1": "你没有访问此页面的权限",
+      "mainTextLength": 129,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "P",
+      "route": "/account",
+      "routeName": "account",
+      "expectedAllowed": true,
+      "status": "PASS",
+      "reason": "Allowed page rendered without runtime, alert or API error",
+      "finalPath": "/account",
+      "search": "",
+      "title": "登录与账号安全 · HRMS",
+      "h1": "登录与账号安全",
+      "mainTextLength": 443,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "P",
+      "route": "/system/users",
+      "routeName": "system-users",
+      "expectedAllowed": false,
+      "status": "PASS",
+      "reason": "Authenticated direct URL reached the explicit denial boundary",
+      "finalPath": "/forbidden",
+      "search": "?from=/system/users&reason=PAGE_NOT_GRANTED",
+      "title": "无权访问 · HRMS",
+      "h1": "你没有访问此页面的权限",
+      "mainTextLength": 130,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "P",
+      "route": "/system/roles",
+      "routeName": "system-roles",
+      "expectedAllowed": false,
+      "status": "PASS",
+      "reason": "Authenticated direct URL reached the explicit denial boundary",
+      "finalPath": "/forbidden",
+      "search": "?from=/system/roles&reason=PAGE_NOT_GRANTED",
+      "title": "无权访问 · HRMS",
+      "h1": "你没有访问此页面的权限",
+      "mainTextLength": 130,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "P",
+      "route": "/system/pages",
+      "routeName": "system-pages",
+      "expectedAllowed": false,
+      "status": "PASS",
+      "reason": "Authenticated direct URL reached the explicit denial boundary",
+      "finalPath": "/forbidden",
+      "search": "?from=/system/pages&reason=PAGE_NOT_GRANTED",
+      "title": "无权访问 · HRMS",
+      "h1": "你没有访问此页面的权限",
+      "mainTextLength": 130,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "P",
+      "route": "/system/permissions",
+      "routeName": "system-permissions",
+      "expectedAllowed": false,
+      "status": "PASS",
+      "reason": "Authenticated direct URL reached the explicit denial boundary",
+      "finalPath": "/forbidden",
+      "search": "?from=/system/permissions&reason=PAGE_NOT_GRANTED",
+      "title": "无权访问 · HRMS",
+      "h1": "你没有访问此页面的权限",
+      "mainTextLength": 136,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "P",
+      "route": "/workflow",
+      "routeName": "workflow",
+      "expectedAllowed": false,
+      "status": "PASS",
+      "reason": "Authenticated direct URL reached the explicit denial boundary",
+      "finalPath": "/forbidden",
+      "search": "?from=/workflow&reason=PAGE_NOT_GRANTED",
+      "title": "无权访问 · HRMS",
+      "h1": "你没有访问此页面的权限",
+      "mainTextLength": 126,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "P",
+      "route": "/benefits",
+      "routeName": "benefits",
+      "expectedAllowed": false,
+      "status": "PASS",
+      "reason": "Authenticated direct URL reached the explicit denial boundary",
+      "finalPath": "/forbidden",
+      "search": "?from=/benefits&reason=PAGE_NOT_GRANTED",
+      "title": "无权访问 · HRMS",
+      "h1": "你没有访问此页面的权限",
+      "mainTextLength": 126,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "P",
+      "route": "/system/settings",
+      "routeName": "system-settings",
+      "expectedAllowed": false,
+      "status": "PASS",
+      "reason": "Authenticated direct URL reached the explicit denial boundary",
+      "finalPath": "/forbidden",
+      "search": "?from=/system/settings&reason=PAGE_NOT_GRANTED",
+      "title": "无权访问 · HRMS",
+      "h1": "你没有访问此页面的权限",
+      "mainTextLength": 133,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "P",
+      "route": "/notifications",
+      "routeName": "notifications",
+      "expectedAllowed": true,
+      "status": "PASS",
+      "reason": "Allowed page rendered without runtime, alert or API error",
+      "finalPath": "/notifications",
+      "search": "",
+      "title": "消息与通知中心 · HRMS",
+      "h1": "消息与通知中心",
+      "mainTextLength": 159,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "P",
+      "route": "/system/audit",
+      "routeName": "system-audit",
+      "expectedAllowed": false,
+      "status": "PASS",
+      "reason": "Authenticated direct URL reached the explicit denial boundary",
+      "finalPath": "/forbidden",
+      "search": "?from=/system/audit&reason=PAGE_NOT_GRANTED",
+      "title": "无权访问 · HRMS",
+      "h1": "你没有访问此页面的权限",
+      "mainTextLength": 130,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "P",
+      "route": "/recruitment/requests",
+      "routeName": "recruitment-requests",
+      "expectedAllowed": false,
+      "status": "PASS",
+      "reason": "Authenticated direct URL reached the explicit denial boundary",
+      "finalPath": "/forbidden",
+      "search": "?from=/recruitment/requests&reason=PAGE_NOT_GRANTED",
+      "title": "无权访问 · HRMS",
+      "h1": "你没有访问此页面的权限",
+      "mainTextLength": 138,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "P",
+      "route": "/recruitment/candidates",
+      "routeName": "recruitment-candidates",
+      "expectedAllowed": false,
+      "status": "PASS",
+      "reason": "Authenticated direct URL reached the explicit denial boundary",
+      "finalPath": "/forbidden",
+      "search": "?from=/recruitment/candidates&reason=PAGE_NOT_GRANTED",
+      "title": "无权访问 · HRMS",
+      "h1": "你没有访问此页面的权限",
+      "mainTextLength": 140,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "P",
+      "route": "/training",
+      "routeName": "training",
+      "expectedAllowed": false,
+      "status": "PASS",
+      "reason": "Authenticated direct URL reached the explicit denial boundary",
+      "finalPath": "/forbidden",
+      "search": "?from=/training&reason=PAGE_NOT_GRANTED",
+      "title": "无权访问 · HRMS",
+      "h1": "你没有访问此页面的权限",
+      "mainTextLength": 126,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "P",
+      "route": "/notices",
+      "routeName": "notices",
+      "expectedAllowed": false,
+      "status": "PASS",
+      "reason": "Authenticated direct URL reached the explicit denial boundary",
+      "finalPath": "/forbidden",
+      "search": "?from=/notices&reason=PAGE_NOT_GRANTED",
+      "title": "无权访问 · HRMS",
+      "h1": "你没有访问此页面的权限",
+      "mainTextLength": 125,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "Q",
+      "route": "/dashboard",
+      "routeName": "dashboard",
+      "expectedAllowed": true,
+      "status": "PASS",
+      "reason": "Allowed page rendered without runtime, alert or API error",
+      "finalPath": "/dashboard",
+      "search": "",
+      "title": "首页看板 · HRMS",
+      "h1": "人力仪表盘",
+      "mainTextLength": 1174,
+      "alertCount": 1,
+      "alerts": [
+        "薪酬成本（无权查看）：当前账号无权查看薪酬金额，成本与单人明细均不展示。"
+      ],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "Q",
+      "route": "/reports",
+      "routeName": "reports",
+      "expectedAllowed": true,
+      "status": "PASS",
+      "reason": "Allowed page rendered without runtime, alert or API error",
+      "finalPath": "/reports",
+      "search": "?report=CONTRACT_EXPIRY",
+      "title": "报表目录 · HRMS",
+      "h1": "报表与导出",
+      "mainTextLength": 457,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "Q",
+      "route": "/hr/employees",
+      "routeName": "hr-employees",
+      "expectedAllowed": false,
+      "status": "PASS",
+      "reason": "Authenticated direct URL reached the explicit denial boundary",
+      "finalPath": "/forbidden",
+      "search": "?from=/hr/employees&reason=PAGE_NOT_GRANTED",
+      "title": "无权访问 · HRMS",
+      "h1": "你没有访问此页面的权限",
+      "mainTextLength": 130,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "Q",
+      "route": "/hr/movements",
+      "routeName": "hr-movements",
+      "expectedAllowed": false,
+      "status": "PASS",
+      "reason": "Authenticated direct URL reached the explicit denial boundary",
+      "finalPath": "/forbidden",
+      "search": "?from=/hr/movements&reason=PAGE_NOT_GRANTED",
+      "title": "无权访问 · HRMS",
+      "h1": "你没有访问此页面的权限",
+      "mainTextLength": 130,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "Q",
+      "route": "/hr/departments",
+      "routeName": "hr-departments",
+      "expectedAllowed": false,
+      "status": "PASS",
+      "reason": "Authenticated direct URL reached the explicit denial boundary",
+      "finalPath": "/forbidden",
+      "search": "?from=/hr/departments&reason=PAGE_NOT_GRANTED",
+      "title": "无权访问 · HRMS",
+      "h1": "你没有访问此页面的权限",
+      "mainTextLength": 132,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "Q",
+      "route": "/hr/positions",
+      "routeName": "hr-positions",
+      "expectedAllowed": false,
+      "status": "PASS",
+      "reason": "Authenticated direct URL reached the explicit denial boundary",
+      "finalPath": "/forbidden",
+      "search": "?from=/hr/positions&reason=PAGE_NOT_GRANTED",
+      "title": "无权访问 · HRMS",
+      "h1": "你没有访问此页面的权限",
+      "mainTextLength": 130,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "Q",
+      "route": "/hr/contracts",
+      "routeName": "hr-contracts",
+      "expectedAllowed": false,
+      "status": "PASS",
+      "reason": "Authenticated direct URL reached the explicit denial boundary",
+      "finalPath": "/forbidden",
+      "search": "?from=/hr/contracts&reason=PAGE_NOT_GRANTED",
+      "title": "无权访问 · HRMS",
+      "h1": "你没有访问此页面的权限",
+      "mainTextLength": 130,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "Q",
+      "route": "/attendance",
+      "routeName": "attendance",
+      "expectedAllowed": false,
+      "status": "PASS",
+      "reason": "Authenticated direct URL reached the explicit denial boundary",
+      "finalPath": "/forbidden",
+      "search": "?from=/attendance&reason=PAGE_NOT_GRANTED",
+      "title": "无权访问 · HRMS",
+      "h1": "你没有访问此页面的权限",
+      "mainTextLength": 128,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "Q",
+      "route": "/leave",
+      "routeName": "leave",
+      "expectedAllowed": false,
+      "status": "PASS",
+      "reason": "Authenticated direct URL reached the explicit denial boundary",
+      "finalPath": "/forbidden",
+      "search": "?from=/leave&reason=PAGE_NOT_GRANTED",
+      "title": "无权访问 · HRMS",
+      "h1": "你没有访问此页面的权限",
+      "mainTextLength": 123,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "Q",
+      "route": "/overtime",
+      "routeName": "overtime",
+      "expectedAllowed": false,
+      "status": "PASS",
+      "reason": "Authenticated direct URL reached the explicit denial boundary",
+      "finalPath": "/forbidden",
+      "search": "?from=/overtime&reason=PAGE_NOT_GRANTED",
+      "title": "无权访问 · HRMS",
+      "h1": "你没有访问此页面的权限",
+      "mainTextLength": 126,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "Q",
+      "route": "/travel",
+      "routeName": "travel",
+      "expectedAllowed": false,
+      "status": "PASS",
+      "reason": "Authenticated direct URL reached the explicit denial boundary",
+      "finalPath": "/forbidden",
+      "search": "?from=/travel&reason=PAGE_NOT_GRANTED",
+      "title": "无权访问 · HRMS",
+      "h1": "你没有访问此页面的权限",
+      "mainTextLength": 124,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "Q",
+      "route": "/payroll",
+      "routeName": "payroll",
+      "expectedAllowed": true,
+      "status": "PASS",
+      "reason": "Allowed page rendered without runtime, alert or API error",
+      "finalPath": "/payroll",
+      "search": "",
+      "title": "薪资概览 · HRMS",
+      "h1": "薪资工作台",
+      "mainTextLength": 201,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "Q",
+      "route": "/performance",
+      "routeName": "performance",
+      "expectedAllowed": false,
+      "status": "PASS",
+      "reason": "Authenticated direct URL reached the explicit denial boundary",
+      "finalPath": "/forbidden",
+      "search": "?from=/performance&reason=PAGE_NOT_GRANTED",
+      "title": "无权访问 · HRMS",
+      "h1": "你没有访问此页面的权限",
+      "mainTextLength": 129,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "Q",
+      "route": "/account",
+      "routeName": "account",
+      "expectedAllowed": true,
+      "status": "PASS",
+      "reason": "Allowed page rendered without runtime, alert or API error",
+      "finalPath": "/account",
+      "search": "",
+      "title": "登录与账号安全 · HRMS",
+      "h1": "登录与账号安全",
+      "mainTextLength": 459,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "Q",
+      "route": "/system/users",
+      "routeName": "system-users",
+      "expectedAllowed": false,
+      "status": "PASS",
+      "reason": "Authenticated direct URL reached the explicit denial boundary",
+      "finalPath": "/forbidden",
+      "search": "?from=/system/users&reason=PAGE_NOT_GRANTED",
+      "title": "无权访问 · HRMS",
+      "h1": "你没有访问此页面的权限",
+      "mainTextLength": 130,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "Q",
+      "route": "/system/roles",
+      "routeName": "system-roles",
+      "expectedAllowed": false,
+      "status": "PASS",
+      "reason": "Authenticated direct URL reached the explicit denial boundary",
+      "finalPath": "/forbidden",
+      "search": "?from=/system/roles&reason=PAGE_NOT_GRANTED",
+      "title": "无权访问 · HRMS",
+      "h1": "你没有访问此页面的权限",
+      "mainTextLength": 130,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "Q",
+      "route": "/system/pages",
+      "routeName": "system-pages",
+      "expectedAllowed": false,
+      "status": "PASS",
+      "reason": "Authenticated direct URL reached the explicit denial boundary",
+      "finalPath": "/forbidden",
+      "search": "?from=/system/pages&reason=PAGE_NOT_GRANTED",
+      "title": "无权访问 · HRMS",
+      "h1": "你没有访问此页面的权限",
+      "mainTextLength": 130,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "Q",
+      "route": "/system/permissions",
+      "routeName": "system-permissions",
+      "expectedAllowed": false,
+      "status": "PASS",
+      "reason": "Authenticated direct URL reached the explicit denial boundary",
+      "finalPath": "/forbidden",
+      "search": "?from=/system/permissions&reason=PAGE_NOT_GRANTED",
+      "title": "无权访问 · HRMS",
+      "h1": "你没有访问此页面的权限",
+      "mainTextLength": 136,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "Q",
+      "route": "/workflow",
+      "routeName": "workflow",
+      "expectedAllowed": false,
+      "status": "PASS",
+      "reason": "Authenticated direct URL reached the explicit denial boundary",
+      "finalPath": "/forbidden",
+      "search": "?from=/workflow&reason=PAGE_NOT_GRANTED",
+      "title": "无权访问 · HRMS",
+      "h1": "你没有访问此页面的权限",
+      "mainTextLength": 126,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "Q",
+      "route": "/benefits",
+      "routeName": "benefits",
+      "expectedAllowed": false,
+      "status": "PASS",
+      "reason": "Authenticated direct URL reached the explicit denial boundary",
+      "finalPath": "/forbidden",
+      "search": "?from=/benefits&reason=PAGE_NOT_GRANTED",
+      "title": "无权访问 · HRMS",
+      "h1": "你没有访问此页面的权限",
+      "mainTextLength": 126,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "Q",
+      "route": "/system/settings",
+      "routeName": "system-settings",
+      "expectedAllowed": false,
+      "status": "PASS",
+      "reason": "Authenticated direct URL reached the explicit denial boundary",
+      "finalPath": "/forbidden",
+      "search": "?from=/system/settings&reason=PAGE_NOT_GRANTED",
+      "title": "无权访问 · HRMS",
+      "h1": "你没有访问此页面的权限",
+      "mainTextLength": 133,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "Q",
+      "route": "/notifications",
+      "routeName": "notifications",
+      "expectedAllowed": true,
+      "status": "PASS",
+      "reason": "Allowed page rendered without runtime, alert or API error",
+      "finalPath": "/notifications",
+      "search": "",
+      "title": "消息与通知中心 · HRMS",
+      "h1": "消息与通知中心",
+      "mainTextLength": 159,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "Q",
+      "route": "/system/audit",
+      "routeName": "system-audit",
+      "expectedAllowed": false,
+      "status": "PASS",
+      "reason": "Authenticated direct URL reached the explicit denial boundary",
+      "finalPath": "/forbidden",
+      "search": "?from=/system/audit&reason=PAGE_NOT_GRANTED",
+      "title": "无权访问 · HRMS",
+      "h1": "你没有访问此页面的权限",
+      "mainTextLength": 130,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "Q",
+      "route": "/recruitment/requests",
+      "routeName": "recruitment-requests",
+      "expectedAllowed": false,
+      "status": "PASS",
+      "reason": "Authenticated direct URL reached the explicit denial boundary",
+      "finalPath": "/forbidden",
+      "search": "?from=/recruitment/requests&reason=PAGE_NOT_GRANTED",
+      "title": "无权访问 · HRMS",
+      "h1": "你没有访问此页面的权限",
+      "mainTextLength": 138,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "Q",
+      "route": "/recruitment/candidates",
+      "routeName": "recruitment-candidates",
+      "expectedAllowed": false,
+      "status": "PASS",
+      "reason": "Authenticated direct URL reached the explicit denial boundary",
+      "finalPath": "/forbidden",
+      "search": "?from=/recruitment/candidates&reason=PAGE_NOT_GRANTED",
+      "title": "无权访问 · HRMS",
+      "h1": "你没有访问此页面的权限",
+      "mainTextLength": 140,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "Q",
+      "route": "/training",
+      "routeName": "training",
+      "expectedAllowed": false,
+      "status": "PASS",
+      "reason": "Authenticated direct URL reached the explicit denial boundary",
+      "finalPath": "/forbidden",
+      "search": "?from=/training&reason=PAGE_NOT_GRANTED",
+      "title": "无权访问 · HRMS",
+      "h1": "你没有访问此页面的权限",
+      "mainTextLength": 126,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "Q",
+      "route": "/notices",
+      "routeName": "notices",
+      "expectedAllowed": false,
+      "status": "PASS",
+      "reason": "Authenticated direct URL reached the explicit denial boundary",
+      "finalPath": "/forbidden",
+      "search": "?from=/notices&reason=PAGE_NOT_GRANTED",
+      "title": "无权访问 · HRMS",
+      "h1": "你没有访问此页面的权限",
+      "mainTextLength": 125,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "R",
+      "route": "/dashboard",
+      "routeName": "dashboard",
+      "expectedAllowed": true,
+      "status": "PASS",
+      "reason": "Allowed page rendered without runtime, alert or API error",
+      "finalPath": "/dashboard",
+      "search": "",
+      "title": "首页看板 · HRMS",
+      "h1": "人力仪表盘",
+      "mainTextLength": 1174,
+      "alertCount": 1,
+      "alerts": [
+        "薪酬成本（无权查看）：当前账号无权查看薪酬金额，成本与单人明细均不展示。"
+      ],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "R",
+      "route": "/reports",
+      "routeName": "reports",
+      "expectedAllowed": true,
+      "status": "PASS",
+      "reason": "Allowed page rendered without runtime, alert or API error",
+      "finalPath": "/reports",
+      "search": "?report=CONTRACT_EXPIRY",
+      "title": "报表目录 · HRMS",
+      "h1": "报表与导出",
+      "mainTextLength": 457,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "R",
+      "route": "/hr/employees",
+      "routeName": "hr-employees",
+      "expectedAllowed": false,
+      "status": "PASS",
+      "reason": "Authenticated direct URL reached the explicit denial boundary",
+      "finalPath": "/forbidden",
+      "search": "?from=/hr/employees&reason=PAGE_NOT_GRANTED",
+      "title": "无权访问 · HRMS",
+      "h1": "你没有访问此页面的权限",
+      "mainTextLength": 130,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "R",
+      "route": "/hr/movements",
+      "routeName": "hr-movements",
+      "expectedAllowed": false,
+      "status": "PASS",
+      "reason": "Authenticated direct URL reached the explicit denial boundary",
+      "finalPath": "/forbidden",
+      "search": "?from=/hr/movements&reason=PAGE_NOT_GRANTED",
+      "title": "无权访问 · HRMS",
+      "h1": "你没有访问此页面的权限",
+      "mainTextLength": 130,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "R",
+      "route": "/hr/departments",
+      "routeName": "hr-departments",
+      "expectedAllowed": false,
+      "status": "PASS",
+      "reason": "Authenticated direct URL reached the explicit denial boundary",
+      "finalPath": "/forbidden",
+      "search": "?from=/hr/departments&reason=PAGE_NOT_GRANTED",
+      "title": "无权访问 · HRMS",
+      "h1": "你没有访问此页面的权限",
+      "mainTextLength": 132,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "R",
+      "route": "/hr/positions",
+      "routeName": "hr-positions",
+      "expectedAllowed": false,
+      "status": "PASS",
+      "reason": "Authenticated direct URL reached the explicit denial boundary",
+      "finalPath": "/forbidden",
+      "search": "?from=/hr/positions&reason=PAGE_NOT_GRANTED",
+      "title": "无权访问 · HRMS",
+      "h1": "你没有访问此页面的权限",
+      "mainTextLength": 130,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "R",
+      "route": "/hr/contracts",
+      "routeName": "hr-contracts",
+      "expectedAllowed": false,
+      "status": "PASS",
+      "reason": "Authenticated direct URL reached the explicit denial boundary",
+      "finalPath": "/forbidden",
+      "search": "?from=/hr/contracts&reason=PAGE_NOT_GRANTED",
+      "title": "无权访问 · HRMS",
+      "h1": "你没有访问此页面的权限",
+      "mainTextLength": 130,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "R",
+      "route": "/attendance",
+      "routeName": "attendance",
+      "expectedAllowed": false,
+      "status": "PASS",
+      "reason": "Authenticated direct URL reached the explicit denial boundary",
+      "finalPath": "/forbidden",
+      "search": "?from=/attendance&reason=PAGE_NOT_GRANTED",
+      "title": "无权访问 · HRMS",
+      "h1": "你没有访问此页面的权限",
+      "mainTextLength": 128,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "R",
+      "route": "/leave",
+      "routeName": "leave",
+      "expectedAllowed": false,
+      "status": "PASS",
+      "reason": "Authenticated direct URL reached the explicit denial boundary",
+      "finalPath": "/forbidden",
+      "search": "?from=/leave&reason=PAGE_NOT_GRANTED",
+      "title": "无权访问 · HRMS",
+      "h1": "你没有访问此页面的权限",
+      "mainTextLength": 123,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "R",
+      "route": "/overtime",
+      "routeName": "overtime",
+      "expectedAllowed": false,
+      "status": "PASS",
+      "reason": "Authenticated direct URL reached the explicit denial boundary",
+      "finalPath": "/forbidden",
+      "search": "?from=/overtime&reason=PAGE_NOT_GRANTED",
+      "title": "无权访问 · HRMS",
+      "h1": "你没有访问此页面的权限",
+      "mainTextLength": 126,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "R",
+      "route": "/travel",
+      "routeName": "travel",
+      "expectedAllowed": false,
+      "status": "PASS",
+      "reason": "Authenticated direct URL reached the explicit denial boundary",
+      "finalPath": "/forbidden",
+      "search": "?from=/travel&reason=PAGE_NOT_GRANTED",
+      "title": "无权访问 · HRMS",
+      "h1": "你没有访问此页面的权限",
+      "mainTextLength": 124,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "R",
+      "route": "/payroll",
+      "routeName": "payroll",
+      "expectedAllowed": true,
+      "status": "PASS",
+      "reason": "Allowed page rendered without runtime, alert or API error",
+      "finalPath": "/payroll",
+      "search": "",
+      "title": "薪资概览 · HRMS",
+      "h1": "薪资工作台",
+      "mainTextLength": 201,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "R",
+      "route": "/performance",
+      "routeName": "performance",
+      "expectedAllowed": false,
+      "status": "PASS",
+      "reason": "Authenticated direct URL reached the explicit denial boundary",
+      "finalPath": "/forbidden",
+      "search": "?from=/performance&reason=PAGE_NOT_GRANTED",
+      "title": "无权访问 · HRMS",
+      "h1": "你没有访问此页面的权限",
+      "mainTextLength": 129,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "R",
+      "route": "/account",
+      "routeName": "account",
+      "expectedAllowed": true,
+      "status": "PASS",
+      "reason": "Allowed page rendered without runtime, alert or API error",
+      "finalPath": "/account",
+      "search": "",
+      "title": "登录与账号安全 · HRMS",
+      "h1": "登录与账号安全",
+      "mainTextLength": 461,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "R",
+      "route": "/system/users",
+      "routeName": "system-users",
+      "expectedAllowed": false,
+      "status": "PASS",
+      "reason": "Authenticated direct URL reached the explicit denial boundary",
+      "finalPath": "/forbidden",
+      "search": "?from=/system/users&reason=PAGE_NOT_GRANTED",
+      "title": "无权访问 · HRMS",
+      "h1": "你没有访问此页面的权限",
+      "mainTextLength": 130,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "R",
+      "route": "/system/roles",
+      "routeName": "system-roles",
+      "expectedAllowed": false,
+      "status": "PASS",
+      "reason": "Authenticated direct URL reached the explicit denial boundary",
+      "finalPath": "/forbidden",
+      "search": "?from=/system/roles&reason=PAGE_NOT_GRANTED",
+      "title": "无权访问 · HRMS",
+      "h1": "你没有访问此页面的权限",
+      "mainTextLength": 130,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "R",
+      "route": "/system/pages",
+      "routeName": "system-pages",
+      "expectedAllowed": false,
+      "status": "PASS",
+      "reason": "Authenticated direct URL reached the explicit denial boundary",
+      "finalPath": "/forbidden",
+      "search": "?from=/system/pages&reason=PAGE_NOT_GRANTED",
+      "title": "无权访问 · HRMS",
+      "h1": "你没有访问此页面的权限",
+      "mainTextLength": 130,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "R",
+      "route": "/system/permissions",
+      "routeName": "system-permissions",
+      "expectedAllowed": false,
+      "status": "PASS",
+      "reason": "Authenticated direct URL reached the explicit denial boundary",
+      "finalPath": "/forbidden",
+      "search": "?from=/system/permissions&reason=PAGE_NOT_GRANTED",
+      "title": "无权访问 · HRMS",
+      "h1": "你没有访问此页面的权限",
+      "mainTextLength": 136,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "R",
+      "route": "/workflow",
+      "routeName": "workflow",
+      "expectedAllowed": false,
+      "status": "PASS",
+      "reason": "Authenticated direct URL reached the explicit denial boundary",
+      "finalPath": "/forbidden",
+      "search": "?from=/workflow&reason=PAGE_NOT_GRANTED",
+      "title": "无权访问 · HRMS",
+      "h1": "你没有访问此页面的权限",
+      "mainTextLength": 126,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "R",
+      "route": "/benefits",
+      "routeName": "benefits",
+      "expectedAllowed": false,
+      "status": "PASS",
+      "reason": "Authenticated direct URL reached the explicit denial boundary",
+      "finalPath": "/forbidden",
+      "search": "?from=/benefits&reason=PAGE_NOT_GRANTED",
+      "title": "无权访问 · HRMS",
+      "h1": "你没有访问此页面的权限",
+      "mainTextLength": 126,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "R",
+      "route": "/system/settings",
+      "routeName": "system-settings",
+      "expectedAllowed": false,
+      "status": "PASS",
+      "reason": "Authenticated direct URL reached the explicit denial boundary",
+      "finalPath": "/forbidden",
+      "search": "?from=/system/settings&reason=PAGE_NOT_GRANTED",
+      "title": "无权访问 · HRMS",
+      "h1": "你没有访问此页面的权限",
+      "mainTextLength": 133,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "R",
+      "route": "/notifications",
+      "routeName": "notifications",
+      "expectedAllowed": true,
+      "status": "PASS",
+      "reason": "Allowed page rendered without runtime, alert or API error",
+      "finalPath": "/notifications",
+      "search": "",
+      "title": "消息与通知中心 · HRMS",
+      "h1": "消息与通知中心",
+      "mainTextLength": 159,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "R",
+      "route": "/system/audit",
+      "routeName": "system-audit",
+      "expectedAllowed": false,
+      "status": "PASS",
+      "reason": "Authenticated direct URL reached the explicit denial boundary",
+      "finalPath": "/forbidden",
+      "search": "?from=/system/audit&reason=PAGE_NOT_GRANTED",
+      "title": "无权访问 · HRMS",
+      "h1": "你没有访问此页面的权限",
+      "mainTextLength": 130,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "R",
+      "route": "/recruitment/requests",
+      "routeName": "recruitment-requests",
+      "expectedAllowed": false,
+      "status": "PASS",
+      "reason": "Authenticated direct URL reached the explicit denial boundary",
+      "finalPath": "/forbidden",
+      "search": "?from=/recruitment/requests&reason=PAGE_NOT_GRANTED",
+      "title": "无权访问 · HRMS",
+      "h1": "你没有访问此页面的权限",
+      "mainTextLength": 138,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "R",
+      "route": "/recruitment/candidates",
+      "routeName": "recruitment-candidates",
+      "expectedAllowed": false,
+      "status": "PASS",
+      "reason": "Authenticated direct URL reached the explicit denial boundary",
+      "finalPath": "/forbidden",
+      "search": "?from=/recruitment/candidates&reason=PAGE_NOT_GRANTED",
+      "title": "无权访问 · HRMS",
+      "h1": "你没有访问此页面的权限",
+      "mainTextLength": 140,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "R",
+      "route": "/training",
+      "routeName": "training",
+      "expectedAllowed": false,
+      "status": "PASS",
+      "reason": "Authenticated direct URL reached the explicit denial boundary",
+      "finalPath": "/forbidden",
+      "search": "?from=/training&reason=PAGE_NOT_GRANTED",
+      "title": "无权访问 · HRMS",
+      "h1": "你没有访问此页面的权限",
+      "mainTextLength": 126,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "actor": "R",
+      "route": "/notices",
+      "routeName": "notices",
+      "expectedAllowed": false,
+      "status": "PASS",
+      "reason": "Authenticated direct URL reached the explicit denial boundary",
+      "finalPath": "/forbidden",
+      "search": "?from=/notices&reason=PAGE_NOT_GRANTED",
+      "title": "无权访问 · HRMS",
+      "h1": "你没有访问此页面的权限",
+      "mainTextLength": 125,
+      "alertCount": 0,
+      "alerts": [],
+      "errorAlertCount": 0,
+      "loadingCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    }
+  ]
+}

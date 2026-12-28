@@ -1,0 +1,206 @@
+{
+  "generatedAt": "2026-12-28T00:15:20.431Z",
+  "run": "R27_20261228_542170b4",
+  "commit": "542170b496500ffc80a85992715f59e7c257cb69",
+  "round": "R27_20261228_live",
+  "testToolContinuation": true,
+  "runId": 1,
+  "sessionsLoggedOut": 3,
+  "total": 1,
+  "applicable": 1,
+  "executed": 1,
+  "counts": {
+    "PASS": 0,
+    "FAIL": 1,
+    "BLOCKED": 0,
+    "NOT_TESTED": 0,
+    "UNVERIFIED": 0,
+    "NOT_APPLICABLE": 0
+  },
+  "executionCoverage": 100,
+  "passCoverage": 0,
+  "results": [
+    {
+      "at": "2026-12-28T00:15:20.245Z",
+      "id": "R27-PAYROLL-RESUME-TO-CLOSED",
+      "name": "补齐阻断薪酬→双审批重开→重算→复核→审批→发布→发放→关账",
+      "status": "FAIL",
+      "details": {
+        "runId": 1,
+        "schemeId": 1,
+        "blockedEmploymentIds": [
+          1013
+        ],
+        "compensationResults": "[FINANCIAL]",
+        "dualApprovalMembership": 201,
+        "publisherMembership": 201,
+        "reopen": 200,
+        "calculate": 200,
+        "review": 200,
+        "approve": 200,
+        "publish": 409,
+        "markPaid": 422,
+        "close": 409,
+        "runRow": {
+          "status": "APPROVED",
+          "gross_cents": "36959130",
+          "deductions_cents": "7048067",
+          "net_cents": "29911063",
+          "snapshot_version": "2",
+          "input_hash": "6a2e358e56b94938ed197e3fbaa978f2024fdcac361cc6298b963585f4133fde",
+          "reopen_count": "1",
+          "payslip_status": "UNPUBLISHED",
+          "disbursement_status": "NOT_REGISTERED"
+        },
+        "payslipCount": 20,
+        "runEmployeeCount": 20,
+        "blockedCount": 0,
+        "auditCount": 9,
+        "failureCodes": {
+          "reopen": "OK",
+          "calculate": "OK",
+          "review": "OK",
+          "approve": "OK",
+          "publish": "SOD_CONFLICT",
+          "markPaid": "VALIDATION_FAILED",
+          "close": "RUN_CLOSE_PREREQUISITES_MISSING"
+        }
+      },
+      "assertions": [
+        {
+          "key": "runFound",
+          "actual": true,
+          "expected": true,
+          "pass": true
+        },
+        {
+          "key": "schemeFound",
+          "actual": true,
+          "expected": true,
+          "pass": true
+        },
+        {
+          "key": "onlyKnownBlocker",
+          "actual": true,
+          "expected": true,
+          "pass": true
+        },
+        {
+          "key": "compensationCreated",
+          "actual": true,
+          "expected": true,
+          "pass": true
+        },
+        {
+          "key": "dualApprovalMembershipCreated",
+          "actual": 201,
+          "expected": 201,
+          "pass": true
+        },
+        {
+          "key": "publisherMembershipCreated",
+          "actual": 201,
+          "expected": 201,
+          "pass": true
+        },
+        {
+          "key": "reopenAccepted",
+          "actual": 200,
+          "expected": 200,
+          "pass": true
+        },
+        {
+          "key": "recalculated",
+          "actual": 200,
+          "expected": 200,
+          "pass": true
+        },
+        {
+          "key": "reviewAccepted",
+          "actual": 200,
+          "expected": 200,
+          "pass": true
+        },
+        {
+          "key": "approveAccepted",
+          "actual": 200,
+          "expected": 200,
+          "pass": true
+        },
+        {
+          "key": "publishAccepted",
+          "actual": 409,
+          "expected": 200,
+          "pass": false
+        },
+        {
+          "key": "markPaidAccepted",
+          "actual": 422,
+          "expected": 200,
+          "pass": false
+        },
+        {
+          "key": "closeAccepted",
+          "actual": 409,
+          "expected": 200,
+          "pass": false
+        },
+        {
+          "key": "terminalClosed",
+          "actual": "APPROVED",
+          "expected": "CLOSED",
+          "pass": false
+        },
+        {
+          "key": "payslipsPublished",
+          "actual": "UNPUBLISHED",
+          "expected": "PUBLISHED",
+          "pass": false
+        },
+        {
+          "key": "disbursementRegistered",
+          "actual": "NOT_REGISTERED",
+          "expected": "REGISTERED",
+          "pass": false
+        },
+        {
+          "key": "blockersCleared",
+          "actual": 0,
+          "expected": 0,
+          "pass": true
+        },
+        {
+          "key": "payslipsCreated",
+          "actual": true,
+          "expected": true,
+          "pass": true
+        },
+        {
+          "key": "runEmployeesPersisted",
+          "actual": true,
+          "expected": true,
+          "pass": true
+        },
+        {
+          "key": "integerMoney",
+          "actual": true,
+          "expected": true,
+          "pass": true
+        },
+        {
+          "key": "netNotAboveGross",
+          "actual": true,
+          "expected": true,
+          "pass": true
+        },
+        {
+          "key": "auditEventsPresent",
+          "actual": true,
+          "expected": true,
+          "pass": true
+        }
+      ],
+      "reason": "Payroll continuation did not reach a healthy CLOSED state"
+    }
+  ]
+}
