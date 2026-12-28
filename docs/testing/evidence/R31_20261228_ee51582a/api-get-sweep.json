@@ -1,0 +1,2529 @@
+{
+  "generatedAt": "2026-12-28T07:28:38.807Z",
+  "commit": "ee51582a5aa8404c0465c9ed08b8aabcb6f275c8",
+  "candidateCount": 113,
+  "initialCounts": {
+    "200": 99,
+    "403": 1,
+    "422": 13
+  },
+  "targetedCounts": {
+    "200": 15,
+    "403": 1,
+    "422": 9
+  },
+  "anomalousInitial": [],
+  "anomalousTargeted": [],
+  "initial": [
+    {
+      "path": "/v1/access-review",
+      "status": 200,
+      "code": "OK",
+      "requestId": "01MAXRSY3CJAGWVCERG56BW7WZ",
+      "bytes": 750,
+      "keys": [
+        "generated_at",
+        "unused_high_risk_bindings",
+        "sod_risks"
+      ],
+      "total": null,
+      "itemCount": null,
+      "rowCount": null
+    },
+    {
+      "path": "/v1/audit/events",
+      "status": 200,
+      "code": "OK",
+      "requestId": "01MAXRSY4RG38GFEEQJ6BDVT1W",
+      "bytes": 3112,
+      "keys": [
+        "items",
+        "page",
+        "page_size",
+        "total"
+      ],
+      "total": 314,
+      "itemCount": 20,
+      "rowCount": null
+    },
+    {
+      "path": "/v1/auth/csrf",
+      "status": 200,
+      "code": "OK",
+      "requestId": "01MAXRSY64KEYK3PP6Q7PJ3GWE",
+      "bytes": 159,
+      "keys": [
+        "csrf_token"
+      ],
+      "total": null,
+      "itemCount": null,
+      "rowCount": null
+    },
+    {
+      "path": "/v1/auth/events",
+      "status": 200,
+      "code": "OK",
+      "requestId": "01MAXRSY6SGB2BA2G7MAD7V15J",
+      "bytes": 4528,
+      "keys": [
+        "items",
+        "page",
+        "page_size",
+        "total"
+      ],
+      "total": 314,
+      "itemCount": 20,
+      "rowCount": null
+    },
+    {
+      "path": "/v1/auth/mfa/status",
+      "status": 200,
+      "code": "OK",
+      "requestId": "01MAXRSY7T2NSH5RE1K8VQ8938",
+      "bytes": 133,
+      "keys": [
+        "enabled",
+        "enrolled",
+        "mfa_verified"
+      ],
+      "total": null,
+      "itemCount": null,
+      "rowCount": null
+    },
+    {
+      "path": "/v1/auth/sessions",
+      "status": 200,
+      "code": "OK",
+      "requestId": "01MAXRSY8JK8X613BM04W1KPQA",
+      "bytes": 3046,
+      "keys": [
+        "items"
+      ],
+      "total": null,
+      "itemCount": 12,
+      "rowCount": null
+    },
+    {
+      "path": "/v1/benefits/enrollments",
+      "status": 200,
+      "code": "OK",
+      "requestId": "01MAXRSY9998TA6JTH6VNV9P38",
+      "bytes": 779,
+      "keys": [
+        "items",
+        "page",
+        "page_size",
+        "total",
+        "as_of",
+        "freshness",
+        "source_hash",
+        "partial",
+        "partial_reason",
+        "drilldown"
+      ],
+      "total": 2,
+      "itemCount": 2,
+      "rowCount": null
+    },
+    {
+      "path": "/v1/benefits/plans",
+      "status": 200,
+      "code": "OK",
+      "requestId": "01MAXRSYC3TQ3TNQ23M09TBNZ6",
+      "bytes": 737,
+      "keys": [
+        "items",
+        "page",
+        "page_size",
+        "total",
+        "as_of",
+        "freshness",
+        "source_hash",
+        "partial",
+        "partial_reason",
+        "drilldown"
+      ],
+      "total": 2,
+      "itemCount": 2,
+      "rowCount": null
+    },
+    {
+      "path": "/v1/benefits/references/plans",
+      "status": 200,
+      "code": "OK",
+      "requestId": "01MAXRSYDQW6HQ3T6FH10Y54B0",
+      "bytes": 513,
+      "keys": [
+        "items",
+        "page",
+        "page_size",
+        "total",
+        "as_of"
+      ],
+      "total": 2,
+      "itemCount": 2,
+      "rowCount": null
+    },
+    {
+      "path": "/v1/benefits/transactions",
+      "status": 200,
+      "code": "OK",
+      "requestId": "01MAXRSYF08SRKWGVX1G0N76H5",
+      "bytes": 1934,
+      "keys": [
+        "items",
+        "page",
+        "page_size",
+        "total",
+        "as_of",
+        "freshness",
+        "source_hash",
+        "partial",
+        "partial_reason",
+        "drilldown"
+      ],
+      "total": 4,
+      "itemCount": 4,
+      "rowCount": null
+    },
+    {
+      "path": "/v1/capabilities",
+      "status": 200,
+      "code": "OK",
+      "requestId": "01MAXRSYK22QDDCKTZQJVSTR0F",
+      "bytes": 268587,
+      "keys": [
+        "capabilities",
+        "read_only",
+        "catalog_version"
+      ],
+      "total": null,
+      "itemCount": null,
+      "rowCount": null
+    },
+    {
+      "path": "/v1/cases",
+      "status": 200,
+      "code": "OK",
+      "requestId": "01MAXRSYNYYECAVVGHYYP5QNTD",
+      "bytes": 18899,
+      "keys": [
+        "items",
+        "page",
+        "page_size",
+        "total"
+      ],
+      "total": 13,
+      "itemCount": 13,
+      "rowCount": null
+    },
+    {
+      "path": "/v1/departments",
+      "status": 200,
+      "code": "OK",
+      "requestId": "01MAXRSYRBBN7630AB0N7GTGHB",
+      "bytes": 2720,
+      "keys": [
+        "items",
+        "page",
+        "page_size",
+        "total"
+      ],
+      "total": 10,
+      "itemCount": 10,
+      "rowCount": null
+    },
+    {
+      "path": "/v1/departments/staffing",
+      "status": 200,
+      "code": "OK",
+      "requestId": "01MAXRSYSPA5HQR9NAHACYKFX6",
+      "bytes": 2022,
+      "keys": [
+        "items",
+        "page",
+        "page_size",
+        "total"
+      ],
+      "total": 10,
+      "itemCount": 10,
+      "rowCount": null
+    },
+    {
+      "path": "/v1/employee-imports",
+      "status": 200,
+      "code": "OK",
+      "requestId": "01MAXRSYV1094HQDCCQ47MN8QA",
+      "bytes": 124,
+      "keys": [
+        "items",
+        "page",
+        "page_size",
+        "total"
+      ],
+      "total": 0,
+      "itemCount": 0,
+      "rowCount": null
+    },
+    {
+      "path": "/v1/employees",
+      "status": 200,
+      "code": "OK",
+      "requestId": "01MAXRSYWDPYXTR9VTGH31A0JS",
+      "bytes": 12217,
+      "keys": [
+        "items",
+        "page",
+        "page_size",
+        "total"
+      ],
+      "total": 22,
+      "itemCount": 20,
+      "rowCount": null
+    },
+    {
+      "path": "/v1/employments/contracts",
+      "status": 200,
+      "code": "OK",
+      "requestId": "01MAXRSYZSB1GZHN1F6T1JM8P2",
+      "bytes": 1601,
+      "keys": [
+        "items",
+        "page",
+        "page_size",
+        "total",
+        "as_of",
+        "freshness",
+        "source_hash",
+        "partial",
+        "partial_reason",
+        "drilldown"
+      ],
+      "total": 2,
+      "itemCount": 2,
+      "rowCount": null
+    },
+    {
+      "path": "/v1/employments/contracts/expiring",
+      "status": 200,
+      "code": "OK",
+      "requestId": "01MAXRSZ3YW4RQZ1Z98QKB0BJC",
+      "bytes": 123,
+      "keys": [
+        "items",
+        "page",
+        "page_size",
+        "total"
+      ],
+      "total": 0,
+      "itemCount": 0,
+      "rowCount": null
+    },
+    {
+      "path": "/v1/engagement/notices",
+      "status": 200,
+      "code": "OK",
+      "requestId": "01MAXRSZ5NXW6WNKEVKQ2KN28W",
+      "bytes": 124,
+      "keys": [
+        "items",
+        "page",
+        "page_size",
+        "total"
+      ],
+      "total": 0,
+      "itemCount": 0,
+      "rowCount": null
+    },
+    {
+      "path": "/v1/engagement/notices/archive",
+      "status": 200,
+      "code": "OK",
+      "requestId": "01MAXRSZ71659FWTV0W72269JB",
+      "bytes": 262,
+      "keys": [
+        "items",
+        "page",
+        "page_size",
+        "total",
+        "as_of",
+        "freshness",
+        "source_hash",
+        "partial",
+        "partial_reason",
+        "drilldown"
+      ],
+      "total": 0,
+      "itemCount": 0,
+      "rowCount": null
+    },
+    {
+      "path": "/v1/engagement/notifications",
+      "status": 200,
+      "code": "OK",
+      "requestId": "01MAXRSZ8KVD9CYF5Q4X2ZKYYP",
+      "bytes": 882,
+      "keys": [
+        "0",
+        "1"
+      ],
+      "total": null,
+      "itemCount": null,
+      "rowCount": null
+    },
+    {
+      "path": "/v1/health",
+      "status": 200,
+      "code": "OK",
+      "requestId": "01MAXRSZA6XCP0KWZF24EJYF51",
+      "bytes": 190,
+      "keys": [
+        "status",
+        "version",
+        "checks",
+        "time"
+      ],
+      "total": null,
+      "itemCount": null,
+      "rowCount": null
+    },
+    {
+      "path": "/v1/health/live",
+      "status": 200,
+      "code": "OK",
+      "requestId": "01MAXRSZB43SR15K3VPKQ39552",
+      "bytes": 141,
+      "keys": [
+        "status",
+        "version",
+        "time"
+      ],
+      "total": null,
+      "itemCount": null,
+      "rowCount": null
+    },
+    {
+      "path": "/v1/health/ready",
+      "status": 200,
+      "code": "OK",
+      "requestId": "01MAXRSZBF2DGTE2PD2YG0S7VQ",
+      "bytes": 301,
+      "keys": [
+        "status",
+        "version",
+        "checks",
+        "workflow_assignees",
+        "time"
+      ],
+      "total": null,
+      "itemCount": null,
+      "rowCount": null
+    },
+    {
+      "path": "/v1/imports/jobs",
+      "status": 200,
+      "code": "OK",
+      "requestId": "01MAXRSZCM1BAVDPQA11QC7ED9",
+      "bytes": 773,
+      "keys": [
+        "items",
+        "page",
+        "page_size",
+        "total"
+      ],
+      "total": 2,
+      "itemCount": 2,
+      "rowCount": null
+    },
+    {
+      "path": "/v1/imports/types",
+      "status": 200,
+      "code": "OK",
+      "requestId": "01MAXRSZK4AGDCTYA8MM8KQFWT",
+      "bytes": 13845,
+      "keys": [
+        "items"
+      ],
+      "total": null,
+      "itemCount": 9,
+      "rowCount": null
+    },
+    {
+      "path": "/v1/lifecycle/cases",
+      "status": 200,
+      "code": "OK",
+      "requestId": "01MAXRSZRZE47XTQD6FVBY6G33",
+      "bytes": 2790,
+      "keys": [
+        "items",
+        "page",
+        "page_size",
+        "total",
+        "partial",
+        "partial_reason",
+        "as_of"
+      ],
+      "total": 3,
+      "itemCount": 3,
+      "rowCount": null
+    },
+    {
+      "path": "/v1/lifecycle/secondments",
+      "status": 200,
+      "code": "OK",
+      "requestId": "01MAXRSZXQRJ08WXAWTMH0NPQE",
+      "bytes": 355,
+      "keys": [
+        "items",
+        "page",
+        "page_size",
+        "total",
+        "as_of",
+        "freshness",
+        "source_hash",
+        "partial",
+        "partial_reason",
+        "drilldown"
+      ],
+      "total": 0,
+      "itemCount": 0,
+      "rowCount": null
+    },
+    {
+      "path": "/v1/me",
+      "status": 200,
+      "code": "OK",
+      "requestId": "01MAXRSZZ54B4YP21GF99Y344X",
+      "bytes": 377,
+      "keys": [
+        "id",
+        "username",
+        "email",
+        "employment_id",
+        "is_privileged",
+        "has_mfa",
+        "mfa_verified",
+        "auth_version",
+        "company_name",
+        "tenant_timezone",
+        "roles"
+      ],
+      "total": null,
+      "itemCount": null,
+      "rowCount": null
+    },
+    {
+      "path": "/v1/me/capabilities",
+      "status": 200,
+      "code": "OK",
+      "requestId": "01MAXRSZZY1J1KS7G83GYT5K2Z",
+      "bytes": 122819,
+      "keys": [
+        "capabilities",
+        "catalog_version",
+        "auth_version",
+        "roles",
+        "wildcard",
+        "mfa_required",
+        "mfa_verified"
+      ],
+      "total": null,
+      "itemCount": null,
+      "rowCount": null
+    },
+    {
+      "path": "/v1/me/permissions",
+      "status": 200,
+      "code": "OK",
+      "requestId": "01MAXRT0H8Z93GQRFZPKNA91DD",
+      "bytes": 344555,
+      "keys": [
+        "catalog_version",
+        "menus",
+        "accessible_pages",
+        "ui_business_permissions",
+        "page_actions",
+        "grants",
+        "actions",
+        "action_codes",
+        "action_definitions",
+        "field_capabilities",
+        "scope_labels",
+        "auth_version",
+        "roles",
+        "pages",
+        "denied",
+        "wildcard"
+      ],
+      "total": null,
+      "itemCount": null,
+      "rowCount": null
+    },
+    {
+      "path": "/v1/me/workspace",
+      "status": 200,
+      "code": "OK",
+      "requestId": "01MAXRT1GESNSAKNFMFVE94APK",
+      "bytes": 2768,
+      "keys": [
+        "employment_linked",
+        "actor",
+        "businessDate",
+        "shortcuts",
+        "notices",
+        "freshness"
+      ],
+      "total": null,
+      "itemCount": null,
+      "rowCount": null
+    },
+    {
+      "path": "/v1/meta",
+      "status": 200,
+      "code": "OK",
+      "requestId": "01MAXRT22WGSTYR883KTCZ2BKZ",
+      "bytes": 419,
+      "keys": [
+        "version",
+        "environment",
+        "server_time",
+        "supported_timezones",
+        "api_version",
+        "commit",
+        "build_time",
+        "spa_build_sha"
+      ],
+      "total": null,
+      "itemCount": null,
+      "rowCount": null
+    },
+    {
+      "path": "/v1/notifications/deliveries",
+      "status": 200,
+      "code": "OK",
+      "requestId": "01MAXRT237NY8ZKCJCKGR7S89R",
+      "bytes": 2127,
+      "keys": [
+        "items",
+        "page",
+        "page_size",
+        "total",
+        "as_of",
+        "freshness",
+        "source_hash",
+        "partial",
+        "partial_reason",
+        "drilldown"
+      ],
+      "total": 8,
+      "itemCount": 8,
+      "rowCount": null
+    },
+    {
+      "path": "/v1/org-units/tree",
+      "status": 200,
+      "code": "OK",
+      "requestId": "01MAXRT247MVGPC1TFHWKTQ70X",
+      "bytes": 1170,
+      "keys": [
+        "items",
+        "page",
+        "page_size",
+        "total"
+      ],
+      "total": 10,
+      "itemCount": 10,
+      "rowCount": null
+    },
+    {
+      "path": "/v1/pages/catalog",
+      "status": 200,
+      "code": "OK",
+      "requestId": "01MAXRT26MCT8JE6EBHYF4NF4G",
+      "bytes": 181130,
+      "keys": [
+        "pages",
+        "action_definitions",
+        "read_only",
+        "catalog_version",
+        "directories",
+        "ui_nodes",
+        "assignable_page_codes"
+      ],
+      "total": null,
+      "itemCount": null,
+      "rowCount": null
+    },
+    {
+      "path": "/v1/payroll/adjustments",
+      "status": 200,
+      "code": "OK",
+      "requestId": "01MAXRT2RC4528P1SJZZW9HK9J",
+      "bytes": 265,
+      "keys": [
+        "items",
+        "page",
+        "page_size",
+        "total",
+        "as_of",
+        "freshness",
+        "source_hash",
+        "partial",
+        "partial_reason",
+        "drilldown"
+      ],
+      "total": 0,
+      "itemCount": 0,
+      "rowCount": null
+    },
+    {
+      "path": "/v1/payroll/employee-plans",
+      "status": 200,
+      "code": "OK",
+      "requestId": "01MAXRT2T2A955RXABQETJWHG7",
+      "bytes": 2029,
+      "keys": [
+        "items",
+        "page",
+        "page_size",
+        "total",
+        "as_of",
+        "freshness",
+        "source_hash",
+        "partial",
+        "partial_reason",
+        "drilldown"
+      ],
+      "total": 4,
+      "itemCount": 4,
+      "rowCount": null
+    },
+    {
+      "path": "/v1/payroll/items",
+      "status": 200,
+      "code": "OK",
+      "requestId": "01MAXRT2XV678XWZ4GQ9RJM1T4",
+      "bytes": 562,
+      "keys": [
+        "items",
+        "page",
+        "page_size",
+        "total"
+      ],
+      "total": 1,
+      "itemCount": 1,
+      "rowCount": null
+    },
+    {
+      "path": "/v1/payroll/management/payslips",
+      "status": 403,
+      "code": "FORBIDDEN",
+      "requestId": "01MAXRT2Z04VPKT11DJG7BG34G",
+      "bytes": 220,
+      "keys": [
+        "reason",
+        "capability",
+        "anchor_type"
+      ],
+      "total": null,
+      "itemCount": null,
+      "rowCount": null
+    },
+    {
+      "path": "/v1/payroll/payslips",
+      "status": 200,
+      "code": "OK",
+      "requestId": "01MAXRT30725RXMC9SBPSBDHTG",
+      "bytes": 522,
+      "keys": [
+        "items",
+        "page",
+        "page_size",
+        "total"
+      ],
+      "total": 2,
+      "itemCount": 2,
+      "rowCount": null
+    },
+    {
+      "path": "/v1/payroll/reports/summary",
+      "status": 200,
+      "code": "OK",
+      "requestId": "01MAXRT32Y6VBPN8PG6MPMD3CM",
+      "bytes": 1109,
+      "keys": [
+        "as_of",
+        "source",
+        "group_by",
+        "currency",
+        "items",
+        "totals",
+        "trend"
+      ],
+      "total": null,
+      "itemCount": 2,
+      "rowCount": null
+    },
+    {
+      "path": "/v1/payroll/rules",
+      "status": 422,
+      "code": "VALIDATION_FAILED",
+      "requestId": "01MAXRT34H5M2DFXCH184AFDG5",
+      "bytes": 209,
+      "keys": [
+        "fields"
+      ],
+      "total": null,
+      "itemCount": null,
+      "rowCount": null
+    },
+    {
+      "path": "/v1/payroll/runs",
+      "status": 200,
+      "code": "OK",
+      "requestId": "01MAXRT35WGE24BXFPVRX2X6TG",
+      "bytes": 1899,
+      "keys": [
+        "items",
+        "page",
+        "page_size",
+        "total"
+      ],
+      "total": 3,
+      "itemCount": 3,
+      "rowCount": null
+    },
+    {
+      "path": "/v1/payroll/schemes",
+      "status": 200,
+      "code": "OK",
+      "requestId": "01MAXRT390ZEH0ZTKBB2RDRACK",
+      "bytes": 603,
+      "keys": [
+        "items",
+        "page",
+        "page_size",
+        "total"
+      ],
+      "total": 1,
+      "itemCount": 1,
+      "rowCount": null
+    },
+    {
+      "path": "/v1/payroll/statutory-parameters",
+      "status": 200,
+      "code": "OK",
+      "requestId": "01MAXRT3A91HS5CMFF4NG81D01",
+      "bytes": 2710,
+      "keys": [
+        "items",
+        "page",
+        "page_size",
+        "total"
+      ],
+      "total": 9,
+      "itemCount": 9,
+      "rowCount": null
+    },
+    {
+      "path": "/v1/performance/bonus-mappings",
+      "status": 200,
+      "code": "OK",
+      "requestId": "01MAXRT3B98XPMY938GRHP0PAS",
+      "bytes": 124,
+      "keys": [
+        "items",
+        "page",
+        "page_size",
+        "total"
+      ],
+      "total": 0,
+      "itemCount": 0,
+      "rowCount": null
+    },
+    {
+      "path": "/v1/performance/calibration",
+      "status": 200,
+      "code": "OK",
+      "requestId": "01MAXRT3CYCJEY0Z716BN3KQ5B",
+      "bytes": 299,
+      "keys": [
+        "items",
+        "page",
+        "page_size",
+        "total",
+        "as_of",
+        "freshness",
+        "source_hash",
+        "partial",
+        "partial_reason",
+        "drilldown"
+      ],
+      "total": 0,
+      "itemCount": 0,
+      "rowCount": null
+    },
+    {
+      "path": "/v1/performance/cycles",
+      "status": 200,
+      "code": "OK",
+      "requestId": "01MAXRT3E6G0HP9K3WC1561TWJ",
+      "bytes": 124,
+      "keys": [
+        "items",
+        "page",
+        "page_size",
+        "total"
+      ],
+      "total": 0,
+      "itemCount": 0,
+      "rowCount": null
+    },
+    {
+      "path": "/v1/performance/feedback",
+      "status": 200,
+      "code": "OK",
+      "requestId": "01MAXRT3G9TKH9TKDWF8H0JPEN",
+      "bytes": 299,
+      "keys": [
+        "items",
+        "page",
+        "page_size",
+        "total",
+        "as_of",
+        "freshness",
+        "source_hash",
+        "partial",
+        "partial_reason",
+        "drilldown"
+      ],
+      "total": 0,
+      "itemCount": 0,
+      "rowCount": null
+    },
+    {
+      "path": "/v1/performance/goals",
+      "status": 200,
+      "code": "OK",
+      "requestId": "01MAXRT3HGAFGN4QY63YZN18FS",
+      "bytes": 299,
+      "keys": [
+        "items",
+        "page",
+        "page_size",
+        "total",
+        "as_of",
+        "freshness",
+        "source_hash",
+        "partial",
+        "partial_reason",
+        "drilldown"
+      ],
+      "total": 0,
+      "itemCount": 0,
+      "rowCount": null
+    },
+    {
+      "path": "/v1/performance/indicators",
+      "status": 200,
+      "code": "OK",
+      "requestId": "01MAXRT3JT734GVS0KM23JVREZ",
+      "bytes": 299,
+      "keys": [
+        "items",
+        "page",
+        "page_size",
+        "total",
+        "as_of",
+        "freshness",
+        "source_hash",
+        "partial",
+        "partial_reason",
+        "drilldown"
+      ],
+      "total": 0,
+      "itemCount": 0,
+      "rowCount": null
+    },
+    {
+      "path": "/v1/performance/reports",
+      "status": 200,
+      "code": "OK",
+      "requestId": "01MAXRT3KSEDKYDZ57MNCJXJWH",
+      "bytes": 299,
+      "keys": [
+        "items",
+        "page",
+        "page_size",
+        "total",
+        "as_of",
+        "freshness",
+        "source_hash",
+        "partial",
+        "partial_reason",
+        "drilldown"
+      ],
+      "total": 0,
+      "itemCount": 0,
+      "rowCount": null
+    },
+    {
+      "path": "/v1/performance/results",
+      "status": 200,
+      "code": "OK",
+      "requestId": "01MAXRT3N00S30T1M82X3C2HT4",
+      "bytes": 360,
+      "keys": [
+        "snapshot",
+        "pending",
+        "items",
+        "page",
+        "page_size",
+        "total",
+        "as_of",
+        "freshness",
+        "source_hash",
+        "partial",
+        "partial_reason",
+        "drilldown"
+      ],
+      "total": 0,
+      "itemCount": 0,
+      "rowCount": null
+    },
+    {
+      "path": "/v1/performance/reviews",
+      "status": 200,
+      "code": "OK",
+      "requestId": "01MAXRT3PA2A51H7AP28TPRETJ",
+      "bytes": 124,
+      "keys": [
+        "items",
+        "page",
+        "page_size",
+        "total"
+      ],
+      "total": 0,
+      "itemCount": 0,
+      "rowCount": null
+    },
+    {
+      "path": "/v1/platform/features",
+      "status": 200,
+      "code": "OK",
+      "requestId": "01MAXRT3QVKXJPXH9T6B1CX71E",
+      "bytes": 376,
+      "keys": [
+        "items"
+      ],
+      "total": null,
+      "itemCount": 5,
+      "rowCount": null
+    },
+    {
+      "path": "/v1/positions",
+      "status": 200,
+      "code": "OK",
+      "requestId": "01MAXRT3S4T8GVQX29XTP11F44",
+      "bytes": 689,
+      "keys": [
+        "items",
+        "page",
+        "page_size",
+        "total",
+        "partial",
+        "partial_reason"
+      ],
+      "total": 2,
+      "itemCount": 2,
+      "rowCount": null
+    },
+    {
+      "path": "/v1/positions/grades",
+      "status": 200,
+      "code": "OK",
+      "requestId": "01MAXRT3TZ90GZYFP2N0AXD30T",
+      "bytes": 352,
+      "keys": [
+        "items",
+        "page",
+        "page_size",
+        "total",
+        "as_of",
+        "freshness",
+        "source_hash",
+        "partial",
+        "partial_reason",
+        "drilldown"
+      ],
+      "total": 0,
+      "itemCount": 0,
+      "rowCount": null
+    },
+    {
+      "path": "/v1/recruitment/board",
+      "status": 200,
+      "code": "OK",
+      "requestId": "01MAXRT3W88SBYTAJKEHHRVR4B",
+      "bytes": 970,
+      "keys": [
+        "items",
+        "page",
+        "page_size",
+        "total",
+        "as_of",
+        "freshness",
+        "source_hash",
+        "partial",
+        "partial_reason",
+        "drilldown"
+      ],
+      "total": 2,
+      "itemCount": 2,
+      "rowCount": null
+    },
+    {
+      "path": "/v1/recruitment/budget",
+      "status": 200,
+      "code": "OK",
+      "requestId": "01MAXRT3Y9PGG9TT3M5XXN3FKH",
+      "bytes": 928,
+      "keys": [
+        "items",
+        "page",
+        "page_size",
+        "total",
+        "as_of",
+        "freshness",
+        "source_hash",
+        "partial",
+        "partial_reason",
+        "drilldown"
+      ],
+      "total": 2,
+      "itemCount": 2,
+      "rowCount": null
+    },
+    {
+      "path": "/v1/recruitment/candidates",
+      "status": 200,
+      "code": "OK",
+      "requestId": "01MAXRT403GSQ2Y76VGKM942SM",
+      "bytes": 1423,
+      "keys": [
+        "items",
+        "page",
+        "page_size",
+        "total",
+        "as_of",
+        "freshness",
+        "source_hash",
+        "partial",
+        "partial_reason",
+        "drilldown"
+      ],
+      "total": 2,
+      "itemCount": 2,
+      "rowCount": null
+    },
+    {
+      "path": "/v1/recruitment/offers",
+      "status": 200,
+      "code": "OK",
+      "requestId": "01MAXRT42FRXSW09ZK8G8J2R17",
+      "bytes": 666,
+      "keys": [
+        "items",
+        "page",
+        "page_size",
+        "total"
+      ],
+      "total": 2,
+      "itemCount": 2,
+      "rowCount": null
+    },
+    {
+      "path": "/v1/recruitment/reports",
+      "status": 200,
+      "code": "OK",
+      "requestId": "01MAXRT44KEKFBY5M80112DEQM",
+      "bytes": 952,
+      "keys": [
+        "items",
+        "page",
+        "page_size",
+        "total",
+        "as_of",
+        "freshness",
+        "source_hash",
+        "partial",
+        "partial_reason",
+        "drilldown"
+      ],
+      "total": 2,
+      "itemCount": 2,
+      "rowCount": null
+    },
+    {
+      "path": "/v1/recruitment/requisitions",
+      "status": 200,
+      "code": "OK",
+      "requestId": "01MAXRT4661VBM1EJQRRJQ4GBB",
+      "bytes": 965,
+      "keys": [
+        "items",
+        "page",
+        "page_size",
+        "total"
+      ],
+      "total": 2,
+      "itemCount": 2,
+      "rowCount": null
+    },
+    {
+      "path": "/v1/reporting/dashboard",
+      "status": 200,
+      "code": "OK",
+      "requestId": "01MAXRT483WT6D04H3BB3FMT2F",
+      "bytes": 15209,
+      "keys": [
+        "asOf",
+        "freshness",
+        "freshnessState",
+        "metrics",
+        "sections",
+        "pendingApprovals",
+        "recentNotices",
+        "contractAlerts"
+      ],
+      "total": null,
+      "itemCount": null,
+      "rowCount": null
+    },
+    {
+      "path": "/v1/reporting/definitions",
+      "status": 200,
+      "code": "OK",
+      "requestId": "01MAXRT4H29MWTYA9X882DD7T9",
+      "bytes": 6102,
+      "keys": [
+        "items",
+        "page",
+        "page_size",
+        "total",
+        "as_of",
+        "freshness",
+        "source_hash",
+        "partial",
+        "partial_reason",
+        "drilldown"
+      ],
+      "total": 7,
+      "itemCount": 7,
+      "rowCount": null
+    },
+    {
+      "path": "/v1/reporting/subscriptions",
+      "status": 200,
+      "code": "OK",
+      "requestId": "01MAXRT4R11SCXNN45NV33ZNMX",
+      "bytes": 300,
+      "keys": [
+        "items",
+        "page",
+        "page_size",
+        "total",
+        "as_of",
+        "freshness",
+        "source_hash",
+        "partial",
+        "partial_reason",
+        "drilldown"
+      ],
+      "total": 0,
+      "itemCount": 0,
+      "rowCount": null
+    },
+    {
+      "path": "/v1/roles",
+      "status": 200,
+      "code": "OK",
+      "requestId": "01MAXRT4S2T9VAN3KHWM5241N2",
+      "bytes": 104342,
+      "keys": [
+        "roles"
+      ],
+      "total": null,
+      "itemCount": null,
+      "rowCount": null
+    },
+    {
+      "path": "/v1/system/data-scopes",
+      "status": 200,
+      "code": "OK",
+      "requestId": "01MAXRT4V1RD24FWZ5AQSR1N1R",
+      "bytes": 1475,
+      "keys": [
+        "items",
+        "page",
+        "page_size",
+        "total",
+        "as_of",
+        "freshness",
+        "source_hash",
+        "partial",
+        "partial_reason",
+        "drilldown"
+      ],
+      "total": 7,
+      "itemCount": 7,
+      "rowCount": null
+    },
+    {
+      "path": "/v1/system/dictionaries",
+      "status": 200,
+      "code": "OK",
+      "requestId": "01MAXRT4W8A22VEKGZ71XK2DP0",
+      "bytes": 351,
+      "keys": [
+        "items",
+        "page",
+        "page_size",
+        "total",
+        "as_of",
+        "freshness",
+        "source_hash",
+        "partial",
+        "partial_reason",
+        "drilldown"
+      ],
+      "total": 0,
+      "itemCount": 0,
+      "rowCount": null
+    },
+    {
+      "path": "/v1/system/field-policies",
+      "status": 200,
+      "code": "OK",
+      "requestId": "01MAXRT4XMD34BEWGBYT9TX1ZG",
+      "bytes": 2752,
+      "keys": [
+        "items",
+        "page",
+        "page_size",
+        "total",
+        "as_of",
+        "freshness",
+        "source_hash",
+        "partial",
+        "partial_reason",
+        "drilldown"
+      ],
+      "total": 33,
+      "itemCount": 20,
+      "rowCount": null
+    },
+    {
+      "path": "/v1/system/menus",
+      "status": 200,
+      "code": "OK",
+      "requestId": "01MAXRT4Z2WKNH4J32SQQ89NNW",
+      "bytes": 5287,
+      "keys": [
+        "catalog_version",
+        "read_only",
+        "items",
+        "page",
+        "page_size",
+        "total",
+        "as_of",
+        "freshness",
+        "source_hash",
+        "partial",
+        "partial_reason",
+        "drilldown"
+      ],
+      "total": 55,
+      "itemCount": 20,
+      "rowCount": null
+    },
+    {
+      "path": "/v1/system/pages",
+      "status": 200,
+      "code": "OK",
+      "requestId": "01MAXRT51ZVPBVJNCC7DW3S0Z2",
+      "bytes": 49190,
+      "keys": [
+        "tree",
+        "catalog_version",
+        "sort",
+        "direction",
+        "items",
+        "page",
+        "page_size",
+        "total",
+        "as_of",
+        "freshness",
+        "source_hash",
+        "partial",
+        "partial_reason",
+        "drilldown"
+      ],
+      "total": 55,
+      "itemCount": 20,
+      "rowCount": null
+    },
+    {
+      "path": "/v1/system/parameters",
+      "status": 200,
+      "code": "OK",
+      "requestId": "01MAXRT57QP17X7PV70MET8HW1",
+      "bytes": 325,
+      "keys": [
+        "items",
+        "page",
+        "page_size",
+        "total",
+        "as_of",
+        "freshness",
+        "source_hash",
+        "partial",
+        "partial_reason",
+        "drilldown"
+      ],
+      "total": 0,
+      "itemCount": 0,
+      "rowCount": null
+    },
+    {
+      "path": "/v1/system/permissions",
+      "status": 200,
+      "code": "OK",
+      "requestId": "01MAXRT59FHKDRQN7GFQ1EZKDY",
+      "bytes": 40212,
+      "keys": [
+        "catalog_version",
+        "sort",
+        "direction",
+        "items",
+        "page",
+        "page_size",
+        "total",
+        "as_of",
+        "freshness",
+        "source_hash",
+        "partial",
+        "partial_reason",
+        "drilldown"
+      ],
+      "total": 206,
+      "itemCount": 20,
+      "rowCount": null
+    },
+    {
+      "path": "/v1/system/registered-resources",
+      "status": 200,
+      "code": "OK",
+      "requestId": "01MAXRT5D3M9PBH6ZZEC7AS5FN",
+      "bytes": 99822,
+      "keys": [
+        "registry_digest",
+        "catalog_version",
+        "items",
+        "service_actions",
+        "publishable_page_codes",
+        "total"
+      ],
+      "total": 38,
+      "itemCount": 38,
+      "rowCount": null
+    },
+    {
+      "path": "/v1/tasks/my",
+      "status": 200,
+      "code": "OK",
+      "requestId": "01MAXRT5EW8SNPKNJYC7MK54K5",
+      "bytes": 123,
+      "keys": [
+        "items",
+        "page",
+        "page_size",
+        "total"
+      ],
+      "total": 0,
+      "itemCount": 0,
+      "rowCount": null
+    },
+    {
+      "path": "/v1/time/attendance",
+      "status": 422,
+      "code": "VALIDATION_FAILED",
+      "requestId": "01MAXRT5GCX2R72NTBYPHEWV1E",
+      "bytes": 177,
+      "keys": [
+        "fields"
+      ],
+      "total": null,
+      "itemCount": null,
+      "rowCount": null
+    },
+    {
+      "path": "/v1/time/attendance/closings",
+      "status": 200,
+      "code": "OK",
+      "requestId": "01MAXRT5J5C3SYGY15J9XDQVRM",
+      "bytes": 273,
+      "keys": [
+        "items",
+        "page",
+        "page_size",
+        "total",
+        "as_of",
+        "freshness",
+        "source_hash",
+        "partial",
+        "partial_reason",
+        "drilldown"
+      ],
+      "total": 0,
+      "itemCount": 0,
+      "rowCount": null
+    },
+    {
+      "path": "/v1/time/attendance/devices",
+      "status": 200,
+      "code": "OK",
+      "requestId": "01MAXRT5KJ8MCZMQ9P4FSMT8JD",
+      "bytes": 265,
+      "keys": [
+        "items",
+        "page",
+        "page_size",
+        "total",
+        "as_of",
+        "freshness",
+        "source_hash",
+        "partial",
+        "partial_reason",
+        "drilldown"
+      ],
+      "total": 0,
+      "itemCount": 0,
+      "rowCount": null
+    },
+    {
+      "path": "/v1/time/attendance/records",
+      "status": 422,
+      "code": "VALIDATION_FAILED",
+      "requestId": "01MAXRT5N3R81M5GF2XNZF511B",
+      "bytes": 244,
+      "keys": [
+        "fields"
+      ],
+      "total": null,
+      "itemCount": null,
+      "rowCount": null
+    },
+    {
+      "path": "/v1/time/attendance/rules",
+      "status": 200,
+      "code": "OK",
+      "requestId": "01MAXRT5PV5HMQSHWFR0AS2KRV",
+      "bytes": 270,
+      "keys": [
+        "items",
+        "page",
+        "page_size",
+        "total",
+        "as_of",
+        "freshness",
+        "source_hash",
+        "partial",
+        "partial_reason",
+        "drilldown"
+      ],
+      "total": 0,
+      "itemCount": 0,
+      "rowCount": null
+    },
+    {
+      "path": "/v1/time/calendars",
+      "status": 422,
+      "code": "VALIDATION_FAILED",
+      "requestId": "01MAXRT5R98Y8NZQSJTF0E2YXS",
+      "bytes": 181,
+      "keys": [
+        "fields"
+      ],
+      "total": null,
+      "itemCount": null,
+      "rowCount": null
+    },
+    {
+      "path": "/v1/time/leave/balances",
+      "status": 422,
+      "code": "VALIDATION_FAILED",
+      "requestId": "01MAXRT5T8Q0S85JEZZ58D6PXK",
+      "bytes": 286,
+      "keys": [
+        "fields",
+        "reason"
+      ],
+      "total": null,
+      "itemCount": null,
+      "rowCount": null
+    },
+    {
+      "path": "/v1/time/leave/ledger",
+      "status": 422,
+      "code": "VALIDATION_FAILED",
+      "requestId": "01MAXRT5W6R3XA5XDMTEY7P775",
+      "bytes": 286,
+      "keys": [
+        "fields",
+        "reason"
+      ],
+      "total": null,
+      "itemCount": null,
+      "rowCount": null
+    },
+    {
+      "path": "/v1/time/leave/policies",
+      "status": 200,
+      "code": "OK",
+      "requestId": "01MAXRT5XPRJ39SVB3AYX9B719",
+      "bytes": 1990,
+      "keys": [
+        "items",
+        "page",
+        "page_size",
+        "total"
+      ],
+      "total": 3,
+      "itemCount": 3,
+      "rowCount": null
+    },
+    {
+      "path": "/v1/time/leave/reports/summary",
+      "status": 422,
+      "code": "VALIDATION_FAILED",
+      "requestId": "01MAXRT5ZH0FJJP8JMBXE74TVG",
+      "bytes": 244,
+      "keys": [
+        "fields"
+      ],
+      "total": null,
+      "itemCount": null,
+      "rowCount": null
+    },
+    {
+      "path": "/v1/time/leave/requests",
+      "status": 200,
+      "code": "OK",
+      "requestId": "01MAXRT613YAY787GNSPMPAB1G",
+      "bytes": 123,
+      "keys": [
+        "items",
+        "total",
+        "page",
+        "page_size"
+      ],
+      "total": 0,
+      "itemCount": 0,
+      "rowCount": null
+    },
+    {
+      "path": "/v1/time/leave/types",
+      "status": 200,
+      "code": "OK",
+      "requestId": "01MAXRT62SPEB617X236KF5S8R",
+      "bytes": 789,
+      "keys": [
+        "items",
+        "page",
+        "page_size",
+        "total"
+      ],
+      "total": 3,
+      "itemCount": 3,
+      "rowCount": null
+    },
+    {
+      "path": "/v1/time/overtime/policies",
+      "status": 200,
+      "code": "OK",
+      "requestId": "01MAXRT64B4RAZ280STWTTZN4M",
+      "bytes": 163,
+      "keys": [
+        "items",
+        "total",
+        "as_of",
+        "source",
+        "current"
+      ],
+      "total": 0,
+      "itemCount": 0,
+      "rowCount": null
+    },
+    {
+      "path": "/v1/time/overtime/records",
+      "status": 200,
+      "code": "OK",
+      "requestId": "01MAXRT65YFPHEF5ZJ5AT1T8Q7",
+      "bytes": 123,
+      "keys": [
+        "items",
+        "page",
+        "page_size",
+        "total"
+      ],
+      "total": 0,
+      "itemCount": 0,
+      "rowCount": null
+    },
+    {
+      "path": "/v1/time/overtime/requests",
+      "status": 422,
+      "code": "VALIDATION_FAILED",
+      "requestId": "01MAXRT67MZXE2E184E07PYHEJ",
+      "bytes": 286,
+      "keys": [
+        "fields",
+        "reason"
+      ],
+      "total": null,
+      "itemCount": null,
+      "rowCount": null
+    },
+    {
+      "path": "/v1/time/overtime/settlements",
+      "status": 422,
+      "code": "VALIDATION_FAILED",
+      "requestId": "01MAXRT695VNAJJ837S29Q39M1",
+      "bytes": 286,
+      "keys": [
+        "fields",
+        "reason"
+      ],
+      "total": null,
+      "itemCount": null,
+      "rowCount": null
+    },
+    {
+      "path": "/v1/time/overtime/timeoff-balances",
+      "status": 422,
+      "code": "VALIDATION_FAILED",
+      "requestId": "01MAXRT6AKJQX38TFSJ1C0XJE3",
+      "bytes": 286,
+      "keys": [
+        "fields",
+        "reason"
+      ],
+      "total": null,
+      "itemCount": null,
+      "rowCount": null
+    },
+    {
+      "path": "/v1/time/punches",
+      "status": 422,
+      "code": "VALIDATION_FAILED",
+      "requestId": "01MAXRT6C732H2ADBXKA0ENGME",
+      "bytes": 244,
+      "keys": [
+        "fields"
+      ],
+      "total": null,
+      "itemCount": null,
+      "rowCount": null
+    },
+    {
+      "path": "/v1/time/shift-schedules",
+      "status": 200,
+      "code": "OK",
+      "requestId": "01MAXRT6DQ9M2VFA1ZCBWV89BM",
+      "bytes": 262,
+      "keys": [
+        "items",
+        "page",
+        "page_size",
+        "total",
+        "as_of",
+        "freshness",
+        "source_hash",
+        "partial",
+        "partial_reason",
+        "drilldown"
+      ],
+      "total": 0,
+      "itemCount": 0,
+      "rowCount": null
+    },
+    {
+      "path": "/v1/time/shifts",
+      "status": 200,
+      "code": "OK",
+      "requestId": "01MAXRT6F4QXTXV9EHH4N18HAY",
+      "bytes": 413,
+      "keys": [
+        "items",
+        "total"
+      ],
+      "total": 1,
+      "itemCount": 1,
+      "rowCount": null
+    },
+    {
+      "path": "/v1/training/checkins",
+      "status": 200,
+      "code": "OK",
+      "requestId": "01MAXRT6GGJCKW4T9W88N61PZE",
+      "bytes": 630,
+      "keys": [
+        "items",
+        "page",
+        "page_size",
+        "total",
+        "as_of",
+        "freshness",
+        "source_hash",
+        "partial",
+        "partial_reason",
+        "drilldown"
+      ],
+      "total": 2,
+      "itemCount": 2,
+      "rowCount": null
+    },
+    {
+      "path": "/v1/training/courses",
+      "status": 200,
+      "code": "OK",
+      "requestId": "01MAXRT6HWWZN08M1AANJCQYXW",
+      "bytes": 916,
+      "keys": [
+        "items",
+        "page",
+        "page_size",
+        "total",
+        "as_of",
+        "freshness",
+        "source_hash",
+        "partial",
+        "partial_reason",
+        "drilldown"
+      ],
+      "total": 2,
+      "itemCount": 2,
+      "rowCount": null
+    },
+    {
+      "path": "/v1/training/enrollments",
+      "status": 200,
+      "code": "OK",
+      "requestId": "01MAXRT6KDKFRT3V30Z954A0M9",
+      "bytes": 968,
+      "keys": [
+        "items",
+        "page",
+        "page_size",
+        "total",
+        "as_of",
+        "freshness",
+        "source_hash",
+        "partial",
+        "partial_reason",
+        "drilldown"
+      ],
+      "total": 4,
+      "itemCount": 4,
+      "rowCount": null
+    },
+    {
+      "path": "/v1/training/exams",
+      "status": 200,
+      "code": "OK",
+      "requestId": "01MAXRT6MWEBDNTWRTH13Q3994",
+      "bytes": 299,
+      "keys": [
+        "items",
+        "page",
+        "page_size",
+        "total",
+        "as_of",
+        "freshness",
+        "source_hash",
+        "partial",
+        "partial_reason",
+        "drilldown"
+      ],
+      "total": 0,
+      "itemCount": 0,
+      "rowCount": null
+    },
+    {
+      "path": "/v1/training/feedback",
+      "status": 200,
+      "code": "OK",
+      "requestId": "01MAXRT6PDV6TWSFW4GZCEASP8",
+      "bytes": 756,
+      "keys": [
+        "items",
+        "page",
+        "page_size",
+        "total",
+        "as_of",
+        "freshness",
+        "source_hash",
+        "partial",
+        "partial_reason",
+        "drilldown"
+      ],
+      "total": 2,
+      "itemCount": 2,
+      "rowCount": null
+    },
+    {
+      "path": "/v1/training/plans",
+      "status": 200,
+      "code": "OK",
+      "requestId": "01MAXRT6RCGMED3W2J0YG17FTJ",
+      "bytes": 752,
+      "keys": [
+        "items",
+        "page",
+        "page_size",
+        "total",
+        "as_of",
+        "freshness",
+        "source_hash",
+        "partial",
+        "partial_reason",
+        "drilldown"
+      ],
+      "total": 2,
+      "itemCount": 2,
+      "rowCount": null
+    },
+    {
+      "path": "/v1/training/programs",
+      "status": 200,
+      "code": "OK",
+      "requestId": "01MAXRT6STRX29S4VHPCR9W8Y3",
+      "bytes": 1226,
+      "keys": [
+        "items",
+        "page",
+        "page_size",
+        "total",
+        "as_of",
+        "freshness",
+        "source_hash",
+        "partial",
+        "partial_reason",
+        "drilldown"
+      ],
+      "total": 3,
+      "itemCount": 3,
+      "rowCount": null
+    },
+    {
+      "path": "/v1/training/records",
+      "status": 200,
+      "code": "OK",
+      "requestId": "01MAXRT6VMZ3854KXRJ6S5XW4F",
+      "bytes": 1912,
+      "keys": [
+        "items",
+        "page",
+        "page_size",
+        "total",
+        "as_of",
+        "freshness",
+        "source_hash",
+        "partial",
+        "partial_reason",
+        "drilldown"
+      ],
+      "total": 4,
+      "itemCount": 4,
+      "rowCount": null
+    },
+    {
+      "path": "/v1/training/report",
+      "status": 200,
+      "code": "OK",
+      "requestId": "01MAXRT6XZXCYFAGRVRVNC4KZA",
+      "bytes": 1220,
+      "keys": [
+        "items",
+        "page",
+        "page_size",
+        "total",
+        "as_of",
+        "freshness",
+        "source_hash",
+        "partial",
+        "partial_reason",
+        "drilldown"
+      ],
+      "total": 4,
+      "itemCount": 4,
+      "rowCount": null
+    },
+    {
+      "path": "/v1/training/reports",
+      "status": 200,
+      "code": "OK",
+      "requestId": "01MAXRT6ZSHJ48EJCET2E6H5Y4",
+      "bytes": 1154,
+      "keys": [
+        "items",
+        "page",
+        "page_size",
+        "total",
+        "as_of",
+        "freshness",
+        "source_hash",
+        "partial",
+        "partial_reason",
+        "drilldown"
+      ],
+      "total": 2,
+      "itemCount": 2,
+      "rowCount": null
+    },
+    {
+      "path": "/v1/training/sessions",
+      "status": 200,
+      "code": "OK",
+      "requestId": "01MAXRT71HWFCWZNAKJ23PKHTG",
+      "bytes": 850,
+      "keys": [
+        "items",
+        "page",
+        "page_size",
+        "total",
+        "as_of",
+        "freshness",
+        "source_hash",
+        "partial",
+        "partial_reason",
+        "drilldown"
+      ],
+      "total": 2,
+      "itemCount": 2,
+      "rowCount": null
+    },
+    {
+      "path": "/v1/travel/expenses",
+      "status": 200,
+      "code": "OK",
+      "requestId": "01MAXRT72PG299J40VR8CC16AP",
+      "bytes": 896,
+      "keys": [
+        "items",
+        "page",
+        "page_size",
+        "total",
+        "as_of",
+        "freshness",
+        "source_hash",
+        "partial",
+        "partial_reason",
+        "drilldown"
+      ],
+      "total": 2,
+      "itemCount": 2,
+      "rowCount": null
+    },
+    {
+      "path": "/v1/travel/policies",
+      "status": 200,
+      "code": "OK",
+      "requestId": "01MAXRT74G266ZB8BC0G96K20B",
+      "bytes": 495,
+      "keys": [
+        "items",
+        "page",
+        "page_size",
+        "total",
+        "as_of",
+        "freshness",
+        "source_hash",
+        "partial",
+        "partial_reason",
+        "drilldown"
+      ],
+      "total": 1,
+      "itemCount": 1,
+      "rowCount": null
+    },
+    {
+      "path": "/v1/travel/reports/summary",
+      "status": 422,
+      "code": "VALIDATION_FAILED",
+      "requestId": "01MAXRT76K5Y483XZ6DJYBH8GG",
+      "bytes": 244,
+      "keys": [
+        "fields"
+      ],
+      "total": null,
+      "itemCount": null,
+      "rowCount": null
+    },
+    {
+      "path": "/v1/travel/requests",
+      "status": 422,
+      "code": "VALIDATION_FAILED",
+      "requestId": "01MAXRT78S72GAX6CQ0MVS1CAR",
+      "bytes": 316,
+      "keys": [
+        "fields",
+        "reason"
+      ],
+      "total": null,
+      "itemCount": null,
+      "rowCount": null
+    },
+    {
+      "path": "/v1/users",
+      "status": 200,
+      "code": "OK",
+      "requestId": "01MAXRT7APE46MAZ02YPKTYW5H",
+      "bytes": 5537,
+      "keys": [
+        "items",
+        "page",
+        "page_size",
+        "total"
+      ],
+      "total": 14,
+      "itemCount": 14,
+      "rowCount": null
+    }
+  ],
+  "targeted": [
+    {
+      "path": "/v1/time/attendance/records",
+      "status": 422,
+      "code": "VALIDATION_FAILED",
+      "requestId": "01MAXRT7E3H38M044CMGMH90V0",
+      "bytes": 244,
+      "keys": [
+        "fields"
+      ],
+      "total": null,
+      "itemCount": null,
+      "rowCount": null
+    },
+    {
+      "path": "/v1/time/leave/reports/summary",
+      "status": 422,
+      "code": "VALIDATION_FAILED",
+      "requestId": "01MAXRT7FZ1D4WGBF50ME61QD8",
+      "bytes": 244,
+      "keys": [
+        "fields"
+      ],
+      "total": null,
+      "itemCount": null,
+      "rowCount": null
+    },
+    {
+      "path": "/v1/time/punches",
+      "status": 422,
+      "code": "VALIDATION_FAILED",
+      "requestId": "01MAXRT7HY1KB64ZD2XX5SF3NP",
+      "bytes": 244,
+      "keys": [
+        "fields"
+      ],
+      "total": null,
+      "itemCount": null,
+      "rowCount": null
+    },
+    {
+      "path": "/v1/travel/reports/summary",
+      "status": 422,
+      "code": "VALIDATION_FAILED",
+      "requestId": "01MAXRT7KZMBVZ37J8J8RARF2X",
+      "bytes": 244,
+      "keys": [
+        "fields"
+      ],
+      "total": null,
+      "itemCount": null,
+      "rowCount": null
+    },
+    {
+      "path": "/v1/time/overtime/settlements",
+      "status": 422,
+      "code": "VALIDATION_FAILED",
+      "requestId": "01MAXRT7NV63G5RY7358E0C97E",
+      "bytes": 286,
+      "keys": [
+        "fields",
+        "reason"
+      ],
+      "total": null,
+      "itemCount": null,
+      "rowCount": null
+    },
+    {
+      "path": "/v1/time/overtime/requests?as_of=2026-12-26",
+      "status": 422,
+      "code": "VALIDATION_FAILED",
+      "requestId": "01MAXRT7QW87GGP3PW4HBDVTXZ",
+      "bytes": 286,
+      "keys": [
+        "fields",
+        "reason"
+      ],
+      "total": null,
+      "itemCount": null,
+      "rowCount": null
+    },
+    {
+      "path": "/v1/time/attendance?month=2026-12",
+      "status": 422,
+      "code": "VALIDATION_FAILED",
+      "requestId": "01MAXRT7SQNX8BMT35GQHR17JT",
+      "bytes": 286,
+      "keys": [
+        "fields",
+        "reason"
+      ],
+      "total": null,
+      "itemCount": null,
+      "rowCount": null
+    },
+    {
+      "path": "/v1/travel/requests",
+      "status": 422,
+      "code": "VALIDATION_FAILED",
+      "requestId": "01MAXRT7VG957VQNNT4QZ4636Z",
+      "bytes": 316,
+      "keys": [
+        "fields",
+        "reason"
+      ],
+      "total": null,
+      "itemCount": null,
+      "rowCount": null
+    },
+    {
+      "path": "/v1/payroll/management/payslips",
+      "status": 403,
+      "code": "FORBIDDEN",
+      "requestId": "01MAXRT7XGZJYCR6C1VDHJWYMF",
+      "bytes": 220,
+      "keys": [
+        "reason",
+        "capability",
+        "anchor_type"
+      ],
+      "total": null,
+      "itemCount": null,
+      "rowCount": null
+    },
+    {
+      "path": "/v1/payroll/rules",
+      "status": 422,
+      "code": "VALIDATION_FAILED",
+      "requestId": "01MAXRT7YX3YPRKYYKPTM6YQ4K",
+      "bytes": 209,
+      "keys": [
+        "fields"
+      ],
+      "total": null,
+      "itemCount": null,
+      "rowCount": null
+    },
+    {
+      "path": "/v1/payroll/management/payslips?run_id=1&employment_id=1",
+      "status": 200,
+      "code": "OK",
+      "requestId": "01MAXRT803AK9EJ4ABBE2V6BWP",
+      "bytes": 321,
+      "keys": [
+        "items",
+        "page",
+        "page_size",
+        "total"
+      ],
+      "total": 1,
+      "itemCount": 1,
+      "rowCount": null
+    },
+    {
+      "path": "/v1/time/attendance/records?from=2026-12-01&to=2026-12-31&employment_id=1",
+      "status": 200,
+      "code": "OK",
+      "requestId": "01MAXRT82ZVR174S032RVJWEWQ",
+      "bytes": 262,
+      "keys": [
+        "items",
+        "page",
+        "page_size",
+        "total",
+        "as_of",
+        "freshness",
+        "source_hash",
+        "partial",
+        "partial_reason",
+        "drilldown"
+      ],
+      "total": 0,
+      "itemCount": 0,
+      "rowCount": null
+    },
+    {
+      "path": "/v1/time/leave/reports/summary?from=2026-12-01&to=2026-12-31&employment_id=1",
+      "status": 200,
+      "code": "OK",
+      "requestId": "01MAXRT84JHATNKCEEM1ET9Y45",
+      "bytes": 201,
+      "keys": [
+        "rows",
+        "total",
+        "as_of",
+        "source_hash"
+      ],
+      "total": 0,
+      "itemCount": null,
+      "rowCount": 0
+    },
+    {
+      "path": "/v1/time/punches?from=2026-12-01&to=2026-12-31&employment_id=1",
+      "status": 200,
+      "code": "OK",
+      "requestId": "01MAXRT86DGD2GV9MFZ50MM2ZE",
+      "bytes": 260,
+      "keys": [
+        "items",
+        "page",
+        "page_size",
+        "total",
+        "as_of",
+        "freshness",
+        "source_hash",
+        "partial",
+        "partial_reason",
+        "drilldown"
+      ],
+      "total": 0,
+      "itemCount": 0,
+      "rowCount": null
+    },
+    {
+      "path": "/v1/travel/reports/summary?from=2026-12-01&to=2026-12-31&employment_id=1",
+      "status": 200,
+      "code": "OK",
+      "requestId": "01MAXRT884T3RHTAYDZB0PEN78",
+      "bytes": 201,
+      "keys": [
+        "rows",
+        "total",
+        "as_of",
+        "source_hash"
+      ],
+      "total": 0,
+      "itemCount": null,
+      "rowCount": 0
+    },
+    {
+      "path": "/v1/time/overtime/settlements?employment_id=1",
+      "status": 200,
+      "code": "OK",
+      "requestId": "01MAXRT8A0E1M84TZ5HJGC11WV",
+      "bytes": 376,
+      "keys": [
+        "items",
+        "page",
+        "page_size",
+        "total",
+        "as_of",
+        "freshness",
+        "source_hash",
+        "partial",
+        "partial_reason",
+        "drilldown"
+      ],
+      "total": 0,
+      "itemCount": 0,
+      "rowCount": null
+    },
+    {
+      "path": "/v1/time/overtime/requests?employment_id=1&as_of=2026-12-26",
+      "status": 200,
+      "code": "OK",
+      "requestId": "01MAXRT8BR1EG2K0EX0HK88T55",
+      "bytes": 430,
+      "keys": [
+        "view",
+        "items",
+        "page",
+        "page_size",
+        "total",
+        "as_of",
+        "freshness",
+        "source_hash",
+        "partial",
+        "partial_reason",
+        "drilldown"
+      ],
+      "total": 0,
+      "itemCount": 0,
+      "rowCount": null
+    },
+    {
+      "path": "/v1/time/attendance?month=2026-12&employment_id=1",
+      "status": 200,
+      "code": "OK",
+      "requestId": "01MAXRT8DJKVW6FAE9TRZ37DZR",
+      "bytes": 6640,
+      "keys": [
+        "month",
+        "timezone",
+        "employment_id",
+        "employeeName",
+        "days",
+        "summary",
+        "exceptions"
+      ],
+      "total": null,
+      "itemCount": null,
+      "rowCount": null
+    },
+    {
+      "path": "/v1/travel/requests?view=team&page=1&page_size=5",
+      "status": 200,
+      "code": "OK",
+      "requestId": "01MAXRT8GGP9HA7FV6M3W0DD34",
+      "bytes": 1485,
+      "keys": [
+        "items",
+        "page",
+        "page_size",
+        "total",
+        "as_of",
+        "freshness",
+        "source_hash",
+        "partial",
+        "partial_reason",
+        "drilldown"
+      ],
+      "total": 2,
+      "itemCount": 2,
+      "rowCount": null
+    },
+    {
+      "path": "/v1/payroll/rules?scheme_item_id=1",
+      "status": 200,
+      "code": "OK",
+      "requestId": "01MAXRT8JX7F7E8MCRDP7SKEDA",
+      "bytes": 484,
+      "keys": [
+        "items",
+        "page",
+        "page_size",
+        "total"
+      ],
+      "total": 1,
+      "itemCount": 1,
+      "rowCount": null
+    },
+    {
+      "path": "/v1/time/attendance/records?from=2026-12-01&to=2026-12-31",
+      "status": 200,
+      "code": "OK",
+      "requestId": "01MAXRT8MNVS80XPMV5QZN41V8",
+      "bytes": 262,
+      "keys": [
+        "items",
+        "page",
+        "page_size",
+        "total",
+        "as_of",
+        "freshness",
+        "source_hash",
+        "partial",
+        "partial_reason",
+        "drilldown"
+      ],
+      "total": 0,
+      "itemCount": 0,
+      "rowCount": null
+    },
+    {
+      "path": "/v1/time/leave/reports/summary?from=2026-12-01&to=2026-12-31",
+      "status": 200,
+      "code": "OK",
+      "requestId": "01MAXRT8PCQDBT8WBRVNKZT39M",
+      "bytes": 201,
+      "keys": [
+        "rows",
+        "total",
+        "as_of",
+        "source_hash"
+      ],
+      "total": 0,
+      "itemCount": null,
+      "rowCount": 0
+    },
+    {
+      "path": "/v1/time/punches?from=2026-12-01&to=2026-12-31",
+      "status": 200,
+      "code": "OK",
+      "requestId": "01MAXRT8QZWW3JV9AZ4PPDY55B",
+      "bytes": 260,
+      "keys": [
+        "items",
+        "page",
+        "page_size",
+        "total",
+        "as_of",
+        "freshness",
+        "source_hash",
+        "partial",
+        "partial_reason",
+        "drilldown"
+      ],
+      "total": 0,
+      "itemCount": 0,
+      "rowCount": null
+    },
+    {
+      "path": "/v1/travel/reports/summary?from=2026-12-01&to=2026-12-31",
+      "status": 200,
+      "code": "OK",
+      "requestId": "01MAXRT8SMPA34SN7BK9K28EQV",
+      "bytes": 201,
+      "keys": [
+        "rows",
+        "total",
+        "as_of",
+        "source_hash"
+      ],
+      "total": 0,
+      "itemCount": null,
+      "rowCount": 0
+    },
+    {
+      "path": "/v1/payroll/management/payslips?run_id=999999&employment_id=1",
+      "status": 200,
+      "code": "OK",
+      "requestId": "01MAXRT8V7AFC9TB1H7F4ACN1K",
+      "bytes": 123,
+      "keys": [
+        "items",
+        "page",
+        "page_size",
+        "total"
+      ],
+      "total": 0,
+      "itemCount": 0,
+      "rowCount": null
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+4. [GET] http://localhost:5180/v1/me => [401] Unauthorized
+8. [POST] http://localhost:5180/v1/auth/login => [200] OK
+9. [GET] http://localhost:5180/v1/me => [200] OK
+10. [GET] http://localhost:5180/v1/me/permissions => [200] OK
+29. [GET] http://localhost:5180/v1/tasks/my => [200] OK
+30. [GET] http://localhost:5180/v1/engagement/notices?filter=unread&page=1&page_size=1 => [200] OK
+31. [GET] http://localhost:5180/v1/reporting/dashboard?as_of=2026-12-28 => [200] OK
+32. [GET] http://localhost:5180/v1/me => [200] OK
+33. [GET] http://localhost:5180/v1/me/permissions => [200] OK
+34. [GET] http://localhost:5180/v1/meta => [200] OK
+35. [GET] http://localhost:5180/v1/health/ready => [200] OK
+
+Note: 24 static requests not shown, run with "static" option to see them.

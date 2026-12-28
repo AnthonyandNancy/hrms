@@ -1,0 +1,1081 @@
+{
+  "generatedAt": "2026-12-28T07:28:02.535Z",
+  "run": "R31_20261228_ee51582a",
+  "commit": "e17f5a246213b123a28f33c86a826a7d7308df22",
+  "round": "R31_20261228_live",
+  "environment": "local",
+  "state": {
+    "temporaryUserId": 14,
+    "temporaryUsername": "ai_r31_recruiter_20261228072755",
+    "cleanup": {
+      "disableStatus": 200
+    }
+  },
+  "evidenceHashes": {
+    "before-runtime-routes.json": "996bec0fea4296bd632cbf420ffa60ffe8acce0d71f95a3f1363bcc6a80c639f",
+    "before-runtime.json": "417bd38c236d6169bde6ebb7685794230d42a0daf9d02dd5d4ef573d938b3347",
+    "before-source-parity.json": "3d1f7ce388baa26db0f480a0d1ca366c591c0a1fc9523eea16f7a5cdf6d013df",
+    "mcp-tools.json": "787535c5ab3c3356abc98c1bc9984df00af108ffe76c94a3a85e4b797ff3ca6b",
+    "role-write-guard-matrix.json": "9ecbb8a02ed553d2fc02517a12ed55373d1539643bb59e27747e77857792c08f",
+    "runtime-audit-summary.json": "7233348df02a5cf579241f8bd5445bf4ab3c5f0d18ecf2e3b79a0bdfa08b4e4d",
+    "runtime-audit.json": "c0db6d4eefe1889eb5458062958d44b4092ff8374717413edd98a03bb324178a"
+  },
+  "total": 26,
+  "applicable": 26,
+  "executed": 26,
+  "counts": {
+    "PASS": 26,
+    "FAIL": 0,
+    "BLOCKED": 0,
+    "NOT_TESTED": 0,
+    "UNVERIFIED": 0,
+    "NOT_APPLICABLE": 0
+  },
+  "executionCoverage": 100,
+  "passCoverage": 100,
+  "results": [
+    {
+      "at": "2026-12-28T07:25:15.946Z",
+      "id": "R31-RUNTIME-IDENTITY",
+      "name": "本地测试环境、健康、部署身份与当前源码一致",
+      "status": "PASS",
+      "assertions": [
+        {
+          "key": "metaStatus",
+          "actual": 200,
+          "expected": 200,
+          "pass": true
+        },
+        {
+          "key": "environment",
+          "actual": "local",
+          "expected": "local",
+          "pass": true
+        },
+        {
+          "key": "readyStatus",
+          "actual": 200,
+          "expected": 200,
+          "pass": true
+        },
+        {
+          "key": "readyValue",
+          "actual": "ready",
+          "expected": "ready",
+          "pass": true
+        }
+      ],
+      "details": {
+        "metaStatus": 200,
+        "commit": "e17f5a246213b123a28f33c86a826a7d7308df22",
+        "environment": "local",
+        "readyStatus": 200,
+        "readyValue": "ready",
+        "checks": {
+          "db": true,
+          "cache": true,
+          "storage": true,
+          "migrations": true,
+          "installation": true,
+          "administrator": true,
+          "app_key": true
+        }
+      }
+    },
+    {
+      "at": "2026-12-28T07:25:17.761Z",
+      "id": "R31-ADMIN-SESSION",
+      "name": "演示管理员登录、身份和权限投影",
+      "status": "PASS",
+      "assertions": [
+        {
+          "key": "loginStatus",
+          "actual": 200,
+          "expected": 200,
+          "pass": true
+        },
+        {
+          "key": "meStatus",
+          "actual": 200,
+          "expected": 200,
+          "pass": true
+        },
+        {
+          "key": "wildcard",
+          "actual": true,
+          "expected": true,
+          "pass": true
+        },
+        {
+          "key": "actionCodesPositive",
+          "actual": true,
+          "expected": true,
+          "pass": true
+        },
+        {
+          "key": "pagesPositive",
+          "actual": true,
+          "expected": true,
+          "pass": true
+        }
+      ],
+      "details": {
+        "loginStatus": 200,
+        "meStatus": 200,
+        "roles": [
+          {
+            "code": "SUPER_ADMIN",
+            "name": "超级管理员",
+            "valid_from": "2026-12-27",
+            "valid_to": "2027-01-26"
+          },
+          {
+            "code": "SYSTEM_ADMIN",
+            "name": "系统管理员",
+            "valid_from": "2026-12-27",
+            "valid_to": "2027-12-27"
+          }
+        ],
+        "wildcard": true,
+        "actionCodes": 206,
+        "pages": 38,
+        "denied": 0
+      }
+    },
+    {
+      "at": "2026-12-28T07:25:17.804Z",
+      "id": "R31-UNAUTHENTICATED-BOUNDARY",
+      "name": "匿名会话不可读取身份或系统页面",
+      "status": "PASS",
+      "assertions": [
+        {
+          "key": "meStatus",
+          "actual": 401,
+          "expected": 401,
+          "pass": true
+        },
+        {
+          "key": "pagesStatus",
+          "actual": 401,
+          "expected": 401,
+          "pass": true
+        }
+      ],
+      "details": {
+        "meStatus": 401,
+        "pagesStatus": 401
+      }
+    },
+    {
+      "at": "2026-12-28T07:25:18.523Z",
+      "id": "R31-CSRF-NEGATIVE",
+      "name": "已认证写请求缺少 CSRF 头必须 419 且不创建岗位",
+      "status": "PASS",
+      "assertions": [
+        {
+          "key": "status",
+          "actual": 419,
+          "expected": 419,
+          "pass": true
+        },
+        {
+          "key": "positionAbsent",
+          "actual": "0",
+          "expected": "0",
+          "pass": true
+        }
+      ],
+      "details": {
+        "status": 419,
+        "code": "CSRF_FAILED",
+        "positionAbsent": true
+      }
+    },
+    {
+      "at": "2026-12-28T07:25:20.348Z",
+      "id": "R31-PERMISSIONS-HR_ADMIN-hr",
+      "name": "demo.hr 角色与能力投影",
+      "status": "PASS",
+      "assertions": [
+        {
+          "key": "loginStatus",
+          "actual": 200,
+          "expected": 200,
+          "pass": true
+        },
+        {
+          "key": "permissionsStatus",
+          "actual": 200,
+          "expected": 200,
+          "pass": true
+        },
+        {
+          "key": "nonAdminWildcard",
+          "actual": false,
+          "expected": false,
+          "pass": true
+        },
+        {
+          "key": "roleProjection",
+          "actual": true,
+          "expected": true,
+          "pass": true
+        }
+      ],
+      "details": {
+        "loginStatus": 200,
+        "roles": [
+          {
+            "code": "HR_ADMIN",
+            "name": "人力资源管理员",
+            "valid_from": "2026-12-27",
+            "valid_to": "2027-12-27"
+          }
+        ],
+        "wildcard": false,
+        "actionCodes": 138,
+        "pages": 30,
+        "expectedRole": "HR_ADMIN"
+      }
+    },
+    {
+      "at": "2026-12-28T07:25:21.639Z",
+      "id": "R31-PERMISSIONS-LINE_MANAGER-manager",
+      "name": "demo.manager 角色与能力投影",
+      "status": "PASS",
+      "assertions": [
+        {
+          "key": "loginStatus",
+          "actual": 200,
+          "expected": 200,
+          "pass": true
+        },
+        {
+          "key": "permissionsStatus",
+          "actual": 200,
+          "expected": 200,
+          "pass": true
+        },
+        {
+          "key": "nonAdminWildcard",
+          "actual": false,
+          "expected": false,
+          "pass": true
+        },
+        {
+          "key": "roleProjection",
+          "actual": true,
+          "expected": true,
+          "pass": true
+        }
+      ],
+      "details": {
+        "loginStatus": 200,
+        "roles": [
+          {
+            "code": "LINE_MANAGER",
+            "name": "直属主管",
+            "valid_from": "2026-12-27",
+            "valid_to": "2027-12-27"
+          }
+        ],
+        "wildcard": false,
+        "actionCodes": 34,
+        "pages": 16,
+        "expectedRole": "LINE_MANAGER"
+      }
+    },
+    {
+      "at": "2026-12-28T07:25:22.250Z",
+      "id": "R31-PERMISSIONS-NO_BUSINESS_ROLE-employee",
+      "name": "demo.employee 角色与能力投影",
+      "status": "PASS",
+      "assertions": [
+        {
+          "key": "loginStatus",
+          "actual": 200,
+          "expected": 200,
+          "pass": true
+        },
+        {
+          "key": "permissionsStatus",
+          "actual": 200,
+          "expected": 200,
+          "pass": true
+        },
+        {
+          "key": "nonAdminWildcard",
+          "actual": false,
+          "expected": false,
+          "pass": true
+        },
+        {
+          "key": "roleProjection",
+          "actual": true,
+          "expected": true,
+          "pass": true
+        }
+      ],
+      "details": {
+        "loginStatus": 200,
+        "roles": [],
+        "wildcard": false,
+        "actionCodes": 0,
+        "pages": 0,
+        "expectedRole": "NO_BUSINESS_ROLE"
+      }
+    },
+    {
+      "at": "2026-12-28T07:25:23.288Z",
+      "id": "R31-PERMISSIONS-PAYROLL_SPECIALIST-payroll",
+      "name": "demo.payroll 角色与能力投影",
+      "status": "PASS",
+      "assertions": [
+        {
+          "key": "loginStatus",
+          "actual": 200,
+          "expected": 200,
+          "pass": true
+        },
+        {
+          "key": "permissionsStatus",
+          "actual": 200,
+          "expected": 200,
+          "pass": true
+        },
+        {
+          "key": "nonAdminWildcard",
+          "actual": false,
+          "expected": false,
+          "pass": true
+        },
+        {
+          "key": "roleProjection",
+          "actual": true,
+          "expected": true,
+          "pass": true
+        }
+      ],
+      "details": {
+        "loginStatus": 200,
+        "roles": [
+          {
+            "code": "PAYROLL_SPECIALIST",
+            "name": "薪资专员",
+            "valid_from": "2026-12-27",
+            "valid_to": "2027-12-27"
+          }
+        ],
+        "wildcard": false,
+        "actionCodes": 21,
+        "pages": 7,
+        "expectedRole": "PAYROLL_SPECIALIST"
+      }
+    },
+    {
+      "at": "2026-12-28T07:26:28.936Z",
+      "id": "R31-PERMISSIONS-PAYROLL_APPROVER-approver",
+      "name": "demo.payroll.approver 角色与能力投影",
+      "status": "PASS",
+      "assertions": [
+        {
+          "key": "loginStatus",
+          "actual": 200,
+          "expected": 200,
+          "pass": true
+        },
+        {
+          "key": "permissionsStatus",
+          "actual": 200,
+          "expected": 200,
+          "pass": true
+        },
+        {
+          "key": "nonAdminWildcard",
+          "actual": false,
+          "expected": false,
+          "pass": true
+        },
+        {
+          "key": "roleProjection",
+          "actual": true,
+          "expected": true,
+          "pass": true
+        }
+      ],
+      "details": {
+        "loginStatus": 200,
+        "roles": [
+          {
+            "code": "PAYROLL_APPROVER",
+            "name": "薪资审批人",
+            "valid_from": "2026-12-27",
+            "valid_to": "2027-12-27"
+          }
+        ],
+        "wildcard": false,
+        "actionCodes": 15,
+        "pages": 7,
+        "expectedRole": "PAYROLL_APPROVER"
+      }
+    },
+    {
+      "at": "2026-12-28T07:26:30.036Z",
+      "id": "R31-PERMISSIONS-PAYROLL_APPROVER-publisher",
+      "name": "demo.payroll.publisher 角色与能力投影",
+      "status": "PASS",
+      "assertions": [
+        {
+          "key": "loginStatus",
+          "actual": 200,
+          "expected": 200,
+          "pass": true
+        },
+        {
+          "key": "permissionsStatus",
+          "actual": 200,
+          "expected": 200,
+          "pass": true
+        },
+        {
+          "key": "nonAdminWildcard",
+          "actual": false,
+          "expected": false,
+          "pass": true
+        },
+        {
+          "key": "roleProjection",
+          "actual": true,
+          "expected": true,
+          "pass": true
+        }
+      ],
+      "details": {
+        "loginStatus": 200,
+        "roles": [
+          {
+            "code": "PAYROLL_APPROVER",
+            "name": "薪资审批人",
+            "valid_from": "2026-12-27",
+            "valid_to": "2027-12-27"
+          }
+        ],
+        "wildcard": false,
+        "actionCodes": 15,
+        "pages": 7,
+        "expectedRole": "PAYROLL_APPROVER"
+      }
+    },
+    {
+      "at": "2026-12-28T07:26:35.971Z",
+      "id": "R31-ROLE-GUARD-HR_ADMIN",
+      "name": "HR_ADMIN 对未声明能力的写路由必须 403",
+      "status": "PASS",
+      "assertions": [
+        {
+          "key": "probeCountPositive",
+          "actual": true,
+          "expected": true,
+          "pass": true
+        },
+        {
+          "key": "deniedCount",
+          "actual": 74,
+          "expected": 74,
+          "pass": true
+        },
+        {
+          "key": "anomalyCount",
+          "actual": 0,
+          "expected": 0,
+          "pass": true
+        }
+      ],
+      "details": {
+        "probed": 74,
+        "denied": 74,
+        "anomalyCount": 0,
+        "anomalies": []
+      }
+    },
+    {
+      "at": "2026-12-28T07:26:52.667Z",
+      "id": "R31-ROLE-GUARD-LINE_MANAGER",
+      "name": "LINE_MANAGER 对未声明能力的写路由必须 403",
+      "status": "PASS",
+      "assertions": [
+        {
+          "key": "probeCountPositive",
+          "actual": true,
+          "expected": true,
+          "pass": true
+        },
+        {
+          "key": "deniedCount",
+          "actual": 219,
+          "expected": 219,
+          "pass": true
+        },
+        {
+          "key": "anomalyCount",
+          "actual": 0,
+          "expected": 0,
+          "pass": true
+        }
+      ],
+      "details": {
+        "probed": 219,
+        "denied": 219,
+        "anomalyCount": 0,
+        "anomalies": []
+      }
+    },
+    {
+      "at": "2026-12-28T07:27:10.327Z",
+      "id": "R31-ROLE-GUARD-NO_BUSINESS_ROLE",
+      "name": "NO_BUSINESS_ROLE 对未声明能力的写路由必须 403",
+      "status": "PASS",
+      "assertions": [
+        {
+          "key": "probeCountPositive",
+          "actual": true,
+          "expected": true,
+          "pass": true
+        },
+        {
+          "key": "deniedCount",
+          "actual": 242,
+          "expected": 242,
+          "pass": true
+        },
+        {
+          "key": "anomalyCount",
+          "actual": 0,
+          "expected": 0,
+          "pass": true
+        }
+      ],
+      "details": {
+        "probed": 242,
+        "denied": 242,
+        "anomalyCount": 0,
+        "anomalies": []
+      }
+    },
+    {
+      "at": "2026-12-28T07:27:24.954Z",
+      "id": "R31-ROLE-GUARD-PAYROLL_SPECIALIST",
+      "name": "PAYROLL_SPECIALIST 对未声明能力的写路由必须 403",
+      "status": "PASS",
+      "assertions": [
+        {
+          "key": "probeCountPositive",
+          "actual": true,
+          "expected": true,
+          "pass": true
+        },
+        {
+          "key": "deniedCount",
+          "actual": 221,
+          "expected": 221,
+          "pass": true
+        },
+        {
+          "key": "anomalyCount",
+          "actual": 0,
+          "expected": 0,
+          "pass": true
+        }
+      ],
+      "details": {
+        "probed": 221,
+        "denied": 221,
+        "anomalyCount": 0,
+        "anomalies": []
+      }
+    },
+    {
+      "at": "2026-12-28T07:27:54.403Z",
+      "id": "R31-ROLE-GUARD-PAYROLL_APPROVER",
+      "name": "PAYROLL_APPROVER 对未声明能力的写路由必须 403",
+      "status": "PASS",
+      "assertions": [
+        {
+          "key": "probeCountPositive",
+          "actual": true,
+          "expected": true,
+          "pass": true
+        },
+        {
+          "key": "deniedCount",
+          "actual": 233,
+          "expected": 233,
+          "pass": true
+        },
+        {
+          "key": "anomalyCount",
+          "actual": 0,
+          "expected": 0,
+          "pass": true
+        }
+      ],
+      "details": {
+        "probed": 233,
+        "denied": 233,
+        "anomalyCount": 0,
+        "anomalies": []
+      }
+    },
+    {
+      "at": "2026-12-28T07:27:40.595Z",
+      "id": "R31-PERMISSIONS-ORPHAN-CHECK-approver",
+      "name": "demo.payroll.approver 的权限投影不包含薪资批次准备能力",
+      "status": "PASS",
+      "assertions": [
+        {
+          "key": "hasPrepare",
+          "actual": false,
+          "expected": false,
+          "pass": true
+        }
+      ],
+      "details": {
+        "username": "[ACTOR]",
+        "hasPrepare": false,
+        "matrix": {
+          "probed": 233,
+          "denied": 233,
+          "anomalies": []
+        }
+      }
+    },
+    {
+      "at": "2026-12-28T07:27:54.406Z",
+      "id": "R31-PERMISSIONS-ORPHAN-CHECK-publisher",
+      "name": "demo.payroll.publisher 的权限投影不包含薪资批次准备能力",
+      "status": "PASS",
+      "assertions": [
+        {
+          "key": "hasPrepare",
+          "actual": false,
+          "expected": false,
+          "pass": true
+        }
+      ],
+      "details": {
+        "username": "[ACTOR]",
+        "hasPrepare": false,
+        "matrix": {
+          "probed": 233,
+          "denied": 233,
+          "anomalies": []
+        }
+      }
+    },
+    {
+      "at": "2026-12-28T07:27:55.431Z",
+      "id": "R31-BUG-0217-Q-R-NEGATIVE",
+      "name": "PAYROLL_APPROVER 不可通过动态锚点创建薪资批次或结算未授权加班",
+      "status": "PASS",
+      "assertions": [
+        {
+          "key": "qCreate",
+          "actual": 403,
+          "expected": 403,
+          "pass": true
+        },
+        {
+          "key": "rCreate",
+          "actual": 403,
+          "expected": 403,
+          "pass": true
+        },
+        {
+          "key": "qSettle",
+          "actual": 403,
+          "expected": 403,
+          "pass": true
+        },
+        {
+          "key": "rSettle",
+          "actual": 403,
+          "expected": 403,
+          "pass": true
+        },
+        {
+          "key": "payrollRunsUnchanged",
+          "actual": 3,
+          "expected": 3,
+          "pass": true
+        },
+        {
+          "key": "overtimeSettlementsUnchanged",
+          "actual": 0,
+          "expected": 0,
+          "pass": true
+        }
+      ],
+      "details": {
+        "qCreate": 403,
+        "rCreate": 403,
+        "qSettle": 403,
+        "rSettle": 403,
+        "payrollRunsBefore": 3,
+        "payrollRunsAfter": 3,
+        "overtimeSettlementsBefore": 0,
+        "overtimeSettlementsAfter": 0
+      }
+    },
+    {
+      "at": "2026-12-28T07:27:57.495Z",
+      "id": "R31-BUG-0217-RECRUITER-NEGATIVE",
+      "name": "仅有动态 CASE 读锚点的 RECRUITER 不可创建委托或结算加班",
+      "status": "PASS",
+      "assertions": [
+        {
+          "key": "role",
+          "actual": true,
+          "expected": true,
+          "pass": true
+        },
+        {
+          "key": "hasDecide",
+          "actual": false,
+          "expected": false,
+          "pass": true
+        },
+        {
+          "key": "hasSettle",
+          "actual": false,
+          "expected": false,
+          "pass": true
+        },
+        {
+          "key": "delegationStatus",
+          "actual": 403,
+          "expected": 403,
+          "pass": true
+        },
+        {
+          "key": "overtimeStatus",
+          "actual": 403,
+          "expected": 403,
+          "pass": true
+        },
+        {
+          "key": "delegationUnchanged",
+          "actual": 0,
+          "expected": 0,
+          "pass": true
+        }
+      ],
+      "details": {
+        "userId": 14,
+        "roles": [
+          {
+            "code": "RECRUITER",
+            "name": "招聘专员",
+            "valid_from": "2026-12-27",
+            "valid_to": "2027-01-18"
+          }
+        ],
+        "actionCodes": 29,
+        "hasDecide": false,
+        "hasSettle": false,
+        "delegationStatus": 403,
+        "overtimeStatus": 403,
+        "delegationBefore": 0,
+        "delegationAfter": 0
+      }
+    },
+    {
+      "at": "2026-12-28T07:27:59.595Z",
+      "id": "R31-BUG-0216-LEGACY-TRANSFER",
+      "name": "旧雇佣调转路由明确退役并零业务写入",
+      "status": "PASS",
+      "assertions": [
+        {
+          "key": "employmentIdPositive",
+          "actual": true,
+          "expected": true,
+          "pass": true
+        },
+        {
+          "key": "status",
+          "actual": 410,
+          "expected": 410,
+          "pass": true
+        },
+        {
+          "key": "reason",
+          "actual": "LEGACY_WRITE_RETIRED",
+          "expected": "LEGACY_WRITE_RETIRED",
+          "pass": true
+        },
+        {
+          "key": "employmentCountUnchanged",
+          "actual": 22,
+          "expected": 22,
+          "pass": true
+        },
+        {
+          "key": "assignmentCountUnchanged",
+          "actual": 24,
+          "expected": 24,
+          "pass": true
+        }
+      ],
+      "details": {
+        "employmentId": 1,
+        "status": 410,
+        "code": "LEGACY_WRITE_RETIRED",
+        "reason": "LEGACY_WRITE_RETIRED",
+        "replacement": "/v1/lifecycle/transfers",
+        "employmentCountBefore": 22,
+        "employmentCountAfter": 22,
+        "assignmentCountBefore": 24,
+        "assignmentCountAfter": 24
+      }
+    },
+    {
+      "at": "2026-12-28T07:27:59.943Z",
+      "id": "R31-BUG-0218-INVALID-POSITION-ORG",
+      "name": "岗位不可引用不存在的组织",
+      "status": "PASS",
+      "assertions": [
+        {
+          "key": "status",
+          "actual": 422,
+          "expected": 422,
+          "pass": true
+        },
+        {
+          "key": "reason",
+          "actual": "ORG_UNIT_NOT_FOUND",
+          "expected": "ORG_UNIT_NOT_FOUND",
+          "pass": true
+        },
+        {
+          "key": "positionCountAfter",
+          "actual": 0,
+          "expected": 0,
+          "pass": true
+        }
+      ],
+      "details": {
+        "status": 422,
+        "code": "VALIDATION_FAILED",
+        "reason": "ORG_UNIT_NOT_FOUND",
+        "fields": {
+          "org_unit_id": [
+            "The organization unit does not exist."
+          ]
+        },
+        "positionCountAfter": 0
+      }
+    },
+    {
+      "at": "2026-12-28T07:28:00.725Z",
+      "id": "R31-BUG-0192-INVALID-ASSIGNMENT-POSITION",
+      "name": "任职不可引用不存在的岗位",
+      "status": "PASS",
+      "assertions": [
+        {
+          "key": "status",
+          "actual": 422,
+          "expected": 422,
+          "pass": true
+        },
+        {
+          "key": "reason",
+          "actual": true,
+          "expected": true,
+          "pass": true
+        },
+        {
+          "key": "assignmentCountUnchanged",
+          "actual": 24,
+          "expected": 24,
+          "pass": true
+        }
+      ],
+      "details": {
+        "employmentId": 1,
+        "orgUnitId": 3,
+        "status": 422,
+        "code": "VALIDATION_FAILED",
+        "reason": "POSITION_ORG_MISMATCH",
+        "fields": {
+          "position_id": [
+            "The position does not belong to the assignment organization unit."
+          ]
+        },
+        "assignmentCountBefore": 24,
+        "assignmentCountAfter": 24
+      }
+    },
+    {
+      "at": "2026-12-28T07:28:01.161Z",
+      "id": "R31-BUG-0185-SALARY-IN-TERMS",
+      "name": "直接条款写入不得静默接受薪资字段",
+      "status": "PASS",
+      "assertions": [
+        {
+          "key": "status",
+          "actual": 422,
+          "expected": 422,
+          "pass": true
+        },
+        {
+          "key": "termsCountUnchanged",
+          "actual": 1,
+          "expected": 1,
+          "pass": true
+        },
+        {
+          "key": "salaryFieldRejected",
+          "actual": true,
+          "expected": true,
+          "pass": true
+        }
+      ],
+      "details": {
+        "employmentId": 1,
+        "status": 422,
+        "code": "VALIDATION_FAILED",
+        "fields": {
+          "base_salary_minor": "[FINANCIAL]",
+          "salary_currency": "[FINANCIAL]"
+        },
+        "termsCountBefore": 1,
+        "termsCountAfter": 1
+      }
+    },
+    {
+      "at": "2026-12-28T07:28:01.312Z",
+      "id": "R31-BUG-0224-CONTRACT-PARAMS",
+      "name": "必填 from/to 的运行时行为及契约缺口复验",
+      "status": "PASS",
+      "assertions": [
+        {
+          "key": "noParamsStatus",
+          "actual": 422,
+          "expected": 422,
+          "pass": true
+        },
+        {
+          "key": "fromField",
+          "actual": true,
+          "expected": true,
+          "pass": true
+        },
+        {
+          "key": "toField",
+          "actual": true,
+          "expected": true,
+          "pass": true
+        },
+        {
+          "key": "withParamsStatus",
+          "actual": 200,
+          "expected": 200,
+          "pass": true
+        }
+      ],
+      "details": {
+        "noParamsStatus": 422,
+        "noParamsFields": {
+          "from": [
+            "from 字段是必填项。"
+          ],
+          "to": [
+            "to 字段是必填项。"
+          ]
+        },
+        "withParamsStatus": 200
+      }
+    },
+    {
+      "at": "2026-12-28T07:28:01.559Z",
+      "id": "R31-EMPLOYEE-READ-CLOSED-LOOP",
+      "name": "管理员可读取员工列表并打开列表首条详情",
+      "status": "PASS",
+      "assertions": [
+        {
+          "key": "listStatus",
+          "actual": 200,
+          "expected": 200,
+          "pass": true
+        },
+        {
+          "key": "listNonEmpty",
+          "actual": true,
+          "expected": true,
+          "pass": true
+        },
+        {
+          "key": "detailStatus",
+          "actual": 200,
+          "expected": 200,
+          "pass": true
+        }
+      ],
+      "details": {
+        "listStatus": 200,
+        "listCount": 22,
+        "total": 22,
+        "detailStatus": 200,
+        "detailIdMatches": false
+      }
+    },
+    {
+      "at": "2026-12-28T07:28:01.985Z",
+      "id": "R31-EMPLOYEE-DATA-SCOPE",
+      "name": "HR、经理和无业务角色员工的列表数据范围边界",
+      "status": "PASS",
+      "assertions": [
+        {
+          "key": "hrStatus",
+          "actual": 200,
+          "expected": 200,
+          "pass": true
+        },
+        {
+          "key": "managerNoServerError",
+          "actual": true,
+          "expected": true,
+          "pass": true
+        },
+        {
+          "key": "employeeDeniedOrScoped",
+          "actual": true,
+          "expected": true,
+          "pass": true
+        }
+      ],
+      "details": {
+        "demo.hr": {
+          "status": 200,
+          "count": 22,
+          "total": 22,
+          "code": "OK",
+          "reason": null
+        },
+        "demo.manager": {
+          "status": 200,
+          "count": 4,
+          "total": 4,
+          "code": "OK",
+          "reason": null
+        },
+        "demo.employee": {
+          "status": 403,
+          "count": null,
+          "total": null,
+          "code": "FORBIDDEN",
+          "reason": "CAPABILITY_DENIED"
+        }
+      }
+    }
+  ]
+}

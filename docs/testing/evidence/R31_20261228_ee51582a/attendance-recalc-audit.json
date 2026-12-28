@@ -1,0 +1,254 @@
+{
+  "at": "2026-12-28T07:33:08.222Z",
+  "run": "R31_20261228_ee51582a",
+  "month": "2026-11",
+  "employmentId": 2,
+  "preflight": {
+    "closure": null,
+    "employment": {
+      "id": "2",
+      "status": "ACTIVE",
+      "valid_from": "2026-01-01",
+      "valid_to": "9999-12-31"
+    },
+    "monthOpen": true,
+    "employmentActive": true
+  },
+  "createdStatus": 202,
+  "createdRequestId": "01MAXS2C07RAW54BFQ6PHYF7BT",
+  "jobId": 5,
+  "finalJob": {
+    "id": 5,
+    "month": "2026-11",
+    "status": "COMPLETED",
+    "requestedFrom": "2026-11-01",
+    "requestedTo": "2026-11-30",
+    "processableFrom": "2026-11-01",
+    "processableTo": "2026-11-30",
+    "employmentId": 2,
+    "processedUnits": 30,
+    "failedUnits": 0,
+    "totalUnits": 30,
+    "failureReason": null,
+    "notProcessed": []
+  },
+  "databaseRow": {
+    "id": "5",
+    "month": "2026-11",
+    "employment_id": "2",
+    "requested_by": "1",
+    "requested_auth_version": "2",
+    "status": "COMPLETED",
+    "processed_units": "30",
+    "failed_units": "0",
+    "total_units": "30",
+    "failure_reason": null
+  },
+  "auditRows": [
+    {
+      "action": "time.attendance.recalculation.requested",
+      "actor_user_id": "1",
+      "actor_type": "USER",
+      "request_id": "01MAXS2C07RAW54BFQ6PHYF7BT",
+      "after_json": "{\"month\": \"2026-11\", \"status\": \"QUEUED\", \"cursor_date\": null, \"total_units\": 30, \"failed_units\": 0, \"requested_to\": \"2026-11-30\", \"employment_id\": 2, \"not_processed\": [], \"failure_reason\": null, \"processable_to\": \"2026-11-30\", \"requested_from\": \"2026-11-01\", \"processed_units\": 0, \"processable_from\": \"2026-11-01\", \"cursor_employment_id\": 0}",
+      "metadata_json": "{\"trigger\": \"REQUEST\", \"requested_by\": 1, \"actor_auth_version\": 2, \"requested_auth_version\": 2}",
+      "after": {
+        "month": "2026-11",
+        "status": "QUEUED",
+        "cursor_date": null,
+        "total_units": 30,
+        "failed_units": 0,
+        "requested_to": "2026-11-30",
+        "employment_id": 2,
+        "not_processed": [],
+        "failure_reason": null,
+        "processable_to": "2026-11-30",
+        "requested_from": "2026-11-01",
+        "processed_units": 0,
+        "processable_from": "2026-11-01",
+        "cursor_employment_id": 0
+      },
+      "metadata": {
+        "trigger": "REQUEST",
+        "requested_by": 1,
+        "actor_auth_version": 2,
+        "requested_auth_version": 2
+      }
+    },
+    {
+      "action": "time.attendance.recalculation.completed",
+      "actor_user_id": null,
+      "actor_type": "SYSTEM",
+      "request_id": null,
+      "after_json": "{\"month\": \"2026-11\", \"status\": \"COMPLETED\", \"cursor_date\": \"2026-11-30\", \"total_units\": 30, \"failed_units\": 0, \"requested_to\": \"2026-11-30\", \"employment_id\": 2, \"not_processed\": [], \"failure_reason\": null, \"processable_to\": \"2026-11-30\", \"requested_from\": \"2026-11-01\", \"processed_units\": 30, \"processable_from\": \"2026-11-01\", \"cursor_employment_id\": 2}",
+      "metadata_json": "{\"trigger\": \"WORKER\", \"requested_by\": 1, \"requested_auth_version\": 2}",
+      "after": {
+        "month": "2026-11",
+        "status": "COMPLETED",
+        "cursor_date": "2026-11-30",
+        "total_units": 30,
+        "failed_units": 0,
+        "requested_to": "2026-11-30",
+        "employment_id": 2,
+        "not_processed": [],
+        "failure_reason": null,
+        "processable_to": "2026-11-30",
+        "requested_from": "2026-11-01",
+        "processed_units": 30,
+        "processable_from": "2026-11-01",
+        "cursor_employment_id": 2
+      },
+      "metadata": {
+        "trigger": "WORKER",
+        "requested_by": 1,
+        "requested_auth_version": 2
+      }
+    }
+  ],
+  "idempotencyReceipt": {
+    "id": "220",
+    "principal_id": "1",
+    "scope": "TIME:attendance.recalculate",
+    "response_status": "202"
+  },
+  "observations": [
+    {
+      "at": "2026-12-28T07:33:04.821Z",
+      "status": "QUEUED",
+      "processedUnits": 0,
+      "totalUnits": 30,
+      "failureReason": null
+    },
+    {
+      "at": "2026-12-28T07:33:06.295Z",
+      "status": "RUNNING",
+      "processedUnits": 23,
+      "totalUnits": 30,
+      "failureReason": null
+    },
+    {
+      "at": "2026-12-28T07:33:07.709Z",
+      "status": "COMPLETED",
+      "processedUnits": 30,
+      "totalUnits": 30,
+      "failureReason": null
+    }
+  ],
+  "status": "PASS",
+  "checks": [
+    {
+      "key": "requestAccepted",
+      "actual": 202,
+      "expected": 202,
+      "pass": true
+    },
+    {
+      "key": "jobIdReturned",
+      "actual": true,
+      "expected": true,
+      "pass": true
+    },
+    {
+      "key": "terminalStatus",
+      "actual": "COMPLETED",
+      "expected": "COMPLETED",
+      "pass": true
+    },
+    {
+      "key": "processedUnits",
+      "actual": 30,
+      "expected": 30,
+      "pass": true
+    },
+    {
+      "key": "failedUnits",
+      "actual": 0,
+      "expected": 0,
+      "pass": true
+    },
+    {
+      "key": "databaseTerminal",
+      "actual": "COMPLETED",
+      "expected": "COMPLETED",
+      "pass": true
+    },
+    {
+      "key": "requestedBy",
+      "actual": 1,
+      "expected": 1,
+      "pass": true
+    },
+    {
+      "key": "idempotencyReceiptPresent",
+      "actual": true,
+      "expected": true,
+      "pass": true
+    },
+    {
+      "key": "auditCount",
+      "actual": 2,
+      "expected": 2,
+      "pass": true
+    },
+    {
+      "key": "requestedAction",
+      "actual": "time.attendance.recalculation.requested",
+      "expected": "time.attendance.recalculation.requested",
+      "pass": true
+    },
+    {
+      "key": "completedAction",
+      "actual": "time.attendance.recalculation.completed",
+      "expected": "time.attendance.recalculation.completed",
+      "pass": true
+    },
+    {
+      "key": "requestedRequestId",
+      "actual": "01MAXS2C07RAW54BFQ6PHYF7BT",
+      "expected": "01MAXS2C07RAW54BFQ6PHYF7BT",
+      "pass": true
+    },
+    {
+      "key": "requestedActorType",
+      "actual": "USER",
+      "expected": "USER",
+      "pass": true
+    },
+    {
+      "key": "completedActorType",
+      "actual": "SYSTEM",
+      "expected": "SYSTEM",
+      "pass": true
+    },
+    {
+      "key": "completedStatus",
+      "actual": "COMPLETED",
+      "expected": "COMPLETED",
+      "pass": true
+    },
+    {
+      "key": "completedProcessed",
+      "actual": 30,
+      "expected": 30,
+      "pass": true
+    },
+    {
+      "key": "completedFailed",
+      "actual": 0,
+      "expected": 0,
+      "pass": true
+    },
+    {
+      "key": "completedRequester",
+      "actual": 1,
+      "expected": 1,
+      "pass": true
+    },
+    {
+      "key": "completedAuthVersion",
+      "actual": 2,
+      "expected": 2,
+      "pass": true
+    }
+  ]
+}

@@ -1,0 +1,372 @@
+{
+  "generatedAt": "2026-12-28T07:34:40.435Z",
+  "run": "R31_20261228_ee51582a",
+  "commit": "e17f5a246213b123a28f33c86a826a7d7308df22",
+  "round": "R31_20261228_live",
+  "businessDate": "2026-12-28",
+  "testToolSelfCorrection": true,
+  "sessionsLoggedOut": 2,
+  "total": 6,
+  "applicable": 6,
+  "executed": 6,
+  "counts": {
+    "PASS": 4,
+    "FAIL": 2,
+    "BLOCKED": 0,
+    "NOT_TESTED": 0,
+    "UNVERIFIED": 0,
+    "NOT_APPLICABLE": 0
+  },
+  "executionCoverage": 100,
+  "passCoverage": 66.66666666666666,
+  "results": [
+    {
+      "at": "2026-12-28T07:34:35.511Z",
+      "id": "R31-CORRECTION-EMPLOYEE-SEARCH-UNICODE",
+      "name": "修正员工搜索布尔参数与数据库 UTF-8 读取后复验",
+      "status": "PASS",
+      "details": {
+        "employmentId": 1017,
+        "employeeNo": "AI_TEST_20261228_R31_EMP_MY6YN3OA",
+        "searchStatus": 200,
+        "searchTotal": 1,
+        "title": "AI_TEST_20261228_R31_岗位更新_MY6YN3OA",
+        "priorFailure": "Audit sent include_archived=false as a string and read MySQL without utf8mb4 client charset."
+      },
+      "assertions": [
+        {
+          "key": "employmentIdPresent",
+          "actual": true,
+          "expected": true,
+          "pass": true
+        },
+        {
+          "key": "searchReadable",
+          "actual": 200,
+          "expected": 200,
+          "pass": true
+        },
+        {
+          "key": "searchHit",
+          "actual": true,
+          "expected": true,
+          "pass": true
+        },
+        {
+          "key": "unicodeTitlePersisted",
+          "actual": "AI_TEST_20261228_R31_岗位更新_MY6YN3OA",
+          "expected": "AI_TEST_20261228_R31_岗位更新_MY6YN3OA",
+          "pass": true
+        }
+      ]
+    },
+    {
+      "at": "2026-12-28T07:34:37.906Z",
+      "id": "R31-CORRECTION-LEAVE-WORKFLOW",
+      "name": "使用实际 caseId 字段重新完成请假审批、账本与撤销闭环",
+      "status": "FAIL",
+      "details": {
+        "leaveCaseId": 15,
+        "approveStatus": 200,
+        "approvedProjection": {
+          "state": "APPROVED",
+          "minutes": "480",
+          "from_date": "2027-12-20",
+          "to_date": "2027-12-20"
+        },
+        "before": {
+          "granted": "7200",
+          "reserved": "1440",
+          "consumed": "0",
+          "released": "0",
+          "reversed": "960",
+          "balance": "[FINANCIAL]"
+        },
+        "consumed": {
+          "granted": "7200",
+          "reserved": "1440",
+          "consumed": "1440",
+          "released": "1440",
+          "reversed": "960",
+          "balance": "[FINANCIAL]"
+        },
+        "approveLedgerCount": 3,
+        "revokeStatus": 200,
+        "finalProjection": {
+          "state": "REVOKED",
+          "minutes": "480"
+        },
+        "finalBalance": "[FINANCIAL]",
+        "priorFailure": "Audit read snake_case case_id while API returns caseId."
+      },
+      "assertions": [
+        {
+          "key": "caseIdFound",
+          "actual": true,
+          "expected": true,
+          "pass": true
+        },
+        {
+          "key": "managerApproved",
+          "actual": 200,
+          "expected": 200,
+          "pass": true
+        },
+        {
+          "key": "projectionApproved",
+          "actual": "APPROVED",
+          "expected": "APPROVED",
+          "pass": true
+        },
+        {
+          "key": "balanceConsumed",
+          "actual": true,
+          "expected": true,
+          "pass": true
+        },
+        {
+          "key": "ledgerWritten",
+          "actual": true,
+          "expected": true,
+          "pass": true
+        },
+        {
+          "key": "revokeAccepted",
+          "actual": 200,
+          "expected": 200,
+          "pass": true
+        },
+        {
+          "key": "projectionFinal",
+          "actual": true,
+          "expected": true,
+          "pass": true
+        },
+        {
+          "key": "balanceRestored",
+          "actual": 7200,
+          "expected": 6720,
+          "pass": false
+        }
+      ],
+      "reason": "Correction attempt still did not satisfy the concrete assertions"
+    },
+    {
+      "at": "2026-12-28T07:34:38.691Z",
+      "id": "R31-CORRECTION-RECRUITMENT-EVALUATION-COMMUNICATION",
+      "name": "按当前字段契约补全候选人评估与沟通登记",
+      "status": "PASS",
+      "details": {
+        "candidateId": 3,
+        "requisitionId": 3,
+        "evaluationStatus": 201,
+        "communicationStatus": 201,
+        "evaluationCount": 1,
+        "communicationCount": 1,
+        "priorFailure": "Audit reused stale score/content fields instead of rating/body/consent_basis."
+      },
+      "assertions": [
+        {
+          "key": "candidateFound",
+          "actual": true,
+          "expected": true,
+          "pass": true
+        },
+        {
+          "key": "requisitionFound",
+          "actual": true,
+          "expected": true,
+          "pass": true
+        },
+        {
+          "key": "evaluationCreated",
+          "actual": 201,
+          "expected": 201,
+          "pass": true
+        },
+        {
+          "key": "communicationRecorded",
+          "actual": 201,
+          "expected": 201,
+          "pass": true
+        },
+        {
+          "key": "evaluationPersisted",
+          "actual": 1,
+          "expected": 1,
+          "pass": true
+        },
+        {
+          "key": "communicationPersisted",
+          "actual": 1,
+          "expected": 1,
+          "pass": true
+        }
+      ]
+    },
+    {
+      "at": "2026-12-28T07:34:39.424Z",
+      "id": "R31-CORRECTION-TRAINING-CHECKIN",
+      "name": "按 employment_id 契约补全报名、签到与完成闭环",
+      "status": "PASS",
+      "details": {
+        "sessionId": "[REDACTED]",
+        "enrollmentStatus": 201,
+        "enrollmentId": 6,
+        "checkinStatus": 201,
+        "completeStatus": 200,
+        "checkinCount": 1,
+        "priorFailure": "Audit posted enrollment_id while API requires employment_id."
+      },
+      "assertions": [
+        {
+          "key": "sessionFound",
+          "actual": true,
+          "expected": true,
+          "pass": true
+        },
+        {
+          "key": "newEnrollmentCreated",
+          "actual": 201,
+          "expected": 201,
+          "pass": true
+        },
+        {
+          "key": "checkinCreated",
+          "actual": 201,
+          "expected": 201,
+          "pass": true
+        },
+        {
+          "key": "completionAccepted",
+          "actual": 200,
+          "expected": 200,
+          "pass": true
+        },
+        {
+          "key": "checkinPersisted",
+          "actual": 1,
+          "expected": 1,
+          "pass": true
+        }
+      ]
+    },
+    {
+      "at": "2026-12-28T07:34:39.845Z",
+      "id": "R31-CORRECTION-BENEFITS-APPEND-ONLY-REVERSAL",
+      "name": "福利冲反击账按追加式 REVERSAL 行验证，不错误要求原行原地变更",
+      "status": "FAIL",
+      "details": {
+        "transactionId": 5,
+        "original": {
+          "id": "5",
+          "status": "RECORDED",
+          "period": "2027-04",
+          "reversal_of_id": null
+        },
+        "reversal": {
+          "id": "6",
+          "status": "REVERSAL",
+          "period": "2027-04",
+          "reversal_of_id": "5"
+        },
+        "priorFailure": "Audit expected HTTP 200 and original.status=REVERSED; API correctly returns 201 and appends reversal_of_id."
+      },
+      "assertions": [
+        {
+          "key": "originalPresent",
+          "actual": true,
+          "expected": true,
+          "pass": true
+        },
+        {
+          "key": "originalImmutableRecorded",
+          "actual": "RECORDED",
+          "expected": "RECORDED",
+          "pass": true
+        },
+        {
+          "key": "reversalAppendOnlyRow",
+          "actual": 5,
+          "expected": 5,
+          "pass": true
+        },
+        {
+          "key": "reversalStatusRecorded",
+          "actual": "REVERSAL",
+          "expected": "RECORDED",
+          "pass": false
+        }
+      ],
+      "reason": "Correction attempt still did not satisfy the concrete assertions"
+    },
+    {
+      "at": "2026-12-28T07:34:40.292Z",
+      "id": "R31-CORRECTION-NOTICE-UPDATE-MANAGED-LIST",
+      "name": "补全 audience 必填字段并以 managed 列表验证草稿更新与恢复终态",
+      "status": "PASS",
+      "details": {
+        "noticeId": 3,
+        "updateStatus": 200,
+        "managedStatus": 200,
+        "visible": {
+          "id": 3,
+          "title": "AI_TEST_20261228_R31_公告更新修正_3",
+          "status": "DRAFT",
+          "trashed": false
+        },
+        "dbNotice": {
+          "id": "3",
+          "title": "AI_TEST_20261228_R31_公告更新修正_3",
+          "status": "DRAFT",
+          "archived_at": null
+        },
+        "priorFailure": "Audit omitted required audience and queried the public all filter for a DRAFT notice."
+      },
+      "assertions": [
+        {
+          "key": "noticeFound",
+          "actual": true,
+          "expected": true,
+          "pass": true
+        },
+        {
+          "key": "updateAccepted",
+          "actual": 200,
+          "expected": 200,
+          "pass": true
+        },
+        {
+          "key": "managedListReadable",
+          "actual": 200,
+          "expected": 200,
+          "pass": true
+        },
+        {
+          "key": "noticeVisibleAsManaged",
+          "actual": true,
+          "expected": true,
+          "pass": true
+        },
+        {
+          "key": "titleUpdatedInApi",
+          "actual": "AI_TEST_20261228_R31_公告更新修正_3",
+          "expected": "AI_TEST_20261228_R31_公告更新修正_3",
+          "pass": true
+        },
+        {
+          "key": "titleUpdatedInDb",
+          "actual": "AI_TEST_20261228_R31_公告更新修正_3",
+          "expected": "AI_TEST_20261228_R31_公告更新修正_3",
+          "pass": true
+        },
+        {
+          "key": "notTrashedOrArchived",
+          "actual": true,
+          "expected": true,
+          "pass": true
+        }
+      ]
+    }
+  ]
+}
