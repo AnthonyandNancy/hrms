@@ -49,6 +49,13 @@ const props = withDefaults(
   width: 100%;
 }
 
+.business-field > :deep(.el-form-item__content > .el-form-item__error) {
+  position: static;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+}
+
 /* The field content is the single owner of the control width. A date wrapper
    span or a picker root that keeps its intrinsic width overflows a 176px
    content area, so constrain the control wrappers themselves rather than

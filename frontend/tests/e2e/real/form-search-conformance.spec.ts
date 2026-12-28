@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Locator, type Page } from '@playwright/test'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
@@ -45,6 +45,96 @@ async function fieldGeometry(page: Page, contentSelector: string, controlSelecto
   }, { contentSelector, controlSelector })
 }
 
+async function validationGeometry(dialog: Locator) {
+  await dialog.locator('.el-form-item__error').evaluateAll(async (nodes) => {
+    await Promise.all(
+      nodes.flatMap((node) =>
+        node.getAnimations().map((animation) => animation.finished.catch(() => undefined)),
+      ),
+    )
+  })
+
+  return dialog.evaluate((root) => {
+    const fields = Array.from(root.querySelectorAll<HTMLElement>('.business-field'))
+    const errors = Array.from(
+      root.querySelectorAll<HTMLElement>('.business-field .el-form-item__error'),
+    )
+
+    return errors.map((error) => {
+      const owner = error.closest<HTMLElement>('.business-field')
+      if (owner === null) throw new Error('validation error is not owned by BusinessField')
+
+      const asRect = (rect: DOMRect) => ({
+        top: rect.top,
+        right: rect.right,
+        bottom: rect.bottom,
+        left: rect.left,
+        width: rect.width,
+        height: rect.height,
+      })
+      const errorRect = error.getBoundingClientRect()
+      const ownerRect = owner.getBoundingClientRect()
+      const peers = fields.flatMap((field) => {
+        const label = field.querySelector<HTMLElement>('.el-form-item__label')
+        const content = field.querySelector<HTMLElement>('.el-form-item__content')
+        const children = content
+          ? Array.from(content.children).filter(
+              (node): node is HTMLElement =>
+                node instanceof HTMLElement &&
+                !node.classList.contains('el-form-item__error'),
+            )
+          : []
+        return [...(label === null ? [] : [label]), ...children]
+      })
+
+      const collisions = peers.flatMap((peer) => {
+        const peerRect = peer.getBoundingClientRect()
+        const horizontal =
+          Math.min(errorRect.right, peerRect.right) - Math.max(errorRect.left, peerRect.left)
+        const vertical =
+          Math.min(errorRect.bottom, peerRect.bottom) - Math.max(errorRect.top, peerRect.top)
+
+        return horizontal > 0.5 && vertical > 0.5
+          ? [{
+              className: peer.className,
+              text: peer.textContent?.trim() ?? '',
+              horizontal,
+              vertical,
+              rect: asRect(peerRect),
+            }]
+          : []
+      })
+
+      return {
+        text: error.textContent?.trim() ?? '',
+        errorRect: asRect(errorRect),
+        ownerRect: asRect(ownerRect),
+        insideOwner:
+          errorRect.top >= ownerRect.top - 0.5 &&
+          errorRect.bottom <= ownerRect.bottom + 0.5 &&
+          errorRect.left >= ownerRect.left - 0.5 &&
+          errorRect.right <= ownerRect.right + 0.5,
+        collisions,
+      }
+    })
+  })
+}
+
+async function renderedGridColumns(grid: Locator) {
+  return grid.evaluate((node) => {
+    const fields = Array.from(node.querySelectorAll<HTMLElement>(':scope > .business-field'))
+      .map((field) => field.getBoundingClientRect())
+    if (fields.length === 0) return 0
+
+    const firstRowTop = Math.min(...fields.map(({ top }) => top))
+    return new Set(
+      fields
+        .filter(({ top }) => Math.abs(top - firstRowTop) < 1)
+        .map(({ left }) => Math.round(left)),
+    ).size
+  })
+}
+
 const DEMO_PASSWORD = process.env.HRMS_DEMO_PASSWORD ?? process.env.DEMO_SEED_PASSWORD ?? ''
 
 test.describe('V2.6 form and search conformance', () => {
@@ -55,7 +145,14 @@ test.describe('V2.6 form and search conformance', () => {
   test.beforeEach(async ({ page }) => {
     const consoleErrors: string[] = []
     page.on('console', (message) => {
-      if (message.type() === 'error') consoleErrors.push(message.text())
+      const expectedSyntheticDepartmentValidation =
+        message.type() === 'error' &&
+        message.text() ===
+          'Failed to load resource: the server responded with a status of 422 (Unprocessable Entity)' &&
+        message.location().url.endsWith('/v1/departments')
+      if (message.type() === 'error' && !expectedSyntheticDepartmentValidation) {
+        consoleErrors.push(message.text())
+      }
     })
     page.on('close', () => {
       expect(consoleErrors, `console errors: ${consoleErrors.join(' | ')}`).toHaveLength(0)
@@ -90,6 +187,156 @@ test.describe('V2.6 form and search conformance', () => {
     expect(geometry.documentOverflowX).toBe(false)
 
     saveEvidence('department-drawer', { geometry, fields: await fieldGeometry(page, '.business-field .el-form-item__content', '.business-field .el-date-editor') })
+  })
+
+  test.describe('BUG-0225 validation layout', () => {
+    test.use({ storageState: 'test-results/auth/admin.json' })
+
+    test('employee field errors reserve vertical space at desktop and narrow widths', async ({ page }) => {
+    const evidence: unknown[] = []
+
+    for (const width of [1920, 640] as const) {
+      await page.setViewportSize({ width, height: 900 })
+      await page.goto('/hr/employees')
+      await page.getByTestId('employee-create').click()
+
+      const dialog = page.getByRole('dialog', { name: '新建员工' })
+      const firstField = dialog.locator('.employee-drawer__group').first().locator(':scope > .business-field').first()
+      const initialFieldHeight = await firstField.evaluate((node) => node.getBoundingClientRect().height)
+      await dialog.getByRole('button', { name: '保存', exact: true }).click()
+      await expect(dialog.locator('.el-form-item__error')).toHaveCount(5)
+      await expect(dialog.locator('.el-form-item__error').first()).toBeVisible()
+
+      const columns = await renderedGridColumns(
+        dialog.locator('.employee-drawer__group').first(),
+      )
+      expect(columns).toBe(2)
+
+      const geometry = await validationGeometry(dialog)
+      expect(geometry).toHaveLength(5)
+      expect(geometry.filter(({ insideOwner }) => !insideOwner)).toEqual([])
+      expect(geometry.flatMap(({ collisions }) => collisions)).toEqual([])
+
+      const salaryError = geometry.find(({ text }) => text.includes('工资金额'))
+      expect(salaryError).toBeDefined()
+      expect(salaryError?.text.length).toBeGreaterThan(20)
+      const expandedFieldHeight = await firstField.evaluate((node) => node.getBoundingClientRect().height)
+      expect(expandedFieldHeight).toBeGreaterThan(initialFieldHeight)
+
+      const bodyOverflowX = await dialog.evaluate((root) => {
+        const body = root.querySelector<HTMLElement>('.form-drawer__body')
+        return body === null ? null : body.scrollWidth > body.clientWidth
+      })
+      expect(bodyOverflowX).toBe(false)
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
+        ),
+      ).toBe(false)
+
+      evidence.push({ width, columns, geometry })
+      if (width === 640) {
+        await dialog.getByTestId('employee-salary-yuan').scrollIntoViewIfNeeded()
+        await test.info().attach('employee-form-validation.png', {
+          body: await dialog.screenshot(),
+          contentType: 'image/png',
+        })
+      }
+
+      await dialog.getByRole('button', { name: '取消', exact: true }).click()
+      await expect(dialog).toBeHidden()
+      await page.getByTestId('employee-create').click()
+      const reopenedDialog = page.getByRole('dialog', { name: '新建员工' })
+      await expect(reopenedDialog.locator('.el-form-item__error')).toHaveCount(0)
+      const resetFieldHeight = await reopenedDialog
+        .locator('.employee-drawer__group')
+        .first()
+        .locator(':scope > .business-field')
+        .first()
+        .evaluate((node) => node.getBoundingClientRect().height)
+      expect(Math.abs(resetFieldHeight - initialFieldHeight)).toBeLessThanOrEqual(1)
+    }
+
+    await test.info().attach('employee-form-geometry.json', {
+      body: JSON.stringify(evidence, null, 2),
+      contentType: 'application/json',
+    })
+    })
+
+    test('a long server error and help text reserve vertical space in a one-column form', async ({ page }) => {
+    const evidence: unknown[] = []
+
+    await page.route('**/v1/departments', async (route) => {
+      if (route.request().method() !== 'POST') {
+        await route.continue()
+        return
+      }
+      await route.fulfill({
+        status: 422,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          code: 'VALIDATION_FAILED',
+          message: '提交内容未通过校验',
+          data: {
+            fields: {
+              valid_to: [
+                '该日期不能早于当前组织有效期，且不能把仍有有效任职成员的部门直接关闭；请先完成人员调整并核对历史记录。',
+              ],
+            },
+          },
+          request_id: 'SYNTH-BUG-0225-422',
+        }),
+      })
+    })
+
+    for (const width of [1920, 640] as const) {
+      await page.setViewportSize({ width, height: 900 })
+      await page.goto('/hr/departments')
+      await page.getByTestId('department-create').click()
+
+      const dialog = page.getByTestId('department-form-drawer')
+      await dialog.getByTestId('department-name').fill('合成验证部门')
+      await dialog.getByTestId('department-code').fill(`SYN-0225-${width}`)
+      await dialog.getByTestId('department-save').click()
+      const field = dialog.getByTestId('field-error-valid-to')
+      await expect(field.locator('.el-form-item__error')).toHaveCount(1)
+      await expect(field.locator('.el-form-item__error')).toContainText('仍有有效任职成员')
+      await expect(field.locator('.business-field__help')).toBeVisible()
+
+      const columns = await renderedGridColumns(dialog.locator('.business-form__grid'))
+      expect(columns).toBe(1)
+
+      const geometry = await validationGeometry(dialog)
+      expect(geometry).toHaveLength(1)
+      expect(geometry[0]?.insideOwner).toBe(true)
+      expect(geometry[0]?.collisions).toEqual([])
+      expect(geometry[0]?.text).toContain('仍有有效任职成员')
+      const bodyOverflowX = await dialog.evaluate((root) => {
+        const body = root.querySelector<HTMLElement>('.form-drawer__body')
+        return body === null ? null : body.scrollWidth > body.clientWidth
+      })
+      expect(bodyOverflowX).toBe(false)
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
+        ),
+      ).toBe(false)
+
+      evidence.push({ width, columns, geometry })
+      if (width === 640) {
+        await field.scrollIntoViewIfNeeded()
+        await test.info().attach('department-form-validation.png', {
+          body: await dialog.screenshot(),
+          contentType: 'image/png',
+        })
+      }
+    }
+
+    await test.info().attach('department-single-column-geometry.json', {
+      body: JSON.stringify(evidence, null, 2),
+      contentType: 'application/json',
+    })
+    })
   })
 
   test('department picker stays one row when closed and filters through the tree select', async ({ page }) => {
