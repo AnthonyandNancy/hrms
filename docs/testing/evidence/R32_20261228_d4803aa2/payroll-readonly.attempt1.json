@@ -1,0 +1,139 @@
+{
+  "generatedAt": "2026-12-28T14:07:52.832Z",
+  "run": "R32_20261228_d4803aa2",
+  "period": "2026-10",
+  "runId": 3,
+  "responses": {
+    "runs": {
+      "status": 200,
+      "body": {
+        "code": "OK",
+        "message": "OK",
+        "data": {
+          "items": [],
+          "page": 1,
+          "page_size": 20,
+          "total": 0
+        },
+        "request_id": "01MAYFN8F0YYCTAX51702ZHJF9"
+      },
+      "requestId": "01MAYFN8F0YYCTAX51702ZHJF9"
+    },
+    "run": {
+      "status": 404,
+      "body": {
+        "code": "NOT_FOUND",
+        "message": "The requested resource was not found.",
+        "data": [],
+        "request_id": "01MAYFN8GH632932X0AGEWSGFC"
+      },
+      "requestId": "01MAYFN8GH632932X0AGEWSGFC"
+    },
+    "employees": {
+      "status": 404,
+      "body": {
+        "code": "NOT_FOUND",
+        "message": "The requested resource was not found.",
+        "data": [],
+        "request_id": "01MAYFN8HX0T0AY1KEJN6XPDXN"
+      },
+      "requestId": "01MAYFN8HX0T0AY1KEJN6XPDXN"
+    },
+    "reconciliation": {
+      "status": 404,
+      "body": {
+        "code": "NOT_FOUND",
+        "message": "The requested resource was not found.",
+        "data": [],
+        "request_id": "01MAYFN8K8Y3TMKE8PZ86JJG15"
+      },
+      "requestId": "01MAYFN8K8Y3TMKE8PZ86JJG15"
+    }
+  },
+  "database": {
+    "run": null,
+    "counts": {
+      "member_count": "0",
+      "payslip_count": "0",
+      "line_count": "0",
+      "blocker_count": "0"
+    }
+  },
+  "checks": [
+    {
+      "key": "runsReadable",
+      "actual": 200,
+      "expected": 200,
+      "pass": true
+    },
+    {
+      "key": "runReadable",
+      "actual": 404,
+      "expected": 200,
+      "pass": false
+    },
+    {
+      "key": "employeesReadable",
+      "actual": 404,
+      "expected": 200,
+      "pass": false
+    },
+    {
+      "key": "reconciliationReadable",
+      "actual": 404,
+      "expected": 200,
+      "pass": false
+    },
+    {
+      "key": "period",
+      "expected": "2026-10",
+      "pass": false
+    },
+    {
+      "key": "closed",
+      "expected": "CLOSED",
+      "pass": false
+    },
+    {
+      "key": "payslipsPublished",
+      "expected": "PUBLISHED",
+      "pass": false
+    },
+    {
+      "key": "disbursementRegistered",
+      "expected": "REGISTERED",
+      "pass": false
+    },
+    {
+      "key": "membersPresent",
+      "actual": 0,
+      "expected": 18,
+      "pass": false
+    },
+    {
+      "key": "payslipsPresent",
+      "actual": 0,
+      "expected": 18,
+      "pass": false
+    },
+    {
+      "key": "noBlockers",
+      "actual": 0,
+      "expected": 0,
+      "pass": true
+    },
+    {
+      "key": "moneyIsInteger",
+      "actual": false,
+      "expected": true,
+      "pass": false
+    },
+    {
+      "key": "netMatchesGrossMinusDeductions",
+      "actual": null,
+      "expected": null,
+      "pass": false
+    }
+  ],
+  "status": "FAIL"
+}

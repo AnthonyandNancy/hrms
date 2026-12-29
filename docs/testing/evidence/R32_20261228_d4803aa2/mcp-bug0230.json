@@ -1,0 +1,24 @@
+{
+  "generatedAt": "2026-12-28T14:10:58.761Z",
+  "run": "R32_20261228_d4803aa2",
+  "username": "ai_r32_role_hr_specialist_20261228134628",
+  "cleanup": {
+    "logoutHttp": 200,
+    "meHttp": 401,
+    "revoked": true
+  },
+  "finalPath": "/hr/positions",
+  "title": "岗位目录 · HRMS",
+  "mainHtml": "<div data-v-de8bba9f=\"\" class=\"page-error-boundary\" data-testid=\"page-error-boundary\"></div>",
+  "mainText": "",
+  "bodyText": "跳到主要内容\n菁\n菁禾包装 HR\n锦禾人事管理系统\n仪表盘\n报表中心\n员工档案\n部门管理\n岗位管理\n岗位目录\n劳动合同\n考勤打卡\n请假管理\n加班管理\n出差管理\n系统管理\n岗位管理\n/\n岗位目录\nAI\nai_r32_role_hr_specialist_20261228134628\n岗位目录\n菁禾包装 HRMS\n审计与导出操作会记录操作者、目的与时间\n构建 d4803aa297168d371f5a1cf4d60bdf92403625eb",
+  "consoleErrors": [],
+  "identity": {
+    "userId": 12,
+    "roles": [
+      "HR_SPECIALIST"
+    ],
+    "pages": 18,
+    "actions": 61
+  }
+}

@@ -1,0 +1,520 @@
+- generic [ref=f2e3]:
+  - link "跳到主要内容" [ref=f2e4] [cursor=pointer]:
+    - /url: "#main-content"
+  - complementary "主导航" [ref=f2e5]:
+    - generic [ref=f2e6]:
+      - generic [aria-hidden] [ref=f2e7]: 菁
+      - generic [ref=f2e8]:
+        - generic [ref=f2e9]: 菁禾包装 HR
+        - generic [ref=f2e10]: 锦禾人事管理系统
+      - button "收起侧边栏" [expanded] [ref=f2e11] [cursor=pointer]
+    - navigation "主导航" [ref=f2e16]:
+      - button "仪表盘" [ref=f2e18] [cursor=pointer]
+      - button "报表中心" [ref=f2e28] [cursor=pointer]
+      - generic [ref=f2e37]:
+        - button "员工档案" [expanded] [ref=f2e38] [cursor=pointer]
+        - generic [ref=f2e47]:
+          - link "员工列表" [ref=f2e49] [cursor=pointer]:
+            - /url: /hr/employees
+          - link "异动列表" [ref=f2e55] [cursor=pointer]:
+            - /url: /hr/movements
+      - button "部门管理" [ref=f2e61] [cursor=pointer]
+      - button "岗位管理" [ref=f2e71] [cursor=pointer]
+      - button "劳动合同" [ref=f2e81] [cursor=pointer]
+      - button "考勤打卡" [ref=f2e91] [cursor=pointer]
+      - button "请假管理" [ref=f2e103] [cursor=pointer]
+      - button "加班管理" [ref=f2e113] [cursor=pointer]
+      - button "出差管理" [ref=f2e125] [cursor=pointer]
+      - button "薪资管理" [ref=f2e135] [cursor=pointer]
+      - button "绩效考核" [ref=f2e147] [cursor=pointer]
+      - button "系统管理" [ref=f2e157] [cursor=pointer]
+      - button "招聘需求" [ref=f2e168] [cursor=pointer]
+      - button "候选人" [ref=f2e178] [cursor=pointer]
+      - button "培训管理" [ref=f2e188] [cursor=pointer]
+      - button "公告通知" [ref=f2e199] [cursor=pointer]
+  - generic [ref=f2e210]:
+    - banner [ref=f2e211]:
+      - navigation "面包屑" [ref=f2e213]:
+        - generic [ref=f2e214]: 员工档案
+        - generic [ref=f2e216]:
+          - generic [aria-hidden] [ref=f2e217]: /
+          - generic [ref=f2e218]: 员工列表
+      - link "查看未读公告" [ref=f2e219] [cursor=pointer]:
+        - /url: /notices
+      - button "打开账户菜单" [ref=f2e227] [cursor=pointer]:
+        - generic [ref=f2e228]:
+          - generic [aria-hidden] [ref=f2e229]: DE
+          - generic [ref=f2e230]: demo.admin
+    - generic [ref=f2e235]:
+      - tablist "已打开页面" [ref=f2e236]:
+        - tab "员工列表" [selected] [ref=f2e238] [cursor=pointer]
+      - button "刷新当前页签" [ref=f2e240] [cursor=pointer]
+    - main [ref=f2e245]:
+      - generic [ref=f2e247]:
+        - generic [ref=f2e248]:
+          - generic [ref=f2e249]:
+            - heading "员工列表" [level=1] [ref=f2e250]
+            - paragraph [ref=f2e251]: 按业务日期、部门与关键词查询员工主数据；归档记录可显式纳入。
+          - generic [ref=f2e252]:
+            - button "刷新" [ref=f2e253] [cursor=pointer]
+            - button "新建员工" [ref=f2e255] [cursor=pointer]
+            - button "导入员工" [ref=f2e257] [cursor=pointer]
+            - button "导入历史" [ref=f2e259] [cursor=pointer]
+            - button "导出" [ref=f2e261] [cursor=pointer]
+        - generic [ref=f2e263]:
+          - search "员工筛选" [ref=f2e264]:
+            - generic [ref=f2e265]:
+              - generic [ref=f2e266]:
+                - generic [ref=f2e267]: 搜索
+                - searchbox "搜索员工" [ref=f2e271]
+              - generic [ref=f2e273]:
+                - generic [ref=f2e274]: 业务日期
+                - combobox "业务日期" [ref=f2e282]: 2026-12-28
+              - generic [ref=f2e283]:
+                - generic [ref=f2e284]: 部门
+                - generic [ref=f2e287] [cursor=pointer]:
+                  - generic:
+                    - combobox "按部门筛选" [ref=f2e289]
+                    - generic [ref=f2e290]: 请选择
+              - group "归档" [ref=f2e295]:
+                - generic "包含已归档" [ref=f2e298] [cursor=pointer]:
+                  - generic [ref=f2e299]:
+                    - checkbox "包含已归档"
+              - generic [ref=f2e302]:
+                - generic [ref=f2e303]: 状态
+                - generic [ref=f2e306] [cursor=pointer]:
+                  - generic:
+                    - combobox "按员工状态筛选" [ref=f2e308]
+                    - generic [ref=f2e309]: 请选择
+            - generic [ref=f2e314]:
+              - button "查询" [ref=f2e315] [cursor=pointer]
+              - button "重置" [ref=f2e320] [cursor=pointer]
+          - generic [ref=f2e325]:
+            - region "员工列表，可横向滚动" [ref=f2e326]:
+              - paragraph [ref=f2e327]: 员工列表，共 20 条，第 1 页，共 1 页
+              - generic [ref=f2e329]:
+                - table [ref=f2e331]:
+                  - rowgroup [ref=f2e340]:
+                    - row [ref=f2e341]:
+                      - columnheader "员工编号" [ref=f2e342]
+                      - columnheader "姓名" [ref=f2e344]
+                      - columnheader "部门" [ref=f2e346]
+                      - columnheader "岗位" [ref=f2e348]
+                      - columnheader "状态" [ref=f2e350]
+                      - columnheader "入职日期" [ref=f2e352]
+                      - columnheader "操作" [ref=f2e354]
+                - table [ref=f2e360]:
+                  - rowgroup [ref=f2e369]:
+                    - row [ref=f2e370] [cursor=pointer]:
+                      - cell "DEMO-0001" [ref=f2e371]
+                      - cell "张伟" [ref=f2e373]
+                      - cell "平台组" [ref=f2e375]
+                      - cell "—" [ref=f2e377]
+                      - cell "在职 全职" [ref=f2e379]:
+                        - generic [ref=f2e380]:
+                          - generic [ref=f2e381]: 在职
+                          - text: 全职
+                      - cell "2026年1月1日" [ref=f2e382]
+                      - cell [ref=f2e384]:
+                        - generic [ref=f2e386]:
+                          - link "查看" [ref=f2e387]:
+                            - /url: /hr/employees/1
+                          - button "归档" [ref=f2e388]
+                    - row [ref=f2e390] [cursor=pointer]:
+                      - cell "DEMO-0002" [ref=f2e391]
+                      - cell "李娜" [ref=f2e393]
+                      - cell "平台组" [ref=f2e395]
+                      - cell "—" [ref=f2e397]
+                      - cell "在职 全职" [ref=f2e399]:
+                        - generic [ref=f2e400]:
+                          - generic [ref=f2e401]: 在职
+                          - text: 全职
+                      - cell "2026年1月1日" [ref=f2e402]
+                      - cell [ref=f2e404]:
+                        - generic [ref=f2e406]:
+                          - link "查看" [ref=f2e407]:
+                            - /url: /hr/employees/2
+                          - button "归档" [ref=f2e408]
+                    - row [ref=f2e410] [cursor=pointer]:
+                      - cell "DEMO-0003" [ref=f2e411]
+                      - cell "王强" [ref=f2e413]
+                      - cell "平台组" [ref=f2e415]
+                      - cell "—" [ref=f2e417]
+                      - cell "在职 全职" [ref=f2e419]:
+                        - generic [ref=f2e420]:
+                          - generic [ref=f2e421]: 在职
+                          - text: 全职
+                      - cell "2026年1月1日" [ref=f2e422]
+                      - cell [ref=f2e424]:
+                        - generic [ref=f2e426]:
+                          - link "查看" [ref=f2e427]:
+                            - /url: /hr/employees/3
+                          - button "归档" [ref=f2e428]
+                    - row [ref=f2e430] [cursor=pointer]:
+                      - cell "DEMO-0005" [ref=f2e431]
+                      - cell "陈静" [ref=f2e433]
+                      - cell "平台组" [ref=f2e435]
+                      - cell "—" [ref=f2e437]
+                      - cell "在职 全职" [ref=f2e439]:
+                        - generic [ref=f2e440]:
+                          - generic [ref=f2e441]: 在职
+                          - text: 全职
+                      - cell "2026年1月1日" [ref=f2e442]
+                      - cell [ref=f2e444]:
+                        - generic [ref=f2e446]:
+                          - link "查看" [ref=f2e447]:
+                            - /url: /hr/employees/4
+                          - button "归档" [ref=f2e448]
+                    - row [ref=f2e450] [cursor=pointer]:
+                      - cell "DEMO-0006" [ref=f2e451]
+                      - cell "刘洋" [ref=f2e453]
+                      - cell "平台组" [ref=f2e455]
+                      - cell "—" [ref=f2e457]
+                      - cell "在职 全职" [ref=f2e459]:
+                        - generic [ref=f2e460]:
+                          - generic [ref=f2e461]: 在职
+                          - text: 全职
+                      - cell "2026年1月1日" [ref=f2e462]
+                      - cell [ref=f2e464]:
+                        - generic [ref=f2e466]:
+                          - link "查看" [ref=f2e467]:
+                            - /url: /hr/employees/5
+                          - button "归档" [ref=f2e468]
+                    - row [ref=f2e470] [cursor=pointer]:
+                      - cell "DEMO-0004" [ref=f2e471]
+                      - cell "赵敏" [ref=f2e473]
+                      - cell "销售部" [ref=f2e475]
+                      - cell "—" [ref=f2e477]
+                      - cell "在职 全职" [ref=f2e479]:
+                        - generic [ref=f2e480]:
+                          - generic [ref=f2e481]: 在职
+                          - text: 全职
+                      - cell "2026年1月1日" [ref=f2e482]
+                      - cell [ref=f2e484]:
+                        - generic [ref=f2e486]:
+                          - link "查看" [ref=f2e487]:
+                            - /url: /hr/employees/6
+                          - button "归档" [ref=f2e488]
+                    - row [ref=f2e490] [cursor=pointer]:
+                      - cell "E001" [ref=f2e491]
+                      - cell "孙建国" [ref=f2e493]
+                      - cell "锦禾人事管理系统总部" [ref=f2e495]
+                      - cell "—" [ref=f2e497]
+                      - cell "在职 全职" [ref=f2e499]:
+                        - generic [ref=f2e500]:
+                          - generic [ref=f2e501]: 在职
+                          - text: 全职
+                      - cell "2020年1月1日" [ref=f2e502]
+                      - cell [ref=f2e504]:
+                        - generic [ref=f2e506]:
+                          - link "查看" [ref=f2e507]:
+                            - /url: /hr/employees/1001
+                          - button "归档" [ref=f2e508]
+                    - row [ref=f2e510] [cursor=pointer]:
+                      - cell "E002" [ref=f2e511]
+                      - cell "周晓梅" [ref=f2e513]
+                      - cell "人力资源部" [ref=f2e515]
+                      - cell "—" [ref=f2e517]
+                      - cell "在职 全职" [ref=f2e519]:
+                        - generic [ref=f2e520]:
+                          - generic [ref=f2e521]: 在职
+                          - text: 全职
+                      - cell "2020年2月1日" [ref=f2e522]
+                      - cell [ref=f2e524]:
+                        - generic [ref=f2e526]:
+                          - link "查看" [ref=f2e527]:
+                            - /url: /hr/employees/1002
+                          - button "归档" [ref=f2e528]
+                    - row [ref=f2e530] [cursor=pointer]:
+                      - cell "E003" [ref=f2e531]
+                      - cell "陈志强" [ref=f2e533]
+                      - cell "财务部" [ref=f2e535]
+                      - cell "—" [ref=f2e537]
+                      - cell "在职 全职" [ref=f2e539]:
+                        - generic [ref=f2e540]:
+                          - generic [ref=f2e541]: 在职
+                          - text: 全职
+                      - cell "2020年3月1日" [ref=f2e542]
+                      - cell [ref=f2e544]:
+                        - generic [ref=f2e546]:
+                          - link "查看" [ref=f2e547]:
+                            - /url: /hr/employees/1003
+                          - button "归档" [ref=f2e548]
+                    - row [ref=f2e550] [cursor=pointer]:
+                      - cell "E004" [ref=f2e551]
+                      - cell "刘雅婷" [ref=f2e553]
+                      - cell "研发部" [ref=f2e555]
+                      - cell "—" [ref=f2e557]
+                      - cell "在职 全职" [ref=f2e559]:
+                        - generic [ref=f2e560]:
+                          - generic [ref=f2e561]: 在职
+                          - text: 全职
+                      - cell "2020年4月1日" [ref=f2e562]
+                      - cell [ref=f2e564]:
+                        - generic [ref=f2e566]:
+                          - link "查看" [ref=f2e567]:
+                            - /url: /hr/employees/1004
+                          - button "归档" [ref=f2e568]
+                    - row [ref=f2e570] [cursor=pointer]:
+                      - cell "E005" [ref=f2e571]
+                      - cell "杨磊" [ref=f2e573]
+                      - cell "平台组" [ref=f2e575]
+                      - cell "—" [ref=f2e577]
+                      - cell "在职 全职" [ref=f2e579]:
+                        - generic [ref=f2e580]:
+                          - generic [ref=f2e581]: 在职
+                          - text: 全职
+                      - cell "2021年1月1日" [ref=f2e582]
+                      - cell [ref=f2e584]:
+                        - generic [ref=f2e586]:
+                          - link "查看" [ref=f2e587]:
+                            - /url: /hr/employees/1005
+                          - button "归档" [ref=f2e588]
+                    - row [ref=f2e590] [cursor=pointer]:
+                      - cell "E006" [ref=f2e591]
+                      - cell "黄丽" [ref=f2e593]
+                      - cell "技术组" [ref=f2e595]
+                      - cell "—" [ref=f2e597]
+                      - cell "在职 全职" [ref=f2e599]:
+                        - generic [ref=f2e600]:
+                          - generic [ref=f2e601]: 在职
+                          - text: 全职
+                      - cell "2021年6月1日" [ref=f2e602]
+                      - cell [ref=f2e604]:
+                        - generic [ref=f2e606]:
+                          - link "查看" [ref=f2e607]:
+                            - /url: /hr/employees/1006
+                          - button "归档" [ref=f2e608]
+                    - row [ref=f2e610] [cursor=pointer]:
+                      - cell "E007" [ref=f2e611]
+                      - cell "吴昊" [ref=f2e613]
+                      - cell "技术组" [ref=f2e615]
+                      - cell "—" [ref=f2e617]
+                      - cell "在职 全职" [ref=f2e619]:
+                        - generic [ref=f2e620]:
+                          - generic [ref=f2e621]: 在职
+                          - text: 全职
+                      - cell "2022年1月1日" [ref=f2e622]
+                      - cell [ref=f2e624]:
+                        - generic [ref=f2e626]:
+                          - link "查看" [ref=f2e627]:
+                            - /url: /hr/employees/1007
+                          - button "归档" [ref=f2e628]
+                    - row [ref=f2e630] [cursor=pointer]:
+                      - cell "E008" [ref=f2e631]
+                      - cell "徐静" [ref=f2e633]
+                      - cell "销售部" [ref=f2e635]
+                      - cell "—" [ref=f2e637]
+                      - cell "在职 全职" [ref=f2e639]:
+                        - generic [ref=f2e640]:
+                          - generic [ref=f2e641]: 在职
+                          - text: 全职
+                      - cell "2022年3月1日" [ref=f2e642]
+                      - cell [ref=f2e644]:
+                        - generic [ref=f2e646]:
+                          - link "查看" [ref=f2e647]:
+                            - /url: /hr/employees/1008
+                          - button "归档" [ref=f2e648]
+                    - row [ref=f2e650] [cursor=pointer]:
+                      - cell "E009" [ref=f2e651]
+                      - cell "马超" [ref=f2e653]
+                      - cell "销售部" [ref=f2e655]
+                      - cell "—" [ref=f2e657]
+                      - cell "在职 全职" [ref=f2e659]:
+                        - generic [ref=f2e660]:
+                          - generic [ref=f2e661]: 在职
+                          - text: 全职
+                      - cell "2022年7月1日" [ref=f2e662]
+                      - cell [ref=f2e664]:
+                        - generic [ref=f2e666]:
+                          - link "查看" [ref=f2e667]:
+                            - /url: /hr/employees/1009
+                          - button "归档" [ref=f2e668]
+                    - row [ref=f2e670] [cursor=pointer]:
+                      - cell "E010" [ref=f2e671]
+                      - cell "朱琳" [ref=f2e673]
+                      - cell "运营部" [ref=f2e675]
+                      - cell "—" [ref=f2e677]
+                      - cell "在职 全职" [ref=f2e679]:
+                        - generic [ref=f2e680]:
+                          - generic [ref=f2e681]: 在职
+                          - text: 全职
+                      - cell "2023年1月1日" [ref=f2e682]
+                      - cell [ref=f2e684]:
+                        - generic [ref=f2e686]:
+                          - link "查看" [ref=f2e687]:
+                            - /url: /hr/employees/1010
+                          - button "归档" [ref=f2e688]
+                    - row [ref=f2e690] [cursor=pointer]:
+                      - cell "E011" [ref=f2e691]
+                      - cell "胡军" [ref=f2e693]
+                      - cell "运营部" [ref=f2e695]
+                      - cell "—" [ref=f2e697]
+                      - cell "在职 全职" [ref=f2e699]:
+                        - generic [ref=f2e700]:
+                          - generic [ref=f2e701]: 在职
+                          - text: 全职
+                      - cell "2023年6月1日" [ref=f2e702]
+                      - cell [ref=f2e704]:
+                        - generic [ref=f2e706]:
+                          - link "查看" [ref=f2e707]:
+                            - /url: /hr/employees/1011
+                          - button "归档" [ref=f2e708]
+                    - row [ref=f2e710] [cursor=pointer]:
+                      - cell "E012" [ref=f2e711]
+                      - cell "郭欣" [ref=f2e713]
+                      - cell "平台组" [ref=f2e715]
+                      - cell "—" [ref=f2e717]
+                      - cell "试用 全职" [ref=f2e719]:
+                        - generic [ref=f2e720]:
+                          - generic [ref=f2e721]: 试用
+                          - text: 全职
+                      - cell "2025年9月1日" [ref=f2e722]
+                      - cell [ref=f2e724]:
+                        - generic [ref=f2e726]:
+                          - link "查看" [ref=f2e727]:
+                            - /url: /hr/employees/1012
+                          - button "归档" [ref=f2e728]
+                    - row [ref=f2e730] [cursor=pointer]:
+                      - cell "AI_TEST_20261228_R32_EMP_MY7B6UCB" [ref=f2e731]
+                      - cell "AI_TEST_20261228_R32_PERSON_MY7B6UCB" [ref=f2e733]
+                      - cell "AI_TEST_20261228_R32_部门_MY7B6UCB" [ref=f2e735]
+                      - cell "AI_TEST_20261228_R32_岗位更新_MY7B6UCB" [ref=f2e737]
+                      - cell "试用 全职" [ref=f2e739]:
+                        - generic [ref=f2e740]:
+                          - generic [ref=f2e741]: 试用
+                          - text: 全职
+                      - cell "2026年12月28日" [ref=f2e742]
+                      - cell [ref=f2e744]:
+                        - generic [ref=f2e746]:
+                          - link "查看" [ref=f2e747]:
+                            - /url: /hr/employees/1013
+                          - button "归档" [ref=f2e748]
+                    - row [ref=f2e750] [cursor=pointer]:
+                      - cell "AI_TEST_20261228_R32_IMP_MY7B6UCB" [ref=f2e751]
+                      - cell "AI_TEST_20261228_R32_导入员工_MY7B6UCB" [ref=f2e753]
+                      - cell "锦禾人事管理系统总部" [ref=f2e755]
+                      - cell "—" [ref=f2e757]
+                      - cell "在职 全职" [ref=f2e759]:
+                        - generic [ref=f2e760]:
+                          - generic [ref=f2e761]: 在职
+                          - text: 全职
+                      - cell "2026年12月28日" [ref=f2e762]
+                      - cell [ref=f2e764]:
+                        - generic [ref=f2e766]:
+                          - link "查看" [ref=f2e767]:
+                            - /url: /hr/employees/1014
+                          - button "归档" [ref=f2e768]
+            - generic [ref=f2e771]:
+              - generic [ref=f2e772]: 共 20 条记录 （已归档记录默认不显示，可勾选“包含已归档”查看）
+              - generic [ref=f2e773]:
+                - generic [ref=f2e776] [cursor=pointer]:
+                  - generic:
+                    - combobox [ref=f2e778]
+                    - generic [ref=f2e779]: 20条/页
+                - button "上一页" [disabled] [ref=f2e784]
+                - list [ref=f2e785]:
+                  - listitem "第 1 页" [ref=f2e786]: "1"
+                - button "下一页" [disabled] [ref=f2e787]
+          - dialog "新建员工" [ref=f2e789]:
+            - generic [ref=f2e790]:
+              - heading "新建员工" [level=2] [ref=f2e791]
+              - button "关闭此对话框" [ref=f2e792] [cursor=pointer]
+            - generic [ref=f2e799]:
+              - alert [ref=f2e800]: 请检查标记的字段后再提交。
+              - group "主档案" [ref=f2e801]:
+                - generic [ref=f2e803]:
+                  - generic [ref=f2e804]: 姓 *
+                  - generic [ref=f2e805]:
+                    - textbox "姓" [invalid] [ref=f2e808]
+                    - alert [ref=f2e809]: 请输入姓。
+                - generic [ref=f2e810]:
+                  - generic [ref=f2e811]: 名 *
+                  - generic [ref=f2e812]:
+                    - textbox "名" [invalid] [ref=f2e815]
+                    - alert [ref=f2e816]: 请输入名。
+                - generic [ref=f2e817]:
+                  - generic [ref=f2e818]: 邮箱
+                  - textbox "邮箱" [ref=f2e822]
+                - generic [ref=f2e823]:
+                  - generic [ref=f2e824]: 手机号
+                  - textbox "手机号" [ref=f2e828]
+                - generic [ref=f2e829]:
+                  - generic [ref=f2e830]: 证件号
+                  - textbox "证件号" [ref=f2e834]
+              - group "入职信息" [ref=f2e835]:
+                - generic [ref=f2e837]:
+                  - generic [ref=f2e838]: 员工编号 *
+                  - generic [ref=f2e839]:
+                    - textbox "员工编号" [invalid] [ref=f2e842]
+                    - alert [ref=f2e843]: 请输入员工编号。
+                - generic [ref=f2e844]:
+                  - generic [ref=f2e845]: 入职日期 *
+                  - combobox "入职日期" [ref=f2e853]: 2026-12-28
+                - generic [ref=f2e854]:
+                  - generic [ref=f2e855]: 用工类型
+                  - generic [ref=f2e858] [cursor=pointer]:
+                    - generic:
+                      - combobox "用工类型" [ref=f2e860]
+                      - generic [ref=f2e861]: 全职
+              - group "岗位任职" [ref=f2e866]:
+                - generic [ref=f2e868]:
+                  - generic [ref=f2e869]: 部门 *
+                  - generic [ref=f2e870]:
+                    - region "部门编号" [ref=f2e871]:
+                      - generic [ref=f2e873]:
+                        - generic [ref=f2e874]:
+                          - combobox "部门 *" [ref=f2e876]
+                          - generic [ref=f2e877]: 搜索并选择部门
+                        - generic [ref=f2e879] [cursor=pointer]
+                    - alert [ref=f2e882]: 请选择部门。
+                - generic [ref=f2e883]:
+                  - generic [ref=f2e884]: 岗位
+                  - region "选择任职岗位" [ref=f2e886]:
+                    - generic [ref=f2e888]:
+                      - generic:
+                        - combobox "岗位" [disabled] [ref=f2e890]
+                        - generic [ref=f2e891]: 请先选择部门
+                - generic [ref=f2e892]:
+                  - generic [ref=f2e893]: 直属主管（可选）
+                  - region "选择直属主管" [ref=f2e895]:
+                    - generic [ref=f2e898]:
+                      - combobox "直属主管（可选）" [ref=f2e900]
+                      - generic [ref=f2e901]: 搜索并选择员工
+                - generic [ref=f2e902]:
+                  - generic [ref=f2e903]: 任职生效日
+                  - combobox "任职生效日" [ref=f2e911]
+              - group "雇佣条款" [ref=f2e912]:
+                - group "薪酬状态" [ref=f2e914]:
+                  - generic [ref=f2e916]:
+                    - generic [ref=f2e917] [cursor=pointer]:
+                      - generic [ref=f2e918]:
+                        - checkbox "薪酬待补（先建立员工，补齐前不能计算工资）"
+                      - generic [ref=f2e920]: 薪酬待补（先建立员工，补齐前不能计算工资）
+                    - paragraph [ref=f2e921]: 请输入已确认的工资金额。金额仅用于创建合同/薪酬草稿，不进入已发布工资历史。
+                - generic [ref=f2e922]:
+                  - generic [ref=f2e923]: 基本工资（元）*
+                  - generic [ref=f2e924]:
+                    - textbox "基本工资（元）*" [invalid] [ref=f2e927]:
+                      - /placeholder: 例如 15000.00
+                    - alert [ref=f2e928]: 请输入大于 0 的工资金额（元，最多两位小数）；如尚未确定请勾选“薪酬待补”。
+                - generic [ref=f2e929]:
+                  - generic [ref=f2e930]: 币种 *
+                  - textbox "币种" [ref=f2e934]: CNY
+                - generic [ref=f2e935]:
+                  - generic [ref=f2e936]: 工作地点
+                  - textbox "工作地点" [ref=f2e940]
+                - generic [ref=f2e941]:
+                  - generic [ref=f2e942]: 工作安排
+                  - textbox "工作安排" [ref=f2e946]:
+                    - /placeholder: 例如 5x8
+                - generic [ref=f2e947]:
+                  - generic [ref=f2e948]: 条款生效日
+                  - combobox "条款生效日" [ref=f2e956]
+            - generic [ref=f2e958]:
+              - button "取消" [ref=f2e959] [cursor=pointer]
+              - button "保存" [active] [ref=f2e961] [cursor=pointer]
+    - contentinfo [ref=f2e963]:
+      - generic [ref=f2e964]: 菁禾包装 HRMS
+      - generic [ref=f2e965]: 审计与导出操作会记录操作者、目的与时间
+      - generic [ref=f2e966]: 构建 d4803aa297168d371f5a1cf4d60bdf92403625eb

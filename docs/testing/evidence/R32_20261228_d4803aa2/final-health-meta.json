@@ -1,0 +1,44 @@
+{
+  "at": "2026-12-28T14:52:28.3517175Z",
+  "health": {
+    "code": "OK",
+    "message": "OK",
+    "data": {
+      "status": "ready",
+      "version": "1.0.0",
+      "checks": {
+        "db": true,
+        "cache": true,
+        "storage": true,
+        "migrations": true,
+        "installation": true,
+        "administrator": true,
+        "app_key": true
+      },
+      "workflow_assignees": "configured",
+      "time": "2026-12-28T14:52:28Z"
+    },
+    "request_id": "01MAYJ6Y71GSAVGPNG90BCY50Q"
+  },
+  "meta": {
+    "code": "OK",
+    "message": "OK",
+    "data": {
+      "version": "1.0.0",
+      "environment": "local",
+      "server_time": "2026-12-28T14:52:28Z",
+      "supported_timezones": [
+        "UTC",
+        "Asia/Shanghai",
+        "Asia/Singapore",
+        "Asia/Hong_Kong",
+        "Asia/Tokyo"
+      ],
+      "api_version": "v1",
+      "commit": "d4803aa297168d371f5a1cf4d60bdf92403625eb",
+      "build_time": "2026-12-28T12:00:49Z",
+      "spa_build_sha": "d4803aa297168d371f5a1cf4d60bdf92403625eb"
+    },
+    "request_id": "01MAYJ6Y9V1EKD9JD5RK5N9PEY"
+  }
+}

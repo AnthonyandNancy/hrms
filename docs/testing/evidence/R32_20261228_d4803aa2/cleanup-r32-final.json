@@ -1,0 +1,116 @@
+{
+  "at": "2026-12-28T14:55:16.429Z",
+  "run": "R32_20261228_d4803aa2",
+  "attempts": [
+    {
+      "id": 8,
+      "username": "ai_r32_recruiter_20261228132016",
+      "status": "DISABLED",
+      "currentBindingsBefore": 0,
+      "stateStatus": 200,
+      "clearStatus": null,
+      "clearCode": null
+    },
+    {
+      "id": 9,
+      "username": "ai_r32_payroll_publisher_4609d20281",
+      "status": "DISABLED",
+      "currentBindingsBefore": 1,
+      "stateStatus": 200,
+      "clearStatus": 200,
+      "clearCode": "OK"
+    },
+    {
+      "id": 10,
+      "username": "ai_r32_role_system_admin_2026122813",
+      "status": "DISABLED",
+      "currentBindingsBefore": 0,
+      "stateStatus": 200,
+      "clearStatus": null,
+      "clearCode": null
+    },
+    {
+      "id": 11,
+      "username": "ai_r32_role_system_admin_20261228134628",
+      "status": "DISABLED",
+      "currentBindingsBefore": 0,
+      "stateStatus": 200,
+      "clearStatus": null,
+      "clearCode": null
+    },
+    {
+      "id": 12,
+      "username": "ai_r32_role_hr_specialist_20261228134628",
+      "status": "DISABLED",
+      "currentBindingsBefore": 1,
+      "stateStatus": 200,
+      "clearStatus": 200,
+      "clearCode": "OK"
+    },
+    {
+      "id": 13,
+      "username": "ai_r32_role_attendance_specialist_20261228134628",
+      "status": "DISABLED",
+      "currentBindingsBefore": 0,
+      "stateStatus": 200,
+      "clearStatus": null,
+      "clearCode": null
+    },
+    {
+      "id": 14,
+      "username": "ai_r32_role_recruiter_20261228134628",
+      "status": "DISABLED",
+      "currentBindingsBefore": 1,
+      "stateStatus": 200,
+      "clearStatus": 200,
+      "clearCode": "OK"
+    },
+    {
+      "id": 15,
+      "username": "ai_r32_role_training_admin_20261228134628",
+      "status": "DISABLED",
+      "currentBindingsBefore": 0,
+      "stateStatus": 200,
+      "clearStatus": null,
+      "clearCode": null
+    },
+    {
+      "id": 16,
+      "username": "ai_r32_role_benefits_admin_20261228134628",
+      "status": "DISABLED",
+      "currentBindingsBefore": 0,
+      "stateStatus": 200,
+      "clearStatus": null,
+      "clearCode": null
+    },
+    {
+      "id": 17,
+      "username": "ai_r32_role_report_viewer_20261228134628",
+      "status": "DISABLED",
+      "currentBindingsBefore": 0,
+      "stateStatus": 200,
+      "clearStatus": null,
+      "clearCode": null
+    },
+    {
+      "id": 18,
+      "username": "ai_r32_role_auditor_20261228134628",
+      "status": "DISABLED",
+      "currentBindingsBefore": 0,
+      "stateStatus": 200,
+      "clearStatus": null,
+      "clearCode": null
+    },
+    {
+      "id": 19,
+      "username": "ai_r32_role_onboarding_clerk_20261228134628",
+      "status": "DISABLED",
+      "currentBindingsBefore": 0,
+      "stateStatus": 200,
+      "clearStatus": null,
+      "clearCode": null
+    }
+  ],
+  "remainingCurrentBindings": [],
+  "activeSyntheticSessions": 0
+}

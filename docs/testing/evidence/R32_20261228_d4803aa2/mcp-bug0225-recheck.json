@@ -1,0 +1,51 @@
+{
+  "generatedAt": "2026-12-28T14:48:45.448Z",
+  "run": "R32_20261228_d4803aa2",
+  "cleanup": {
+    "logoutHttp": 200,
+    "meHttp": 401,
+    "revoked": true
+  },
+  "dialogOpen": true,
+  "errorNodes": 5,
+  "insideOwner": 5,
+  "collisionPairs": 0,
+  "labelledOverlaps": 0,
+  "errors": [
+    {
+      "text": "请输入姓。",
+      "ownerLabel": "姓 *",
+      "insideOwner": true,
+      "collisions": [],
+      "overlapDetails": []
+    },
+    {
+      "text": "请输入名。",
+      "ownerLabel": "名 *",
+      "insideOwner": true,
+      "collisions": [],
+      "overlapDetails": []
+    },
+    {
+      "text": "请输入员工编号。",
+      "ownerLabel": "员工编号 *",
+      "insideOwner": true,
+      "collisions": [],
+      "overlapDetails": []
+    },
+    {
+      "text": "请选择部门。",
+      "ownerLabel": "部门 *",
+      "insideOwner": true,
+      "collisions": [],
+      "overlapDetails": []
+    },
+    {
+      "text": "请输入大于 0 的工资金额（元，最多两位小数）；如尚未确定请勾选“薪酬待补”。",
+      "ownerLabel": "基本工资（元）*",
+      "insideOwner": true,
+      "collisions": [],
+      "overlapDetails": []
+    }
+  ]
+}

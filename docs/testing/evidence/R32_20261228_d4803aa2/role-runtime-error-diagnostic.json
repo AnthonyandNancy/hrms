@@ -1,0 +1,89 @@
+{
+  "at": "2026-12-28T14:04:05.131Z",
+  "username": "ai_r32_role_hr_specialist_20261228134628",
+  "route": "/hr/positions",
+  "transport": [
+    {
+      "path": "/v1/me",
+      "status": 200
+    },
+    {
+      "path": "/v1/auth/csrf",
+      "status": 200
+    },
+    {
+      "path": "/v1/me/permissions",
+      "status": 200
+    },
+    {
+      "path": "/v1/departments",
+      "status": 200
+    },
+    {
+      "path": "/v1/tasks/my",
+      "status": 200
+    },
+    {
+      "path": "/v1/positions",
+      "status": 200
+    },
+    {
+      "path": "/v1/auth/csrf",
+      "status": 200
+    },
+    {
+      "path": "/v1/auth/logout",
+      "status": 200
+    },
+    {
+      "path": "/v1/me",
+      "status": 401
+    }
+  ],
+  "cleanup": {
+    "logoutHttp": 200,
+    "meHttp": 401,
+    "revoked": true
+  },
+  "finalPath": "/hr/positions",
+  "title": "岗位目录 · HRMS",
+  "mainHtml": "<div data-v-de8bba9f=\"\" class=\"page-error-boundary\" data-testid=\"page-error-boundary\"></div>",
+  "mainText": "",
+  "bodyText": "跳到主要内容\n菁\n菁禾包装 HR\n锦禾人事管理系统\n仪表盘\n报表中心\n员工档案\n部门管理\n岗位管理\n岗位目录\n劳动合同\n考勤打卡\n请假管理\n加班管理\n出差管理\n系统管理\n岗位管理\n/\n岗位目录\nAI\nai_r32_role_hr_specialist_20261228134628\n岗位目录\n菁禾包装 HRMS\n审计与导出操作会记录操作者、目的与时间\n构建 d4803aa297168d371f5a1cf4d60bdf92403625eb",
+  "runtime": {
+    "errors": [],
+    "rejections": [],
+    "console": []
+  },
+  "routerDebug": {
+    "name": "hr-positions",
+    "path": "/hr/positions",
+    "matched": [
+      {
+        "path": "/",
+        "componentKeys": [
+          "default"
+        ],
+        "defaultType": "object",
+        "defaultName": "AppShell"
+      },
+      {
+        "name": "hr-positions",
+        "path": "/hr/positions",
+        "componentKeys": [
+          "default"
+        ],
+        "defaultType": "object",
+        "defaultName": "PositionCatalogPage"
+      }
+    ]
+  },
+  "componentDebug": {
+    "appElementKeys": [
+      "__vue_app__"
+    ],
+    "boundaryElementKeys": [],
+    "root": null,
+    "shell": []
+  }
+}

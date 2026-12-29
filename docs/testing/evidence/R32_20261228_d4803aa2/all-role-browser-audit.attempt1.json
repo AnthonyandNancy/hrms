@@ -1,0 +1,1019 @@
+{
+  "generatedAt": "2026-12-28T13:45:39.104Z",
+  "run": "R32_20261228_d4803aa2",
+  "commit": "d4803aa297168d371f5a1cf4d60bdf92403625eb",
+  "complete": true,
+  "routesPerActor": 38,
+  "actors": [
+    {
+      "roleCode": "SUPER_ADMIN",
+      "actor": "demo.admin",
+      "usernameMatches": true,
+      "roles": [
+        "SUPER_ADMIN",
+        "SYSTEM_ADMIN"
+      ],
+      "pageCount": 38,
+      "actionCount": 206
+    }
+  ],
+  "syntheticUsers": [],
+  "counts": {
+    "PASS": 38
+  },
+  "rows": [
+    {
+      "roleCode": "SUPER_ADMIN",
+      "actor": "demo.admin",
+      "page": "login",
+      "route": "/login",
+      "expectedAllowed": true,
+      "status": "PASS",
+      "reason": "Authenticated login route reached an authorized landing page",
+      "finalPath": "/dashboard",
+      "search": "",
+      "title": "首页看板 · HRMS",
+      "heading": "人力仪表盘",
+      "mainTextLength": 1227,
+      "loadingCount": 0,
+      "errorAlertCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "roleCode": "SUPER_ADMIN",
+      "actor": "demo.admin",
+      "page": "workspace",
+      "route": "/workspace",
+      "expectedAllowed": true,
+      "status": "PASS",
+      "reason": "Allowed page rendered without runtime, API or console errors",
+      "finalPath": "/workspace",
+      "search": "",
+      "title": "工作台 · HRMS",
+      "heading": "管理工作台",
+      "mainTextLength": 753,
+      "loadingCount": 0,
+      "errorAlertCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "roleCode": "SUPER_ADMIN",
+      "actor": "demo.admin",
+      "page": "forbidden",
+      "route": "/forbidden",
+      "expectedAllowed": true,
+      "status": "PASS",
+      "reason": "Dedicated forbidden boundary rendered",
+      "finalPath": "/forbidden",
+      "search": "",
+      "title": "无权访问 · HRMS",
+      "heading": "你没有访问此页面的权限",
+      "mainTextLength": 118,
+      "loadingCount": 0,
+      "errorAlertCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "roleCode": "SUPER_ADMIN",
+      "actor": "demo.admin",
+      "page": "not-found",
+      "route": "/not-found",
+      "expectedAllowed": true,
+      "status": "PASS",
+      "reason": "Dedicated not-found boundary rendered",
+      "finalPath": "/not-found",
+      "search": "",
+      "title": "页面不存在 · HRMS",
+      "heading": null,
+      "mainTextLength": 0,
+      "loadingCount": 0,
+      "errorAlertCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "roleCode": "SUPER_ADMIN",
+      "actor": "demo.admin",
+      "page": "dashboard",
+      "route": "/dashboard",
+      "expectedAllowed": true,
+      "status": "PASS",
+      "reason": "Allowed page rendered without runtime, API or console errors",
+      "finalPath": "/dashboard",
+      "search": "",
+      "title": "首页看板 · HRMS",
+      "heading": "人力仪表盘",
+      "mainTextLength": 1227,
+      "loadingCount": 0,
+      "errorAlertCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "roleCode": "SUPER_ADMIN",
+      "actor": "demo.admin",
+      "page": "reports",
+      "route": "/reports",
+      "expectedAllowed": true,
+      "status": "PASS",
+      "reason": "Allowed page rendered without runtime, API or console errors",
+      "finalPath": "/reports",
+      "search": "?report=CONTRACT_EXPIRY",
+      "title": "报表目录 · HRMS",
+      "heading": "报表与导出",
+      "mainTextLength": 564,
+      "loadingCount": 0,
+      "errorAlertCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "roleCode": "SUPER_ADMIN",
+      "actor": "demo.admin",
+      "page": "hr-employees",
+      "route": "/hr/employees",
+      "expectedAllowed": true,
+      "status": "PASS",
+      "reason": "Allowed page rendered without runtime, API or console errors",
+      "finalPath": "/hr/employees",
+      "search": "",
+      "title": "员工列表 · HRMS",
+      "heading": "员工列表",
+      "mainTextLength": 1427,
+      "loadingCount": 0,
+      "errorAlertCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "roleCode": "SUPER_ADMIN",
+      "actor": "demo.admin",
+      "page": "employee-detail",
+      "route": "/hr/employees/1",
+      "expectedAllowed": true,
+      "status": "PASS",
+      "reason": "Allowed page rendered without runtime, API or console errors",
+      "finalPath": "/hr/employees/1",
+      "search": "",
+      "title": "员工档案详情 · HRMS",
+      "heading": "张伟 · DEMO-0001",
+      "mainTextLength": 399,
+      "loadingCount": 0,
+      "errorAlertCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "roleCode": "SUPER_ADMIN",
+      "actor": "demo.admin",
+      "page": "hr-departments",
+      "route": "/hr/departments",
+      "expectedAllowed": true,
+      "status": "PASS",
+      "reason": "Allowed page rendered without runtime, API or console errors",
+      "finalPath": "/hr/departments",
+      "search": "?tab=overview&dept=108",
+      "title": "组织架构树 · HRMS",
+      "heading": "部门工作台",
+      "mainTextLength": 469,
+      "loadingCount": 0,
+      "errorAlertCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "roleCode": "SUPER_ADMIN",
+      "actor": "demo.admin",
+      "page": "hr-positions",
+      "route": "/hr/positions",
+      "expectedAllowed": true,
+      "status": "PASS",
+      "reason": "Allowed page rendered without runtime, API or console errors",
+      "finalPath": "/hr/positions",
+      "search": "",
+      "title": "岗位目录 · HRMS",
+      "heading": "岗位工作台",
+      "mainTextLength": 340,
+      "loadingCount": 0,
+      "errorAlertCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "roleCode": "SUPER_ADMIN",
+      "actor": "demo.admin",
+      "page": "hr-movements",
+      "route": "/hr/movements",
+      "expectedAllowed": true,
+      "status": "PASS",
+      "reason": "Allowed page rendered without runtime, API or console errors",
+      "finalPath": "/hr/movements",
+      "search": "",
+      "title": "异动列表 · HRMS",
+      "heading": "员工异动工作台",
+      "mainTextLength": 502,
+      "loadingCount": 0,
+      "errorAlertCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "roleCode": "SUPER_ADMIN",
+      "actor": "demo.admin",
+      "page": "hr-movements-by-id",
+      "route": "/hr/movements/1",
+      "expectedAllowed": true,
+      "status": "PASS",
+      "reason": "Allowed page rendered without runtime, API or console errors",
+      "finalPath": "/hr/movements/1",
+      "search": "",
+      "title": "异动审批详情 · HRMS",
+      "heading": "入职办理 · AI_TEST_20261228_R32_IMP_MY7B6UCB CASE-20261228-000001",
+      "mainTextLength": 1641,
+      "loadingCount": 0,
+      "errorAlertCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "roleCode": "SUPER_ADMIN",
+      "actor": "demo.admin",
+      "page": "hr-contracts",
+      "route": "/hr/contracts",
+      "expectedAllowed": true,
+      "status": "PASS",
+      "reason": "Allowed page rendered without runtime, API or console errors",
+      "finalPath": "/hr/contracts",
+      "search": "",
+      "title": "合同台账 · HRMS",
+      "heading": "劳动合同",
+      "mainTextLength": 360,
+      "loadingCount": 0,
+      "errorAlertCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "roleCode": "SUPER_ADMIN",
+      "actor": "demo.admin",
+      "page": "hr-contracts-by-id",
+      "route": "/hr/contracts/1",
+      "expectedAllowed": true,
+      "status": "PASS",
+      "reason": "Allowed page rendered without runtime, API or console errors",
+      "finalPath": "/hr/contracts/1",
+      "search": "",
+      "title": "合同台账详情 · HRMS",
+      "heading": "劳动合同详情",
+      "mainTextLength": 77,
+      "loadingCount": 0,
+      "errorAlertCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "roleCode": "SUPER_ADMIN",
+      "actor": "demo.admin",
+      "page": "attendance",
+      "route": "/attendance",
+      "expectedAllowed": true,
+      "status": "PASS",
+      "reason": "Allowed page rendered without runtime, API or console errors",
+      "finalPath": "/attendance",
+      "search": "",
+      "title": "员工考勤 · HRMS",
+      "heading": "考勤工作台",
+      "mainTextLength": 164,
+      "loadingCount": 0,
+      "errorAlertCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "roleCode": "SUPER_ADMIN",
+      "actor": "demo.admin",
+      "page": "leave",
+      "route": "/leave",
+      "expectedAllowed": true,
+      "status": "PASS",
+      "reason": "Allowed page rendered without runtime, API or console errors",
+      "finalPath": "/leave",
+      "search": "",
+      "title": "请假管理 · HRMS",
+      "heading": "请假与假期余额",
+      "mainTextLength": 299,
+      "loadingCount": 0,
+      "errorAlertCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "roleCode": "SUPER_ADMIN",
+      "actor": "demo.admin",
+      "page": "overtime",
+      "route": "/overtime",
+      "expectedAllowed": true,
+      "status": "PASS",
+      "reason": "Allowed page rendered without runtime, API or console errors",
+      "finalPath": "/overtime",
+      "search": "?tab=requests",
+      "title": "加班管理 · HRMS",
+      "heading": "加班工作台",
+      "mainTextLength": 320,
+      "loadingCount": 0,
+      "errorAlertCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "roleCode": "SUPER_ADMIN",
+      "actor": "demo.admin",
+      "page": "travel",
+      "route": "/travel",
+      "expectedAllowed": true,
+      "status": "PASS",
+      "reason": "Allowed page rendered without runtime, API or console errors",
+      "finalPath": "/travel",
+      "search": "",
+      "title": "出差管理 · HRMS",
+      "heading": "出差工作台",
+      "mainTextLength": 552,
+      "loadingCount": 0,
+      "errorAlertCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "roleCode": "SUPER_ADMIN",
+      "actor": "demo.admin",
+      "page": "payroll",
+      "route": "/payroll",
+      "expectedAllowed": true,
+      "status": "PASS",
+      "reason": "Allowed page rendered without runtime, API or console errors",
+      "finalPath": "/payroll",
+      "search": "",
+      "title": "薪资概览 · HRMS",
+      "heading": "薪资工作台",
+      "mainTextLength": 251,
+      "loadingCount": 0,
+      "errorAlertCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "roleCode": "SUPER_ADMIN",
+      "actor": "demo.admin",
+      "page": "payroll-run-detail",
+      "route": "/payroll/runs/1",
+      "expectedAllowed": true,
+      "status": "PASS",
+      "reason": "Allowed page rendered without runtime, API or console errors",
+      "finalPath": "/payroll/runs/1",
+      "search": "",
+      "title": "薪资批次详情 · HRMS",
+      "heading": "2026 年 10 月 工资批次",
+      "mainTextLength": 1713,
+      "loadingCount": 0,
+      "errorAlertCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "roleCode": "SUPER_ADMIN",
+      "actor": "demo.admin",
+      "page": "performance",
+      "route": "/performance",
+      "expectedAllowed": true,
+      "status": "PASS",
+      "reason": "Allowed page rendered without runtime, API or console errors",
+      "finalPath": "/performance",
+      "search": "",
+      "title": "绩效周期 · HRMS",
+      "heading": "绩效考核工作台",
+      "mainTextLength": 340,
+      "loadingCount": 0,
+      "errorAlertCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "roleCode": "SUPER_ADMIN",
+      "actor": "demo.admin",
+      "page": "performance-cycle-detail",
+      "route": "/performance/cycles/1",
+      "expectedAllowed": true,
+      "status": "PASS",
+      "reason": "Allowed page rendered without runtime, API or console errors",
+      "finalPath": "/performance/cycles/1",
+      "search": "",
+      "title": "绩效周期详情 · HRMS",
+      "heading": "AI_TEST_20261228_R32_PERFORMANCE_CYCLE",
+      "mainTextLength": 269,
+      "loadingCount": 0,
+      "errorAlertCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "roleCode": "SUPER_ADMIN",
+      "actor": "demo.admin",
+      "page": "recruitment-requests",
+      "route": "/recruitment/requests",
+      "expectedAllowed": true,
+      "status": "PASS",
+      "reason": "Allowed page rendered without runtime, API or console errors",
+      "finalPath": "/recruitment/requests",
+      "search": "",
+      "title": "招聘需求列表 · HRMS",
+      "heading": "招聘需求",
+      "mainTextLength": 342,
+      "loadingCount": 0,
+      "errorAlertCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "roleCode": "SUPER_ADMIN",
+      "actor": "demo.admin",
+      "page": "recruitment-candidates",
+      "route": "/recruitment/candidates",
+      "expectedAllowed": true,
+      "status": "PASS",
+      "reason": "Allowed page rendered without runtime, API or console errors",
+      "finalPath": "/recruitment/candidates",
+      "search": "",
+      "title": "候选人列表 · HRMS",
+      "heading": "候选人管道",
+      "mainTextLength": 324,
+      "loadingCount": 0,
+      "errorAlertCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "roleCode": "SUPER_ADMIN",
+      "actor": "demo.admin",
+      "page": "recruitment-candidates-by-id",
+      "route": "/recruitment/candidates/1",
+      "expectedAllowed": true,
+      "status": "PASS",
+      "reason": "Allowed page rendered without runtime, API or console errors",
+      "finalPath": "/recruitment/candidates/1",
+      "search": "",
+      "title": "候选人详情 · HRMS",
+      "heading": "候选人档案",
+      "mainTextLength": 323,
+      "loadingCount": 0,
+      "errorAlertCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "roleCode": "SUPER_ADMIN",
+      "actor": "demo.admin",
+      "page": "training",
+      "route": "/training",
+      "expectedAllowed": true,
+      "status": "PASS",
+      "reason": "Allowed page rendered without runtime, API or console errors",
+      "finalPath": "/training",
+      "search": "",
+      "title": "培训计划 · HRMS",
+      "heading": "培训工作台",
+      "mainTextLength": 348,
+      "loadingCount": 0,
+      "errorAlertCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "roleCode": "SUPER_ADMIN",
+      "actor": "demo.admin",
+      "page": "notices",
+      "route": "/notices",
+      "expectedAllowed": true,
+      "status": "PASS",
+      "reason": "Allowed page rendered without runtime, API or console errors",
+      "finalPath": "/notices",
+      "search": "",
+      "title": "公告列表 · HRMS",
+      "heading": "公告工作台",
+      "mainTextLength": 221,
+      "loadingCount": 0,
+      "errorAlertCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "roleCode": "SUPER_ADMIN",
+      "actor": "demo.admin",
+      "page": "account",
+      "route": "/account",
+      "expectedAllowed": true,
+      "status": "PASS",
+      "reason": "Allowed page rendered without runtime, API or console errors",
+      "finalPath": "/account",
+      "search": "",
+      "title": "登录与账号安全 · HRMS",
+      "heading": "登录与账号安全",
+      "mainTextLength": 455,
+      "loadingCount": 0,
+      "errorAlertCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "roleCode": "SUPER_ADMIN",
+      "actor": "demo.admin",
+      "page": "system-users",
+      "route": "/system/users",
+      "expectedAllowed": true,
+      "status": "PASS",
+      "reason": "Allowed page rendered without runtime, API or console errors",
+      "finalPath": "/system/users",
+      "search": "",
+      "title": "用户管理 · HRMS",
+      "heading": "用户与角色",
+      "mainTextLength": 1127,
+      "loadingCount": 0,
+      "errorAlertCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "roleCode": "SUPER_ADMIN",
+      "actor": "demo.admin",
+      "page": "system-roles",
+      "route": "/system/roles",
+      "expectedAllowed": true,
+      "status": "PASS",
+      "reason": "Allowed page rendered without runtime, API or console errors",
+      "finalPath": "/system/roles",
+      "search": "",
+      "title": "角色管理 · HRMS",
+      "heading": "角色工作台",
+      "mainTextLength": 1708,
+      "loadingCount": 0,
+      "errorAlertCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "roleCode": "SUPER_ADMIN",
+      "actor": "demo.admin",
+      "page": "system-pages",
+      "route": "/system/pages",
+      "expectedAllowed": true,
+      "status": "PASS",
+      "reason": "Allowed page rendered without runtime, API or console errors",
+      "finalPath": "/system/pages",
+      "search": "",
+      "title": "页面管理 · HRMS",
+      "heading": "页面与权限",
+      "mainTextLength": 2555,
+      "loadingCount": 0,
+      "errorAlertCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "roleCode": "SUPER_ADMIN",
+      "actor": "demo.admin",
+      "page": "system-permissions",
+      "route": "/system/permissions",
+      "expectedAllowed": true,
+      "status": "PASS",
+      "reason": "Allowed page rendered without runtime, API or console errors",
+      "finalPath": "/system/permissions",
+      "search": "",
+      "title": "权限管理 · HRMS",
+      "heading": "页面与权限",
+      "mainTextLength": 2555,
+      "loadingCount": 0,
+      "errorAlertCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "roleCode": "SUPER_ADMIN",
+      "actor": "demo.admin",
+      "page": "workflow",
+      "route": "/workflow",
+      "expectedAllowed": true,
+      "status": "PASS",
+      "reason": "Allowed page rendered without runtime, API or console errors",
+      "finalPath": "/workflow",
+      "search": "",
+      "title": "审批流程中心 · HRMS",
+      "heading": "审批流程中心",
+      "mainTextLength": 202,
+      "loadingCount": 0,
+      "errorAlertCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "roleCode": "SUPER_ADMIN",
+      "actor": "demo.admin",
+      "page": "workflow-case-detail",
+      "route": "/workflow/cases/1",
+      "expectedAllowed": true,
+      "status": "PASS",
+      "reason": "Allowed page rendered without runtime, API or console errors",
+      "finalPath": "/workflow/cases/1",
+      "search": "",
+      "title": "审批事项详情 · HRMS",
+      "heading": "审批案例详情",
+      "mainTextLength": 1095,
+      "loadingCount": 0,
+      "errorAlertCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "roleCode": "SUPER_ADMIN",
+      "actor": "demo.admin",
+      "page": "benefits",
+      "route": "/benefits",
+      "expectedAllowed": true,
+      "status": "PASS",
+      "reason": "Allowed page rendered without runtime, API or console errors",
+      "finalPath": "/benefits",
+      "search": "",
+      "title": "社保公积金与福利 · HRMS",
+      "heading": "社保公积金与福利",
+      "mainTextLength": 374,
+      "loadingCount": 0,
+      "errorAlertCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "roleCode": "SUPER_ADMIN",
+      "actor": "demo.admin",
+      "page": "system-settings",
+      "route": "/system/settings",
+      "expectedAllowed": true,
+      "status": "PASS",
+      "reason": "Allowed page rendered without runtime, API or console errors",
+      "finalPath": "/system/settings",
+      "search": "",
+      "title": "公司设置 · HRMS",
+      "heading": "公司设置",
+      "mainTextLength": 147,
+      "loadingCount": 0,
+      "errorAlertCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "roleCode": "SUPER_ADMIN",
+      "actor": "demo.admin",
+      "page": "notifications",
+      "route": "/notifications",
+      "expectedAllowed": true,
+      "status": "PASS",
+      "reason": "Allowed page rendered without runtime, API or console errors",
+      "finalPath": "/notifications",
+      "search": "",
+      "title": "消息与通知中心 · HRMS",
+      "heading": "消息与通知中心",
+      "mainTextLength": 233,
+      "loadingCount": 0,
+      "errorAlertCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    },
+    {
+      "roleCode": "SUPER_ADMIN",
+      "actor": "demo.admin",
+      "page": "system-audit",
+      "route": "/system/audit",
+      "expectedAllowed": true,
+      "status": "PASS",
+      "reason": "Allowed page rendered without runtime, API or console errors",
+      "finalPath": "/system/audit",
+      "search": "",
+      "title": "日志审计与运维 · HRMS",
+      "heading": "日志审计与运维",
+      "mainTextLength": 2327,
+      "loadingCount": 0,
+      "errorAlertCount": 0,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "transport": [
+        {
+          "kind": "api",
+          "path": "/v1/me",
+          "status": 401
+        }
+      ],
+      "actionableTransport": []
+    }
+  ],
+  "cleanup": {
+    "accounts": [],
+    "activeUsers": [],
+    "activeSessions": 0
+  }
+}

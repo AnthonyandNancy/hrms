@@ -1,0 +1,66 @@
+{
+  "generatedAt": "2026-12-28T14:41:51.825Z",
+  "run": "R32_20261228_d4803aa2",
+  "runtimeMeta": {
+    "at": "2026-12-28T14:34:53.3605702Z",
+    "health": {
+      "code": "OK",
+      "message": "OK",
+      "data": {
+        "status": "ready",
+        "version": "1.0.0",
+        "checks": {
+          "db": true,
+          "cache": true,
+          "storage": true,
+          "migrations": true,
+          "installation": true,
+          "administrator": true,
+          "app_key": true
+        },
+        "workflow_assignees": "configured",
+        "time": "2026-12-28T14:34:53Z"
+      },
+      "request_id": "01MAYH6QXQKS7VD899PS1N5SE8"
+    },
+    "meta": {
+      "code": "OK",
+      "message": "OK",
+      "data": {
+        "version": "1.0.0",
+        "environment": "local",
+        "server_time": "2026-12-28T14:34:53Z",
+        "supported_timezones": [
+          "UTC",
+          "Asia/Shanghai",
+          "Asia/Singapore",
+          "Asia/Hong_Kong",
+          "Asia/Tokyo"
+        ],
+        "api_version": "v1",
+        "commit": "d4803aa297168d371f5a1cf4d60bdf92403625eb",
+        "build_time": "2026-12-28T12:00:49Z",
+        "spa_build_sha": "d4803aa297168d371f5a1cf4d60bdf92403625eb"
+      },
+      "request_id": "01MAYH6R0A4SDTE4GR7K5FJAKS"
+    }
+  },
+  "deployed": {
+    "mainAsset": "index-5Gi31lKw.js",
+    "mainSha256": "39a711593e7b6061a6a241597d7dbce856be626b37e1d303ea46ee5a2517092d",
+    "mainBytes": 1269440,
+    "appShellAsset": "AppShell-PEvYu7_w.js",
+    "appShellBytes": 18454,
+    "appShellSha256": "d2cc6ef1af625dc9ce727039ad8672e2d507198bc4d6afed5b751969ab522ad8"
+  },
+  "localRebuildSameMetadata": {
+    "mainAsset": "index-BUsyiGSy.js",
+    "mainSha256": "cd0badd46aa1b51e890a31460b48176e443ea586e721b467b4f7d8e646ee237f",
+    "mainBytes": 1274075,
+    "appShellAsset": "AppShell-BDRG6HQQ.js",
+    "appShellBytes": 18454,
+    "appShellSha256": "58057c117f80a8e85d91e8c5dc6511dcd6b5848b7d6d24e825bcf5a676ad0a81"
+  },
+  "appShellImportHashedNormalizedMatch": true,
+  "conclusion": "The release image and source commit metadata match and the tested behavior comes from the deployed d4803aa2 image. A local rebuild with the same VITE_* values did not produce byte-identical chunk hashes; exact cross-platform artifact reproducibility remains UNVERIFIED, not a product PASS."
+}

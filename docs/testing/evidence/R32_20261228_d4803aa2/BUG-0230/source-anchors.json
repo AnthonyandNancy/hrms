@@ -1,0 +1,79 @@
+{
+  "generatedAt": "2026-12-28T14:20:20.995Z",
+  "run": "R32_20261228_d4803aa2",
+  "sourceHead": "d4803aa297168d371f5a1cf4d60bdf92403625eb",
+  "rows": [
+    {
+      "file": "backend/app/Modules/IAM/Authorization/RolePageAssignmentCatalog.php",
+      "lines": [
+        338,
+        354
+      ],
+      "fact": "HR_SPECIALIST page grants include hr-positions, hr-movements, hr-contracts and hr-contracts-by-id.",
+      "sha256": "73a71d75436ce4e278c86a3a2c62d785d4ec7ac72e0a606209c904b1a4fc771f"
+    },
+    {
+      "file": "backend/app/Modules/IAM/Authorization/RolePageAssignmentCatalog.php",
+      "lines": [
+        122,
+        131
+      ],
+      "fact": "The HR_SPECIALIST UI-operation preset does not contain people.position.read, people.movement.read, people.contract.read or people.contract.detail.read.",
+      "sha256": "73a71d75436ce4e278c86a3a2c62d785d4ec7ac72e0a606209c904b1a4fc771f"
+    },
+    {
+      "file": "frontend/src/router/index.ts",
+      "lines": [
+        134,
+        145
+      ],
+      "fact": "The route guard checks page projection and the route read capability, but not the page-root UI operation.",
+      "sha256": "404f1277fe84c51b1ab7c29e18394dbcc68d7b264d53eef99156eebb081c1cf5"
+    },
+    {
+      "file": "frontend/src/components/UiPermissionGate.vue",
+      "lines": [
+        15,
+        18
+      ],
+      "fact": "When the UI operation is denied and no fallback slot is supplied, the gate renders nothing.",
+      "sha256": "7ddd26f84a4af87ad6c3df6d135d3f1a6d7af929f825e51f7b8bcedb88bac2e7"
+    },
+    {
+      "file": "frontend/src/modules/people/positions/pages/PositionWorkspacePage.vue",
+      "lines": [
+        472,
+        472
+      ],
+      "fact": "The entire position workspace is wrapped by UiPermissionGate people.position/read with no fallback.",
+      "sha256": "931acb93905f99366bfc4c5c2d64a0afaa850cea95ba714f033f311d43caee70"
+    },
+    {
+      "file": "frontend/src/modules/people/lifecycle/pages/MovementWorkspacePage.vue",
+      "lines": [
+        346,
+        346
+      ],
+      "fact": "The entire movement workspace is wrapped by UiPermissionGate people.movement/read with no fallback.",
+      "sha256": "c6aa7d4eeb5cbf0b932fd7b79de775634da58d817346e23d45b26ef3f12a4036"
+    },
+    {
+      "file": "frontend/src/modules/people/contracts/pages/ContractWorkspacePage.vue",
+      "lines": [
+        439,
+        439
+      ],
+      "fact": "The entire contract ledger is wrapped by UiPermissionGate people.contract/read with no fallback.",
+      "sha256": "121d306bb7416f5f662c14054acb36e5076906eef432c7771d61bb6218ba8205"
+    },
+    {
+      "file": "frontend/src/modules/people/contracts/pages/ContractDetailPage.vue",
+      "lines": [
+        344,
+        344
+      ],
+      "fact": "The entire contract detail page is wrapped by UiPermissionGate people.contract.detail/read with no fallback.",
+      "sha256": "4dfc41cd4f4c6467f2fe51234d4826d1dc6cc67e6560febe971ac86efd2df1b5"
+    }
+  ]
+}

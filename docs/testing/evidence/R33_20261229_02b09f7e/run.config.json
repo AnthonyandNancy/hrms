@@ -1,0 +1,15 @@
+{
+  "run": "R33_20261229_02b09f7e",
+  "origin": "http://localhost:5180",
+  "expectedCommit": "02b09f7eb093b8a26670f8ef460eec6dfe8e4482",
+  "environment": "local",
+  "syntheticPrefix": "AI_TEST_20261229_R33_",
+  "scope": "Current first-party source, registered pages, controls, routes, capabilities, roles, workflows and data invariants",
+  "productCodeModification": false,
+  "excluded": [
+    "Third-party vendor and node_modules code",
+    "Build output and historical evidence as current test results",
+    "Other Docker projects and the independent temporal audit deployment",
+    "Real external message sending, bank payments and destructive infrastructure drills"
+  ]
+}

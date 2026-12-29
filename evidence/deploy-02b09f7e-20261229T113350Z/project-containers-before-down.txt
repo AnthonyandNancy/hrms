@@ -1,0 +1,7 @@
+factoryhr-minio-1|minio|minio/minio:latest|running|healthy
+factoryhr-mysql-1|mysql|mysql:8.4|running|healthy
+factoryhr-nginx-1|nginx|factoryhr/frontend:audit-remediation-20261229-dirty-8e796b744888|running|healthy
+factoryhr-php-app-1|php-app|factoryhr/php-app:audit-remediation-20261229-dirty-8e796b744888|running|healthy
+factoryhr-php-scheduler-1|php-scheduler|factoryhr/php-app:audit-remediation-20261229-dirty-8e796b744888|running|healthy
+factoryhr-php-worker-1|php-worker|factoryhr/php-app:audit-remediation-20261229-dirty-8e796b744888|running|healthy
+factoryhr-redis-1|redis|redis:7-alpine|running|healthy

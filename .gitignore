@@ -61,3 +61,7 @@ backups/
 # Local audit/reconciliation output and ad-hoc runners (not source or evidence)
 /output/
 .audit-runner.mjs
+
+# Local training scratch logs
+/training-test.log
+/training-typecheck.log

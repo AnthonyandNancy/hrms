@@ -1,0 +1,4 @@
+changed_test_files=1
+tests/Feature/Time/AttendanceRecalculationTest.php
+
+{"tool":"phpunit","result":"passed","tests":26,"passed":26,"assertions":289,"duration_ms":14030}

@@ -1,0 +1,8 @@
+
+> factoryhr@1.0.0 lint D:\code\ai\factoryHR\.worktrees\main-deploy-d4803aa2-20261228T120049Z
+> node scripts/frontend-workspace.mjs lint
+
+
+> @hrms/frontend@0.1.0 lint D:\code\ai\factoryHR\.worktrees\main-deploy-d4803aa2-20261228T120049Z\frontend
+> eslint . --max-warnings=0
+

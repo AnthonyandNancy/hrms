@@ -1,0 +1,36 @@
+{
+  "generatedAt": "2026-12-28T13:20:19.899Z",
+  "commit": "d4803aa297168d371f5a1cf4d60bdf92403625eb",
+  "businessDate": "2026-12-28",
+  "roleMatrixRows": 1222,
+  "temporaryRecruiter": {
+    "userId": 8,
+    "roleBound": null,
+    "cleanup": {
+      "disableStatus": 200
+    }
+  },
+  "sessions": [
+    {
+      "username": "demo.admin"
+    },
+    {
+      "username": "demo.hr"
+    },
+    {
+      "username": "demo.manager"
+    },
+    {
+      "username": "demo.employee"
+    },
+    {
+      "username": "demo.payroll"
+    },
+    {
+      "username": "demo.payroll.approver"
+    },
+    {
+      "username": "demo.payroll.publisher"
+    }
+  ]
+}

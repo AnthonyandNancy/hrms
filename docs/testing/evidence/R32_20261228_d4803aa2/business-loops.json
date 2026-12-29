@@ -1,0 +1,804 @@
+{
+  "generatedAt": "2026-12-28T13:24:41.223Z",
+  "run": "R32_20261228_d4803aa2",
+  "commit": "d4803aa297168d371f5a1cf4d60bdf92403625eb",
+  "round": "R32_20261228_live",
+  "businessDate": "2026-12-28",
+  "prefix": "AI_TEST_20261228_R32_",
+  "importedEmploymentId": 1014,
+  "sessionsLoggedOut": 3,
+  "total": 9,
+  "applicable": 9,
+  "executed": 9,
+  "counts": {
+    "PASS": 3,
+    "FAIL": 6,
+    "BLOCKED": 0,
+    "NOT_TESTED": 0,
+    "UNVERIFIED": 0,
+    "NOT_APPLICABLE": 0
+  },
+  "executionCoverage": 100,
+  "passCoverage": 33.33333333333333,
+  "results": [
+    {
+      "at": "2026-12-28T13:24:30.276Z",
+      "id": "R32-EMP-ORG-LIFECYCLE",
+      "name": "部门/岗位/员工/任职/条款创建、查询、更新、归档与恢复闭环",
+      "status": "FAIL",
+      "details": {
+        "personStatus": 201,
+        "employmentStatus": 201,
+        "employmentId": 1013,
+        "orgStatus": 201,
+        "orgId": 108,
+        "positionStatus": 201,
+        "positionId": 1,
+        "assignmentStatus": 201,
+        "termsStatus": 201,
+        "detailStatus": 200,
+        "searchTotal": null,
+        "positionUpdateStatus": 200,
+        "archiveStatus": 200,
+        "archivedAt": "2026-12-28 13:24:29",
+        "restoreStatus": 200,
+        "restoredAt": null
+      },
+      "assertions": [
+        {
+          "key": "personCreated",
+          "actual": 201,
+          "expected": 201,
+          "pass": true
+        },
+        {
+          "key": "employmentCreated",
+          "actual": 201,
+          "expected": 201,
+          "pass": true
+        },
+        {
+          "key": "departmentCreated",
+          "actual": 201,
+          "expected": 201,
+          "pass": true
+        },
+        {
+          "key": "positionCreated",
+          "actual": 201,
+          "expected": 201,
+          "pass": true
+        },
+        {
+          "key": "assignmentCreated",
+          "actual": 201,
+          "expected": 201,
+          "pass": true
+        },
+        {
+          "key": "termsCreated",
+          "actual": 201,
+          "expected": 201,
+          "pass": true
+        },
+        {
+          "key": "detailReadable",
+          "actual": 200,
+          "expected": 200,
+          "pass": true
+        },
+        {
+          "key": "searchReadable",
+          "actual": 422,
+          "expected": 200,
+          "pass": false
+        },
+        {
+          "key": "searchHit",
+          "actual": false,
+          "expected": true,
+          "pass": false
+        },
+        {
+          "key": "positionUpdated",
+          "actual": 200,
+          "expected": 200,
+          "pass": true
+        },
+        {
+          "key": "positionTitlePersisted",
+          "actual": "AI_TEST_20261228_R32_岗位更新_MY7B6UCB",
+          "expected": "AI_TEST_20261228_R32_岗位更新_MY7B6UCB",
+          "pass": true
+        },
+        {
+          "key": "archiveAccepted",
+          "actual": 200,
+          "expected": 200,
+          "pass": true
+        },
+        {
+          "key": "archivePersisted",
+          "actual": true,
+          "expected": true,
+          "pass": true
+        },
+        {
+          "key": "restoreAccepted",
+          "actual": 200,
+          "expected": 200,
+          "pass": true
+        },
+        {
+          "key": "restorePersisted",
+          "actual": null,
+          "expected": null,
+          "pass": true
+        }
+      ],
+      "reason": "One or more concrete assertions failed"
+    },
+    {
+      "at": "2026-12-28T13:24:32.688Z",
+      "id": "R32-IMPORT-EMPLOYEE",
+      "name": "员工 CSV 上传→校验→错误哈希拒绝→提交→HR 审批→入职→无 IAM",
+      "status": "PASS",
+      "details": {
+        "upload": 201,
+        "jobId": 1,
+        "validate": 200,
+        "validRows": 1,
+        "invalidRows": 0,
+        "badHash": 409,
+        "commit": 200,
+        "caseId": 1,
+        "approval": 200,
+        "effectState": "APPLIED",
+        "employmentId": 1014,
+        "salary": "[FINANCIAL]",
+        "iamCount": 0
+      },
+      "assertions": [
+        {
+          "key": "uploadAccepted",
+          "actual": 201,
+          "expected": 201,
+          "pass": true
+        },
+        {
+          "key": "jobCreated",
+          "actual": true,
+          "expected": true,
+          "pass": true
+        },
+        {
+          "key": "validateAccepted",
+          "actual": 200,
+          "expected": 200,
+          "pass": true
+        },
+        {
+          "key": "validRows",
+          "actual": 1,
+          "expected": 1,
+          "pass": true
+        },
+        {
+          "key": "invalidRows",
+          "actual": 0,
+          "expected": 0,
+          "pass": true
+        },
+        {
+          "key": "badHashRejected",
+          "actual": true,
+          "expected": true,
+          "pass": true
+        },
+        {
+          "key": "commitAccepted",
+          "actual": 200,
+          "expected": 200,
+          "pass": true
+        },
+        {
+          "key": "caseCreated",
+          "actual": true,
+          "expected": true,
+          "pass": true
+        },
+        {
+          "key": "hrApprovalAccepted",
+          "actual": 200,
+          "expected": 200,
+          "pass": true
+        },
+        {
+          "key": "effectApplied",
+          "actual": "APPLIED",
+          "expected": "APPLIED",
+          "pass": true
+        },
+        {
+          "key": "employmentPersisted",
+          "actual": true,
+          "expected": true,
+          "pass": true
+        },
+        {
+          "key": "noIamCreated",
+          "actual": 0,
+          "expected": 0,
+          "pass": true
+        },
+        {
+          "key": "salaryPersisted",
+          "actual": 700000,
+          "expected": 700000,
+          "pass": true
+        }
+      ]
+    },
+    {
+      "at": "2026-12-28T13:24:34.058Z",
+      "id": "R32-LEAVE-WORKFLOW-LEDGER",
+      "name": "请假申请→主管审批→余额/账本→管理撤销→余额恢复",
+      "status": "FAIL",
+      "details": {
+        "leaveTypeId": 1,
+        "create": 201,
+        "caseId": 0,
+        "approve": 0,
+        "before": {
+          "granted": "7200",
+          "reserved": "0",
+          "consumed": "0",
+          "released": "0",
+          "reversed": "0",
+          "balance": "[FINANCIAL]"
+        },
+        "after": {
+          "granted": "7200",
+          "reserved": "480",
+          "consumed": "0",
+          "released": "0",
+          "reversed": "0",
+          "balance": "[FINANCIAL]"
+        },
+        "projection": null,
+        "ledgerRows": 0,
+        "revoke": 0,
+        "finalBalance": "[FINANCIAL]"
+      },
+      "assertions": [
+        {
+          "key": "leaveTypePresent",
+          "actual": true,
+          "expected": true,
+          "pass": true
+        },
+        {
+          "key": "requestCreated",
+          "actual": 201,
+          "expected": 201,
+          "pass": true
+        },
+        {
+          "key": "caseCreated",
+          "actual": false,
+          "expected": true,
+          "pass": false
+        },
+        {
+          "key": "managerApproved",
+          "actual": 0,
+          "expected": 200,
+          "pass": false
+        },
+        {
+          "key": "projectionApproved",
+          "expected": "APPROVED",
+          "pass": false
+        },
+        {
+          "key": "balanceConsumed",
+          "actual": false,
+          "expected": true,
+          "pass": false
+        },
+        {
+          "key": "ledgerWritten",
+          "actual": false,
+          "expected": true,
+          "pass": false
+        },
+        {
+          "key": "revokeAccepted",
+          "actual": 0,
+          "expected": 200,
+          "pass": false
+        },
+        {
+          "key": "balanceRestored",
+          "actual": 6720,
+          "expected": 7200,
+          "pass": false
+        }
+      ],
+      "reason": "One or more concrete assertions failed"
+    },
+    {
+      "at": "2026-12-28T13:24:34.975Z",
+      "id": "R32-TRAVEL-WORKFLOW-EXPENSE-REPORT",
+      "name": "差旅政策→申请→主管审批→费用登记→统计读取",
+      "status": "PASS",
+      "details": {
+        "policyStatus": 201,
+        "requestStatus": 201,
+        "travelId": 1,
+        "approveStatus": 200,
+        "row": {
+          "status": "APPROVED",
+          "case_id": "3",
+          "from_date": "2027-11-10",
+          "to_date": "2027-11-12"
+        },
+        "expenseStatus": 201,
+        "expenseId": 1,
+        "expenseRow": {
+          "status": "CLAIMED",
+          "amount_cents": "[FINANCIAL]",
+          "travel_id": "1"
+        },
+        "reportStatus": 200,
+        "reportRows": 1
+      },
+      "assertions": [
+        {
+          "key": "policyAccepted",
+          "actual": true,
+          "expected": true,
+          "pass": true
+        },
+        {
+          "key": "requestCreated",
+          "actual": 201,
+          "expected": 201,
+          "pass": true
+        },
+        {
+          "key": "travelIdReturned",
+          "actual": true,
+          "expected": true,
+          "pass": true
+        },
+        {
+          "key": "managerApproved",
+          "actual": 200,
+          "expected": 200,
+          "pass": true
+        },
+        {
+          "key": "travelApproved",
+          "actual": "APPROVED",
+          "expected": "APPROVED",
+          "pass": true
+        },
+        {
+          "key": "expenseCreated",
+          "actual": 201,
+          "expected": 201,
+          "pass": true
+        },
+        {
+          "key": "expensePersisted",
+          "actual": 25000,
+          "expected": 25000,
+          "pass": true
+        },
+        {
+          "key": "reportReadable",
+          "actual": 200,
+          "expected": 200,
+          "pass": true
+        }
+      ]
+    },
+    {
+      "at": "2026-12-28T13:24:35.864Z",
+      "id": "R32-RECRUITMENT-FUNNEL",
+      "name": "招聘需求审批→发布职位→候选人→申请/面试/评估/沟通→录用意向",
+      "status": "FAIL",
+      "details": {
+        "requisitionStatus": 201,
+        "requisitionId": 1,
+        "requisitionCase": 4,
+        "approveStatus": 200,
+        "openingStatus": 201,
+        "candidateStatus": 201,
+        "candidateId": 1,
+        "applicationStatus": 201,
+        "interviewStatus": 201,
+        "evaluationStatus": 422,
+        "communicationStatus": 422,
+        "offerStatus": 201,
+        "offerId": 1,
+        "listStatus": 200
+      },
+      "assertions": [
+        {
+          "key": "requisitionCreated",
+          "actual": 201,
+          "expected": 201,
+          "pass": true
+        },
+        {
+          "key": "requisitionIdentifiers",
+          "actual": true,
+          "expected": true,
+          "pass": true
+        },
+        {
+          "key": "requisitionApproved",
+          "actual": 200,
+          "expected": 200,
+          "pass": true
+        },
+        {
+          "key": "openingCreated",
+          "actual": 201,
+          "expected": 201,
+          "pass": true
+        },
+        {
+          "key": "candidateCreated",
+          "actual": 201,
+          "expected": 201,
+          "pass": true
+        },
+        {
+          "key": "applicationCreated",
+          "actual": 201,
+          "expected": 201,
+          "pass": true
+        },
+        {
+          "key": "interviewCreated",
+          "actual": 201,
+          "expected": 201,
+          "pass": true
+        },
+        {
+          "key": "evaluationCreated",
+          "actual": 422,
+          "expected": 201,
+          "pass": false
+        },
+        {
+          "key": "communicationRecorded",
+          "actual": 422,
+          "expected": 201,
+          "pass": false
+        },
+        {
+          "key": "offerCreated",
+          "actual": 201,
+          "expected": 201,
+          "pass": true
+        },
+        {
+          "key": "offerIdReturned",
+          "actual": true,
+          "expected": true,
+          "pass": true
+        },
+        {
+          "key": "requisitionListReadable",
+          "actual": 200,
+          "expected": 200,
+          "pass": true
+        }
+      ],
+      "reason": "One or more concrete assertions failed"
+    },
+    {
+      "at": "2026-12-28T13:24:37.153Z",
+      "id": "R32-TRAINING-LIFECYCLE",
+      "name": "培训计划/课程/项目/场次→报名→签到→完成→反馈→报表",
+      "status": "FAIL",
+      "details": {
+        "planStatus": 201,
+        "planId": 1,
+        "courseStatus": 201,
+        "programStatus": 201,
+        "sessionStatus": 201,
+        "sessionId": "[REDACTED]",
+        "enrollmentStatus": 201,
+        "enrollmentId": 1,
+        "checkinStatus": 422,
+        "completeStatus": 200,
+        "feedbackStatus": 201,
+        "enrollmentRow": {
+          "status": "COMPLETED",
+          "score": "92",
+          "employment_id": "1014"
+        },
+        "reportStatus": 200
+      },
+      "assertions": [
+        {
+          "key": "planCreated",
+          "actual": 201,
+          "expected": 201,
+          "pass": true
+        },
+        {
+          "key": "courseCreated",
+          "actual": 201,
+          "expected": 201,
+          "pass": true
+        },
+        {
+          "key": "programCreated",
+          "actual": 201,
+          "expected": 201,
+          "pass": true
+        },
+        {
+          "key": "sessionCreated",
+          "actual": 201,
+          "expected": 201,
+          "pass": true
+        },
+        {
+          "key": "enrollmentCreated",
+          "actual": 201,
+          "expected": 201,
+          "pass": true
+        },
+        {
+          "key": "checkinCreated",
+          "actual": 422,
+          "expected": 201,
+          "pass": false
+        },
+        {
+          "key": "completionAccepted",
+          "actual": 200,
+          "expected": 200,
+          "pass": true
+        },
+        {
+          "key": "feedbackCreated",
+          "actual": 201,
+          "expected": 201,
+          "pass": true
+        },
+        {
+          "key": "completionPersisted",
+          "actual": "COMPLETED",
+          "expected": "COMPLETED",
+          "pass": true
+        },
+        {
+          "key": "scorePersisted",
+          "actual": 92,
+          "expected": 92,
+          "pass": true
+        },
+        {
+          "key": "reportReadable",
+          "actual": 200,
+          "expected": 200,
+          "pass": true
+        }
+      ],
+      "reason": "One or more concrete assertions failed"
+    },
+    {
+      "at": "2026-12-28T13:24:38.288Z",
+      "id": "R32-BENEFITS-TRANSACTION-REVERSE",
+      "name": "福利方案→参保→同月缴费→正式冲正→数据库终态",
+      "status": "FAIL",
+      "details": {
+        "planStatus": 201,
+        "planId": 1,
+        "enrollmentStatus": 201,
+        "enrollmentId": 1,
+        "transactionStatus": 201,
+        "transactionId": 1,
+        "reverseStatus": 201,
+        "transactionRow": {
+          "status": "RECORDED",
+          "period": "2027-04",
+          "employment_id": "1014"
+        },
+        "employmentId": 1014
+      },
+      "assertions": [
+        {
+          "key": "planCreated",
+          "actual": 201,
+          "expected": 201,
+          "pass": true
+        },
+        {
+          "key": "planIdReturned",
+          "actual": true,
+          "expected": true,
+          "pass": true
+        },
+        {
+          "key": "enrollmentCreated",
+          "actual": 201,
+          "expected": 201,
+          "pass": true
+        },
+        {
+          "key": "enrollmentIdReturned",
+          "actual": true,
+          "expected": true,
+          "pass": true
+        },
+        {
+          "key": "transactionCreated",
+          "actual": 201,
+          "expected": 201,
+          "pass": true
+        },
+        {
+          "key": "transactionIdReturned",
+          "actual": true,
+          "expected": true,
+          "pass": true
+        },
+        {
+          "key": "reverseAccepted",
+          "actual": 201,
+          "expected": 200,
+          "pass": false
+        },
+        {
+          "key": "transactionReversed",
+          "actual": "RECORDED",
+          "expected": "REVERSED",
+          "pass": false
+        }
+      ],
+      "reason": "One or more concrete assertions failed"
+    },
+    {
+      "at": "2026-12-28T13:24:40.688Z",
+      "id": "R32-REPORT-RUN-EXPORT-SUBSCRIPTION",
+      "name": "报表运行→异步导出→完成→真实下载→订阅创建与删除",
+      "status": "PASS",
+      "details": {
+        "runStatus": 200,
+        "runTotal": 20,
+        "exportStatus": 202,
+        "exportId": 1,
+        "exportState": "COMPLETED",
+        "exportFailure": null,
+        "downloadStatus": 200,
+        "downloadLines": 21,
+        "subscriptionStatus": 201,
+        "subscriptionId": 1,
+        "subscriptionDeleteStatus": 200
+      },
+      "assertions": [
+        {
+          "key": "reportRunReadable",
+          "actual": 200,
+          "expected": 200,
+          "pass": true
+        },
+        {
+          "key": "reportRunRows",
+          "actual": true,
+          "expected": true,
+          "pass": true
+        },
+        {
+          "key": "exportRequested",
+          "actual": 202,
+          "expected": 202,
+          "pass": true
+        },
+        {
+          "key": "exportCompleted",
+          "actual": "COMPLETED",
+          "expected": "COMPLETED",
+          "pass": true
+        },
+        {
+          "key": "downloadReadable",
+          "actual": 200,
+          "expected": 200,
+          "pass": true
+        },
+        {
+          "key": "downloadHasHeaderAndRows",
+          "actual": true,
+          "expected": true,
+          "pass": true
+        },
+        {
+          "key": "subscriptionCreated",
+          "actual": 201,
+          "expected": 201,
+          "pass": true
+        },
+        {
+          "key": "subscriptionDeleted",
+          "actual": true,
+          "expected": true,
+          "pass": true
+        }
+      ]
+    },
+    {
+      "at": "2026-12-28T13:24:41.053Z",
+      "id": "R32-NOTICE-DRAFT-TRASH-RESTORE",
+      "name": "公告草稿创建→编辑→回收站→恢复→读取终态",
+      "status": "FAIL",
+      "details": {
+        "createStatus": 201,
+        "noticeId": 1,
+        "updateStatus": 422,
+        "trashStatus": 200,
+        "restoreStatus": 200,
+        "detailStatus": 200,
+        "visible": null
+      },
+      "assertions": [
+        {
+          "key": "noticeCreated",
+          "actual": 201,
+          "expected": 201,
+          "pass": true
+        },
+        {
+          "key": "noticeIdReturned",
+          "actual": true,
+          "expected": true,
+          "pass": true
+        },
+        {
+          "key": "noticeUpdated",
+          "actual": 422,
+          "expected": 200,
+          "pass": false
+        },
+        {
+          "key": "noticeTrashed",
+          "actual": true,
+          "expected": true,
+          "pass": true
+        },
+        {
+          "key": "noticeRestored",
+          "actual": 200,
+          "expected": 200,
+          "pass": true
+        },
+        {
+          "key": "noticeReadable",
+          "actual": 200,
+          "expected": 200,
+          "pass": true
+        },
+        {
+          "key": "restoredTitlePersisted",
+          "expected": "AI_TEST_20261228_R32_公告更新_MY7B6UCB",
+          "pass": false
+        },
+        {
+          "key": "notDeletedFromTrashState",
+          "expected": false,
+          "pass": false
+        }
+      ],
+      "reason": "One or more concrete assertions failed"
+    }
+  ]
+}

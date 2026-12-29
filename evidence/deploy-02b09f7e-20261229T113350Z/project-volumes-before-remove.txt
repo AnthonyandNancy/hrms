@@ -1,0 +1,4 @@
+factoryhr_mysql-data|local|/var/lib/docker/volumes/factoryhr_mysql-data/_data
+factoryhr_app-storage|local|/var/lib/docker/volumes/factoryhr_app-storage/_data
+factoryhr_minio-data|local|/var/lib/docker/volumes/factoryhr_minio-data/_data
+factoryhr_redis-data|local|/var/lib/docker/volumes/factoryhr_redis-data/_data

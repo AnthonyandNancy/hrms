@@ -1,0 +1,7 @@
+=== image ids at image build (before docker_up rebuild) ===
+[factoryhr/php-app:main-d4803aa2-20261228T120049Z-cn-deploy]|sha256:69f2ea134b392916ef7dc0bcc277a7521e7f8268812751453acb69995ede216a|2026-12-28T12:35:13.976187669Z
+[factoryhr/frontend:main-d4803aa2-20261228T120049Z-cn-deploy]|sha256:97e7d1757c097c75beda7519a71db240aeaf6ffee35dc54f5ecca6e00e0ab1d2|2026-12-28T12:34:11.809018346Z
+=== final image ids used by running containers ===
+factoryhr/php-app:main-d4803aa2-20261228T120049Z-cn-deploy|sha256:7c73148ebf12a38b8c624252ef20b0de8f80480e3f76c9f0d33b894a679e0c54
+factoryhr/frontend:main-d4803aa2-20261228T120049Z-cn-deploy|sha256:97e7d1757c097c75beda7519a71db240aeaf6ffee35dc54f5ecca6e00e0ab1d2
+note: docker_up.sh rebuilds the same release tag during first install; the final IDs are authoritative.
