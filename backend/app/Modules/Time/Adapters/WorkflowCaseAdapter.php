@@ -8,6 +8,7 @@ use App\Modules\Time\Contracts\WorkflowCasePort;
 use App\Modules\Time\Contracts\WorkflowCaseSnapshot;
 use App\Modules\Workflow\Contracts\CaseCommandPort;
 use App\Modules\Workflow\Contracts\CaseDecisionPort;
+use App\Modules\Workflow\Contracts\DomainEffectCommand;
 use App\Modules\Workflow\Contracts\WorkflowPrincipal;
 use App\Modules\Workflow\Contracts\WorkflowPrincipalResolver;
 use App\Shared\Exceptions\ConflictException;
@@ -25,6 +26,49 @@ final class WorkflowCaseAdapter implements WorkflowCasePort
         private readonly WorkflowPrincipalResolver $principals,
         private readonly CaseDecisionPort $decisions,
     ) {}
+
+    public function pendingDecisionCaseIds(array $caseTypes): array
+    {
+        $principal = $this->currentPrincipal();
+
+        return $this->decisions->pendingCaseIds($principal->userId, $caseTypes);
+    }
+
+    public function approvalContext(int $caseId, ?string $overrideDomainCapability = null): array
+    {
+        $principal = $this->currentPrincipal();
+
+        return $this->decisions->approvalContext($principal->userId, $caseId, $overrideDomainCapability);
+    }
+
+    public function decideMany(
+        array $caseIds,
+        string $action,
+        string $comment,
+        ?string $reason = null,
+        ?string $overrideDomainCapability = null,
+    ): void {
+        $principal = $this->currentPrincipal();
+        $this->decisions->decideMany($principal->userId, $caseIds, $action, $comment, $reason, $overrideDomainCapability);
+    }
+
+    public function lockCasesForCommand(array $caseIds, ?string $authorizingCapability = null): void
+    {
+        if ($caseIds === []) {
+            return;
+        }
+
+        $principal = $this->principals->resolve();
+
+        if ($principal === null) {
+            throw new ConflictException(
+                'The workflow principal does not match the request actor.',
+                ['reason' => 'WORKFLOW_PRINCIPAL_MISMATCH'],
+            );
+        }
+
+        $this->cases->lockCasesForCommand($principal, $caseIds, $authorizingCapability);
+    }
 
     public function createCase(
         int $requesterUserId,
@@ -124,6 +168,21 @@ final class WorkflowCaseAdapter implements WorkflowCasePort
         $this->cases->withdraw($this->principalFor($actorUserId), $caseId, $reason, $authorizingCapability);
     }
 
+    public function requestCancelMany(array $caseIds, int $actorUserId, string $reason, ?string $authorizingCapability = null): void
+    {
+        $this->cases->withdrawMany($this->principalFor($actorUserId), $caseIds, $reason, $authorizingCapability);
+    }
+
+    public function prepareTravelWithdrawalOutcome(DomainEffectCommand $source, int $travelId, array $childCaseIds): array
+    {
+        return $this->cases->prepareTravelWithdrawalOutcome($source, $travelId, $childCaseIds);
+    }
+
+    public function withdrawTravelDependentsForOutcome(DomainEffectCommand $source, int $travelId, array $childCaseIds): void
+    {
+        $this->cases->withdrawTravelDependentsForOutcome($source, $travelId, $childCaseIds);
+    }
+
     public function reverseEffect(
         int $caseId,
         string $reason,
@@ -147,6 +206,20 @@ final class WorkflowCaseAdapter implements WorkflowCasePort
         $principal = $this->principals->resolve();
 
         if ($principal === null || $principal->userId !== $userId) {
+            throw new ConflictException(
+                'The workflow principal does not match the request actor.',
+                ['reason' => 'WORKFLOW_PRINCIPAL_MISMATCH'],
+            );
+        }
+
+        return $principal;
+    }
+
+    private function currentPrincipal(): WorkflowPrincipal
+    {
+        $principal = $this->principals->resolve();
+
+        if ($principal === null) {
             throw new ConflictException(
                 'The workflow principal does not match the request actor.',
                 ['reason' => 'WORKFLOW_PRINCIPAL_MISMATCH'],

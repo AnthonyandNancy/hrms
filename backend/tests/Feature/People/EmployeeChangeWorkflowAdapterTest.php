@@ -108,9 +108,15 @@ final class EmployeeChangeWorkflowAdapterTest extends PeopleTestCase
         $this->assertDatabaseHas('employee_change_requests', [
             'id' => $id,
             'status' => 'APPROVED',
+            'effect_status' => 'APPLIED',
             'case_id' => $caseId,
+            'decided_by' => 20,
         ]);
-        $this->assertDatabaseHas('audit_events', ['action' => 'people.employee.change.applied']);
+        $decision = \App\Modules\Workflow\Models\Decision::query()->where('case_id', $caseId)->sole();
+        $request = \App\Modules\People\Models\EmployeeChangeRequest::query()->findOrFail($id);
+        $this->assertSame($decision->decided_at->toIso8601ZuluString(),
+            \Carbon\CarbonImmutable::parse((string) $request->getAttribute('decided_at'))->toIso8601ZuluString());
+        $this->assertDatabaseHas('audit_events', ['action' => 'people.employee.change.applied', 'actor_user_id' => 20]);
     }
 
     public function test_approved_correction_keeps_a_scheduled_retirement_date(): void

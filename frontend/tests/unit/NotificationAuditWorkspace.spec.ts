@@ -1,4 +1,4 @@
-import { flushPromises, mount } from '@vue/test-utils'
+import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import ElementPlus from 'element-plus'
@@ -9,6 +9,7 @@ import { useSessionStore } from '@/stores/session'
 import NotificationsPage from '@/modules/platform/pages/NotificationsPage.vue'
 import SystemAuditPage from '@/modules/platform/pages/SystemAuditPage.vue'
 import DataTable from '@/components/DataTable.vue'
+import { listNotificationDeliveries, listNotificationTemplates } from '@/modules/platform/api/notifications'
 
 const resource = vi.hoisted(() => ({
   get: vi.fn(),
@@ -35,6 +36,19 @@ const OverlayStub = defineComponent({
     <slot name="footer" />
   </div>`,
 })
+
+const SelectStub = {
+  name: 'ElSelect',
+  props: { modelValue: { type: [String, Number], default: null }, remoteMethod: Function, loading: Boolean, disabled: Boolean },
+  emits: ['update:modelValue', 'visible-change'],
+  template: '<div><slot /><slot name="footer" /></div>',
+}
+
+function pickerOf(wrapper: VueWrapper, testId: string) {
+  const picker = wrapper.findAllComponents(SelectStub).find(component => component.attributes('data-testid') === testId)
+  if (!picker) throw new Error('Missing notification picker: ' + testId)
+  return picker
+}
 
 function listResponse(items: unknown[], overrides: Record<string, unknown> = {}) {
   return { items, page: 1, page_size: 20, total: items.length, ...overrides }
@@ -97,7 +111,7 @@ function mountPage(
         stubs: {
           'el-dialog': OverlayStub,
           'el-drawer': OverlayStub,
-          'el-select': true,
+          'el-select': SelectStub,
           'el-option': true,
           teleport: true,
         },
@@ -125,6 +139,274 @@ beforeEach(() => {
   })
 
 describe('notification center workspace', () => {
+  it('does not put an old delivery retry failure into the selected template table', async () => {
+    let failRetry!: (reason: unknown) => void
+    const delivery = { id: 15, template_code: 'SYNTHETIC_TEMPLATE', recipient_user_id: 7, channel: 'IN_APP', status: 'FAILED', attempts: 1, last_error: null, sent_at: null }
+    const template = { id: 5, code: delivery.template_code, channel: 'IN_APP', subject: '合成模板', body: '合成正文', version: 1, active: true }
+    resource.get.mockImplementation((url: string) => Promise.resolve(url === '/v1/engagement/notifications' ? [] : listResponse(url === '/v1/notification-templates' ? [template] : [delivery])))
+    resource.post.mockImplementation(() => new Promise((_, reject) => { failRetry = reject }))
+    const wrapper = await mountPage(NotificationsPage, ['notification.read', 'notification.delivery.manage', 'notification.template.manage'])
+    useSessionStore().$patch({ uiBusinessPermissions: [
+      { permission_key: 'platform.notification.delivery', page_code: 'notifications', operations: ['read', 'update'] },
+      { permission_key: 'platform.notification.template', page_code: 'notifications', operations: ['read'] },
+    ], pageActions: { notifications: ['notifications.delivery.retry'] } })
+    await flushPromises()
+    await wrapper.get('[data-testid="notification-view-deliveries"]').trigger('click')
+    await flushPromises()
+    await wrapper.get('[data-testid="notification-delivery-retry-15"]').trigger('click')
+    await wrapper.get('[data-testid="notification-view-templates"]').trigger('click')
+    await flushPromises()
+    failRetry(new ApiError('INTERNAL', 'Synthetic retry unavailable', { status: 503 }))
+    await flushPromises()
+    expect(wrapper.getComponent(DataTable).props('error')).toBeNull()
+    expect(wrapper.getComponent(DataTable).props('rows')).toEqual([expect.objectContaining({ id: 5 })])
+    wrapper.unmount()
+  })
+
+  it('dispatches scalar variables and reuses the complete command after failure until an explicit new dispatch', async () => {
+    const template = { id: 5, code: 'SYNTHETIC_TEMPLATE', channel: 'IN_APP', subject: '合成', body: '合成', version: 1, active: true }
+    const delivery = { id: 15, template_code: template.code, recipient_user_id: 7, channel: 'IN_APP', status: 'SENT', attempts: 1, last_error: null, sent_at: null }
+    resource.get.mockImplementation((url: string) => Promise.resolve(url === '/v1/engagement/notifications' ? [] : listResponse(
+      url === '/v1/notification-templates' ? [template] : url === '/v1/users' ? [{ id: 7, display_name: '合成收件人' }] : [],
+    )))
+    resource.post.mockRejectedValueOnce(new ApiError('INTERNAL', 'Synthetic unavailable', { status: 503 })).mockResolvedValue(delivery)
+    const wrapper = await mountPage(NotificationsPage, ['notification.read', 'notification.delivery.manage', 'notification.template.manage', 'iam.user.read'])
+    useSessionStore().$patch({ uiBusinessPermissions: [
+      { permission_key: 'platform.notification.delivery', page_code: 'notifications', operations: ['read', 'create'] },
+      { permission_key: 'platform.notification.template', page_code: 'notifications', operations: ['read'] },
+    ], pageActions: { notifications: ['notifications.delivery.dispatch'] } })
+    await flushPromises()
+    await wrapper.get('[data-testid="notification-view-deliveries"]').trigger('click')
+    await flushPromises()
+    await wrapper.get('[data-testid="notification-dispatch-open"]').trigger('click')
+    await flushPromises()
+    expect(resource.get.mock.calls.some(([url]) => url === '/v1/users' || url === '/v1/notification-templates')).toBe(false)
+    const templatePicker = pickerOf(wrapper, 'notification-dispatch-template')
+    templatePicker.vm.$emit('visible-change', true)
+    await flushPromises()
+    expect(resource.get).toHaveBeenCalledWith('/v1/notification-templates', { page: 1, page_size: 100 })
+    templatePicker.vm.$emit('update:modelValue', template.code)
+    const recipientPicker = pickerOf(wrapper, 'notification-dispatch-recipient')
+    recipientPicker.vm.$emit('visible-change', true)
+    await flushPromises()
+    expect(resource.get).toHaveBeenCalledWith('/v1/users', { q: '', status: 'ACTIVE', page: 1, page_size: 100 })
+    recipientPicker.vm.$emit('update:modelValue', 7)
+    await wrapper.findAll('button').find(button => button.text() === '添加变量')!.trigger('click')
+    const variableInputs = wrapper.findAll('.form-dialog__body input')
+    await variableInputs[0]!.setValue('person')
+    await variableInputs[1]!.setValue('合成')
+    await wrapper.get('.form-dialog__footer .el-button--primary').trigger('click')
+    await flushPromises()
+    expect(resource.post).toHaveBeenCalledWith('/v1/notifications/dispatch', {
+      event_key: expect.any(String), template_code: template.code, recipient_user_id: 7, variables: { person: '合成' },
+    }, { idempotencyKey: expect.any(String) })
+    await wrapper.get('.form-dialog__footer .el-button--primary').trigger('click')
+    await flushPromises()
+    expect(resource.post.mock.calls[1]).toEqual(resource.post.mock.calls[0])
+    await wrapper.get('[data-testid="notification-dispatch-open"]').trigger('click')
+    await flushPromises()
+    pickerOf(wrapper, 'notification-dispatch-template').vm.$emit('update:modelValue', template.code)
+    pickerOf(wrapper, 'notification-dispatch-recipient').vm.$emit('update:modelValue', 7)
+    await wrapper.get('.form-dialog__footer .el-button--primary').trigger('click')
+    await flushPromises()
+    expect(resource.post.mock.calls[2]?.[1]?.event_key).not.toBe(resource.post.mock.calls[0]?.[1]?.event_key)
+    expect(resource.post.mock.calls[2]?.[2]?.idempotencyKey).not.toBe(resource.post.mock.calls[0]?.[2]?.idempotencyKey)
+    wrapper.unmount()
+  })
+
+  it('keeps a dispatch recipient picker disabled without IAM read and never requests its directory', async () => {
+    resource.get.mockImplementation((url: string) => Promise.resolve(url === '/v1/engagement/notifications' ? [] : listResponse([])))
+    const wrapper = await mountPage(NotificationsPage, ['notification.read', 'notification.delivery.manage'])
+    useSessionStore().$patch({ uiBusinessPermissions: [{ permission_key: 'platform.notification.delivery', page_code: 'notifications', operations: ['read', 'create'] }], pageActions: { notifications: ['notifications.delivery.dispatch'] } })
+    await flushPromises()
+    await wrapper.get('[data-testid="notification-view-deliveries"]').trigger('click')
+    await flushPromises()
+    await wrapper.get('[data-testid="notification-dispatch-open"]').trigger('click')
+    await flushPromises()
+    const picker = pickerOf(wrapper, 'notification-dispatch-recipient')
+    expect(picker.props('disabled')).toBe(true)
+    picker.vm.$emit('visible-change', true)
+    await flushPromises()
+    expect(resource.get.mock.calls.some(([url]) => url === '/v1/users')).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('rejects malformed required delivery values and a nonpositive template version', async () => {
+    const delivery = { id: 1, template_code: 'SYNTHETIC', recipient_user_id: 7, channel: 'IN_APP', status: 'FAILED', attempts: 1, last_error: null, sent_at: null }
+    for (const invalid of [{ attempts: -1 }, { last_error: {} }, { last_error: undefined }, { sent_at: undefined }]) {
+      resource.get.mockResolvedValue(listResponse([{ ...delivery, ...invalid }]))
+      await expect(listNotificationDeliveries({ page: 1, pageSize: 20 })).rejects.toBeInstanceOf(ApiError)
+    }
+    resource.get.mockResolvedValue(listResponse([{ id: 1, code: 'SYNTHETIC', channel: 'IN_APP', subject: '合成', body: '合成', version: 0, active: true }]))
+    await expect(listNotificationTemplates({ page: 1, pageSize: 20 })).rejects.toBeInstanceOf(ApiError)
+  })
+
+  it('discards an older authorization page response after a later page completes', async () => {
+    let finishOlder!: (value: unknown) => void
+    resource.get.mockImplementation((url: string, params?: { page: number }) => {
+      if (url !== '/v1/auth/events') return Promise.resolve(listResponse([]))
+      if (params?.page === 1) return new Promise(resolve => { finishOlder = resolve })
+      return Promise.resolve(listResponse([auditEvent({ id: 22 })], { page: 2, total: 40 }))
+    })
+    const wrapper = await mountPage(SystemAuditPage, ['iam.audit.read'])
+    await flushPromises()
+    await wrapper.get('[data-testid="audit-authorization-events-toggle"]').trigger('click')
+    await flushPromises()
+    wrapper.getComponent(DataTable).vm.$emit('update:page', 2)
+    await flushPromises()
+    finishOlder(listResponse([auditEvent({ id: 11 })], { total: 40 }))
+    await flushPromises()
+    expect(wrapper.getComponent(DataTable).props('rows')).toEqual([expect.objectContaining({ id: 22 })])
+    wrapper.unmount()
+  })
+
+  it('creates a template through the registered API and does not request the account directory on mount', async () => {
+    resource.get.mockImplementation((url: string) => Promise.resolve(url === '/v1/engagement/notifications' ? [] : listResponse([])))
+    resource.post.mockResolvedValue({ id: 2, code: 'SYNTHETIC_TEMPLATE', channel: 'IN_APP', subject: '合成通知', body: '合成正文', version: 1, active: true })
+    const wrapper = await mountPage(NotificationsPage, ['notification.read', 'notification.template.manage', 'iam.user.read'])
+    useSessionStore().$patch({ uiBusinessPermissions: [
+      { permission_key: 'platform.notification.template', page_code: 'notifications', operations: ['read', 'create'] },
+    ], pageActions: { notifications: ['notifications.template.create'] } })
+    await flushPromises()
+    expect(resource.get).toHaveBeenCalledTimes(1)
+    await wrapper.get('[data-testid="notification-view-templates"]').trigger('click')
+    await flushPromises()
+    await wrapper.get('[data-testid="notification-template-open"]').trigger('click')
+    await flushPromises()
+    await wrapper.get('[data-testid="notification-template-code"]').setValue('SYNTHETIC_TEMPLATE')
+    await wrapper.get('[data-testid="notification-template-subject"]').setValue('合成通知')
+    await wrapper.get('[data-testid="notification-template-body"]').setValue('合成正文')
+    await wrapper.get('.form-dialog__footer .el-button--primary').trigger('click')
+    await flushPromises()
+    expect(resource.post).toHaveBeenCalledWith('/v1/notification-templates', {
+      code: 'SYNTHETIC_TEMPLATE', channel: 'IN_APP', subject: '合成通知', body: '合成正文',
+    }, { idempotencyKey: expect.any(String) })
+    expect(resource.get.mock.calls.some(([url]) => url === '/v1/users')).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('does not turn a malformed management envelope into an empty success', async () => {
+    resource.get.mockImplementation((url: string) => Promise.resolve(url === '/v1/engagement/notifications' ? [] : { items: [] }))
+    const wrapper = await mountPage(NotificationsPage, ['notification.read', 'notification.delivery.manage'])
+    useSessionStore().uiBusinessPermissions = [{ permission_key: 'platform.notification.delivery', page_code: 'notifications', operations: ['read'] }]
+    await flushPromises()
+    await wrapper.get('[data-testid="notification-view-deliveries"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.get('[data-testid="notification-delivery-management"] [role="alert"]').text()).toContain('系统暂时无法完成该操作')
+    wrapper.unmount()
+  })
+
+  it('hides management areas and issues no management request without both precise UI and capability grants', async () => {
+    resource.get.mockResolvedValue([])
+    const wrapper = await mountPage(NotificationsPage, ['notification.read', 'notification.delivery.manage', 'notification.template.manage'])
+    await flushPromises()
+    expect(wrapper.find('[data-testid="notification-view-deliveries"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="notification-view-templates"]').exists()).toBe(false)
+    expect(resource.get.mock.calls.map(([url]) => url)).toEqual(['/v1/engagement/notifications'])
+    useSessionStore().$patch({ capabilities: ['notification.read'], uiBusinessPermissions: [
+      { permission_key: 'platform.notification.delivery', page_code: 'notifications', operations: ['read', 'update'] },
+      { permission_key: 'platform.notification.template', page_code: 'notifications', operations: ['read', 'create'] },
+    ] })
+    await flushPromises()
+    expect(wrapper.find('[data-testid="notification-view-deliveries"]').exists()).toBe(false)
+    expect(resource.get).toHaveBeenCalledTimes(1)
+  })
+
+  it('discards an older delivery page response after a newer page has completed', async () => {
+    let finishOlder!: (value: unknown) => void
+    const delivery = (id: number) => ({ id, template_code: 'SYNTHETIC', recipient_user_id: 7, channel: 'IN_APP', status: 'SENT', attempts: 1, last_error: null, sent_at: null })
+    resource.get.mockImplementation((url: string, params?: { page: number }) => {
+      if (url === '/v1/engagement/notifications') return Promise.resolve([])
+      if (params?.page === 1) return new Promise(resolve => { finishOlder = resolve })
+      return Promise.resolve(listResponse([delivery(22)], { page: 2, total: 40 }))
+    })
+    const wrapper = await mountPage(NotificationsPage, ['notification.read', 'notification.delivery.manage'])
+    useSessionStore().uiBusinessPermissions = [{ permission_key: 'platform.notification.delivery', page_code: 'notifications', operations: ['read'] }]
+    await flushPromises()
+    await wrapper.get('[data-testid="notification-view-deliveries"]').trigger('click')
+    await flushPromises()
+    wrapper.findComponent(DataTable).vm.$emit('update:page', 2)
+    await flushPromises()
+    finishOlder(listResponse([delivery(11)], { total: 40 }))
+    await flushPromises()
+    expect(wrapper.findComponent(DataTable).props('rows')).toEqual([expect.objectContaining({ id: 22 })])
+    wrapper.unmount()
+  })
+
+  it('cancels a pending recipient search when its dispatch dialog closes', async () => {
+    resource.get.mockImplementation((url: string) => Promise.resolve(url === '/v1/engagement/notifications' ? [] : listResponse([])))
+    const wrapper = await mountPage(NotificationsPage, ['notification.read', 'notification.delivery.manage', 'iam.user.read'])
+    useSessionStore().$patch({ uiBusinessPermissions: [{ permission_key: 'platform.notification.delivery', page_code: 'notifications', operations: ['read', 'create'] }], pageActions: { notifications: ['notifications.delivery.dispatch'] } })
+    await flushPromises()
+    await wrapper.get('[data-testid="notification-view-deliveries"]').trigger('click')
+    await flushPromises()
+    await wrapper.get('[data-testid="notification-dispatch-open"]').trigger('click')
+    await flushPromises()
+    const picker = pickerOf(wrapper, 'notification-dispatch-recipient')
+    const remote = picker.props('remoteMethod') as (q: string) => void
+    remote('synthetic')
+    await wrapper.get('.form-dialog__footer .el-button').trigger('click')
+    await new Promise(resolve => setTimeout(resolve, 300))
+    await flushPromises()
+    expect(resource.get.mock.calls.some(([url]) => url === '/v1/users')).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('loads the selected delivery area and retries a real failed delivery, never the inbox', async () => {
+    const delivery = { id: 15, delivery_id: 15, template_code: 'SYNTHETIC', recipient_user_id: 7, channel: 'IN_APP', status: 'FAILED', attempts: 1, last_error: 'Synthetic unavailable', sent_at: null }
+    resource.get.mockImplementation((url: string) => Promise.resolve(url === '/v1/engagement/notifications' ? [] : listResponse([delivery])))
+    resource.post.mockResolvedValue({ ...delivery, status: 'SENT', attempts: 2 })
+    const wrapper = await mountPage(NotificationsPage, ['notification.read', 'notification.delivery.manage'])
+    useSessionStore().$patch({ uiBusinessPermissions: [
+      { permission_key: 'platform.notification.delivery', page_code: 'notifications', operations: ['read', 'update'] },
+    ], pageActions: { notifications: ['notifications.delivery.retry', 'engagementNotificationsRead'] } })
+    await flushPromises()
+    expect(resource.get).toHaveBeenCalledTimes(1)
+    await wrapper.get('[data-testid="notification-view-deliveries"]').trigger('click')
+    await flushPromises()
+    expect(resource.get).toHaveBeenCalledWith('/v1/notifications/deliveries', { page: 1, page_size: 20 })
+    await wrapper.get('[data-testid="notification-delivery-retry-15"]').trigger('click')
+    await flushPromises()
+    expect(resource.post).toHaveBeenCalledWith('/v1/notifications/deliveries/15/retry', {}, { idempotencyKey: expect.any(String) })
+    expect(resource.get.mock.calls.filter(([url]) => url === '/v1/engagement/notifications')).toHaveLength(1)
+    expect(resource.get.mock.calls.filter(([url]) => url === '/v1/notifications/deliveries')).toHaveLength(2)
+  })
+
+  it('keeps a failed delivery retry key stable and hides SENT retry', async () => {
+    resource.get.mockImplementation((url: string) => Promise.resolve(url === '/v1/engagement/notifications' ? [] : listResponse([
+      { id: 15, template_code: 'SYNTHETIC', recipient_user_id: 7, channel: 'IN_APP', status: 'FAILED', attempts: 1, last_error: null, sent_at: null },
+      { id: 16, template_code: 'SYNTHETIC', recipient_user_id: 7, channel: 'IN_APP', status: 'SENT', attempts: 1, last_error: null, sent_at: '2026-12-29T00:00:00Z' },
+    ])))
+    resource.post.mockRejectedValue(new ApiError('INTERNAL', 'Synthetic failure', { status: 500 }))
+    const wrapper = await mountPage(NotificationsPage, ['notification.read', 'notification.delivery.manage'])
+    useSessionStore().$patch({ uiBusinessPermissions: [{ permission_key: 'platform.notification.delivery', page_code: 'notifications', operations: ['read', 'update'] }], pageActions: { notifications: ['notifications.delivery.retry'] } })
+    await flushPromises()
+    await wrapper.get('[data-testid="notification-view-deliveries"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.find('[data-testid="notification-delivery-retry-16"]').exists()).toBe(false)
+    await wrapper.get('[data-testid="notification-delivery-retry-15"]').trigger('click')
+    await flushPromises()
+    await wrapper.get('[data-testid="notification-delivery-retry-15"]').trigger('click')
+    await flushPromises()
+    expect(resource.post.mock.calls[0]?.[2]).toEqual(resource.post.mock.calls[1]?.[2])
+  })
+
+  it('reads access review and authorization events only after expansion', async () => {
+    resource.get.mockImplementation((url: string) => Promise.resolve(url === '/v1/access-review'
+      ? { generated_at: '2026-12-29T00:00:00Z', unused_high_risk_bindings: [], sod_risks: [] }
+      : listResponse(url === '/v1/auth/events' ? [auditEvent()] : [])))
+    const wrapper = await mountPage(SystemAuditPage, ['iam.audit.read'])
+    await flushPromises()
+    expect(resource.get.mock.calls.some(([url]) => ['/v1/access-review', '/v1/auth/events'].includes(url))).toBe(false)
+    await wrapper.get('[data-testid="audit-access-review-toggle"]').trigger('click')
+    await flushPromises()
+    expect(resource.get).toHaveBeenCalledWith('/v1/access-review')
+    expect(wrapper.get('[data-testid="audit-access-review"]').text()).toContain('高风险绑定')
+    await wrapper.get('[data-testid="audit-authorization-events-toggle"]').trigger('click')
+    await flushPromises()
+    expect(resource.get).toHaveBeenCalledWith('/v1/auth/events', { page: 1, page_size: 20 })
+  })
+
   it('lists the caller inbox with Chinese type, time and read state, and marks one notification read', async () => {
     resource.get.mockResolvedValue([
       inboxNotification(),
@@ -151,10 +433,13 @@ describe('notification center workspace', () => {
     expect(wrapper.get('[data-testid="notification-row-9"]').text()).toContain('已读')
   })
 
-  it('marks every unread notification through the existing per-item API and shows the honest channel-preference gap', async () => {
+  it('marks only valid unread notifications through the existing per-item API and keeps invalid history', async () => {
     resource.get.mockResolvedValue([
       inboxNotification(),
       inboxNotification({ id: 10, type: 'APPROVAL_PENDING', payload: { case_id: 71 } }),
+      inboxNotification({ id: 11, read: true }),
+      inboxNotification({ id: 31, valid: false, payload: {}, invalidReason: '公告已过期，原通知内容不可查看。' }),
+      inboxNotification({ id: 32, read: true, valid: false, payload: {}, invalidReason: '公告已撤回，原通知内容不可查看。' }),
     ])
     resource.post
       .mockResolvedValueOnce(inboxNotification({ read: true }))
@@ -163,6 +448,7 @@ describe('notification center workspace', () => {
     const wrapper = await mountPage(NotificationsPage, ['notification.read'])
     await flushPromises()
 
+    expect(wrapper.text()).toContain('未读 2 条 · 共 5 条')
     const channelNote = wrapper.get('[data-testid="notification-channel-unavailable"]')
     expect(channelNote.text()).toContain('暂不可用')
     expect(wrapper.find('[data-testid="notification-channel-toggle"]').exists()).toBe(false)
@@ -175,6 +461,14 @@ describe('notification center workspace', () => {
     expect(resource.post).toHaveBeenNthCalledWith(2, '/v1/engagement/notifications/10/read', {})
     expect(wrapper.find('[data-testid="notification-unread-9"]').exists()).toBe(false)
     expect(wrapper.find('[data-testid="notification-unread-10"]').exists()).toBe(false)
+    expect(wrapper.text()).toContain('未读 0 条 · 共 5 条')
+    expect(wrapper.findAll('[data-testid^="notification-row-"]')).toHaveLength(5)
+    expect(wrapper.get('[data-testid="notification-row-11"]').text()).toContain('已读')
+    for (const id of [31, 32]) {
+      expect(wrapper.get(`[data-testid="notification-row-${id}"]`).text()).toContain('已失效')
+      expect(wrapper.find(`[data-testid="notification-mark-read-${id}"]`).exists()).toBe(false)
+    }
+    expect(wrapper.find('[data-testid="notification-mark-all-read"]').exists()).toBe(false)
   })
 
   it('renders a live-invalid notification without a payload or mark-read action', async () => {
@@ -191,6 +485,7 @@ describe('notification center workspace', () => {
     await flushPromises()
 
     expect(wrapper.find('[data-testid="notification-invalid-31"]').exists()).toBe(true)
+    expect(wrapper.get('[data-testid="notification-row-31"]').classes()).not.toContain('notification-row--unread')
     expect(wrapper.get('[data-testid="notification-summary-31"]').text()).toContain('原通知内容不可查看')
     expect(wrapper.find('[data-testid="notification-mark-read-31"]').exists()).toBe(false)
     expect(wrapper.find('[data-testid="notification-mark-all-read"]').exists()).toBe(false)

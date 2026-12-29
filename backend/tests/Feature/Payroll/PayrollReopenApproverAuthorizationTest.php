@@ -10,11 +10,15 @@ use App\Modules\IAM\Models\AuthorityBinding;
 use App\Modules\IAM\Models\User;
 use App\Modules\Payroll\Authorization\EloquentPayrollRunMembershipDirectory;
 use App\Modules\Payroll\Enums\PayrollRunStatus;
+use App\Modules\Payroll\Models\PayrollInputSnapshot;
 use App\Modules\Payroll\Models\PayrollRun;
 use App\Modules\Payroll\Models\PayrollRunMember;
+use App\Modules\Payroll\Services\ApprovalService;
 use App\Modules\Payroll\Services\CalculationService;
 use App\Modules\Payroll\Services\PayrollRunService;
+use App\Modules\Payroll\Services\PayrollStateMachine;
 use App\Modules\Payroll\Services\ReopenService;
+use App\Modules\Platform\Models\AuditEvent;
 use App\Shared\Authorization\AnchorType;
 use App\Shared\Authorization\Authorizer;
 use App\Shared\Authorization\CapabilityWildcard;
@@ -26,6 +30,7 @@ use Illuminate\Routing\RouteCollection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\PayrollTestCase;
 
 /**
@@ -355,6 +360,108 @@ final class PayrollReopenApproverAuthorizationTest extends PayrollTestCase
         $this->assertEquals($before, $this->reopenState($run));
     }
 
+    #[DataProvider('reopenCommandStateMatrix')]
+    public function test_reopen_projection_agrees_with_the_command_for_every_state(string $status, bool $expected): void
+    {
+        $run = $this->runAtReopenState($this->calculatedRunForReopen(), PayrollRunStatus::from($status));
+        $this->registerRunMembership($run, 10);
+        $this->actAs(10);
+        $detail = $this->getJson('/v1/payroll/runs/'.(int) $run->id)->assertOk();
+        $actions = (array) $detail->json('data.allowed_actions');
+        $this->assertNotContains('payroll.run.detail.void-correction', $actions);
+
+        $first = $this->enabledUser();
+        $second = $this->enabledUser();
+        $this->grantApprover($first, AnchorType::COMPANY, null);
+        $this->grantApprover($second, AnchorType::COMPANY, null);
+        $this->useProductionRunMembership();
+        $this->changeInputForReopen($run);
+        $before = $this->reopenState($run);
+
+        if ($expected) {
+            $reopened = app(ReopenService::class)->reopen(
+                (int) $run->id,
+                10,
+                [(int) $first->id, (int) $second->id],
+                'Synthetic changed inputs with two independent authorised approvers.',
+            );
+            $this->assertSame(PayrollRunStatus::INPUT_LOCKED, $reopened->status);
+            $this->assertSame(2, (int) $reopened->snapshot_version);
+            $this->assertSame(1, (int) $reopened->reopen_count);
+            $this->assertNotSame($before['run']['input_hash'], (string) $reopened->input_hash);
+            $this->assertSame([(int) $first->id, (int) $second->id], $reopened->reopen_approvals_json[0]['approved_by']);
+            $this->assertSame($before['snapshot_rows'], PayrollInputSnapshot::query()
+                ->where('run_id', $run->id)->where('snapshot_version', 1)->orderBy('id')->get()
+                ->map(static fn (PayrollInputSnapshot $snapshot): array => $snapshot->getRawOriginal())->all());
+        } else {
+            try {
+                app(ReopenService::class)->reopen(
+                    (int) $run->id,
+                    10,
+                    [(int) $first->id, (int) $second->id],
+                    'Synthetic changed inputs must not reopen this run state.',
+                );
+                $this->fail('Expected RUN_NOT_REOPENABLE for '.$status);
+            } catch (ConflictException $exception) {
+                $this->assertSame('RUN_NOT_REOPENABLE', $exception->details()['reason']);
+                $this->assertSame($status, $exception->details()['status']);
+            }
+            $this->assertSame($before, $this->reopenState($run));
+        }
+
+        $this->assertSame($expected, in_array('payroll.run.detail.reopen', $actions, true), $status);
+    }
+
+    /** @return iterable<string, array{string, bool}> */
+    public static function reopenCommandStateMatrix(): iterable
+    {
+        yield 'DRAFT' => ['DRAFT', false];
+        yield 'INPUT_LOCKED' => ['INPUT_LOCKED', false];
+        yield 'CALCULATED' => ['CALCULATED', true];
+        yield 'CALCULATED_WITH_BLOCKERS' => ['CALCULATED_WITH_BLOCKERS', true];
+        yield 'REVIEWED' => ['REVIEWED', true];
+        yield 'APPROVED' => ['APPROVED', true];
+        yield 'PUBLISHED' => ['PUBLISHED', false];
+        yield 'PAID' => ['PAID', false];
+        yield 'CLOSED' => ['CLOSED', false];
+        yield 'CANCELLED' => ['CANCELLED', false];
+    }
+
+    private function runAtReopenState(PayrollRun $run, PayrollRunStatus $status): PayrollRun
+    {
+        if (in_array($status, [PayrollRunStatus::DRAFT, PayrollRunStatus::INPUT_LOCKED, PayrollRunStatus::CALCULATED_WITH_BLOCKERS], true)) {
+            $stateMachine = app(PayrollStateMachine::class);
+            $run = $stateMachine->transition($run, PayrollRunStatus::INPUT_LOCKED);
+
+            return $status === PayrollRunStatus::INPUT_LOCKED ? $run : $stateMachine->transition($run, $status);
+        }
+
+        $approval = app(ApprovalService::class);
+        if ($status === PayrollRunStatus::CANCELLED) {
+            return $approval->cancel((int) $run->id, 10, 'Synthetic run cancellation for reopen state coverage.');
+        }
+        if ($status === PayrollRunStatus::CALCULATED) {
+            return $run;
+        }
+
+        $run = $approval->review((int) $run->id, 11);
+        if ($status === PayrollRunStatus::REVIEWED) {
+            return $run;
+        }
+        $run = $approval->approve((int) $run->id, 12);
+        if ($status === PayrollRunStatus::APPROVED) {
+            return $run;
+        }
+        if (in_array($status, [PayrollRunStatus::PUBLISHED, PayrollRunStatus::CLOSED], true)) {
+            $run = $approval->publish((int) $run->id, 13);
+        }
+        if (in_array($status, [PayrollRunStatus::PAID, PayrollRunStatus::CLOSED], true)) {
+            $run = $approval->markPaid((int) $run->id, 13, 'DEMO-REOPEN-STATE-MATRIX');
+        }
+
+        return $status === PayrollRunStatus::CLOSED ? $approval->close((int) $run->id, 13) : $run;
+    }
+
     private function calculatedRunForReopen(): PayrollRun
     {
         $base = $this->seedPayrollBase();
@@ -468,12 +575,17 @@ final class PayrollReopenApproverAuthorizationTest extends PayrollTestCase
         $fresh = $run->fresh();
 
         return [
+            'run' => $fresh->getRawOriginal(),
             'status' => (string) $fresh->status->value,
             'snapshot_version' => (int) $fresh->snapshot_version,
             'reopen_count' => (int) $fresh->reopen_count,
             'reopen_approvals_json' => $fresh->reopen_approvals_json,
             'audit_events' => DB::table('audit_events')->count(),
             'snapshots' => DB::table('payroll_input_snapshots')->where('run_id', $run->id)->count(),
+            'snapshot_rows' => PayrollInputSnapshot::query()->where('run_id', $run->id)->orderBy('id')->get()
+                ->map(static fn (PayrollInputSnapshot $snapshot): array => $snapshot->getRawOriginal())->all(),
+            'audit_rows' => AuditEvent::query()->orderBy('id')->get()
+                ->map(static fn (AuditEvent $event): array => $event->getRawOriginal())->all(),
         ];
     }
 }

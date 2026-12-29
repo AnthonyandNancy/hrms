@@ -7,10 +7,8 @@ namespace App\Modules\Time\Http\Controllers;
 use App\Modules\Time\Contracts\TimeActor;
 use App\Modules\Time\Http\TimeRequestScope;
 use App\Modules\Time\Models\BusinessTripRecord;
-use App\Modules\Time\Models\TravelRequestChange;
 use App\Modules\Time\Services\TravelService;
 use App\Shared\ApiResponse;
-use App\Shared\Authorization\AnchorRef;
 use App\Shared\Authorization\AnchorType;
 use App\Shared\Authorization\Authorizer;
 use App\Shared\Authorization\Contracts\PersonEmploymentDirectory;
@@ -114,8 +112,9 @@ final class TravelController
 
         $employmentScope = $travelScope;
         $departmentEmploymentIds = null;
+        $approvalQueue = ($data['view'] ?? '') === 'my_approvals';
 
-        if (isset($data['employment_id'])) {
+        if (isset($data['employment_id']) && ! $approvalQueue) {
             $this->scope->employment($actor, (int) $data['employment_id'], $today, 'time.travel.read');
         }
 
@@ -129,7 +128,7 @@ final class TravelController
                 throw new NotFoundOrForbiddenException;
             }
 
-            if ($employmentScope !== null) {
+            if ($employmentScope !== null && ! $approvalQueue) {
                 $departmentEmploymentIds = array_values(array_intersect($employmentScope, $departmentEmploymentIds));
 
                 if ($departmentEmploymentIds === []) {
@@ -353,43 +352,12 @@ final class TravelController
             'reason' => ['sometimes', 'nullable', 'string', 'max:2000'],
         ]);
 
-        $trip = BusinessTripRecord::query()->whereKey($id)->first();
-        if ($trip === null) {
-            throw new NotFoundOrForbiddenException;
-        }
-
         $approveScope = $actor->scopeFor('time.travel.approve');
         $companyWide = $approveScope === null;
-
-        if (! $companyWide && ! in_array((int) $trip->employment_id, $approveScope, true)) {
-            throw new NotFoundOrForbiddenException;
-        }
-
-        $pendingChange = TravelRequestChange::query()
-            ->where('travel_id', $id)
-            ->where('status', TravelRequestChange::STATUS_PENDING)
-            ->first();
-        $decisionCaseIds = [];
-
-        if ((string) $trip->status === 'PENDING_APPROVAL' && $trip->case_id !== null) {
-            $decisionCaseIds[] = (int) $trip->case_id;
-        }
-
-        if ($pendingChange !== null
-            && $pendingChange->case_id !== null
-            && in_array((string) $trip->status, ['PENDING_APPROVAL', 'APPROVED'], true)) {
-            $decisionCaseIds[] = (int) $pendingChange->case_id;
-        }
-
         $principal = $this->principals->resolve();
         $today = $this->clock->now()->utc()->toDateString();
-        $direct = true;
-
-        foreach (array_values(array_unique($decisionCaseIds)) as $caseId) {
-            if (! $this->authorizer->allows($principal, 'workflow.case.decide', AnchorRef::case($caseId), $today)) {
-                $direct = false;
-                break;
-            }
+        if (! $this->authorizer->permits($principal, 'workflow.case.decide', $today)) {
+            throw new AuthorizationException('This action is unauthorized.');
         }
 
         $requestedReason = trim((string) ($data['reason'] ?? ''));
@@ -397,25 +365,8 @@ final class TravelController
             ? $requestedReason
             : trim((string) ($data['comment'] ?? ''));
 
-        if (! $direct) {
-            $domainQualified = $this->authorizer->permits($principal, 'time.travel.approve', $today)
-                && $this->authorizer->permits($principal, 'workflow.case.decide', $today);
-
-            if (! $domainQualified) {
-                throw new AuthorizationException('This action is unauthorized.');
-            }
-
-            if (mb_strlen($effectiveReason) < 10) {
-                throw new ValidationException(
-                    ['reason' => ['A travel approval override requires a reason of at least 10 characters.']],
-                    'A travel approval override requires a reason of at least 10 characters.',
-                    ['reason' => 'TRAVEL_APPROVAL_REASON_REQUIRED'],
-                );
-            }
-        }
-
-        $travelOverrideDomainCapability = $direct ? null : 'time.travel.approve';
-        $travelOverrideReason = $direct ? null : ($effectiveReason !== '' ? $effectiveReason : null);
+        $travelOverrideDomainCapability = 'time.travel.approve';
+        $travelOverrideReason = $effectiveReason !== '' ? $effectiveReason : null;
 
         $payload = [
             'travel_id' => $id,

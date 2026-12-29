@@ -694,6 +694,12 @@ final class NoticeGovernanceService
                 ]);
             }
 
+            if ($this->policy->isExpired($notice)) {
+                throw new ConflictException('An expired notice cannot be reminded.', [
+                    'reason' => 'NOTICE_EXPIRED',
+                ]);
+            }
+
             $recipients = $this->snapshotRecipients($notice, $today);
             $acknowledged = NoticeAcknowledgement::query()
                 ->where('notice_id', (int) $notice->id)

@@ -5,15 +5,18 @@ declare(strict_types=1);
 namespace Tests\Feature\Engagement;
 
 use App\Modules\Engagement\Models\Notice;
+use App\Modules\Engagement\Models\NoticeReminder;
 use App\Modules\Engagement\Models\Notification;
+use App\Modules\Platform\Models\AuditEvent;
+use App\Modules\Platform\Models\OutboxEvent;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\EngagementFixture;
 use Tests\Support\PeopleTestCase;
 
 /**
  * M18 read-statistics, export enrichment and reminder delivery.
  *
- * These tests are written but NOT RUN in this task. They assert that read
- * counts come from the acknowledgement ledger, exports never fabricate
+ * Read counts come from the acknowledgement ledger, exports never fabricate
  * directory fields, reminders only target unread audience members and replays
  * never create a second notification.
  */
@@ -78,7 +81,7 @@ final class NoticeReadsAndReminderTest extends PeopleTestCase
             $fixture['user_a_id'],
             $fixture['user_b_id'],
             $fixture['manager_id'],
-        ], $fixture);
+        ], $fixture, $this->clock->now()->addMinute()->toIso8601ZuluString());
 
         $this->actAs($fixture['user_a_id'], $fixture['employment_a_id']);
         $this->postJson("/v1/engagement/notices/{$noticeId}/acknowledge", [], [
@@ -87,10 +90,14 @@ final class NoticeReadsAndReminderTest extends PeopleTestCase
 
         $this->actAs($fixture['manager_id'], $fixture['employment_a_id']);
         $remindKey = 'remind-'.bin2hex(random_bytes(4));
+        $outboxCount = OutboxEvent::query()->count();
+        $auditCount = AuditEvent::query()->where('action', 'engagement.notice.reminded')->count();
         $first = $this->postJson("/v1/engagement/notices/{$noticeId}/remind", [], [
             'Idempotency-Key' => $remindKey,
         ])->assertOk()->json('data');
         $this->assertSame(2, $first['reminded_count']);
+        $this->assertSame($outboxCount + 2, OutboxEvent::query()->count());
+        $this->assertSame($auditCount + 1, AuditEvent::query()->where('action', 'engagement.notice.reminded')->count());
 
         $second = $this->postJson("/v1/engagement/notices/{$noticeId}/remind", [], [
             'Idempotency-Key' => $remindKey,
@@ -101,6 +108,46 @@ final class NoticeReadsAndReminderTest extends PeopleTestCase
         $this->assertSame($first['notification_ids'], $second['notification_ids']);
         $this->assertSame(2, Notification::query()->where('type', 'NOTICE_REMINDER')->count());
         $this->assertDatabaseCount('notice_reminders', 2);
+        $this->assertSame($outboxCount + 2, OutboxEvent::query()->count());
+        $this->assertSame($auditCount + 1, AuditEvent::query()->where('action', 'engagement.notice.reminded')->count());
+    }
+
+    #[DataProvider('expiredReminderInstants')]
+    public function test_remind_rejects_naturally_expired_published_notice_without_delivery_or_success_audit(int $secondsAfterExpiry): void
+    {
+        $fixture = $this->workforceFixture();
+        $expiresAt = $this->clock->now()->addMinute();
+        $noticeId = $this->publishedNoticeWithRecipients(
+            [$fixture['user_a_id'], $fixture['user_b_id']],
+            $fixture,
+            $expiresAt->toIso8601ZuluString(),
+        );
+        $this->clock->set($expiresAt->addSeconds($secondsAfterExpiry));
+        $this->assertDatabaseHas('notices', ['id' => $noticeId, 'status' => Notice::STATUS_PUBLISHED]);
+        $reminderCount = NoticeReminder::query()->count();
+        $notificationCount = Notification::query()->count();
+        $outboxCount = OutboxEvent::query()->count();
+        $auditCount = AuditEvent::query()->where('action', 'engagement.notice.reminded')->count();
+
+        $this->postJson("/v1/engagement/notices/{$noticeId}/remind", [], [
+            'Idempotency-Key' => 'expired-reminder-'.bin2hex(random_bytes(4)),
+        ])->assertStatus(409)
+            ->assertJsonPath('data.reason', 'NOTICE_EXPIRED');
+
+        $this->assertSame(Notice::STATUS_PUBLISHED, Notice::query()->whereKey($noticeId)->value('status'));
+        $this->assertSame($reminderCount, NoticeReminder::query()->count());
+        $this->assertSame($notificationCount, Notification::query()->count());
+        $this->assertSame($outboxCount, OutboxEvent::query()->count());
+        $this->assertSame($auditCount, AuditEvent::query()->where('action', 'engagement.notice.reminded')->count());
+    }
+
+    /** @return array<string, array{int}> */
+    public static function expiredReminderInstants(): array
+    {
+        return [
+            'exactly at expiry' => [0],
+            'after expiry' => [1],
+        ];
     }
 
     public function test_remind_requires_published_notice_and_rejects_anonymous(): void
@@ -137,7 +184,7 @@ final class NoticeReadsAndReminderTest extends PeopleTestCase
      * @param  list<int>  $userIds
      * @param  array<string, mixed>|null  $fixture
      */
-    private function publishedNoticeWithRecipients(array $userIds, ?array $fixture = null): int
+    private function publishedNoticeWithRecipients(array $userIds, ?array $fixture = null, ?string $expiresAt = null): int
     {
         $fixture ??= $this->workforceFixture();
         $this->actAs($fixture['manager_id'], $fixture['employment_a_id']);
@@ -147,7 +194,8 @@ final class NoticeReadsAndReminderTest extends PeopleTestCase
             'audience' => 'ALL',
             'audienceLabel' => 'All employees',
             'requiresAck' => true,
-        ], ['Idempotency-Key' => 'reads-reminder-create-'.bin2hex(random_bytes(4))])->json('data.id');
+            'expiresAt' => $expiresAt,
+        ], ['Idempotency-Key' => 'reads-reminder-create-'.bin2hex(random_bytes(4))])->assertCreated()->json('data.id');
 
         $this->assignCaseApprover($fixture['user_a_id']);
         $this->postJson("/v1/engagement/notices/{$noticeId}/submit", [], [

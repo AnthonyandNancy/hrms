@@ -10,7 +10,6 @@ use App\Modules\Workflow\Contracts\DomainEffectHandler;
 use App\Modules\Workflow\Contracts\DomainEffectResult;
 use App\Shared\Exceptions\ConflictException;
 use App\Shared\Exceptions\ValidationException;
-use App\Shared\RequestContext;
 
 /**
  * Local Workflow effect for an approved employee-profile change.
@@ -38,7 +37,7 @@ final class EmployeeProfileChangeEffectHandler implements DomainEffectHandler
 
     public function apply(DomainEffectCommand $command): DomainEffectResult
     {
-        $case = $this->cases->find($command->caseId);
+        $case = $this->cases->resultsById([$command->caseId], 'employment')[$command->caseId] ?? null;
 
         if ($case === null) {
             throw new ConflictException(
@@ -52,6 +51,21 @@ final class EmployeeProfileChangeEffectHandler implements DomainEffectHandler
                 'Employee-profile changes apply only after a recorded approval.',
                 ['reason' => 'CHANGE_CASE_NOT_APPROVED'],
             );
+        }
+
+        if (($case['projection_issue'] ?? null) !== null) {
+            throw new ConflictException('The approval decision requires verification.', ['reason' => $case['projection_issue']]);
+        }
+
+        if (($case['case_id'] ?? null) !== $command->caseId
+            || ($case['type'] ?? null) !== EmployeeChangeWorkflowService::CASE_TYPE) {
+            throw new ConflictException('The approval case does not own this change request.', ['reason' => 'CHANGE_CASE_MISMATCH']);
+        }
+
+        if ($command->decisionId === null || $command->decisionId !== ($case['decision_id'] ?? null)
+            || ($command->decisionAction !== null && $command->decisionAction !== 'APPROVE')
+            || ! is_int($case['decided_by'] ?? null) || ! is_string($case['decided_at'] ?? null)) {
+            throw new ConflictException('The effect does not reference the final approval decision.', ['reason' => 'CHANGE_DECISION_MISMATCH']);
         }
 
         $payload = (array) (($command->payload['case_payload'] ?? null) ?? $command->payload);
@@ -88,8 +102,9 @@ final class EmployeeProfileChangeEffectHandler implements DomainEffectHandler
             resource: $resource,
             recordId: $recordId,
             changes: $changes,
-            approverUserId: RequestContext::userId(),
+            approverUserId: $case['decided_by'],
             caseId: $command->caseId,
+            decidedAt: $case['decided_at'],
         );
 
         return DomainEffectResult::appliedWithOutbox('people.employee.change.applied.v1', [

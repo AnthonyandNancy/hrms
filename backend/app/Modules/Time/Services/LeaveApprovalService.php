@@ -30,6 +30,7 @@ final class LeaveApprovalService
         private readonly AuditRecorder $audit,
         private readonly Clock $clock,
         private readonly CompanyBusinessDate $businessDates,
+        private readonly TimePeriodConflictGuard $conflicts,
     ) {}
 
     /**
@@ -45,7 +46,6 @@ final class LeaveApprovalService
             /** @var LeaveRequestProjection|null $projection */
             $projection = LeaveRequestProjection::query()
                 ->where('case_id', $caseId)
-                ->lockForUpdate()
                 ->first();
 
             if ($projection === null) {
@@ -83,14 +83,9 @@ final class LeaveApprovalService
                 ]);
             }
 
+            $projection = $this->lockProjection($projection);
             $this->policyForProjection($projection, $fromDate, $minutes);
-
-            // Ledger money/facts belong to every month spanned by the request.
-            // Hold the same durable Time month mutexes used by close and all
-            // other fact mutations for the entire consume transaction.
-            foreach (PayrollFreezeGuard::periodsForRange($fromDate, $projection->to_date->format('Y-m-d')) as $period) {
-                $this->freezeGuard->lockAndAssertOpen($period);
-            }
+            $this->assertNoActiveTravel($projection);
 
             $this->ledger->consume(
                 employmentId: $employmentId,
@@ -143,7 +138,6 @@ final class LeaveApprovalService
             /** @var LeaveRequestProjection|null $projection */
             $projection = LeaveRequestProjection::query()
                 ->where('case_id', $caseId)
-                ->lockForUpdate()
                 ->first();
 
             if ($projection === null) {
@@ -163,17 +157,13 @@ final class LeaveApprovalService
                 ]);
             }
 
-            $this->freezeGuard->assertNotFrozen(
-                (int) $projection->employment_id,
-                PayrollFreezeGuard::periodsForRange(
-                    $projection->from_date->format('Y-m-d'),
-                    $projection->to_date->format('Y-m-d'),
-                ),
-            );
+            $projection = $this->lockProjection($projection, requireUnfrozen: true, includePostedMonth: true);
 
             $consume = LeaveLedgerEntry::query()
                 ->where('case_id', $caseId)
                 ->where('account', 'CONSUME')
+                ->orderBy('id')
+                ->lockForUpdate()
                 ->first();
 
             $minutes = $consume !== null ? abs((int) $consume->quantity_minutes) : 0;
@@ -243,7 +233,6 @@ final class LeaveApprovalService
             /** @var LeaveRequestProjection|null $projection */
             $projection = LeaveRequestProjection::query()
                 ->where('case_id', $caseId)
-                ->lockForUpdate()
                 ->first();
 
             if ($projection === null) {
@@ -268,19 +257,14 @@ final class LeaveApprovalService
                 ]);
             }
 
-            $periods = PayrollFreezeGuard::periodsForRange(
-                $projection->from_date->format('Y-m-d'),
-                $projection->to_date->format('Y-m-d'),
-            );
-
-            foreach ($periods as $period) {
-                $this->freezeGuard->lockAndAssertOpen($period);
-            }
+            $projection = $this->lockProjection($projection, includePostedMonth: true);
 
             $reserve = LeaveLedgerEntry::query()
                 ->where('case_id', $caseId)
                 ->where('source_type', 'LEAVE_REQUEST')
                 ->where('account', 'RESERVE')
+                ->orderBy('id')
+                ->lockForUpdate()
                 ->first();
             $released = 0;
 
@@ -289,9 +273,11 @@ final class LeaveApprovalService
                     ->where('case_id', $caseId)
                     ->where('source_type', 'LEAVE_REQUEST')
                     ->where('account', 'RELEASE')
-                    ->exists();
+                    ->orderBy('id')
+                    ->lockForUpdate()
+                    ->first();
 
-                if (! $existingRelease) {
+                if ($existingRelease === null) {
                     $released = abs((int) $reserve->quantity_minutes);
                     $this->ledger->release(
                         employmentId: (int) $projection->employment_id,
@@ -329,10 +315,60 @@ final class LeaveApprovalService
         });
     }
 
+    private function lockProjection(LeaveRequestProjection $discovered, bool $requireUnfrozen = false, bool $includePostedMonth = false): LeaveRequestProjection
+    {
+        $requestPeriods = PayrollFreezeGuard::periodsForRange(
+            $discovered->from_date->format('Y-m-d'),
+            $discovered->to_date->format('Y-m-d'),
+        );
+        $periods = $requestPeriods;
+        if ($includePostedMonth) {
+            $periods[] = substr($this->businessDates->today()->value(), 0, 7);
+        }
+        $periods = array_values(array_unique($periods));
+        sort($periods, SORT_STRING);
+        foreach ($periods as $period) {
+            $this->freezeGuard->lockAndAssertOpen($period);
+        }
+        if ($requireUnfrozen) {
+            $this->freezeGuard->assertNotFrozen((int) $discovered->employment_id, $requestPeriods);
+        }
+
+        $projection = LeaveRequestProjection::query()->whereKey((int) $discovered->id)->lockForUpdate()->first();
+        if ($projection === null
+            || $projection->case_id !== $discovered->case_id
+            || $projection->employment_id !== $discovered->employment_id
+            || $projection->leave_type_id !== $discovered->leave_type_id
+            || $projection->leave_policy_version_id !== $discovered->leave_policy_version_id
+            || $projection->from_date->format('Y-m-d') !== $discovered->from_date->format('Y-m-d')
+            || $projection->to_date->format('Y-m-d') !== $discovered->to_date->format('Y-m-d')
+            || $projection->minutes !== $discovered->minutes
+            || $projection->state !== $discovered->state) {
+            throw new ConflictException('The leave request changed; retry the command.', [
+                'reason' => 'LEAVE_REQUEST_CHANGED', 'case_id' => (int) $discovered->case_id,
+            ]);
+        }
+
+        return $projection;
+    }
+
+    private function assertNoActiveTravel(LeaveRequestProjection $projection): void
+    {
+        $conflicts = $this->conflicts->activeTravelConflicts(
+            (int) $projection->employment_id,
+            $projection->from_date->format('Y-m-d'),
+            $projection->to_date->format('Y-m-d'),
+            currentRead: true,
+        );
+        if ($conflicts !== []) {
+            throw new ConflictException($conflicts[0]['message'], ['reason' => $conflicts[0]['code']]);
+        }
+    }
+
     private function policyForProjection(LeaveRequestProjection $projection, string $fromDate, int $minutes): LeavePolicyVersion
     {
         $policy = $projection->leave_policy_version_id !== null
-            ? LeavePolicyVersion::query()->whereKey((int) $projection->leave_policy_version_id)->first()
+            ? LeavePolicyVersion::query()->whereKey((int) $projection->leave_policy_version_id)->lockForUpdate()->first()
             : $this->policies->effectiveFor((int) $projection->leave_type_id, $fromDate);
 
         if ($policy === null) {

@@ -4,13 +4,162 @@ declare(strict_types=1);
 
 namespace Tests\Feature\People;
 
+use App\Modules\Lifecycle\Contracts\EmploymentContractVersionLedger;
 use App\Modules\Lifecycle\Models\EmploymentContractVersion;
 use App\Modules\People\Models\Employment;
 use App\Modules\People\Models\EmploymentContract;
+use App\Modules\Platform\Models\AuditEvent;
+use Illuminate\Support\Facades\DB;
 use Tests\Support\PeopleTestCase;
 
 final class ContractVersionAppendTest extends PeopleTestCase
 {
+    public function test_pending_activation_with_a_different_key_reuses_the_immutable_version_without_business_writes(): void
+    {
+        $employment = $this->employment('VER-ACT-IDEM');
+        $contract = $this->draftContract($employment, 'VER-ACT-IDEM-C');
+        $payload = ['effective_from' => '2026-12-01', 'reason' => 'Synthetic first activation'];
+        $first = $this->postJson("/v1/employment-contracts/{$contract->id}/activate", $payload, [
+            'Idempotency-Key' => 'version-activate-first',
+        ])->assertOk()->assertJsonPath('data.contract.status', 'PENDING_EFFECTIVE');
+        $version = $first->json('data.version');
+        $contractBefore = $contract->refresh()->getAttributes();
+        $historyBefore = EmploymentContractVersion::query()->where('contract_id', $contract->id)->orderBy('id')->get()->toArray();
+        $sourceHashBefore = $this->getJson("/v1/employment-contracts/{$contract->id}/amendments?as_of=2026-11-23")
+            ->assertOk()->json('data.source_hash');
+        $auditsBefore = AuditEvent::query()->orderBy('id')->get()->toArray();
+
+        $this->clock->advanceSeconds(60);
+        DB::enableQueryLog();
+        DB::flushQueryLog();
+        $repeat = $this->postJson("/v1/employment-contracts/{$contract->id}/activate", [
+            ...$payload,
+            'reason' => 'Synthetic different retry reason',
+        ], ['Idempotency-Key' => 'version-activate-new-key'])->assertOk();
+        $queries = DB::getQueryLog();
+        DB::disableQueryLog();
+
+        $this->assertSame($version, $repeat->json('data.version'));
+        $this->assertSame($first->json('data.contract'), $repeat->json('data.contract'));
+        $this->assertSame($contractBefore, $contract->refresh()->getAttributes());
+        $this->assertSame($historyBefore, EmploymentContractVersion::query()->where('contract_id', $contract->id)->orderBy('id')->get()->toArray());
+        $auditsAfter = AuditEvent::query()->orderBy('id')->get()->toArray();
+        $this->assertSame($auditsBefore, array_slice($auditsAfter, 0, count($auditsBefore)));
+        $this->assertSame(['sensitive_field_access'], array_column(array_slice($auditsAfter, count($auditsBefore)), 'action'));
+        foreach ($queries as $query) {
+            $this->assertDoesNotMatchRegularExpression(
+                '/^(?:insert into|update|delete from).*\b(?:employment_contracts|employment_contract_versions)\b/i',
+                $query['query'],
+            );
+            $this->assertDoesNotMatchRegularExpression('/^(?:update|delete from).*\baudit_events\b/i', $query['query']);
+            if (preg_match('/^insert into.*\baudit_events\b/i', $query['query']) === 1) {
+                $this->assertContains('sensitive_field_access', $query['bindings']);
+            }
+        }
+
+        $this->getJson("/v1/employment-contracts/{$contract->id}/amendments?as_of=2026-11-23")
+            ->assertOk()->assertJsonPath('data.source_hash', $sourceHashBefore);
+        $auditsBeforeReplay = AuditEvent::query()->orderBy('id')->get()->toArray();
+
+        $this->postJson("/v1/employment-contracts/{$contract->id}/activate", $payload, [
+            'Idempotency-Key' => 'version-activate-first',
+        ])->assertOk()->assertHeader('Idempotency-Replayed', 'true')->assertJsonPath('data', $first->json('data'));
+        $this->assertSame($auditsBeforeReplay, AuditEvent::query()->orderBy('id')->get()->toArray());
+        $this->assertSame(1, EmploymentContractVersion::query()->where('contract_id', $contract->id)->where('change_type', 'ACTIVATION')->count());
+        $this->assertSame(1, AuditEvent::query()->where('action', 'people.contract.activated')->count());
+        $this->assertSame(1, AuditEvent::query()->where('action', 'people.contract.version.appended')->where('after_json->change_type', 'ACTIVATION')->count());
+    }
+
+    public function test_pending_activation_advances_only_status_at_the_company_business_date_and_replays_the_original_response(): void
+    {
+        $employment = $this->employment('VER-ACT-DATE');
+        $contract = $this->draftContract($employment, 'VER-ACT-DATE-C');
+        $payload = ['effective_from' => '2026-12-01', 'reason' => 'Synthetic scheduled activation'];
+        $first = $this->postJson("/v1/employment-contracts/{$contract->id}/activate", $payload, [
+            'Idempotency-Key' => 'version-activate-scheduled',
+        ])->assertOk()->assertJsonPath('data.contract.status', 'PENDING_EFFECTIVE');
+        $version = $first->json('data.version');
+        $contractBefore = $contract->refresh()->getAttributes();
+        $historyBefore = EmploymentContractVersion::query()->where('contract_id', $contract->id)->orderBy('id')->get()->toArray();
+        $sourceHashBefore = $this->getJson("/v1/employment-contracts/{$contract->id}/amendments?as_of=2026-11-23")
+            ->assertOk()->json('data.source_hash');
+
+        $this->clock->set('2026-11-30T16:00:00Z');
+        $advanced = $this->postJson("/v1/employment-contracts/{$contract->id}/activate", [
+            ...$payload,
+            'reason' => 'Synthetic business date advancement',
+        ], ['Idempotency-Key' => 'version-activate-business-date'])->assertOk()
+            ->assertJsonPath('data.contract.status', 'ACTIVE');
+
+        $this->assertSame($version, $advanced->json('data.version'));
+        $this->assertSame('PENDING_EFFECTIVE', $advanced->json('data.version.snapshot.after.status'));
+        $this->assertSame($historyBefore, EmploymentContractVersion::query()->where('contract_id', $contract->id)->orderBy('id')->get()->toArray());
+        $this->getJson("/v1/employment-contracts/{$contract->id}/amendments?as_of=2026-11-23")
+            ->assertOk()->assertJsonPath('data.source_hash', $sourceHashBefore);
+        $contractAfter = $contract->refresh()->getAttributes();
+        unset($contractBefore['status'], $contractBefore['updated_at'], $contractAfter['status'], $contractAfter['updated_at']);
+        $this->assertSame($contractBefore, $contractAfter);
+        $advancementAudit = AuditEvent::query()->where('action', 'people.contract.activated')->orderByDesc('id')->firstOrFail();
+        $this->assertSame(['status' => 'PENDING_EFFECTIVE'], $advancementAudit->before_json);
+        $this->assertSame(['status' => 'ACTIVE'], $advancementAudit->after_json);
+        $this->assertSame($version['id'], $advancementAudit->metadata_json['version_id']);
+        $this->assertSame(2, AuditEvent::query()->where('action', 'people.contract.activated')->count());
+        $this->assertSame(1, AuditEvent::query()->where('action', 'people.contract.version.appended')->where('after_json->change_type', 'ACTIVATION')->count());
+
+        $this->postJson("/v1/employment-contracts/{$contract->id}/activate", $payload, [
+            'Idempotency-Key' => 'version-activate-scheduled',
+        ])->assertOk()->assertHeader('Idempotency-Replayed', 'true')->assertJsonPath('data', $first->json('data'));
+        $auditsBefore = AuditEvent::query()->orderBy('id')->get()->toArray();
+        $this->postJson("/v1/employment-contracts/{$contract->id}/activate", $payload, [
+            'Idempotency-Key' => 'version-activate-already-active',
+        ])->assertConflict()->assertJsonPath('data.reason', 'CONTRACT_NOT_ACTIVATABLE');
+        $this->assertSame($historyBefore, EmploymentContractVersion::query()->where('contract_id', $contract->id)->orderBy('id')->get()->toArray());
+        $this->assertSame($auditsBefore, AuditEvent::query()->orderBy('id')->get()->toArray());
+    }
+
+    public function test_pending_activation_uses_the_latest_activation_document_instead_of_the_last_effective_history_row(): void
+    {
+        $employment = $this->employment('VER-ACT-LATEST');
+        $contract = $this->draftContract($employment, 'VER-ACT-LATEST-C');
+        $first = $this->postJson("/v1/employment-contracts/{$contract->id}/activate", [
+            'effective_from' => '2026-12-01',
+        ], ['Idempotency-Key' => 'version-activate-latest-first'])->assertOk();
+        $ledger = app(EmploymentContractVersionLedger::class);
+        $latestActivation = $ledger->append(
+            contractId: $contract->id,
+            employmentId: $employment->id,
+            changeType: 'ACTIVATION',
+            effectiveFrom: '2026-11-01',
+            effectiveTo: '2026-12-31',
+            reason: 'Synthetic legacy activation fact',
+            snapshot: $first->json('data.version.snapshot'),
+            actorUserId: 10,
+        );
+        $ledger->append(
+            contractId: $contract->id,
+            employmentId: $employment->id,
+            changeType: 'AMENDMENT',
+            effectiveFrom: '2026-12-31',
+            effectiveTo: '2026-12-31',
+            reason: 'Synthetic unrelated later history',
+            snapshot: $first->json('data.version.snapshot'),
+            actorUserId: 10,
+        );
+        $this->assertGreaterThan($first->json('data.version.document_version'), $latestActivation['document_version']);
+        $contractBefore = $contract->refresh()->getAttributes();
+        $historyBefore = $ledger->history($contract->id);
+        $auditsBefore = AuditEvent::query()->orderBy('id')->get()->toArray();
+
+        $this->postJson("/v1/employment-contracts/{$contract->id}/activate", [
+            'effective_from' => '2026-12-01',
+        ], ['Idempotency-Key' => 'version-activate-latest-retry'])->assertConflict()
+            ->assertJsonPath('data.reason', 'CONTRACT_ACTIVATION_INTENT_MISMATCH');
+
+        $this->assertSame($contractBefore, $contract->refresh()->getAttributes());
+        $this->assertSame($historyBefore, $ledger->history($contract->id));
+        $this->assertSame($auditsBefore, AuditEvent::query()->orderBy('id')->get()->toArray());
+    }
+
     public function test_renew_amend_terminate_append_versions_and_replay_does_not_duplicate(): void
     {
         $employment = $this->employment('VER-0001');
@@ -231,6 +380,21 @@ final class ContractVersionAppendTest extends PeopleTestCase
             'end_date' => '2026-12-31',
             'signed_on' => '2025-12-20',
             'status' => 'ACTIVE',
+        ], ['Idempotency-Key' => 'seed-'.$contractNo])->assertCreated();
+
+        return EmploymentContract::query()->whereKey((int) $created->json('data.id'))->firstOrFail();
+    }
+
+    private function draftContract(Employment $employment, string $contractNo): EmploymentContract
+    {
+        $created = $this->postJson("/v1/employments/{$employment->id}/contracts", [
+            'contract_no' => $contractNo,
+            'contract_type' => 'FIXED_TERM',
+            'start_date' => '2026-12-01',
+            'end_date' => '2026-12-31',
+            'status' => 'DRAFT',
+            'agreed_salary_cents' => 850000,
+            'agreed_currency' => 'CNY',
         ], ['Idempotency-Key' => 'seed-'.$contractNo])->assertCreated();
 
         return EmploymentContract::query()->whereKey((int) $created->json('data.id'))->firstOrFail();

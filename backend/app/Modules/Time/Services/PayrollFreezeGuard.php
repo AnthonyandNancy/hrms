@@ -44,6 +44,7 @@ final class PayrollFreezeGuard
     public function withOpenPeriods(array $periods, Closure $operation): mixed
     {
         $periods = array_values(array_unique($periods));
+        sort($periods, SORT_STRING);
 
         return DB::transaction(function () use ($periods, $operation): mixed {
             foreach ($periods as $period) {
@@ -65,9 +66,11 @@ final class PayrollFreezeGuard
         $closed = AttendancePeriodClosure::query()
             ->where('month', $period)
             ->where('status', AttendancePeriodClosure::STATUS_CLOSED)
-            ->exists();
+            ->orderBy('id')
+            ->lockForUpdate()
+            ->first();
 
-        if ($closed) {
+        if ($closed !== null) {
             throw new ConflictException(
                 '该考勤月份已关闭，请先重开并生成新事实版本后再修改。',
                 ['reason' => 'PERIOD_CLOSED', 'period' => $period],
@@ -108,7 +111,9 @@ final class PayrollFreezeGuard
      */
     public function assertNotFrozen(int $employmentId, array $periods): void
     {
-        $this->assertNotFrozenLocked($employmentId, array_values(array_unique($periods)));
+        $periods = array_values(array_unique($periods));
+        sort($periods, SORT_STRING);
+        $this->assertNotFrozenLocked($employmentId, $periods);
     }
 
     /**

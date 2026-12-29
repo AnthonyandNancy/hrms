@@ -5,11 +5,57 @@ declare(strict_types=1);
 namespace Tests\Feature\Time;
 
 use App\Modules\Time\Models\BusinessTripRecord;
+use App\Modules\Time\Models\TravelRequestChange;
 use Tests\Support\Time\TimeHttpTestCase;
 use Tests\Support\Time\TimeTestFixtures;
 
 final class TravelRequestFilterTest extends TimeHttpTestCase
 {
+    public function test_company_approval_queue_without_tasks_is_empty_and_team_read_keeps_its_scope(): void
+    {
+        $trip = BusinessTripRecord::query()->create([
+            'employment_id' => 1,
+            'from_date' => '2026-12-01',
+            'to_date' => '2026-12-02',
+            'destination' => 'Synthetic Unassigned City',
+            'purpose' => 'Synthetic unassigned approval queue trip.',
+            'status' => 'PENDING_APPROVAL',
+            'created_at' => $this->clock->now(),
+        ]);
+        $approved = BusinessTripRecord::query()->create([
+            'employment_id' => 1,
+            'from_date' => '2026-12-03',
+            'to_date' => '2026-12-04',
+            'destination' => 'Synthetic Unassigned Change City',
+            'purpose' => 'Synthetic unassigned change queue trip.',
+            'status' => 'APPROVED',
+            'created_at' => $this->clock->now(),
+        ]);
+        TravelRequestChange::query()->create([
+            'travel_id' => $approved->id,
+            'employment_id' => 1,
+            'case_id' => 987654,
+            'original_json' => [],
+            'proposed_json' => [],
+            'reason' => 'Synthetic pending proposal.',
+            'status' => TravelRequestChange::STATUS_PENDING,
+            'recorded_at' => $this->clock->now(),
+        ]);
+        $this->actAsHttp(TimeTestFixtures::actor(
+            scope: 'COMPANY',
+            capabilities: ['time.travel.read'],
+        ));
+
+        $this->getJson('/v1/travel/requests?view=my_approvals')
+            ->assertOk()
+            ->assertJsonPath('data.total', 0)
+            ->assertJsonPath('data.items', []);
+        $this->getJson('/v1/travel/requests?view=team')
+            ->assertOk()
+            ->assertJsonPath('data.total', 2);
+        $this->assertDatabaseHas('business_trip_records', ['id' => $trip->id, 'status' => 'PENDING_APPROVAL']);
+    }
+
     public function test_ledger_filters_by_status_dates_and_scope_with_pagination(): void
     {
         BusinessTripRecord::query()->create([

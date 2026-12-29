@@ -7,14 +7,12 @@ namespace App\Modules\Time\Services;
 use App\Modules\Time\Contracts\EmploymentDirectory;
 use App\Modules\Time\Contracts\WorkflowCasePort;
 use App\Modules\Time\Contracts\WorkflowCaseSnapshot;
-use App\Modules\Time\Models\AttendanceDay;
 use App\Modules\Time\Models\BusinessTripRecord;
-use App\Modules\Time\Models\LeaveRequestProjection;
-use App\Modules\Time\Models\OvertimeRequest;
 use App\Modules\Time\Models\TravelAttendanceLink;
 use App\Modules\Time\Models\TravelExpense;
 use App\Modules\Time\Models\TravelPolicy;
 use App\Modules\Time\Models\TravelRequestChange;
+use App\Modules\Workflow\Contracts\DomainEffectCommand;
 use App\Shared\Authorization\Contracts\SensitiveAccessAuditor;
 use App\Shared\Exceptions\ConflictException;
 use App\Shared\Exceptions\NotFoundOrForbiddenException;
@@ -23,6 +21,7 @@ use App\Shared\Observability\AuditRecorder;
 use App\Shared\Projections\ProjectionResult;
 use App\Shared\Time\Clock;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -43,6 +42,7 @@ final class TravelService
         private readonly AuditRecorder $audit,
         private readonly SensitiveAccessAuditor $sensitiveAuditor,
         private readonly PayrollFreezeGuard $freezeGuard,
+        private readonly TimePeriodConflictGuard $conflicts,
     ) {}
 
     /**
@@ -162,49 +162,7 @@ final class TravelService
                 $this->freezeGuard->lockAndAssertOpen($period);
             }
 
-            $overlap = BusinessTripRecord::query()
-                ->where('employment_id', $employmentId)
-                ->whereIn('status', ['PENDING_APPROVAL', 'APPROVED'])
-                ->where('from_date', '<=', $toDate)
-                ->where('to_date', '>=', $fromDate)
-                ->lockForUpdate()
-                ->exists();
-
-            if ($overlap) {
-                throw new ConflictException('An active travel request overlaps this period.', ['reason' => 'TRAVEL_OVERLAP']);
-            }
-
-            if (LeaveRequestProjection::query()
-                ->where('employment_id', $employmentId)
-                ->whereIn('state', ['SUBMITTED', 'APPROVED', 'CONSUMED'])
-                ->where('from_date', '<=', $toDate)
-                ->where('to_date', '>=', $fromDate)
-                ->exists()) {
-                throw new ConflictException('Travel overlaps a leave request; resolve the conflict before applying.', [
-                    'reason' => 'TRAVEL_TIME_CONFLICT',
-                    'conflict_type' => 'LEAVE',
-                ]);
-            }
-            if (OvertimeRequest::query()
-                ->where('employment_id', $employmentId)
-                ->whereIn('status', [OvertimeRequest::STATUS_APPROVED, OvertimeRequest::STATUS_CONFIRMED])
-                ->whereBetween('business_date', [$fromDate, $toDate])
-                ->exists()) {
-                throw new ConflictException('Travel overlaps approved overtime; resolve the conflict before applying.', [
-                    'reason' => 'TRAVEL_TIME_CONFLICT',
-                    'conflict_type' => 'OVERTIME',
-                ]);
-            }
-            if (AttendanceDay::query()
-                ->where('employment_id', $employmentId)
-                ->whereBetween('business_date', [$fromDate, $toDate])
-                ->where('worked_minutes', '>', 0)
-                ->exists()) {
-                throw new ConflictException('Travel overlaps recorded attendance; travel credit cannot double-count work.', [
-                    'reason' => 'TRAVEL_TIME_CONFLICT',
-                    'conflict_type' => 'ATTENDANCE',
-                ]);
-            }
+            $this->assertTravelPeriodAvailable($employmentId, $fromDate, $toDate);
 
             $caseId = $this->workflow->createCase(
                 requesterUserId: $actorUserId,
@@ -298,10 +256,6 @@ final class TravelService
                 throw new NotFoundOrForbiddenException;
             }
 
-            if (! $companyWide && ! in_array((int) $trip->employment_id, $approvedEmploymentIds, true)) {
-                throw new NotFoundOrForbiddenException;
-            }
-
             if ($trip->case_id === null) {
                 throw new ConflictException('The travel request has no workflow approval case.', [
                     'reason' => 'TRAVEL_CASE_MISSING',
@@ -316,10 +270,14 @@ final class TravelService
                 ]);
             }
 
-            $pendingChange = TravelRequestChange::query()
+            $discoveredChanges = TravelRequestChange::query()
                 ->where('travel_id', (int) $trip->id)
                 ->where('status', TravelRequestChange::STATUS_PENDING)
-                ->first();
+                ->orderBy('id')->get();
+            $pendingChange = $discoveredChanges->first();
+            if ($discoveredChanges->count() > 1) {
+                throw new ConflictException('The travel proposal changed; retry the command.', ['reason' => 'TRAVEL_REQUEST_CHANGED']);
+            }
 
             $applicationCaseId = (int) $trip->case_id;
             $changeCaseId = $pendingChange?->case_id !== null ? (int) $pendingChange->case_id : null;
@@ -341,6 +299,43 @@ final class TravelService
                 ]);
             }
 
+            $decideChangeCase = $pendingChange !== null
+                && $changeCaseId !== null
+                && $changeCaseId !== $applicationCaseId;
+            $decisionCaseIds = [$decisionCaseId];
+            if ($decideChangeCase && $changeCaseId !== $decisionCaseId) {
+                $decisionCaseIds[] = $changeCaseId;
+            }
+            if ($pendingChange !== null && (! $decideChangeCase
+                || $changeCaseId <= $applicationCaseId
+                || (int) $pendingChange->employment_id !== (int) $trip->employment_id)) {
+                throw new ConflictException('The travel change case does not match its owning proposal.', [
+                    'reason' => 'TRAVEL_REQUEST_CHANGED', 'travel_id' => $travelId,
+                ]);
+            }
+
+            $dependencyCaseIds = array_values(array_unique([$applicationCaseId, ...$decisionCaseIds]));
+            $this->workflow->lockCasesForCommand($dependencyCaseIds, 'time.travel.approve');
+            $discoveredTrip = $trip;
+            $trip = BusinessTripRecord::query()->whereKey($travelId)->first();
+            $this->assertTripUnchanged($discoveredTrip, $trip);
+            $currentChanges = TravelRequestChange::query()->where('travel_id', $travelId)
+                ->where('status', TravelRequestChange::STATUS_PENDING)->orderBy('id')->get();
+            $currentChange = $currentChanges->first();
+            if ($currentChanges->count() !== $discoveredChanges->count()
+                || ($pendingChange !== null && ($currentChange === null
+                    || $currentChange->id !== $pendingChange->id
+                    || $currentChange->case_id !== $pendingChange->case_id
+                    || $currentChange->employment_id !== $pendingChange->employment_id
+                    || $currentChange->original_json !== $pendingChange->original_json
+                    || $currentChange->proposed_json !== $pendingChange->proposed_json))) {
+                throw new ConflictException('The travel proposal changed; retry the command.', [
+                    'reason' => 'TRAVEL_REQUEST_CHANGED', 'travel_id' => $travelId,
+                ]);
+            }
+            $pendingChange = $currentChange;
+            $this->assertTravelCaseSubject($trip, $this->workflow->case($applicationCaseId));
+
             $case = $this->workflow->case($decisionCaseId);
 
             if ($case === null) {
@@ -356,10 +351,6 @@ final class TravelService
                     'application_status' => $case->status,
                 ]);
             }
-
-            $decideChangeCase = $pendingChange !== null
-                && $changeCaseId !== null
-                && $changeCaseId !== $applicationCaseId;
 
             if ($decideChangeCase && $changeCaseId !== $decisionCaseId) {
                 $changeCase = $this->workflow->case($changeCaseId);
@@ -379,9 +370,36 @@ final class TravelService
                 }
             }
 
+            foreach ($decisionCaseIds as $candidateId) {
+                $candidate = $this->workflow->case($candidateId);
+                $this->assertTravelCaseSubject($trip, $candidate);
+                if ($candidate === null) {
+                    throw new \LogicException('The travel approval case was not found.');
+                }
+                if ($candidateId !== $applicationCaseId && ($pendingChange === null
+                    || ($candidate->payload['change'] ?? false) !== true
+                    || (int) ($candidate->payload['travel_id'] ?? 0) !== $travelId
+                    || ($candidate->payload['original'] ?? null) !== $pendingChange->original_json
+                    || ($candidate->payload['proposed'] ?? null) !== $pendingChange->proposed_json)) {
+                    throw new ConflictException('The travel change case does not match its owning proposal.', [
+                        'reason' => 'TRAVEL_REQUEST_CHANGED', 'case_id' => $candidateId,
+                    ]);
+                }
+                if ($candidateId === $applicationCaseId && ($candidate->payload['change'] ?? false) === true) {
+                    throw new ConflictException('The initial travel case cannot be a change case.', [
+                        'reason' => 'TRAVEL_CASE_SUBJECT_MISMATCH', 'case_id' => $candidateId,
+                    ]);
+                }
+                $context = $this->workflow->approvalContext($candidateId, $overrideDomainCapability);
+                if (! $companyWide && ! in_array((int) $trip->employment_id, $approvedEmploymentIds, true)
+                    && (! $context['can_decide'] || $context['requires_reason'])) {
+                    throw new NotFoundOrForbiddenException;
+                }
+            }
+
             $workflowDecision = $action === 'APPROVE' ? 'APPROVED' : 'REJECTED';
-            $this->workflow->decide(
-                $decisionCaseId,
+            $this->workflow->decideMany(
+                $decisionCaseIds,
                 $action,
                 $comment,
                 $overrideReason,
@@ -397,13 +415,6 @@ final class TravelService
             }
 
             if ($decideChangeCase && $changeCaseId !== $decisionCaseId) {
-                $this->workflow->decide(
-                    $changeCaseId,
-                    $action,
-                    $comment,
-                    $overrideReason,
-                    $overrideDomainCapability,
-                );
                 $changeDecision = $this->workflow->case($changeCaseId);
 
                 if ($changeDecision === null || $changeDecision->status !== $workflowDecision) {
@@ -427,11 +438,11 @@ final class TravelService
      * by their own owner key, never by the trip's current pending change.
      * Replays return before writing a newer trip or calendar link.
      *
-     * @return array<string, mixed>|null
+     * @return array<string, mixed>
      */
-    public function applyDecidedCase(int $caseId, ?int $actorUserId): ?array
+    public function applyDecidedCase(int $caseId, ?int $actorUserId, ?DomainEffectCommand $source = null): array
     {
-        return DB::transaction(function () use ($caseId, $actorUserId): ?array {
+        return DB::transaction(function () use ($caseId, $actorUserId, $source): array {
             $case = $this->workflow->case($caseId);
 
             if ($case === null || $case->type !== 'TRAVEL_REQUEST') {
@@ -440,8 +451,20 @@ final class TravelService
                 ]);
             }
 
+            if (in_array($case->status, ['WITHDRAWN', 'CANCELLED'], true)) {
+                if ($source === null || $source->caseId !== $caseId) {
+                    throw new ConflictException('A travel withdrawal requires its persisted Workflow outcome.', [
+                        'reason' => 'TRAVEL_WITHDRAWAL_SOURCE_INVALID', 'case_id' => $caseId,
+                    ]);
+                }
+
+                return $this->applyWithdrawalCase($case, $source, $actorUserId);
+            }
+
             if (! in_array($case->status, ['APPROVED', 'REJECTED'], true)) {
-                return null;
+                throw new ConflictException('The travel case has no supported terminal outcome.', [
+                    'reason' => 'TRAVEL_CASE_NOT_DECIDED', 'case_id' => $caseId,
+                ]);
             }
 
             $isChange = ($case->payload['change'] ?? false) === true;
@@ -449,11 +472,11 @@ final class TravelService
             $tripQuery = $isChange
                 ? $tripQuery->whereKey((int) ($case->payload['travel_id'] ?? 0))
                 : $tripQuery->where('case_id', $caseId);
-            $trip = $tripQuery->lockForUpdate()->first();
+            $discovered = $tripQuery->first();
 
-            if ($trip === null || $case->subjectType !== 'employment'
-                || $case->subjectId !== (int) $trip->employment_id
-                || (int) ($case->payload['employment_id'] ?? 0) !== (int) $trip->employment_id) {
+            if ($discovered === null || $case->subjectType !== 'employment'
+                || $case->subjectId !== (int) $discovered->employment_id
+                || (int) ($case->payload['employment_id'] ?? 0) !== (int) $discovered->employment_id) {
                 throw new ConflictException('The travel case does not match its owning trip.', [
                     'reason' => 'TRAVEL_CASE_SUBJECT_MISMATCH', 'case_id' => $caseId,
                 ]);
@@ -464,9 +487,8 @@ final class TravelService
             if ($isChange) {
                 $change = TravelRequestChange::query()
                     ->where('case_id', $caseId)
-                    ->where('travel_id', (int) $trip->id)
-                    ->where('employment_id', (int) $trip->employment_id)
-                    ->lockForUpdate()
+                    ->where('travel_id', (int) $discovered->id)
+                    ->where('employment_id', (int) $discovered->employment_id)
                     ->first();
 
                 if ($change === null) {
@@ -475,19 +497,68 @@ final class TravelService
                     ]);
                 }
 
-                if ($change->status !== TravelRequestChange::STATUS_PENDING) {
-                    return $this->requestPayload($trip, $case, $change, $this->activeAttendanceLink($trip));
+                if ($case->isApproved() && $change->status === TravelRequestChange::STATUS_APPLIED && $case->effectStatus === 'APPLIED') {
+                    return $this->requestPayload($discovered, $case, $change, $this->activeAttendanceLink($discovered));
                 }
-            } elseif ($trip->status !== 'PENDING_APPROVAL') {
-                return $this->requestPayload($trip, $case, null, $this->activeAttendanceLink($trip));
+                if ($case->isApproved()) {
+                    $initialCase = $discovered->case_id !== null ? $this->workflow->case((int) $discovered->case_id) : null;
+                    if ($discovered->status !== 'APPROVED' || $initialCase === null || ! $initialCase->isApproved()) {
+                        throw new ConflictException('The initial travel application must be approved before its change.', [
+                            'reason' => 'TRAVEL_INITIAL_CASE_NOT_APPROVED', 'case_id' => $caseId,
+                        ]);
+                    }
+                }
+                if ($change->status !== TravelRequestChange::STATUS_PENDING) {
+                    if ($case->status === 'REJECTED' && $change->status === TravelRequestChange::STATUS_REJECTED && $case->effectStatus === 'APPLIED') {
+                        return $this->requestPayload($discovered, $case, $change, $this->activeAttendanceLink($discovered));
+                    }
+                    throw new ConflictException('The travel proposal cannot apply this case outcome.', [
+                        'reason' => 'TRAVEL_CHANGE_NOT_APPLICABLE', 'case_id' => $caseId,
+                    ]);
+                }
+            } elseif ($discovered->status !== 'PENDING_APPROVAL') {
+                if ($case->effectStatus === 'APPLIED') {
+                    return $this->requestPayload($discovered, $case, null, $this->activeAttendanceLink($discovered));
+                }
+                throw new ConflictException('The travel request cannot apply this case outcome.', [
+                    'reason' => 'TRAVEL_NOT_APPLICABLE', 'case_id' => $caseId,
+                ]);
             }
 
-            foreach (PayrollFreezeGuard::periodsForRange(
-                $trip->from_date->format('Y-m-d'),
-                $trip->to_date->format('Y-m-d'),
-            ) as $period) {
+            $periods = PayrollFreezeGuard::periodsForRange(
+                $discovered->from_date->format('Y-m-d'),
+                $discovered->to_date->format('Y-m-d'),
+            );
+            if ($change !== null) {
+                $periods = [...$periods, ...PayrollFreezeGuard::periodsForRange(
+                    (string) $change->proposed_json['from_date'],
+                    (string) $change->proposed_json['to_date'],
+                )];
+            }
+            $periods = array_values(array_unique($periods));
+            sort($periods, SORT_STRING);
+            foreach ($periods as $period) {
                 $this->freezeGuard->lockAndAssertOpen($period);
             }
+
+            $trip = BusinessTripRecord::query()->whereKey((int) $discovered->id)->lockForUpdate()->first();
+            $this->assertTripUnchanged($discovered, $trip);
+            if ($change !== null) {
+                $discoveredChange = $change;
+                $change = TravelRequestChange::query()->whereKey((int) $change->id)->lockForUpdate()->first();
+                if ($change === null
+                    || $change->travel_id !== $discoveredChange->travel_id
+                    || $change->employment_id !== $discoveredChange->employment_id
+                    || $change->case_id !== $discoveredChange->case_id
+                    || $change->status !== $discoveredChange->status
+                    || $change->original_json !== $discoveredChange->original_json
+                    || $change->proposed_json !== $discoveredChange->proposed_json) {
+                    throw new ConflictException('The travel proposal changed; retry the command.', [
+                        'reason' => 'TRAVEL_REQUEST_CHANGED', 'case_id' => $caseId,
+                    ]);
+                }
+            }
+            $this->assertTravelCaseSubject($trip, $case);
 
             $beforeStatus = (string) $trip->status;
 
@@ -523,6 +594,14 @@ final class TravelService
                     );
                 }
             } else {
+                if ($case->isApproved()) {
+                    $this->assertTravelPeriodAvailable(
+                        (int) $trip->employment_id,
+                        $trip->from_date->format('Y-m-d'),
+                        $trip->to_date->format('Y-m-d'),
+                        (int) $trip->id,
+                    );
+                }
                 $trip->forceFill(['status' => $case->status])->save();
 
                 if ($case->isApproved()) {
@@ -733,9 +812,12 @@ final class TravelService
         int $pageSize,
         string $asOf,
     ): ProjectionResult {
-        $query = $this->requestQuery($selfEmploymentId, $managedEmploymentIds, $employmentScope, $filters);
+        $pendingCaseIds = ($filters['view'] ?? '') === 'my_approvals'
+            ? $this->workflow->pendingDecisionCaseIds(['TRAVEL_REQUEST'])
+            : [];
+        $query = $this->requestQuery($selfEmploymentId, $managedEmploymentIds, $employmentScope, $filters, $pendingCaseIds);
         $total = (clone $query)->count();
-        /** @var \Illuminate\Database\Eloquent\Collection<int, BusinessTripRecord> $records */
+        /** @var Collection<int, BusinessTripRecord> $records */
         $records = $query
             ->orderByDesc('from_date')
             ->orderByDesc('id')
@@ -823,6 +905,7 @@ final class TravelService
      * @param  array{view?: string|null, status?: string|null, from?: string|null, to?: string|null, employment_id?: int|null, department_id?: int|null, employment_ids?: list<int>|null}  $filters
      * @param  list<int>  $managedEmploymentIds
      * @param  list<int>|null  $employmentScope
+     * @param  list<int>  $pendingCaseIds
      * @return Builder<BusinessTripRecord>
      */
     private function requestQuery(
@@ -830,6 +913,7 @@ final class TravelService
         array $managedEmploymentIds,
         ?array $employmentScope,
         array $filters,
+        array $pendingCaseIds = [],
     ): Builder {
         $query = BusinessTripRecord::query();
         $view = strtolower((string) ($filters['view'] ?? 'my'));
@@ -838,22 +922,19 @@ final class TravelService
         if ($view === 'my') {
             $query->where('employment_id', $selfEmploymentId);
         } elseif ($view === 'my_approvals') {
-            if (! $companyWide) {
-                $query->whereIn('employment_id', $managedEmploymentIds);
-            }
-            $query->where(function (Builder $approvalQueue): void {
+            $query->whereIn('status', ['PENDING_APPROVAL', 'APPROVED']);
+            $query->where(function (Builder $approvalQueue) use ($pendingCaseIds): void {
                 $approvalQueue
-                    ->where('status', 'PENDING_APPROVAL')
-                    ->orWhere(function (Builder $approvedWithChange): void {
-                        $approvedWithChange
-                            ->where('status', 'APPROVED')
-                            ->whereExists(function ($pendingChange): void {
-                                $pendingChange
-                                    ->selectRaw('1')
-                                    ->from('travel_request_changes')
-                                    ->whereColumn('travel_request_changes.travel_id', 'business_trip_records.id')
-                                    ->where('travel_request_changes.status', TravelRequestChange::STATUS_PENDING);
-                            });
+                    ->where(function (Builder $initial) use ($pendingCaseIds): void {
+                        $initial->where('status', 'PENDING_APPROVAL')->whereIn('case_id', $pendingCaseIds);
+                    })
+                    ->orWhereExists(function ($pendingChange) use ($pendingCaseIds): void {
+                        $pendingChange
+                            ->selectRaw('1')
+                            ->from('travel_request_changes')
+                            ->whereColumn('travel_request_changes.travel_id', 'business_trip_records.id')
+                            ->where('travel_request_changes.status', TravelRequestChange::STATUS_PENDING)
+                            ->whereIn('travel_request_changes.case_id', $pendingCaseIds);
                     });
             });
         } elseif ($view === 'team') {
@@ -862,7 +943,7 @@ final class TravelService
             }
         }
 
-        if ($employmentScope !== null) {
+        if ($employmentScope !== null && $view !== 'my_approvals') {
             $query->whereIn('employment_id', $employmentScope);
         }
 
@@ -903,53 +984,64 @@ final class TravelService
     public function cancel(int $employmentId, int $id, string $reason, int $actorUserId): array
     {
         return DB::transaction(function () use ($employmentId, $id, $reason, $actorUserId): array {
-            $record = BusinessTripRecord::query()
+            $discovered = BusinessTripRecord::query()
                 ->where('employment_id', $employmentId)
                 ->whereKey($id)
-                ->lockForUpdate()
                 ->first();
 
-            if ($record === null) {
+            if ($discovered === null) {
                 throw new NotFoundOrForbiddenException;
             }
-
-            if (in_array((string) $record->status, ['CANCELLED', 'COMPLETED'], true)) {
+            if (in_array((string) $discovered->status, ['CANCELLED', 'COMPLETED'], true)) {
                 throw new ConflictException('This travel request cannot be cancelled in its current state.', [
                     'reason' => 'TRAVEL_NOT_CANCELLABLE',
-                    'status' => (string) $record->status,
+                    'status' => (string) $discovered->status,
                 ]);
             }
-
-            foreach (PayrollFreezeGuard::periodsForRange(
-                $record->from_date->format('Y-m-d'),
-                $record->to_date->format('Y-m-d'),
-            ) as $period) {
+            $discoveredChanges = $this->pendingTravelChanges($id);
+            $dependencyCaseIds = $this->travelDependencyCaseIds($discovered, $discoveredChanges);
+            $this->workflow->lockCasesForCommand($dependencyCaseIds, 'time.travel.request');
+            foreach ($this->travelCancellationPeriods($discovered, $discoveredChanges) as $period) {
                 $this->freezeGuard->lockAndAssertOpen($period);
             }
-
-            $this->assertExpensesCancellable((int) $record->id);
-
-            $record->forceFill([
-                'status' => 'CANCELLED',
-                'cancel_reason' => $reason,
-                'cancelled_at' => $this->clock->now(),
-            ])->save();
-
-            $pendingChanges = TravelRequestChange::query()
-                ->where('travel_id', (int) $record->id)
-                ->where('status', TravelRequestChange::STATUS_PENDING)
-                ->get();
-
-            foreach ($pendingChanges as $pendingChange) {
-                $pendingChange->forceFill(['status' => TravelRequestChange::STATUS_CANCELLED])->save();
+            $record = BusinessTripRecord::query()->whereKey($id)->lockForUpdate()->first();
+            $this->assertTripUnchanged($discovered, $record);
+            $pendingChanges = $this->pendingTravelChanges($id, currentRead: true);
+            $this->assertTravelChangesUnchanged($discoveredChanges, $pendingChanges, $id);
+            $this->travelDependencyCaseIds($record, $pendingChanges);
+            $this->assertExpensesCancellable($id);
+            $withdrawIds = [];
+            foreach ($dependencyCaseIds as $caseId) {
+                $case = $this->workflow->case($caseId);
+                $this->assertTravelCaseSubject($record, $case);
+                if ($case === null) {
+                    throw new \LogicException('The travel dependency has no case.');
+                }
+                if ($caseId === (int) $record->case_id) {
+                    if (($case->payload['change'] ?? false) === true) {
+                        throw new ConflictException('The travel root cannot be a change case.', ['reason' => 'TRAVEL_CASE_SUBJECT_MISMATCH']);
+                    }
+                    if (in_array($case->status, ['DRAFT', 'SUBMITTED', 'IN_REVIEW'], true)) {
+                        $withdrawIds[] = $caseId;
+                    }
+                } else {
+                    $change = $pendingChanges->firstWhere('case_id', $caseId);
+                    if ($change === null || ($case->payload['change'] ?? false) !== true
+                        || (int) ($case->payload['travel_id'] ?? 0) !== $id
+                        || ($case->payload['original'] ?? null) !== $change->original_json
+                        || ($case->payload['proposed'] ?? null) !== $change->proposed_json) {
+                        throw new ConflictException('The travel change case does not match its proposal.', ['reason' => 'TRAVEL_REQUEST_CHANGED']);
+                    }
+                    $withdrawIds[] = $caseId;
+                }
             }
-
-            $this->retireAttendanceLink((int) $record->id, $reason, $actorUserId);
-
-            $this->audit->record($actorUserId, 'time.travel.cancelled', 'business_trip', (int) $record->id, after: [
-                'reason' => $reason,
-                'cancelled_change_ids' => $pendingChanges->pluck('id')->map(static fn (mixed $id): int => (int) $id)->all(),
-            ]);
+            if ($withdrawIds !== []) {
+                $this->workflow->requestCancelMany($withdrawIds, $actorUserId, $reason, 'time.travel.request');
+            }
+            $record->refresh();
+            if ($record->status !== 'CANCELLED') {
+                $this->cancelLockedTravel($record, $pendingChanges, $reason, $actorUserId);
+            }
 
             return $this->requestPayload(
                 $record->refresh(),
@@ -976,18 +1068,35 @@ final class TravelService
         }
 
         return DB::transaction(function () use ($employmentId, $travelId, $input, $actorUserId, $fromDate, $toDate, $reason): array {
-            $trip = BusinessTripRecord::query()
+            $discovered = BusinessTripRecord::query()
                 ->where('employment_id', $employmentId)
                 ->whereKey($travelId)
-                ->lockForUpdate()
                 ->first();
 
-            if ($trip === null) {
+            if ($discovered === null) {
                 throw new NotFoundOrForbiddenException;
             }
 
-            foreach (PayrollFreezeGuard::periodsForRange($fromDate, $toDate) as $period) {
+            $rootCaseId = $discovered->case_id !== null ? (int) $discovered->case_id : null;
+            if ($rootCaseId !== null) {
+                $this->assertTravelCaseSubject($discovered, $this->workflow->case($rootCaseId));
+                $this->workflow->lockCasesForCommand([$rootCaseId], 'time.travel.request');
+                $this->assertTravelCaseSubject($discovered, $this->workflow->case($rootCaseId));
+            }
+
+            $periods = array_values(array_unique([
+                ...PayrollFreezeGuard::periodsForRange($discovered->from_date->format('Y-m-d'), $discovered->to_date->format('Y-m-d')),
+                ...PayrollFreezeGuard::periodsForRange($fromDate, $toDate),
+            ]));
+            sort($periods, SORT_STRING);
+            foreach ($periods as $period) {
                 $this->freezeGuard->lockAndAssertOpen($period);
+            }
+
+            $trip = BusinessTripRecord::query()->whereKey($travelId)->lockForUpdate()->first();
+            $this->assertTripUnchanged($discovered, $trip);
+            if ($rootCaseId !== null) {
+                $this->assertTravelCaseSubject($trip, $this->workflow->case($rootCaseId));
             }
 
             if (! in_array((string) $trip->status, ['PENDING_APPROVAL', 'APPROVED'], true)) {
@@ -1000,29 +1109,18 @@ final class TravelService
             $pending = TravelRequestChange::query()
                 ->where('travel_id', $travelId)
                 ->where('status', TravelRequestChange::STATUS_PENDING)
+                ->orderBy('id')
                 ->lockForUpdate()
-                ->exists();
+                ->first();
 
-            if ($pending) {
+            if ($pending !== null) {
                 throw new ConflictException('A travel change is already pending approval.', [
                     'reason' => 'TRAVEL_CHANGE_ALREADY_PENDING',
                     'travel_id' => $travelId,
                 ]);
             }
 
-            $overlap = BusinessTripRecord::query()
-                ->where('employment_id', $employmentId)
-                ->whereKeyNot($travelId)
-                ->whereIn('status', ['PENDING_APPROVAL', 'APPROVED'])
-                ->where('from_date', '<=', $toDate)
-                ->where('to_date', '>=', $fromDate)
-                ->exists();
-
-            if ($overlap) {
-                throw new ConflictException('An active travel request overlaps the proposed period.', [
-                    'reason' => 'TRAVEL_OVERLAP',
-                ]);
-            }
+            $this->assertTravelPeriodAvailable($employmentId, $fromDate, $toDate, $travelId);
 
             $original = $this->tripSnapshot($trip);
             $proposed = [
@@ -1090,7 +1188,8 @@ final class TravelService
     }
 
     /**
-     * Apply the pending change whose Workflow case was just approved.
+     * Apply the approved proposal after applyDecidedCase has locked its old
+     * and proposed months, trip and proposal inside the case/effect transaction.
      */
     public function applyPendingChange(BusinessTripRecord $trip, ?TravelRequestChange $change = null): ?TravelRequestChange
     {
@@ -1106,30 +1205,19 @@ final class TravelService
         }
 
         $proposed = (array) $change->proposed_json;
-        $periods = [
-            ...PayrollFreezeGuard::periodsForRange(
-                $trip->from_date->format('Y-m-d'),
-                $trip->to_date->format('Y-m-d'),
-            ),
-            ...PayrollFreezeGuard::periodsForRange(
-                (string) ($proposed['from_date'] ?? $trip->from_date->format('Y-m-d')),
-                (string) ($proposed['to_date'] ?? $trip->to_date->format('Y-m-d')),
-            ),
-        ];
+        $this->assertTravelPeriodAvailable(
+            (int) $trip->employment_id,
+            (string) $proposed['from_date'],
+            (string) $proposed['to_date'],
+            (int) $trip->id,
+        );
+        $this->applyChangeToTrip($trip, $change);
+        $change->forceFill([
+            'status' => TravelRequestChange::STATUS_APPLIED,
+            'applied_at' => $this->clock->now(),
+        ])->save();
 
-        return DB::transaction(function () use ($trip, $change, $periods): TravelRequestChange {
-            foreach (array_values(array_unique($periods)) as $period) {
-                $this->freezeGuard->lockAndAssertOpen($period);
-            }
-
-            $this->applyChangeToTrip($trip, $change);
-            $change->forceFill([
-                'status' => TravelRequestChange::STATUS_APPLIED,
-                'applied_at' => $this->clock->now(),
-            ])->save();
-
-            return $change->refresh();
-        });
+        return $change->refresh();
     }
 
     /**
@@ -1211,7 +1299,185 @@ final class TravelService
         return $this->attendanceLinkPayload($link);
     }
 
-    private function retireAttendanceLink(int $travelId, string $reason, int $actorUserId): void
+    /** @return array<string, mixed> */
+    private function applyWithdrawalCase(WorkflowCaseSnapshot $case, DomainEffectCommand $source, ?int $actorUserId): array
+    {
+        $isChange = ($case->payload['change'] ?? false) === true;
+        $discovered = $isChange
+            ? BusinessTripRecord::query()->whereKey((int) ($case->payload['travel_id'] ?? 0))->first()
+            : BusinessTripRecord::query()->where('case_id', $case->id)->first();
+        if ($discovered === null || $case->subjectType !== 'employment'
+            || $case->subjectId !== (int) $discovered->employment_id
+            || (int) ($case->payload['employment_id'] ?? 0) !== (int) $discovered->employment_id) {
+            throw new ConflictException('The travel outcome does not match its owning trip.', [
+                'reason' => 'TRAVEL_CASE_SUBJECT_MISMATCH', 'case_id' => $case->id,
+            ]);
+        }
+        if ($isChange) {
+            if ($source->effectType !== 'time.travel.apply' || $source->aggregateType !== 'case'
+                || $source->aggregateId !== (string) $case->id || $source->decisionId !== null
+                || (int) ($source->payload['case_id'] ?? 0) !== $case->id
+                || ($source->payload['case_payload'] ?? null) !== $case->payload) {
+                throw new ConflictException('The travel change requires its exact Workflow outcome.', [
+                    'reason' => 'TRAVEL_WITHDRAWAL_SOURCE_INVALID', 'case_id' => $case->id,
+                ]);
+            }
+            $change = TravelRequestChange::query()->where('case_id', $case->id)
+                ->where('travel_id', $discovered->id)->where('employment_id', $discovered->employment_id)->first();
+            if ($change === null || ($case->payload['original'] ?? null) !== $change->original_json
+                || ($case->payload['proposed'] ?? null) !== $change->proposed_json) {
+                throw new ConflictException('The travel change outcome has no matching proposal.', [
+                    'reason' => 'TRAVEL_CHANGE_CASE_MISSING', 'case_id' => $case->id,
+                ]);
+            }
+            foreach ($this->travelCancellationPeriods($discovered, new Collection([$change])) as $period) {
+                $this->freezeGuard->lockAndAssertOpen($period);
+            }
+            $current = TravelRequestChange::query()->whereKey($change->id)->lockForUpdate()->first();
+            $this->assertTravelChangesUnchanged(new Collection([$change]), new Collection($current === null ? [] : [$current]), (int) $discovered->id);
+            if ($current === null) {
+                throw new \LogicException('The travel change was not found.');
+            }
+            if ($current->status === TravelRequestChange::STATUS_PENDING) {
+                $current->forceFill(['status' => TravelRequestChange::STATUS_CANCELLED])->save();
+                $this->audit->record($actorUserId, 'time.travel.change_cancelled', 'business_trip', (int) $discovered->id,
+                    before: ['change_status' => TravelRequestChange::STATUS_PENDING],
+                    after: ['change_status' => TravelRequestChange::STATUS_CANCELLED, 'change_id' => (int) $current->id, 'case_id' => $case->id],
+                );
+            } elseif ($current->status !== TravelRequestChange::STATUS_CANCELLED) {
+                throw new ConflictException('The travel change cannot apply this withdrawal.', [
+                    'reason' => 'TRAVEL_CHANGE_NOT_APPLICABLE', 'case_id' => $case->id,
+                ]);
+            }
+
+            return $this->requestPayload($discovered, $case, $current, $this->activeAttendanceLink($discovered));
+        }
+
+        $discoveredChanges = $this->pendingTravelChanges((int) $discovered->id);
+        $caseIds = $this->travelDependencyCaseIds($discovered, $discoveredChanges);
+        $childCaseIds = array_values(array_filter($caseIds, static fn (int $caseId): bool => $caseId !== $case->id));
+        $outcome = $this->workflow->prepareTravelWithdrawalOutcome($source, (int) $discovered->id, $childCaseIds);
+        foreach ($this->travelCancellationPeriods($discovered, $discoveredChanges) as $period) {
+            $this->freezeGuard->lockAndAssertOpen($period);
+        }
+        $trip = BusinessTripRecord::query()->whereKey($discovered->id)->lockForUpdate()->first();
+        $this->assertTripUnchanged($discovered, $trip);
+        $changes = $this->pendingTravelChanges((int) $trip->id, currentRead: true);
+        $this->assertTravelChangesUnchanged($discoveredChanges, $changes, (int) $trip->id);
+        $this->travelDependencyCaseIds($trip, $changes);
+        if ($trip->status === 'COMPLETED') {
+            throw new ConflictException('The completed travel request cannot apply this withdrawal.', [
+                'reason' => 'TRAVEL_NOT_CANCELLABLE', 'travel_id' => (int) $trip->id,
+            ]);
+        }
+        $this->assertExpensesCancellable((int) $trip->id);
+        $this->workflow->withdrawTravelDependentsForOutcome($source, (int) $trip->id, $childCaseIds);
+        $this->cancelLockedTravel($trip, $changes, $outcome['reason'], $outcome['actor_user_id']);
+
+        return $this->requestPayload($trip->refresh(), $case, null, $this->activeAttendanceLink($trip));
+    }
+
+    /** @return Collection<int, TravelRequestChange> */
+    private function pendingTravelChanges(int $travelId, bool $currentRead = false): Collection
+    {
+        $query = TravelRequestChange::query()->where('travel_id', $travelId)->where('status', TravelRequestChange::STATUS_PENDING)->orderBy('id');
+        if ($currentRead) {
+            $query->lockForUpdate();
+        }
+
+        return $query->get();
+    }
+
+    /**
+     * @param  Collection<int, TravelRequestChange>  $changes
+     * @return list<int>
+     */
+    private function travelDependencyCaseIds(BusinessTripRecord $trip, Collection $changes): array
+    {
+        $rootCaseId = $trip->case_id !== null ? (int) $trip->case_id : null;
+        $caseIds = $rootCaseId !== null ? [$rootCaseId] : [];
+        foreach ($changes as $change) {
+            if ($rootCaseId === null || $change->case_id === null || (int) $change->case_id <= $rootCaseId
+                || (int) $change->employment_id !== (int) $trip->employment_id || (int) $change->travel_id !== (int) $trip->id
+                || in_array((int) $change->case_id, $caseIds, true)) {
+                throw new ConflictException('The travel dependency does not match its owning trip.', [
+                    'reason' => 'TRAVEL_REQUEST_CHANGED', 'travel_id' => (int) $trip->id,
+                ]);
+            }
+            $caseIds[] = (int) $change->case_id;
+        }
+        sort($caseIds, SORT_NUMERIC);
+
+        return $caseIds;
+    }
+
+    /**
+     * @param  Collection<int, TravelRequestChange>  $changes
+     * @return list<string>
+     */
+    private function travelCancellationPeriods(BusinessTripRecord $trip, Collection $changes): array
+    {
+        $periods = PayrollFreezeGuard::periodsForRange($trip->from_date->format('Y-m-d'), $trip->to_date->format('Y-m-d'));
+        foreach ($changes as $change) {
+            foreach ([$change->original_json, $change->proposed_json] as $range) {
+                if (! is_string($range['from_date'] ?? null) || ! is_string($range['to_date'] ?? null)) {
+                    throw new ConflictException('The travel proposal range changed; retry the command.', [
+                        'reason' => 'TRAVEL_REQUEST_CHANGED', 'travel_id' => (int) $trip->id,
+                    ]);
+                }
+                $periods = [...$periods, ...PayrollFreezeGuard::periodsForRange($range['from_date'], $range['to_date'])];
+            }
+        }
+        $periods = array_values(array_unique($periods));
+        sort($periods, SORT_STRING);
+
+        return $periods;
+    }
+
+    /**
+     * @param  Collection<int, TravelRequestChange>  $discovered
+     * @param  Collection<int, TravelRequestChange>  $current
+     */
+    private function assertTravelChangesUnchanged(Collection $discovered, Collection $current, int $travelId): void
+    {
+        $facts = static fn (TravelRequestChange $change): array => [
+            $change->id, $change->travel_id, $change->employment_id, $change->case_id, $change->status,
+            $change->original_json, $change->proposed_json, $change->reason,
+        ];
+        if ($discovered->map($facts)->all() !== $current->map($facts)->all()) {
+            throw new ConflictException('The travel dependencies changed; retry the command.', [
+                'reason' => 'TRAVEL_REQUEST_CHANGED', 'travel_id' => $travelId,
+            ]);
+        }
+    }
+
+    /** @param Collection<int, TravelRequestChange> $changes */
+    private function cancelLockedTravel(BusinessTripRecord $trip, Collection $changes, string $reason, ?int $actorUserId): void
+    {
+        $beforeStatus = (string) $trip->status;
+        $cancelledChangeIds = [];
+        foreach ($changes as $change) {
+            $change->refresh();
+            if ($change->status === TravelRequestChange::STATUS_PENDING) {
+                $change->forceFill(['status' => TravelRequestChange::STATUS_CANCELLED])->save();
+            }
+            if ($change->status === TravelRequestChange::STATUS_CANCELLED) {
+                $cancelledChangeIds[] = (int) $change->id;
+            }
+        }
+        if ($beforeStatus !== 'CANCELLED') {
+            $trip->forceFill(['status' => 'CANCELLED', 'cancel_reason' => $reason, 'cancelled_at' => $this->clock->now()])->save();
+        }
+        $this->retireAttendanceLink((int) $trip->id, $reason, $actorUserId);
+        if ($beforeStatus !== 'CANCELLED' || $cancelledChangeIds !== []) {
+            $this->audit->record($actorUserId, 'time.travel.cancelled', 'business_trip', (int) $trip->id,
+                before: ['status' => $beforeStatus],
+                after: ['status' => 'CANCELLED', 'reason' => $reason, 'cancelled_change_ids' => $cancelledChangeIds],
+            );
+        }
+    }
+
+    private function retireAttendanceLink(int $travelId, string $reason, ?int $actorUserId): void
     {
         $link = TravelAttendanceLink::query()
             ->where('travel_id', $travelId)
@@ -1247,7 +1513,7 @@ final class TravelService
         $settled = TravelExpense::query()
             ->where('travel_id', $travelId)
             ->whereNotIn('status', [TravelExpense::STATUS_CLAIMED])
-            ->exists();
+            ->orderBy('id')->lockForUpdate()->first(['id']) !== null;
 
         if ($settled) {
             throw new ConflictException('A travel request with settled expenses cannot be cancelled.', [
@@ -1268,6 +1534,60 @@ final class TravelService
             'destination' => (string) $trip->destination,
             'purpose' => (string) $trip->purpose,
         ];
+    }
+
+    private function assertTravelPeriodAvailable(int $employmentId, string $fromDate, string $toDate, ?int $excludeTravelId = null): void
+    {
+        $conflicts = $this->conflicts->travelConflicts($employmentId, $fromDate, $toDate, $excludeTravelId, currentRead: true);
+        if ($conflicts === []) {
+            return;
+        }
+
+        $conflict = $conflicts[0];
+        if ($conflict['code'] === 'TRAVEL_OVERLAP') {
+            throw new ConflictException($conflict['message'], ['reason' => 'TRAVEL_OVERLAP']);
+        }
+
+        throw new ConflictException($conflict['message'], [
+            'reason' => 'TRAVEL_TIME_CONFLICT',
+            'conflict_type' => match ($conflict['code']) {
+                'TRAVEL_LEAVE_CONFLICT' => 'LEAVE',
+                'TRAVEL_OVERTIME_CONFLICT' => 'OVERTIME',
+                'TRAVEL_ATTENDANCE_CONFLICT' => 'ATTENDANCE',
+                default => throw new \LogicException('Unknown travel conflict code.'),
+            },
+        ]);
+    }
+
+    /** @phpstan-assert BusinessTripRecord $trip */
+    private function assertTripUnchanged(BusinessTripRecord $discovered, ?BusinessTripRecord $trip): void
+    {
+        if ($trip === null
+            || (int) $trip->employment_id !== (int) $discovered->employment_id
+            || $trip->case_id !== $discovered->case_id
+            || $trip->status !== $discovered->status
+            || $this->tripSnapshot($trip) !== $this->tripSnapshot($discovered)) {
+            throw new ConflictException('The travel request changed; retry the command.', [
+                'reason' => 'TRAVEL_REQUEST_CHANGED', 'travel_id' => (int) $discovered->id,
+            ]);
+        }
+    }
+
+    private function assertTravelCaseSubject(BusinessTripRecord $trip, ?WorkflowCaseSnapshot $case): void
+    {
+        if ($case === null) {
+            throw new ConflictException('The travel approval case was not found.', [
+                'reason' => 'TRAVEL_CASE_MISSING', 'case_id' => $trip->case_id,
+            ]);
+        }
+        if ($case->type !== 'TRAVEL_REQUEST'
+            || $case->subjectType !== 'employment'
+            || $case->subjectId !== (int) $trip->employment_id
+            || (isset($case->payload['employment_id']) && (int) $case->payload['employment_id'] !== (int) $trip->employment_id)) {
+            throw new ConflictException('The travel case does not match its owning trip.', [
+                'reason' => 'TRAVEL_CASE_SUBJECT_MISMATCH', 'case_id' => $case->id,
+            ]);
+        }
     }
 
     /**

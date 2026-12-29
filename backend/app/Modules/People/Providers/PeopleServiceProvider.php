@@ -14,6 +14,7 @@ use App\Modules\People\Commands\ResetArchivePeriodsCommand;
 use App\Modules\People\Commands\SeedDemoApproversCommand;
 use App\Modules\People\Commands\SeedPeopleDemoCommand;
 use App\Modules\People\Commands\SeedPeopleWorkflowTemplatesCommand;
+use App\Modules\People\Console\SyncEmployeeChangeRequestsCommand;
 use App\Modules\People\Contracts\ApproverEmploymentDirectory;
 use App\Modules\People\Contracts\AssignmentDirectory;
 use App\Modules\People\Contracts\DepartmentMembershipPort;
@@ -128,6 +129,7 @@ final class PeopleServiceProvider extends ServiceProvider
                 SeedPeopleWorkflowTemplatesCommand::class,
                 PeopleAsOfCheckCommand::class,
                 ResetArchivePeriodsCommand::class,
+                SyncEmployeeChangeRequestsCommand::class,
             ]);
         }
 

@@ -121,6 +121,7 @@ final class TimeApprovalEffectTest extends TestCase
 
     public function test_generic_overtime_approval_only_applies_the_decision_and_does_not_confirm_or_settle(): void
     {
+        $this->overtimePolicy();
         $request = app(OvertimeRequestService::class)->apply(1, '2026-12-08', 120, 'Synthetic overtime.', 10);
         $caseId = (int) $request->case_id;
 
@@ -146,7 +147,6 @@ final class TimeApprovalEffectTest extends TestCase
         $this->replayDecisionAndEffect($caseId, 'time-effect-overtime-approve', 'time.overtime.apply');
         $this->assertSame(1, $this->auditCount('time.overtime.decided', (int) $request->id));
 
-        $this->overtimePolicy();
         $confirmed = $this->postJson("/v1/time/overtime/requests/{$request->id}/confirm", [
             'confirmed_minutes' => 90,
         ], ['Idempotency-Key' => 'time-effect-overtime-confirm'])->assertOk();
@@ -226,6 +226,7 @@ final class TimeApprovalEffectTest extends TestCase
 
     public function test_generic_overtime_rejection_keeps_confirmation_and_settlement_unavailable(): void
     {
+        $this->overtimePolicy();
         $request = app(OvertimeRequestService::class)->apply(1, '2026-12-08', 120, 'Synthetic rejection.', 10);
         $caseId = (int) $request->case_id;
         $this->switchActor(20);
@@ -310,6 +311,7 @@ final class TimeApprovalEffectTest extends TestCase
 
     public function test_specialized_approvals_share_the_effect_application_without_duplicate_owner_audit(): void
     {
+        $this->overtimePolicy();
         $travel = $this->pendingTravel('2026-12-08', '2026-12-09');
         $request = app(OvertimeRequestService::class)->apply(1, '2026-12-10', 120, 'Synthetic dedicated approval.', 10);
         $this->switchActor(20);
@@ -385,6 +387,7 @@ final class TimeApprovalEffectTest extends TestCase
 
     public function test_return_then_resubmit_and_reject_still_applies_one_overtime_rejection(): void
     {
+        $this->overtimePolicy();
         $request = app(OvertimeRequestService::class)->apply(1, '2026-12-08', 120, 'Synthetic returned request.', 10);
         $caseId = (int) $request->case_id;
         $snapshotBefore = CaseModel::query()->findOrFail($caseId)->template_snapshot_json;
@@ -457,6 +460,7 @@ final class TimeApprovalEffectTest extends TestCase
 
     public function test_null_decision_withdraw_reuses_only_its_outcome_and_keeps_prior_applied_effect(): void
     {
+        $this->overtimePolicy();
         $request = app(OvertimeRequestService::class)->apply(1, '2026-12-08', 120, 'Synthetic withdraw after return.', 10);
         $caseId = (int) $request->case_id;
         $this->switchActor(20);
@@ -643,6 +647,7 @@ final class TimeApprovalEffectTest extends TestCase
                 'status' => 'PUBLISHED', 'definition' => $definition,
             ]);
         }
+        $this->overtimePolicy();
         $travel = $this->pendingTravel('2026-12-13', '2026-12-14');
         $request = app(OvertimeRequestService::class)->apply(1, '2026-12-15', 120, 'Synthetic future effect.', 10);
         $this->switchActor(20);

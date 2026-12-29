@@ -62,6 +62,43 @@ beforeEach(() => {
 })
 
 describe('employee change workflow deep link', () => {
+  it('renders approval and application facts independently with final decision provenance', async () => {
+    resource.get.mockResolvedValue({ items: [{ ...SUBMITTED, status: 'APPROVED', effect_status: 'FAILED',
+      decided_by: 30, decided_at: '2026-11-23T03:00:00Z', effect_failure_reason: 'CHANGE_TARGET_UNAVAILABLE',
+      effect_attempts: 5, effect_requires_escalation: true, projection_issue: null }], total: 1 })
+    const { wrapper } = await mountList(['people.employee.read', 'workflow.case.read'])
+    expect(wrapper.text()).toContain('已通过')
+    expect(wrapper.text()).toContain('应用失败')
+    expect(wrapper.text()).toContain('目标资料已不可用')
+    expect(wrapper.text()).toContain('5 次')
+    expect(wrapper.text()).toContain('需要升级处理')
+    expect(wrapper.get('[data-testid="change-decision"]').text()).toContain('用户 #30')
+    expect(wrapper.get('[data-testid="change-decision"]').text()).toContain('2026年11月23日 03:00')
+    expect(wrapper.find('[data-testid="change-effect-retry"]').exists()).toBe(false)
+  })
+
+  it('shows per-row projection anomalies without inventing an approval result', async () => {
+    resource.get.mockResolvedValue({ items: [{ ...SUBMITTED, projection_issue: 'CHANGE_DECISION_MISMATCH',
+      effect_status: null, effect_failure_reason: null, effect_attempts: null, effect_requires_escalation: null }], total: 1 })
+    const { wrapper } = await mountList(['people.employee.read'])
+    expect(wrapper.text()).toContain('审批记录待核查')
+    expect(wrapper.get('[data-testid="change-decision"]').text()).toContain('尚未产生审批决定')
+    expect(wrapper.text()).not.toContain('应用失败')
+  })
+
+  it('keeps omitted and masked fields hidden while explicit null decisions mean pending', async () => {
+    resource.get.mockResolvedValue({ items: [{ ...SUBMITTED, status: 'IN_REVIEW',
+      effect_status: { display: null, masked: true }, effect_failure_reason: { display: null, masked: true },
+      effect_attempts: { display: null, masked: true }, effect_requires_escalation: { display: null, masked: true },
+      projection_issue: { display: null, masked: true } }], total: 1 })
+    const { wrapper } = await mountList(['people.employee.read'])
+    expect(wrapper.text()).toContain('审批中')
+    expect(wrapper.get('[data-testid="change-effect"]').text()).toContain('无权查看')
+    expect(wrapper.get('[data-testid="change-projection"]').text()).toContain('无权查看')
+    expect(wrapper.get('[data-testid="change-decision"]').text()).toContain('尚未产生审批决定')
+    expect(wrapper.text()).not.toContain('需要升级处理')
+  })
+
   it('links a submitted change to the real workflow case route', async () => {
     const { wrapper, router } = await mountList([
       'people.employee.read',

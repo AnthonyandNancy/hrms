@@ -10,7 +10,7 @@ use App\Shared\Exceptions\ConflictException;
 use App\Shared\Exceptions\NotFoundOrForbiddenException;
 use App\Shared\Exceptions\ValidationException;
 use App\Shared\Observability\AuditRecorder;
-use App\Shared\Time\Clock;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -30,7 +30,6 @@ final class EmployeeProfileChangeApplier
 {
     public function __construct(
         private readonly EmployeeProfileVersionWriter $profiles,
-        private readonly Clock $clock,
         private readonly AuditRecorder $audit,
     ) {}
 
@@ -46,8 +45,9 @@ final class EmployeeProfileChangeApplier
         array $changes,
         ?int $approverUserId,
         int $caseId,
+        ?string $decidedAt = null,
     ): array {
-        return DB::transaction(function () use ($employmentId, $changeRequestId, $resource, $recordId, $changes, $approverUserId, $caseId): array {
+        return DB::transaction(function () use ($employmentId, $changeRequestId, $resource, $recordId, $changes, $approverUserId, $caseId, $decidedAt): array {
             $request = EmployeeChangeRequest::query()
                 ->whereKey($changeRequestId)
                 ->where('employment_id', $employmentId)
@@ -65,11 +65,29 @@ final class EmployeeProfileChangeApplier
                 );
             }
 
-            if ((string) $request->getAttribute('status') === 'APPROVED') {
+            $status = (string) $request->getAttribute('status');
+            $effectStatus = $request->getAttribute('effect_status');
+            $decision = [];
+
+            if ($approverUserId !== null) {
+                $decision['decided_by'] = $approverUserId;
+            }
+
+            if ($decidedAt !== null) {
+                $decision['decided_at'] = CarbonImmutable::parse($decidedAt)->utc();
+            }
+
+            if ($status === 'APPROVED' && ($effectStatus === 'APPLIED' || $effectStatus === null)) {
+                $request->forceFill(['effect_status' => 'APPLIED', ...$decision]);
+
+                if ($request->isDirty()) {
+                    $request->save();
+                }
+
                 return ['replayed' => true, 'record' => $this->profiles->readChangeRequest($employmentId, $changeRequestId)];
             }
 
-            if (! in_array((string) $request->getAttribute('status'), ['SUBMITTED', 'IN_APPROVAL'], true)) {
+            if (! in_array($status, ['SUBMITTED', 'IN_APPROVAL'], true) && ! ($status === 'APPROVED' && $effectStatus === 'FAILED')) {
                 throw new ConflictException(
                     'Only a submitted change request can be applied.',
                     ['reason' => 'CHANGE_REQUEST_NOT_APPLICABLE', 'status' => (string) $request->getAttribute('status')],
@@ -100,12 +118,16 @@ final class EmployeeProfileChangeApplier
                 );
             }
 
-            $record = $this->profiles->revise($resource, $employmentId, $recordId, $whitelisted, $approverUserId);
+            try {
+                $record = $this->profiles->revise($resource, $employmentId, $recordId, $whitelisted, $approverUserId);
+            } catch (NotFoundOrForbiddenException) {
+                throw new ConflictException('The approved profile target is no longer available.', ['reason' => 'CHANGE_TARGET_UNAVAILABLE']);
+            }
 
             $request->forceFill([
                 'status' => 'APPROVED',
-                'decided_at' => $this->clock->now(),
-                'decided_by' => $approverUserId,
+                'effect_status' => 'APPLIED',
+                ...$decision,
             ])->save();
 
             $this->audit->record(
@@ -130,7 +152,7 @@ final class EmployeeProfileChangeApplier
 
     /**
      * @param  array<string, mixed>  $diff
-     * @return array{0: string|null, 1: int|null, 2: array<string, mixed>}
+     * @return array{0: string, 1: int, 2: array<string, mixed>}
      */
     private function changeTarget(array $diff): array
     {

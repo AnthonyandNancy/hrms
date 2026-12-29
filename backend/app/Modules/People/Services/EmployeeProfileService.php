@@ -84,6 +84,8 @@ final class EmployeeProfileService implements EmployeeProfileVersionWriter
         $normalized['recorded_at'] = $this->clock->now();
 
         if ($resource === 'change_requests') {
+            [$targetResource, $recordId] = $this->changeTarget((array) $normalized['diff_json']);
+            $this->currentProfileTarget($targetResource, $employmentId, $recordId);
             $normalized['requested_by'] = $actorUserId;
             $normalized['status'] = 'DRAFT';
         }
@@ -117,25 +119,9 @@ final class EmployeeProfileService implements EmployeeProfileVersionWriter
     public function revise(string $resource, int $employmentId, int $id, array $data, ?int $actorUserId = null): array
     {
         $this->assertProfileResource($resource);
-        $model = $this->model($resource);
 
-        $today = $this->businessDates->today()->value();
-
-        return DB::transaction(function () use ($resource, $employmentId, $id, $data, $actorUserId, $model, $today): array {
-            $current = $model::query()
-                ->whereKey($id)
-                ->where('employment_id', $employmentId)
-                ->whereNull('superseded_at')
-                ->where(function ($builder) use ($today): void {
-                    $builder->whereNull('retirement_effective_on')
-                        ->orWhere('retirement_effective_on', '>', $today);
-                })
-                ->lockForUpdate()
-                ->first();
-
-            if ($current === null) {
-                throw new NotFoundOrForbiddenException;
-            }
+        return DB::transaction(function () use ($resource, $employmentId, $id, $data, $actorUserId): array {
+            $current = $this->currentProfileTarget($resource, $employmentId, $id, true);
 
             $normalized = $this->normalize(
                 $resource,
@@ -296,11 +282,15 @@ final class EmployeeProfileService implements EmployeeProfileVersionWriter
                 'reason' => (string) $request->getAttribute('reason'),
                 'diff' => (array) ($request->getAttribute('diff_json') ?? []),
             ];
+            $diff = array_key_exists('diff', $data)
+                ? (array) $data['diff']
+                : (array) ($request->getAttribute('diff_json') ?? []);
+            [$resource, $recordId] = $this->changeTarget($diff);
+            $this->currentProfileTarget($resource, $employmentId, $recordId, true);
+
             $request->forceFill([
                 'reason' => (string) ($data['reason'] ?? $request->getAttribute('reason')),
-                'diff_json' => array_key_exists('diff', $data)
-                    ? (array) $data['diff']
-                    : (array) ($request->getAttribute('diff_json') ?? []),
+                'diff_json' => $diff,
             ])->save();
 
             $this->audit->record(
@@ -349,6 +339,7 @@ final class EmployeeProfileService implements EmployeeProfileVersionWriter
 
             $diff = (array) ($request->getAttribute('diff_json') ?? []);
             [$resource, $recordId, $changes] = $this->changeTarget($diff);
+            $this->currentProfileTarget($resource, $employmentId, $recordId, true);
 
             $approval = app(EmployeeChangeApprovalPort::class)->open(
                 actorUserId: $actorUserId,
@@ -404,6 +395,7 @@ final class EmployeeProfileService implements EmployeeProfileVersionWriter
         array $changes,
         ?int $approverUserId,
         int $caseId,
+        ?string $decidedAt = null,
     ): array {
         return app(EmployeeProfileChangeApplier::class)->apply(
             employmentId: $employmentId,
@@ -413,6 +405,7 @@ final class EmployeeProfileService implements EmployeeProfileVersionWriter
             changes: $changes,
             approverUserId: $approverUserId,
             caseId: $caseId,
+            decidedAt: $decidedAt,
         );
     }
 
@@ -433,7 +426,7 @@ final class EmployeeProfileService implements EmployeeProfileVersionWriter
 
     /**
      * @param  array<string, mixed>  $diff
-     * @return array{0: string|null, 1: int|null, 2: array<string, mixed>}
+     * @return array{0: string, 1: int, 2: array<string, mixed>}
      */
     private function changeTarget(array $diff): array
     {
@@ -450,6 +443,32 @@ final class EmployeeProfileService implements EmployeeProfileVersionWriter
         }
 
         return [$resource, $recordId, $changes];
+    }
+
+    private function currentProfileTarget(string $resource, int $employmentId, int $id, bool $lock = false): Model
+    {
+        $model = $this->model($resource);
+        $today = $this->businessDates->today()->value();
+        $query = $model::query()
+            ->whereKey($id)
+            ->where('employment_id', $employmentId)
+            ->whereNull('superseded_at')
+            ->where(function ($builder) use ($today): void {
+                $builder->whereNull('retirement_effective_on')
+                    ->orWhere('retirement_effective_on', '>', $today);
+            });
+
+        if ($lock) {
+            $query->lockForUpdate();
+        }
+
+        $target = $query->first();
+
+        if ($target === null) {
+            throw new NotFoundOrForbiddenException;
+        }
+
+        return $target;
     }
 
     /**
@@ -642,11 +661,20 @@ final class EmployeeProfileService implements EmployeeProfileVersionWriter
             ],
             'change_requests' => [
                 'status' => (string) $row->getAttribute('status'),
+                'effect_status' => $row->getAttribute('effect_status'),
                 'reason' => (string) $row->getAttribute('reason'),
                 'diff' => $row->getAttribute('diff_json') ?? [],
                 'requested_by' => (int) $row->getAttribute('requested_by'),
                 'case_id' => $row->getAttribute('case_id'),
+                'case_no' => null,
                 'submitted_at' => $this->iso($row->getAttribute('submitted_at')),
+                'decision_id' => null,
+                'decided_by' => $row->getAttribute('decided_by') !== null ? (int) $row->getAttribute('decided_by') : null,
+                'decided_at' => $this->iso($row->getAttribute('decided_at')),
+                'effect_failure_reason' => null,
+                'effect_attempts' => null,
+                'effect_requires_escalation' => null,
+                'projection_issue' => null,
             ],
             default => throw new ValidationException([], 'Unknown profile resource.', ['reason' => 'UNKNOWN_PROFILE_RESOURCE']),
         };

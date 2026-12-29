@@ -5,11 +5,17 @@ declare(strict_types=1);
 namespace Tests\Feature\Payroll;
 
 use App\Modules\Payroll\Enums\PayrollRunStatus;
+use App\Modules\Payroll\Models\PayrollInputSnapshot;
 use App\Modules\Payroll\Models\PayrollRun;
 use App\Modules\Payroll\Services\ApprovalService;
 use App\Modules\Payroll\Services\CalculationService;
 use App\Modules\Payroll\Services\PayrollRunService;
+use App\Modules\Platform\Models\AuditEvent;
 use App\Modules\Time\Models\OvertimeRecord;
+use App\Modules\Workflow\Models\CaseEvent;
+use App\Modules\Workflow\Models\CaseModel;
+use App\Modules\Workflow\Models\Decision;
+use App\Modules\Workflow\Models\Effect;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\AllowAllAuthorizer;
 use Tests\Support\PayrollTestCase;
@@ -89,6 +95,36 @@ final class PayrollHttpLifecycleTest extends PayrollTestCase
         $this->assertSame($before, $after->getRawOriginal(), 'A rejected void must not change run state, version or timestamps.');
         $this->assertSame(PayrollRunStatus::CLOSED, $after->status);
         $this->assertSame((int) $before['snapshot_version'], (int) $after->snapshot_version);
+    }
+
+    public function test_ordinary_review_of_an_approved_run_conflicts_without_changing_history_or_snapshots(): void
+    {
+        $run = $this->calculatedRun($this->seedPayrollBase(), '2026-11');
+        $approval = app(ApprovalService::class);
+        $approval->review((int) $run->id, 11);
+        $approval->approve((int) $run->id, 12);
+        $this->registerRunMembership($run, 10, 11, 12, 14);
+        $this->actAs(14);
+
+        $detail = $this->getJson('/v1/payroll/runs/'.(int) $run->id)->assertOk();
+        $this->assertNotContains('payroll.run.detail.review', (array) $detail->json('data.allowed_actions'));
+        $before = $this->reviewState($run);
+        $this->assertSame('APPROVED', $before['run']['status']);
+        $this->assertSame(11, (int) $before['run']['reviewed_by']);
+        $this->assertSame(12, (int) $before['run']['approved_by']);
+        $this->assertNotEmpty($before['run']['input_hash']);
+        $this->assertNotEmpty($before['snapshots']);
+        $this->assertNotEmpty($before['decisions']);
+
+        $this->postJson('/v1/payroll/runs/'.(int) $run->id.'/review', [
+            'comment' => 'Synthetic ordinary review after approval must be rejected.',
+        ], $this->headers())
+            ->assertStatus(409)
+            ->assertJsonPath('code', 'CONFLICT')
+            ->assertJsonPath('data.reason', 'PAYROLL_RUN_NOT_REVIEWABLE')
+            ->assertJsonPath('data.status', 'APPROVED');
+
+        $this->assertSame($before, $this->reviewState($run));
     }
 
     public function test_run_member_can_be_preassigned_over_http_and_is_projected_as_an_allowed_action(): void
@@ -201,6 +237,28 @@ final class PayrollHttpLifecycleTest extends PayrollTestCase
     private function headers(): array
     {
         return ['Idempotency-Key' => 'payroll-http-'.str()->uuid()];
+    }
+
+    /** @return array<string, mixed> */
+    private function reviewState(PayrollRun $run): array
+    {
+        $run->refresh();
+        $caseId = (int) $run->approval_case_id;
+
+        return [
+            'run' => $run->getRawOriginal(),
+            'snapshots' => PayrollInputSnapshot::query()->where('run_id', $run->id)->orderBy('id')->get()
+                ->map(static fn (PayrollInputSnapshot $snapshot): array => $snapshot->getRawOriginal())->all(),
+            'approval_case' => CaseModel::query()->findOrFail($caseId)->getRawOriginal(),
+            'decisions' => Decision::query()->where('case_id', $caseId)->orderBy('id')->get()
+                ->map(static fn (Decision $decision): array => $decision->getRawOriginal())->all(),
+            'case_events' => CaseEvent::query()->where('case_id', $caseId)->orderBy('id')->get()
+                ->map(static fn (CaseEvent $event): array => $event->getRawOriginal())->all(),
+            'effects' => Effect::query()->where('case_id', $caseId)->orderBy('id')->get()
+                ->map(static fn (Effect $effect): array => $effect->getRawOriginal())->all(),
+            'audit_events' => AuditEvent::query()->orderBy('id')->get()
+                ->map(static fn (AuditEvent $event): array => $event->getRawOriginal())->all(),
+        ];
     }
 
     /**

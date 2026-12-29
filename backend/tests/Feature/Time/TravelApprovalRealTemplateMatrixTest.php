@@ -20,13 +20,20 @@ use App\Modules\Organization\Authorization\EloquentOrganizationScopeDirectory;
 use App\Modules\Organization\Models\OrgUnit;
 use App\Modules\People\Authorization\EloquentEmploymentManagerDirectory;
 use App\Modules\People\Authorization\EloquentPersonEmploymentDirectory;
+use App\Modules\People\Models\Assignment;
 use App\Modules\People\Models\EmploymentUserLink;
 use App\Modules\Time\Contracts\TimeActorResolver;
+use App\Modules\Time\Models\AttendancePeriodClosure;
+use App\Modules\Time\Models\TravelRequestChange;
 use App\Modules\Workflow\Authorization\EloquentCaseMembershipDirectory;
 use App\Modules\Workflow\Contracts\AssigneeEligibility;
+use App\Modules\Workflow\Contracts\CaseDecisionPort;
 use App\Modules\Workflow\Contracts\WorkflowPrincipal;
 use App\Modules\Workflow\Contracts\WorkflowPrincipalResolver;
 use App\Modules\Workflow\Models\Decision;
+use App\Modules\Workflow\Models\WorkflowDelegation;
+use App\Modules\Workflow\Models\WorkflowInstance;
+use App\Modules\Workflow\Models\WorkflowTask;
 use App\Modules\Workflow\Services\ReassignmentService;
 use App\Shared\Auth\AuthenticatedPrincipal as SharedAuthenticatedPrincipal;
 use App\Shared\Authorization\AnchorRef;
@@ -39,6 +46,7 @@ use App\Shared\Authorization\Contracts\PersonEmploymentDirectory;
 use App\Shared\Authorization\FieldProfile;
 use App\Shared\Time\Clock;
 use App\Shared\Time\FrozenClock;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\PeopleScenario;
@@ -186,6 +194,260 @@ final class TravelApprovalRealTemplateMatrixTest extends TestCase
         ]);
     }
 
+    public function test_future_effective_manager_task_is_in_the_approval_queue_and_can_be_decided_without_widening_team(): void
+    {
+        $employmentId = $this->futureManagedEmployment();
+        [$travelId, $caseId] = $this->createPendingTravel($employmentId);
+        $this->actAs($this->lineManager);
+        $this->assertNotContains($employmentId, app(PersonEmploymentDirectory::class)->managerEmploymentIds(
+            (int) $this->lineManager->id, '2026-11-23',
+        ));
+        $this->assertDatabaseHas('workflow_tasks', [
+            'case_id' => $caseId, 'assignee_user_id' => $this->lineManager->id, 'status' => 'PENDING',
+        ]);
+
+        $this->getJson('/v1/travel/requests?view=team')->assertOk()->assertJsonPath('data.total', 0);
+        $this->getJson('/v1/travel/requests?view=my_approvals&employment_id='.$employmentId)
+            ->assertOk()->assertJsonPath('data.total', 1)->assertJsonPath('data.items.0.travel_id', $travelId);
+        $this->postJson("/v1/travel/requests/{$travelId}/approve", [
+            'decision' => 'APPROVE', 'comment' => 'OK',
+        ], ['Idempotency-Key' => 'real-template-future-task-approval'])->assertOk();
+
+        $decision = Decision::query()->where('case_id', $caseId)->sole();
+        $this->assertSame((int) $this->lineManager->id, (int) $decision->actor_user_id);
+        $this->assertArrayNotHasKey('admin_override', $decision->actor_snapshot_json);
+        $this->assertDatabaseHas('business_trip_records', ['id' => $travelId, 'status' => 'APPROVED']);
+        $this->assertDatabaseHas('travel_attendance_links', ['travel_id' => $travelId, 'source_case_id' => $caseId]);
+        $this->getJson('/v1/travel/requests?view=my_approvals')->assertOk()->assertJsonPath('data.total', 0);
+    }
+
+    public function test_hr_admin_wildcard_does_not_turn_a_short_override_reason_into_a_direct_task(): void
+    {
+        [$travelId, $caseId] = $this->createPendingTravel($this->subjectEmploymentId);
+        $this->actAs($this->roleUser('HR_ADMIN'));
+
+        foreach ([['reason' => 'short', 'comment' => 'Synthetic long comment cannot replace an explicit short reason.'],
+            ['reason' => null, 'comment' => 'short']] as $index => $reason) {
+            $this->postJson("/v1/travel/requests/{$travelId}/approve", ['decision' => 'APPROVE', ...$reason], [
+                'Idempotency-Key' => 'real-template-hr-admin-short-reason-'.$index,
+            ])->assertUnprocessable()->assertJsonPath('data.reason', 'TRAVEL_APPROVAL_REASON_REQUIRED');
+        }
+        $this->assertNoDecisionWrites($caseId);
+        $this->assertDatabaseHas('business_trip_records', ['id' => $travelId, 'status' => 'PENDING_APPROVAL']);
+        $this->getJson('/v1/travel/requests?view=my_approvals')->assertOk()->assertJsonPath('data.total', 0);
+    }
+
+    public function test_active_scoped_delegate_can_see_and_decide_the_future_task_without_domain_override(): void
+    {
+        $employmentId = $this->futureManagedEmployment();
+        [$travelId, $caseId] = $this->createPendingTravel($employmentId);
+        $delegate = $this->roleUser('HR_SPECIALIST');
+        $delegation = $this->delegationFor($delegate, $caseId);
+        $this->actAs($delegate);
+
+        $this->getJson('/v1/travel/requests?view=my_approvals')->assertOk()
+            ->assertJsonPath('data.total', 1)->assertJsonPath('data.items.0.travel_id', $travelId);
+        $this->postJson("/v1/travel/requests/{$travelId}/approve", [
+            'decision' => 'APPROVE', 'comment' => 'OK',
+        ], ['Idempotency-Key' => 'real-template-future-delegate-approval'])->assertOk();
+
+        $decision = Decision::query()->where('case_id', $caseId)->sole();
+        $this->assertSame((int) $delegate->id, (int) $decision->actor_user_id);
+        $this->assertSame((int) $this->lineManager->id, $decision->actor_snapshot_json['on_behalf_of_user_id']);
+        $this->assertSame((int) $delegation->id, $decision->actor_snapshot_json['delegation_id']);
+        $this->assertArrayNotHasKey('admin_override', $decision->actor_snapshot_json);
+    }
+
+    public function test_expired_or_wrong_case_delegation_does_not_enter_the_queue_or_approve_outside_scope(): void
+    {
+        [$travelId, $caseId] = $this->createPendingTravel($this->futureManagedEmployment());
+        $delegate = $this->roleUser('HR_SPECIALIST');
+        $this->delegationFor($delegate, $caseId)->forceFill(['valid_to' => '2026-11-22'])->save();
+        $this->delegationFor($delegate, $caseId + 999);
+        $this->actAs($delegate);
+
+        $this->getJson('/v1/travel/requests?view=my_approvals')->assertOk()->assertJsonPath('data.total', 0);
+        $this->postJson("/v1/travel/requests/{$travelId}/approve", [
+            'decision' => 'APPROVE', 'reason' => 'Synthetic invalid delegation cannot widen the scope.',
+        ], ['Idempotency-Key' => 'real-template-invalid-delegate'])->assertNotFound();
+        $this->assertNoDecisionWrites($caseId);
+        $this->assertDatabaseHas('business_trip_records', ['id' => $travelId, 'status' => 'PENDING_APPROVAL']);
+    }
+
+    public function test_batch_prelocks_both_cases_before_time_effects_and_uses_each_frozen_business_date(): void
+    {
+        [$travelId, $caseId] = $this->createPendingTravel($this->subjectEmploymentId);
+        [$changeId, $changeCaseId] = $this->createPendingChange($travelId);
+        $this->actAs($this->lineManager);
+        $eligibility = new class implements AssigneeEligibility
+        {
+            /** @var list<string> */
+            public array $dates = [];
+
+            public function isEligible(int $userId, string $businessDate): bool
+            {
+                $this->dates[] = $businessDate;
+
+                return in_array($businessDate, ['2026-12-07', '2026-12-12'], true);
+            }
+        };
+        $this->app->instance(AssigneeEligibility::class, $eligibility);
+        $events = [];
+        DB::listen(static function (QueryExecuted $query) use (&$events, $caseId, $changeCaseId): void {
+            $sql = strtolower($query->sql);
+            if (str_starts_with($sql, 'select') && str_contains($sql, 'from "cases"')
+                && (array_map('intval', $query->bindings) === [$caseId, $changeCaseId]
+                    || str_contains($sql, '"cases"."id" in ('.$caseId.', '.$changeCaseId.')'))
+                && str_contains($sql, 'order by "id" asc')) {
+                $events[] = 'case-prelock';
+            } elseif (str_contains($sql, 'time_period_locks')) {
+                $events[] = 'time-effect';
+            }
+        });
+        try {
+            $this->postJson("/v1/travel/requests/{$travelId}/approve", [
+                'decision' => 'APPROVE', 'comment' => 'OK',
+            ], ['Idempotency-Key' => 'real-template-batch-prelock'])->assertOk();
+        } finally {
+            DB::getEventDispatcher()?->forget(QueryExecuted::class);
+        }
+
+        $this->assertSame('case-prelock', $events[0] ?? null, implode(', ', $events));
+        $this->assertContains('time-effect', $events);
+        $this->assertSame([$caseId, $changeCaseId], Decision::query()->orderBy('id')->pluck('case_id')->map(static fn ($id): int => (int) $id)->all());
+        $dates = array_values(array_unique($eligibility->dates));
+        sort($dates);
+        $this->assertSame(['2026-12-07', '2026-12-12'], $dates);
+        $this->assertDatabaseHas('travel_request_changes', ['id' => $changeId, 'status' => TravelRequestChange::STATUS_APPLIED]);
+        $this->assertDatabaseHas('business_trip_records', ['id' => $travelId, 'from_date' => '2026-12-12', 'status' => 'APPROVED']);
+        $this->assertDatabaseHas('travel_attendance_links', ['travel_id' => $travelId, 'source_case_id' => $changeCaseId]);
+    }
+
+    public function test_pending_change_is_queued_by_its_own_task_after_the_initial_approval(): void
+    {
+        [$travelId, $caseId] = $this->createPendingTravel($this->futureManagedEmployment());
+        $this->actAs($this->lineManager);
+        $this->postJson("/v1/travel/requests/{$travelId}/approve", ['decision' => 'APPROVE'], [
+            'Idempotency-Key' => 'real-template-change-queue-initial',
+        ])->assertOk();
+        [, $changeCaseId] = $this->createPendingChange($travelId);
+        $this->actAs($this->lineManager);
+
+        $this->getJson('/v1/travel/requests?view=my_approvals')->assertOk()
+            ->assertJsonPath('data.total', 1)->assertJsonPath('data.items.0.change.case_id', $changeCaseId);
+        $this->postJson("/v1/travel/requests/{$travelId}/approve", ['decision' => 'APPROVE'], [
+            'Idempotency-Key' => 'real-template-change-queue-decision',
+        ])->assertOk();
+        $this->assertSame(1, Decision::query()->where('case_id', $caseId)->count());
+        $this->assertSame(1, Decision::query()->where('case_id', $changeCaseId)->count());
+    }
+
+    public function test_initial_task_does_not_supply_the_change_case_override_reason_and_batch_rolls_back(): void
+    {
+        [$travelId, $caseId] = $this->createPendingTravel($this->subjectEmploymentId);
+        [$changeId, $changeCaseId] = $this->createPendingChange($travelId);
+        $otherApprover = $this->roleUser('HR_ADMIN');
+        WorkflowTask::query()->where('case_id', $changeCaseId)->update(['assignee_user_id' => $otherApprover->id]);
+        $this->actAs($this->lineManager);
+
+        $this->postJson("/v1/travel/requests/{$travelId}/approve", [
+            'decision' => 'APPROVE', 'comment' => 'OK',
+        ], ['Idempotency-Key' => 'real-template-change-needs-own-grant'])
+            ->assertUnprocessable()->assertJsonPath('data.reason', 'TRAVEL_APPROVAL_REASON_REQUIRED');
+        $this->assertNoDecisionWrites($caseId);
+        $this->assertNoDecisionWrites($changeCaseId);
+        $this->assertDatabaseHas('business_trip_records', ['id' => $travelId, 'status' => 'PENDING_APPROVAL']);
+        $this->assertDatabaseHas('travel_request_changes', ['id' => $changeId, 'status' => TravelRequestChange::STATUS_PENDING]);
+        $this->assertDatabaseCount('travel_attendance_links', 0);
+    }
+
+    public function test_later_case_state_failure_rolls_back_the_initial_decision_and_local_effect(): void
+    {
+        [$travelId, $caseId] = $this->createPendingTravel($this->subjectEmploymentId);
+        [, $changeCaseId] = $this->createPendingChange($travelId);
+        WorkflowInstance::query()->where('case_id', $changeCaseId)->update(['status' => 'CANCELLED']);
+        $this->actAs($this->lineManager);
+
+        $this->postJson("/v1/travel/requests/{$travelId}/approve", ['decision' => 'APPROVE'], [
+            'Idempotency-Key' => 'real-template-batch-invalid-instance',
+        ])->assertConflict()->assertJsonPath('data.reason', 'INSTANCE_NOT_RUNNING');
+        $this->assertNoDecisionWrites($caseId);
+        $this->assertNoDecisionWrites($changeCaseId);
+        $this->assertDatabaseHas('business_trip_records', ['id' => $travelId, 'status' => 'PENDING_APPROVAL']);
+        $this->assertDatabaseCount('travel_attendance_links', 0);
+    }
+
+    public function test_proposal_changed_at_the_batch_lock_boundary_cannot_create_partial_decisions(): void
+    {
+        [$travelId, $caseId] = $this->createPendingTravel($this->subjectEmploymentId);
+        [$changeId, $changeCaseId] = $this->createPendingChange($travelId);
+        $this->actAs($this->lineManager);
+        $interleaved = false;
+        DB::listen(static function (QueryExecuted $query) use (&$interleaved, $caseId, $changeCaseId, $changeId): void {
+            if (! $interleaved && str_starts_with(strtolower($query->sql), 'select')
+                && str_contains($query->sql, 'from "cases"')
+                && str_contains($query->sql, 'order by "id" asc')
+                && (array_map('intval', $query->bindings) === [$caseId, $changeCaseId]
+                    || str_contains($query->sql, '"cases"."id" in ('.$caseId.', '.$changeCaseId.')'))) {
+                $interleaved = true;
+                TravelRequestChange::query()->whereKey($changeId)->update(['status' => TravelRequestChange::STATUS_REJECTED]);
+            }
+        });
+        try {
+            $this->postJson("/v1/travel/requests/{$travelId}/approve", ['decision' => 'APPROVE'], [
+                'Idempotency-Key' => 'real-template-batch-stale-proposal',
+            ])->assertConflict()->assertJsonPath('data.reason', 'TRAVEL_REQUEST_CHANGED');
+        } finally {
+            DB::getEventDispatcher()?->forget(QueryExecuted::class);
+        }
+        $this->assertTrue($interleaved);
+        $this->assertNoDecisionWrites($caseId);
+        $this->assertNoDecisionWrites($changeCaseId);
+        $this->assertDatabaseHas('business_trip_records', ['id' => $travelId, 'status' => 'PENDING_APPROVAL']);
+        $this->assertDatabaseCount('travel_attendance_links', 0);
+    }
+
+    public function test_single_case_effect_failure_still_records_approved_and_failed_with_no_time_writes(): void
+    {
+        [$travelId, $caseId] = $this->createPendingTravel($this->subjectEmploymentId);
+        AttendancePeriodClosure::query()->create([
+            'month' => '2026-12', 'status' => AttendancePeriodClosure::STATUS_CLOSED,
+            'closed_at' => $this->clock->now(), 'closed_by' => $this->requester->id,
+        ]);
+        $this->actAs($this->lineManager);
+
+        $this->postJson("/v1/travel/requests/{$travelId}/approve", ['decision' => 'APPROVE'], [
+            'Idempotency-Key' => 'real-template-batch-preserves-failed-effect',
+        ])->assertOk()->assertJsonPath('data.application_status', 'APPROVED');
+        $this->assertDatabaseHas('cases', ['id' => $caseId, 'status' => 'APPROVED', 'effect_status' => 'FAILED']);
+        $this->assertSame(1, Decision::query()->where('case_id', $caseId)->count());
+        $this->assertDatabaseHas('business_trip_records', ['id' => $travelId, 'status' => 'PENDING_APPROVAL']);
+        $this->assertDatabaseCount('travel_attendance_links', 0);
+    }
+
+    public function test_decision_port_rejects_a_user_id_that_differs_from_the_server_principal_for_each_new_method(): void
+    {
+        [$travelId, $caseId] = $this->createPendingTravel($this->subjectEmploymentId);
+        $this->actAs($this->lineManager);
+        $port = app(CaseDecisionPort::class);
+        $wrongUserId = (int) $this->requester->id;
+
+        foreach (['pending', 'context', 'batch'] as $operation) {
+            try {
+                match ($operation) {
+                    'pending' => $port->pendingCaseIds($wrongUserId, ['TRAVEL_REQUEST']),
+                    'context' => $port->approvalContext($wrongUserId, $caseId),
+                    'batch' => $port->decideMany($wrongUserId, [$caseId], 'APPROVE', 'OK'),
+                };
+                $this->fail('A different user ID was accepted for '.$operation);
+            } catch (\App\Shared\Exceptions\ConflictException $exception) {
+                $this->assertSame('WORKFLOW_PRINCIPAL_MISMATCH', $exception->details()['reason']);
+            }
+        }
+        $this->assertNoDecisionWrites($caseId);
+        $this->assertDatabaseHas('business_trip_records', ['id' => $travelId, 'status' => 'PENDING_APPROVAL']);
+    }
+
     public function test_hr_specialist_template_uses_subtree_scope_and_rejects_non_descendant_without_writes(): void
     {
         $inside = $this->createPendingTravel($this->subjectEmploymentId);
@@ -263,7 +525,7 @@ final class TravelApprovalRealTemplateMatrixTest extends TestCase
         ]);
     }
 
-    public function test_line_manager_without_the_pending_task_cannot_fall_back_to_domain_override(): void
+    public function test_reassigned_ineligible_line_manager_is_rejected_by_the_core_eligibility_guard(): void
     {
         [$travelId, $caseId] = $this->createPendingTravel($this->subjectEmploymentId);
         $replacementAssignee = $this->roleUser('HR_ADMIN');
@@ -308,7 +570,8 @@ final class TravelApprovalRealTemplateMatrixTest extends TestCase
         $this->postJson("/v1/travel/requests/{$travelId}/approve", [
             'decision' => 'APPROVE',
             'comment' => 'Synthetic manager without pending task.',
-        ], ['Idempotency-Key' => 'real-template-line-manager-not-assigned'])->assertNotFound();
+        ], ['Idempotency-Key' => 'real-template-line-manager-not-assigned'])
+            ->assertConflict()->assertJsonPath('data.reason', 'ASSIGNEE_INELIGIBLE');
 
         $this->assertNoDecisionWrites($caseId);
         $this->assertDatabaseHas('business_trip_records', [
@@ -491,6 +754,43 @@ final class TravelApprovalRealTemplateMatrixTest extends TestCase
         ], ['Idempotency-Key' => 'real-template-travel-create-'.$this->requestSequence])->assertCreated();
 
         return [(int) $created->json('data.travel_id'), (int) $created->json('data.case_id')];
+    }
+
+    private function futureManagedEmployment(): int
+    {
+        $unit = OrgUnit::query()->whereKey(Assignment::query()->whereKey($this->managerAssignmentId)->value('org_unit_id'))->firstOrFail();
+        $employment = $this->scenario->employment(
+            $this->scenario->person(['legal_name' => 'Synthetic Future Managed Employee']),
+            'TRAVEL-MATRIX-FUTURE-EMP',
+        );
+        $this->scenario->assignment($employment, $unit, [
+            'manager_assignment_id' => $this->managerAssignmentId, 'valid_from' => '2026-12-01',
+        ]);
+
+        return (int) $employment->id;
+    }
+
+    /** @return array{0: int, 1: int} */
+    private function createPendingChange(int $travelId): array
+    {
+        $this->actAs($this->requester);
+        $created = $this->postJson("/v1/travel/requests/{$travelId}/change", [
+            'from_date' => '2026-12-12', 'to_date' => '2026-12-13',
+            'destination' => 'Synthetic Proposed City', 'purpose' => 'Synthetic pending change.',
+            'reason' => 'Synthetic pending change reason.',
+        ], ['Idempotency-Key' => 'real-template-pending-change-'.$travelId])->assertCreated();
+
+        return [(int) $created->json('data.change_id'), (int) $created->json('data.case_id')];
+    }
+
+    private function delegationFor(User $proxy, int $caseId): WorkflowDelegation
+    {
+        return WorkflowDelegation::query()->create([
+            'proxy_user_id' => $proxy->id, 'principal_user_id' => $this->lineManager->id,
+            'valid_from' => '2026-11-01', 'valid_to' => '2026-11-30', 'max_amount_minor' => null,
+            'scope_json' => ['case_type' => 'TRAVEL_REQUEST', 'case_ids' => [$caseId], 'actions' => ['APPROVE']],
+            'active' => true, 'revoked_at' => null, 'created_by' => $this->lineManager->id,
+        ]);
     }
 
     private function outsideEmployment(): int

@@ -158,6 +158,8 @@ final class EmploymentController
             throw new NotFoundOrForbiddenException;
         }
 
+        $service->assertDocumentAccess($document, 'people.document.download');
+
         return ApiResponse::ok([
             'document_id' => (int) $document->id,
             'download_requires_signed_url' => true,

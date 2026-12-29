@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import UiPermissionGate from '@/components/UiPermissionGate.vue'
-import { computed, onMounted, reactive, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import DataTable, { type DataTableColumn } from '@/components/DataTable.vue'
@@ -18,6 +18,7 @@ import {
   listAuthEvents,
   type AuthEvent,
   type AuthEventQuery,
+  getAccessReview, listAuthorizationEvents, type AccessReviewData,
 } from '../api/audit'
 import {
   authEventLabel,
@@ -54,6 +55,77 @@ const importLoading = ref(false)
 const importError = ref<unknown>(null)
 const recoveryOpen = ref(false)
 const recoveryJobId = ref<number | null>(null)
+const accessReviewOpen = ref(false)
+const accessReview = ref<AccessReviewData | null>(null)
+const accessReviewLoading = ref(false)
+const accessReviewError = ref('')
+const authorizationOpen = ref(false)
+const authorizationEvents = ref<AuthEvent[]>([])
+const authorizationLoading = ref(false)
+const authorizationError = ref('')
+const authorizationPage = ref(1)
+const authorizationPageSize = ref(20)
+const authorizationTotal = ref(0)
+let accessReviewGeneration = 0
+let authorizationGeneration = 0
+const canInspectAudit = computed(() => canRead.value && session.uiCan('platform.audit', 'read'))
+const highRiskColumns: DataTableColumn[] = [
+  { key: 'bindingId', label: '绑定编号' }, { key: 'principalId', label: '操作人编号' },
+  { key: 'capability', label: '权限代码', minWidth: '200px' }, { key: 'risk', label: '风险' }, { key: 'createdAt', label: '创建时间' },
+]
+const sodColumns: DataTableColumn[] = [{ key: 'principalId', label: '操作人编号' }, { key: 'capabilitiesLabel', label: '冲突权限', minWidth: '240px' }, { key: 'kind', label: '风险类型' }]
+const sodRows = computed(() => accessReview.value?.sodRisks.map((row) => ({ ...row,
+  riskKey: row.principalId + '|' + row.kind + '|' + row.capabilities.join('|'), capabilitiesLabel: row.capabilities.join('、'),
+})) ?? [])
+const authorizationRows = computed(() => authorizationEvents.value.map((event) => ({ ...event,
+  actionLabel: authEventLabel(event.eventType), resourceLabel: authEventResource(event.eventType),
+  resultLabel: authResultLabel(event.result), actorLabel: event.actorUserId === null ? '系统' : '用户 ' + event.actorUserId,
+  requestLabel: event.requestId ?? '—', timeLabel: formatDateTimeInTimezone(event.occurredAt),
+})))
+
+async function toggleAccessReview(): Promise<void> {
+  if (!canInspectAudit.value) return
+  accessReviewOpen.value = !accessReviewOpen.value
+  const generation = ++accessReviewGeneration
+  if (!accessReviewOpen.value) { accessReviewLoading.value = false; return }
+  accessReviewLoading.value = true
+  accessReviewError.value = ''
+  try {
+    const result = await getAccessReview()
+    if (generation === accessReviewGeneration && accessReviewOpen.value && canInspectAudit.value) accessReview.value = result
+  } catch (error) {
+    if (generation === accessReviewGeneration) { accessReview.value = null; accessReviewError.value = platformErrorCopy(error) }
+  } finally { if (generation === accessReviewGeneration) accessReviewLoading.value = false }
+}
+
+async function loadAuthorizationEvents(): Promise<void> {
+  if (!canInspectAudit.value || !authorizationOpen.value) return
+  const generation = ++authorizationGeneration
+  authorizationLoading.value = true
+  authorizationError.value = ''
+  try {
+    const result = await listAuthorizationEvents({ page: authorizationPage.value, pageSize: authorizationPageSize.value })
+    if (generation !== authorizationGeneration || !canInspectAudit.value || !authorizationOpen.value) return
+    authorizationEvents.value = result.items; authorizationTotal.value = result.total
+  } catch (error) {
+    if (generation === authorizationGeneration) { authorizationEvents.value = []; authorizationTotal.value = 0; authorizationError.value = platformErrorCopy(error) }
+  } finally { if (generation === authorizationGeneration) authorizationLoading.value = false }
+}
+
+function toggleAuthorizationEvents(): void {
+  if (!canInspectAudit.value) return
+  authorizationOpen.value = !authorizationOpen.value
+  if (authorizationOpen.value) void loadAuthorizationEvents()
+  else { ++authorizationGeneration; authorizationLoading.value = false }
+}
+
+watch(canInspectAudit, (allowed) => {
+  if (allowed) return
+  ++accessReviewGeneration; ++authorizationGeneration
+  accessReviewOpen.value = false; accessReview.value = null; accessReviewLoading.value = false
+  authorizationOpen.value = false; authorizationEvents.value = []; authorizationTotal.value = 0; authorizationLoading.value = false
+})
+onBeforeUnmount(() => { ++accessReviewGeneration; ++authorizationGeneration })
 
 function queryImportId(): number | null {
   const value = route.query.import
@@ -300,6 +372,32 @@ onMounted(() => {
 
       <template v-else>
         <AuditHealthPanel />
+
+        <section v-if="canInspectAudit" class="panel">
+          <div class="panel__header">
+            <h2 class="panel__title">访问与授权复核</h2>
+            <div>
+              <el-button plain :aria-expanded="accessReviewOpen" data-testid="audit-access-review-toggle" @click="toggleAccessReview">访问复核</el-button>
+              <el-button plain :aria-expanded="authorizationOpen" data-testid="audit-authorization-events-toggle" @click="toggleAuthorizationEvents">授权事件</el-button>
+            </div>
+          </div>
+          <div v-if="accessReviewOpen" class="panel__body" data-testid="audit-access-review">
+            <el-skeleton v-if="accessReviewLoading" :rows="3" animated />
+            <p v-if="accessReviewError" role="alert" class="inline-error">{{ accessReviewError }}</p>
+            <template v-if="accessReview !== null">
+              <p class="muted">生成时间：{{ formatDateTimeInTimezone(accessReview.generatedAt) }}</p>
+              <h3 class="panel__title">未使用的高风险绑定</h3>
+              <DataTable :columns="highRiskColumns" :rows="accessReview.unusedHighRiskBindings" :total="accessReview.unusedHighRiskBindings.length" :page="1" :page-size="Math.max(1, accessReview.unusedHighRiskBindings.length)" row-key="bindingId" empty-title="没有未使用的高风险绑定" />
+              <h3 class="panel__title">职责分离风险</h3>
+              <DataTable :columns="sodColumns" :rows="sodRows" :total="sodRows.length" :page="1" :page-size="Math.max(1, sodRows.length)" row-key="riskKey" empty-title="没有职责分离风险" />
+            </template>
+          </div>
+          <DataTable
+            v-if="authorizationOpen" data-testid="audit-authorization-events" :columns="columns.filter(column => column.key !== 'actions')" :rows="authorizationRows"
+            :total="authorizationTotal" :page="authorizationPage" :page-size="authorizationPageSize" :loading="authorizationLoading" :error="authorizationError || null" empty-title="没有授权事件"
+            @update:page="authorizationPage = $event; loadAuthorizationEvents()" @update:page-size="authorizationPageSize = $event; authorizationPage = 1; loadAuthorizationEvents()" @retry="loadAuthorizationEvents"
+          />
+        </section>
 
         <section class="panel" data-testid="audit-filters">
           <div class="panel__header">

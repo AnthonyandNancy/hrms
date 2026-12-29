@@ -7,6 +7,7 @@ namespace App\Modules\People\Http\Controllers;
 use App\Modules\IAM\Contracts\Principal;
 use App\Modules\People\Models\EmployeeChangeRequest;
 use App\Modules\People\Models\Employment;
+use App\Modules\People\Services\EmployeeChangeRequestProjectionService;
 use App\Modules\People\Services\EmployeeProfileService;
 use App\Shared\ApiResponse;
 use App\Shared\Authorization\Authorizer;
@@ -16,7 +17,6 @@ use App\Shared\Commands\CommandRunner;
 use App\Shared\Exceptions\NotFoundOrForbiddenException;
 use App\Shared\Time\CompanyBusinessDate;
 use App\Shared\Validation\BusinessDateRule;
-use Carbon\CarbonImmutable;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -43,6 +43,7 @@ final class EmployeeProfileController
         private readonly Authorizer $authorizer,
         private readonly CompanyBusinessDate $businessDates,
         private readonly EmployeeProfileService $profiles,
+        private readonly EmployeeChangeRequestProjectionService $changeProjection,
         private readonly CommandRunner $commands,
     ) {}
 
@@ -292,31 +293,7 @@ final class EmployeeProfileController
      */
     private function withChangeDecisions(array $items): array
     {
-        $ids = array_values(array_filter(
-            array_map(static fn (array $item): ?int => isset($item['id']) ? (int) $item['id'] : null, $items),
-            static fn (?int $id): bool => $id !== null && $id > 0,
-        ));
-
-        if ($ids === []) {
-            return $items;
-        }
-
-        $decisions = EmployeeChangeRequest::query()
-            ->whereKey($ids)
-            ->get(['id', 'decided_at', 'decided_by'])
-            ->keyBy('id');
-
-        return array_map(static function (array $item) use ($decisions): array {
-            $decision = $decisions->get((int) ($item['id'] ?? 0));
-            $item['decided_by'] = $decision?->getAttribute('decided_by') !== null
-                ? (int) $decision->getAttribute('decided_by')
-                : null;
-            $item['decided_at'] = $decision?->getAttribute('decided_at') !== null
-                ? CarbonImmutable::parse((string) $decision->getAttribute('decided_at'))->toIso8601ZuluString()
-                : null;
-
-            return $item;
-        }, $items);
+        return $this->changeProjection->decorate($items);
     }
 
     private function assertEmploymentVisible(Principal $principal, int $employmentId): void

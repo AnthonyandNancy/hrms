@@ -109,6 +109,12 @@ export const UI_BUSINESS_PERMISSIONS: UiBusinessPermissionDefinition[] = [
   { key: 'platform.audit', pageCode: 'system-audit', kind: 'SECTION', label: '审计日志', responsibility: '查看和导出审计记录', sortOrder: 240, operations: [
     { key: 'read', label: '查看审计' }, { key: 'export', label: '导出审计' },
   ] },
+  { key: 'platform.notification.delivery', pageCode: 'notifications', kind: 'SECTION', label: '通知投递', responsibility: '查看、派发和重试通知投递', sortOrder: 241, operations: [
+    { key: 'read', label: '查看投递' }, { key: 'create', label: '派发通知' }, { key: 'update', label: '重试投递' },
+  ] },
+  { key: 'platform.notification.template', pageCode: 'notifications', kind: 'SECTION', label: '通知模板', responsibility: '查看和新建通知模板', sortOrder: 242, operations: [
+    { key: 'read', label: '查看模板' }, { key: 'create', label: '新建模板' },
+  ] },
   { key: 'reporting.report', pageCode: 'reports', kind: 'RESOURCE', label: '报表中心', responsibility: '运行和导出报表', sortOrder: 250, operations: [
     { key: 'read', label: '查看报表' }, { key: 'export', label: '导出报表' },
   ] },
@@ -146,6 +152,7 @@ export const UI_BUSINESS_CONSUMERS: Record<string, string[]> = {
   'frontend/src/modules/platform/pages/SystemRolesPage.vue': ['platform.system-roles'],
   'frontend/src/modules/platform/pages/SystemUsersPage.vue': ['platform.system-users'],
   'frontend/src/modules/platform/pages/SystemAuditPage.vue': ['platform.audit'],
+  'frontend/src/modules/platform/pages/NotificationsPage.vue': ['platform.notification.delivery', 'platform.notification.template'],
   'frontend/src/modules/reporting/pages/ReportsPage.vue': ['reporting.report'],
 }
 

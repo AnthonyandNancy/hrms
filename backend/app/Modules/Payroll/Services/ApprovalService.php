@@ -35,6 +35,16 @@ final class ApprovalService
     {
         return DB::transaction(function () use ($runId, $actorUserId, $comment): PayrollRun {
             $run = $this->stateMachine->lockRun($runId);
+            $status = $run->status instanceof PayrollRunStatus
+                ? $run->status
+                : PayrollRunStatus::from((string) $run->status);
+            if ($status !== PayrollRunStatus::CALCULATED) {
+                throw new ConflictException('Only a calculated payroll run can be reviewed.', [
+                    'reason' => 'PAYROLL_RUN_NOT_REVIEWABLE',
+                    'status' => $status->value,
+                ]);
+            }
+
             $this->assertSod($run, $actorUserId, 'review');
 
             return $this->stateMachine->transition(

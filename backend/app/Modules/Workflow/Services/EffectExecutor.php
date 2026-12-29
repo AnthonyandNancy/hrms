@@ -49,11 +49,7 @@ final class EffectExecutor
     public function apply(int $effectId, bool $allowFailedRetry = false): EffectResult
     {
         return DB::transaction(function () use ($effectId, $allowFailedRetry): EffectResult {
-            /** @var Effect $effect */
-            $effect = Effect::query()
-                ->whereKey($effectId)
-                ->lockForUpdate()
-                ->firstOrFail();
+            $effect = $this->lockCaseThenEffect($effectId);
 
             if ($effect->status === EffectStatus::APPLIED) {
                 return EffectResult::applied();
@@ -169,6 +165,7 @@ final class EffectExecutor
                     'PROBATION_MAX_EXCEEDED',
                     'TERMS_EFFECTIVE_DATE_NOT_MONOTONIC',
                     'EMPLOYMENT_TERMINATED',
+                    'CHANGE_TARGET_UNAVAILABLE',
                 ];
                 if (is_string($reason) && in_array($reason, $allowedReasons, true)) {
                     $parts[] = $reason;
@@ -324,11 +321,7 @@ final class EffectExecutor
         ?int $actorUserId = null,
     ): EffectResult {
         return DB::transaction(function () use ($effectId, $reason, $effectiveOn, $actorUserId): EffectResult {
-            /** @var Effect $original */
-            $original = Effect::query()
-                ->whereKey($effectId)
-                ->lockForUpdate()
-                ->firstOrFail();
+            $original = $this->lockCaseThenEffect($effectId);
 
             $existing = Effect::query()
                 ->where('reversal_of_id', $original->id)
@@ -499,11 +492,7 @@ final class EffectExecutor
     public function retry(int $effectId, WorkflowPrincipal $principal, ?string $reason = null): EffectResult
     {
         return DB::transaction(function () use ($effectId, $principal, $reason): EffectResult {
-            /** @var Effect $effect */
-            $effect = Effect::query()
-                ->whereKey($effectId)
-                ->lockForUpdate()
-                ->firstOrFail();
+            $effect = $this->lockCaseThenEffect($effectId);
 
             $this->authorizeEffect($principal);
 
@@ -533,6 +522,23 @@ final class EffectExecutor
 
             return $this->executeLocked($effect);
         });
+    }
+
+    private function lockCaseThenEffect(int $effectId): Effect
+    {
+        $reference = Effect::query()->whereKey($effectId)->firstOrFail(['id', 'case_id']);
+        $caseId = (int) $reference->case_id;
+        CaseModel::query()->whereKey($caseId)->lockForUpdate()->firstOrFail();
+        $effect = Effect::query()->whereKey($effectId)->lockForUpdate()->firstOrFail();
+
+        if ((int) $effect->case_id !== $caseId) {
+            throw new ConflictException('The effect case changed; retry the command.', [
+                'reason' => 'EFFECT_CASE_CHANGED',
+                'effect_id' => $effectId,
+            ]);
+        }
+
+        return $effect;
     }
 
     private function authorizeEffect(WorkflowPrincipal $principal): void

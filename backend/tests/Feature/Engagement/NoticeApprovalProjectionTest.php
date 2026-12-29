@@ -72,6 +72,27 @@ final class NoticeApprovalProjectionTest extends PeopleTestCase
         ]);
         $this->app->instance(CaseDecisionPort::class, new class implements CaseDecisionPort
         {
+            public function pendingCaseIds(int $userId, array $caseTypes): array
+            {
+                return [];
+            }
+
+            public function approvalContext(int $userId, int $caseId, ?string $overrideDomainCapability = null): array
+            {
+                return ['can_decide' => false, 'can_admin_override' => false, 'requires_reason' => false];
+            }
+
+            public function decideMany(
+                int $userId,
+                array $caseIds,
+                string $action,
+                string $comment,
+                ?string $reason = null,
+                ?string $overrideDomainCapability = null,
+            ): array {
+                return array_fill_keys($caseIds, ['case_id' => 999, 'case_status' => 'APPROVED', 'effect_status' => 'NONE']);
+            }
+
             public function decide(
                 int $userId,
                 int $caseId,

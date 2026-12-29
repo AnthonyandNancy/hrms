@@ -137,6 +137,44 @@ final class TravelApprovalAuthorizationTest extends TestCase
         $this->assertDatabaseHas('decisions', ['case_id' => $caseId]);
     }
 
+    public function test_company_wildcard_preserves_the_domain_override_reason_without_inventing_a_direct_task(): void
+    {
+        [$travelId, $caseId] = $this->createPendingTravel(employmentId: 1, assigneeUserId: $this->userIds[20]);
+        $userId = $this->userIds[30];
+        $this->useTravelDomainOverrideAuthorization($userId, $this->travelActor($userId, 'COMPANY', null));
+        $this->grant($userId, '*', AnchorType::COMPANY, null);
+        $reason = 'Synthetic wildcard company travel review reason.';
+
+        $this->postJson("/v1/travel/requests/{$travelId}/approve", [
+            'decision' => 'APPROVE', 'comment' => 'Synthetic review comment.', 'reason' => $reason,
+        ], ['Idempotency-Key' => 'travel-auth-wildcard-reason'])->assertOk();
+
+        $decision = Decision::query()->where('case_id', $caseId)->sole();
+        $this->assertTrue($decision->actor_snapshot_json['admin_override']);
+        $this->assertSame($reason, $decision->actor_snapshot_json['admin_override_reason']);
+        $this->assertSame('Synthetic review comment.', $decision->comment);
+    }
+
+    public function test_real_task_is_decidable_when_today_has_no_managed_employments(): void
+    {
+        $userId = $this->userIds[40];
+        [$travelId, $caseId] = $this->createPendingTravel(employmentId: 1, assigneeUserId: $userId);
+        $this->people->managedByUser[$userId] = [];
+        $this->useRealApprovalAuthorization($userId, [
+            ['time.travel.approve', AnchorType::MANAGED, null],
+            ['workflow.case.decide', AnchorType::MANAGED, null],
+        ], $this->travelActor($userId, 'MANAGED', []));
+
+        $this->postJson("/v1/travel/requests/{$travelId}/approve", [
+            'decision' => 'APPROVE', 'comment' => 'OK',
+        ], ['Idempotency-Key' => 'travel-auth-real-task-no-today-scope'])->assertOk();
+
+        $decision = Decision::query()->where('case_id', $caseId)->sole();
+        $this->assertSame($userId, (int) $decision->actor_user_id);
+        $this->assertArrayNotHasKey('admin_override', $decision->actor_snapshot_json);
+        $this->assertDatabaseHas('business_trip_records', ['id' => $travelId, 'status' => 'APPROVED']);
+    }
+
     public function test_org_unit_specialist_can_approve_in_scope_and_gets_404_out_of_scope(): void
     {
         [$inTravel, $inCase] = $this->createPendingTravel(employmentId: 1, assigneeUserId: $this->userIds[30]);
@@ -150,7 +188,7 @@ final class TravelApprovalAuthorizationTest extends TestCase
             'comment' => 'Synthetic org approval.',
         ], ['Idempotency-Key' => 'travel-auth-org-in'])->assertOk();
 
-        [$outTravel, $outCase] = $this->createPendingTravel(employmentId: 2, assigneeUserId: $this->userIds[30]);
+        [$outTravel, $outCase] = $this->createPendingTravel(employmentId: 2, assigneeUserId: $this->userIds[20]);
         $this->useRealApprovalAuthorization($this->userIds[30], [
             ['time.travel.approve', AnchorType::ORG_UNIT, 1],
             ['workflow.case.decide', AnchorType::CASE, $outCase],
@@ -178,7 +216,7 @@ final class TravelApprovalAuthorizationTest extends TestCase
             'comment' => 'Synthetic manager approval.',
         ], ['Idempotency-Key' => 'travel-auth-manager-in'])->assertOk();
 
-        [$outTravel, $outCase] = $this->createPendingTravel(employmentId: 2, assigneeUserId: $this->userIds[40]);
+        [$outTravel, $outCase] = $this->createPendingTravel(employmentId: 2, assigneeUserId: $this->userIds[20]);
         $this->useRealApprovalAuthorization($this->userIds[40], [
             ['time.travel.approve', AnchorType::MANAGED, null],
             ['workflow.case.decide', AnchorType::MANAGED, null],

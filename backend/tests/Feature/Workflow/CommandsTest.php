@@ -5,10 +5,15 @@ declare(strict_types=1);
 namespace Tests\Feature\Workflow;
 
 use App\Modules\Workflow\Contracts\AssigneeDirectory;
+use App\Modules\Workflow\Contracts\CaseCommandPort;
 use App\Modules\Workflow\Models\CaseModel;
 use App\Modules\Workflow\Models\Effect;
 use App\Modules\Workflow\Models\WorkflowTemplate;
+use App\Shared\Exceptions\ConflictException;
+use App\Shared\Exceptions\NotFoundException;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Tests\Support\FakeAssigneeDirectory;
 use Tests\Support\WorkflowTestHelpers;
 use Tests\TestCase;
@@ -248,5 +253,45 @@ class CommandsTest extends TestCase
 
         $this->assertSame(1, Effect::query()->where('case_id', $case->id)->count());
         $this->artisan('workflow:check')->assertSuccessful();
+    }
+
+    public function test_withdraw_many_preflights_all_cases_then_executes_unique_ids_in_ascending_order(): void
+    {
+        $this->bootWorkflow();
+        $template = $this->createTemplate();
+        $first = $this->submittedCase($template);
+        $later = $this->submittedCase($template);
+        $owner = app(CaseCommandPort::class);
+        $principal = $this->principalResolver->resolve();
+        $this->assertNotNull($principal);
+        foreach (['unauthorized', 'approved'] as $invalidLaterCase) {
+            $later->forceFill($invalidLaterCase === 'unauthorized' ? ['requester_user_id' => 99] : ['requester_user_id' => 10, 'status' => 'APPROVED'])->save();
+            $writes = [];
+            DB::listen(static function (QueryExecuted $query) use (&$writes): void {
+                if (preg_match('/^(insert|update|delete)\b/i', $query->sql) === 1) {
+                    $writes[] = $query->sql;
+                }
+            });
+            try {
+                $owner->withdrawMany($principal, [(int) $later->id, (int) $first->id, (int) $first->id], 'Synthetic batch withdrawal.');
+                $this->fail('Every later case must pass original authorization and withdrawability before any write.');
+            } catch (NotFoundException|ConflictException $exception) {
+                $this->assertSame($invalidLaterCase === 'unauthorized' ? NotFoundException::class : ConflictException::class, $exception::class);
+            } finally {
+                DB::getEventDispatcher()?->forget(QueryExecuted::class);
+            }
+            $this->assertSame([], $writes);
+            $this->assertDatabaseHas('cases', ['id' => $first->id, 'status' => 'SUBMITTED']);
+            $this->assertDatabaseMissing('case_events', ['case_id' => $first->id, 'event_type' => 'case.withdrawn']);
+            $this->assertDatabaseCount('effects', 0);
+        }
+        $later->forceFill(['status' => 'SUBMITTED'])->save();
+        $result = $owner->withdrawMany($principal, [(int) $later->id, (int) $first->id, (int) $first->id], 'Synthetic batch withdrawal.');
+        $this->assertSame([(int) $first->id, (int) $later->id], array_column($result, 'id'));
+        $this->assertSame([(int) $first->id, (int) $later->id], \App\Modules\Workflow\Models\CaseEvent::query()
+            ->where('event_type', 'case.withdrawn')->orderBy('id')->pluck('case_id')->all());
+        $this->assertDatabaseMissing('workflow_tasks', ['status' => 'PENDING']);
+        $this->assertDatabaseHas('cases', ['id' => $first->id, 'status' => 'WITHDRAWN']);
+        $this->assertDatabaseHas('cases', ['id' => $later->id, 'status' => 'WITHDRAWN']);
     }
 }

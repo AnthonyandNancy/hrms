@@ -27,6 +27,7 @@ import { todayBusinessDate } from '@/utils/format'
 export type ContractType = 'FIXED_TERM' | 'OPEN_ENDED' | 'INTERNSHIP' | 'CONSULTANT'
 export type ContractDisplayStatus =
   | 'DRAFT'
+  | 'PENDING_EFFECTIVE'
   | 'EFFECTIVE'
   | 'EXPIRING'
   | 'EXPIRED'
@@ -186,6 +187,7 @@ export const CONTRACT_TYPES: ReadonlyArray<{ value: ContractType; label: string 
 
 export const CONTRACT_STATUS_LABELS: Readonly<Record<ContractDisplayStatus, string>> = {
   DRAFT: '草稿',
+  PENDING_EFFECTIVE: '待生效',
   EFFECTIVE: '生效中',
   EXPIRING: '即将到期',
   EXPIRED: '已到期',
@@ -197,6 +199,7 @@ export const CONTRACT_STATUS_LABELS: Readonly<Record<ContractDisplayStatus, stri
 
 export const CONTRACT_STATUS_TONES: Readonly<Record<ContractDisplayStatus, string>> = {
   DRAFT: 'muted',
+  PENDING_EFFECTIVE: 'warning',
   EFFECTIVE: 'success',
   EXPIRING: 'warning',
   EXPIRED: 'danger',
@@ -275,6 +278,7 @@ export function contractDisplayStatus(
 ): ContractDisplayStatus {
   const serverStatus = row.status.toUpperCase()
   if (serverStatus === 'DRAFT') return 'DRAFT'
+  if (serverStatus === 'PENDING_EFFECTIVE') return 'PENDING_EFFECTIVE'
   if (serverStatus === 'TERMINATED') return 'TERMINATED'
   if (serverStatus === 'RENEWED') return 'RENEWED'
   if (serverStatus === 'ARCHIVED') return 'ARCHIVED'
@@ -588,11 +592,9 @@ export async function listContractVersions(contractId: number): Promise<Contract
         displaySnapshot,
         recorded_at: nullableText(row.recorded_at),
         signer: snapshotText(displaySnapshot, ['signer', 'signed_by_name', 'signed_by', 'recorded_by_name']),
-        status_label: snapshotStatus === 'PENDING_EFFECTIVE'
-          ? '待生效'
-          : snapshotStatus !== null
-            ? CONTRACT_STATUS_LABELS[statusFor(snapshotStatus)]
-            : versionStatusLabel(changeType),
+        status_label: snapshotStatus !== null
+          ? CONTRACT_STATUS_LABELS[statusFor(snapshotStatus)]
+          : versionStatusLabel(changeType),
       }
     })
     .filter((row): row is ContractVersion => row !== null)
@@ -628,6 +630,7 @@ function versionStatusLabel(changeType: string): string {
 function statusFor(value: string): ContractDisplayStatus {
   switch (value) {
     case 'DRAFT':
+    case 'PENDING_EFFECTIVE':
     case 'EFFECTIVE':
     case 'EXPIRING':
     case 'EXPIRED':

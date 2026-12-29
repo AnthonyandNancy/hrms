@@ -1,8 +1,12 @@
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import { RouterLink } from 'vue-router'
-import ActionGate from '@/components/ActionGate.vue'
+import UiPermissionGate from '@/components/UiPermissionGate.vue'
+import DataTable, { type DataTableColumn } from '@/components/DataTable.vue'
+import BusinessForm from '@/shared/ui/BusinessForm.vue'
+import BusinessField from '@/shared/ui/BusinessField.vue'
+import FormDialog from '@/shared/ui/FormDialog.vue'
 import PageShell from '@/shared/ui/PageShell.vue'
 import SearchField from '@/shared/ui/SearchField.vue'
 import SearchPanel from '@/shared/ui/SearchPanel.vue'
@@ -15,6 +19,10 @@ import {
   listInboxNotifications,
   markInboxNotificationRead,
   type InboxNotification,
+  listNotificationDeliveries, listNotificationTemplates, listNotificationRecipients,
+  createNotificationTemplate, dispatchNotification, retryNotificationDelivery,
+  type NotificationDelivery, type NotificationTemplate, type NotificationRecipient,
+  type NotificationChannel, type DeliveryStatus,
 } from '../api/notifications'
 import { notificationTypeLabel } from '../labels'
 
@@ -45,6 +53,245 @@ async function fetchVisibleNotice(noticeId: number): Promise<VisibleNotice> {
 
 const session = useSessionStore()
 const canRead = computed(() => session.can('notification.read'))
+const canMarkInboxRead = computed(() => session.canAction('notifications', 'engagementNotificationsRead'))
+const canReadDeliveries = computed(() => session.uiCan('platform.notification.delivery', 'read') && session.can('notification.delivery.manage'))
+const canReadTemplates = computed(() => session.uiCan('platform.notification.template', 'read') && session.can('notification.template.manage'))
+const canDispatch = computed(() => canReadDeliveries.value && session.uiCan('platform.notification.delivery', 'create') && session.canAction('notifications', 'notifications.delivery.dispatch'))
+const canCreateTemplate = computed(() => canReadTemplates.value && session.uiCan('platform.notification.template', 'create') && session.canAction('notifications', 'notifications.template.create'))
+const canRetryDelivery = computed(() => canReadDeliveries.value && session.uiCan('platform.notification.delivery', 'update') && session.canAction('notifications', 'notifications.delivery.retry'))
+const area = ref<'inbox' | 'deliveries' | 'templates'>('inbox')
+const deliveries = ref<NotificationDelivery[]>([])
+const templates = ref<NotificationTemplate[]>([])
+const managedLoading = ref(false)
+const managedError = ref('')
+const deliveryPage = ref(1)
+const deliveryPageSize = ref(20)
+const deliveryTotal = ref(0)
+const templatePage = ref(1)
+const templatePageSize = ref(20)
+const templateTotal = ref(0)
+const deliveryStatusDraft = reactive<{ status: DeliveryStatus | '' }>({ status: '' })
+const deliveryStatus = ref<DeliveryStatus | ''>('')
+const retrying = ref<number | null>(null)
+const retryKeys = new Map<number, string>()
+const templateOpen = ref(false)
+const dispatchOpen = ref(false)
+const commandLoading = ref(false)
+const commandError = ref('')
+const commandKey = ref('')
+const frozenCommand = ref<Record<string, unknown> | null>(null)
+const templateForm = ref<InstanceType<typeof BusinessForm> | null>(null)
+const dispatchForm = ref<InstanceType<typeof BusinessForm> | null>(null)
+const templateDraft = reactive<{ code: string; channel: NotificationChannel; subject: string; body: string }>({ code: '', channel: 'IN_APP', subject: '', body: '' })
+const dispatchDraft = reactive({ templateCode: '', recipientUserId: null as number | null, variables: [] as Array<{ name: string; value: string }> })
+const eventKey = ref('')
+const pickerTemplates = ref<NotificationTemplate[]>([])
+const pickerTemplatePage = ref(0)
+const pickerTemplateTotal = ref(0)
+const pickerTemplateLoading = ref(false)
+const recipients = ref<NotificationRecipient[]>([])
+const recipientPage = ref(0)
+const recipientTotal = ref(0)
+const recipientQuery = ref('')
+const recipientLoading = ref(false)
+let recipientGeneration = 0
+let managementGeneration = 0
+let pickerTemplateGeneration = 0
+let recipientTimer: ReturnType<typeof setTimeout> | undefined
+const deliveryColumns: DataTableColumn[] = [
+  { key: 'templateCode', label: '模板', minWidth: '150px' }, { key: 'recipientLabel', label: '收件账号', width: '110px' },
+  { key: 'channelLabel', label: '渠道', width: '100px' }, { key: 'statusLabel', label: '状态', width: '90px' },
+  { key: 'attempts', label: '次数', width: '70px' }, { key: 'lastError', label: '最近错误', minWidth: '180px' },
+  { key: 'actions', label: '操作', width: '100px' },
+]
+const templateColumns: DataTableColumn[] = [
+  { key: 'code', label: '模板代码', minWidth: '180px' }, { key: 'subject', label: '标题', minWidth: '200px' },
+  { key: 'channelLabel', label: '渠道', width: '110px' }, { key: 'version', label: '版本', width: '70px' },
+  { key: 'activeLabel', label: '状态', width: '90px' },
+]
+const channelLabel = (value: NotificationChannel) => ({ IN_APP: '站内', EMAIL: '邮件', WECHAT_WORK: '企业微信' })[value]
+const deliveryRows = computed(() => deliveries.value.map((row) => ({ ...row, recipientLabel: '账号 ' + row.recipientUserId,
+  channelLabel: channelLabel(row.channel), statusLabel: ({ PENDING: '待投递', SENT: '已发送', FAILED: '失败' })[row.status] })))
+const templateRows = computed(() => templates.value.map((row) => ({ ...row, channelLabel: channelLabel(row.channel), activeLabel: row.active ? '启用' : '停用' })))
+
+function newCommandKey(): string {
+  return 'notification-' + (globalThis.crypto?.randomUUID?.() ?? String(Date.now()) + '-' + Math.random().toString(36).slice(2))
+}
+
+async function loadDeliveries(): Promise<void> {
+  if (!canReadDeliveries.value || area.value !== 'deliveries') return
+  const generation = ++managementGeneration
+  managedLoading.value = true
+  managedError.value = ''
+  try {
+    const result = await listNotificationDeliveries({ status: deliveryStatus.value, page: deliveryPage.value, pageSize: deliveryPageSize.value })
+    if (!canReadDeliveries.value || area.value !== 'deliveries' || generation !== managementGeneration) return
+    deliveries.value = result.items
+    deliveryTotal.value = result.total
+  } catch (error) {
+    if (generation === managementGeneration) { deliveries.value = []; managedError.value = platformErrorCopy(error) }
+  } finally { if (generation === managementGeneration) managedLoading.value = false }
+}
+
+async function loadTemplates(): Promise<void> {
+  if (!canReadTemplates.value || area.value !== 'templates') return
+  const generation = ++managementGeneration
+  managedLoading.value = true
+  managedError.value = ''
+  try {
+    const result = await listNotificationTemplates({ page: templatePage.value, pageSize: templatePageSize.value })
+    if (!canReadTemplates.value || area.value !== 'templates' || generation !== managementGeneration) return
+    templates.value = result.items
+    templateTotal.value = result.total
+  } catch (error) {
+    if (generation === managementGeneration) { templates.value = []; managedError.value = platformErrorCopy(error) }
+  } finally { if (generation === managementGeneration) managedLoading.value = false }
+}
+
+function selectArea(value: 'inbox' | 'deliveries' | 'templates'): void {
+  if ((value === 'deliveries' && !canReadDeliveries.value) || (value === 'templates' && !canReadTemplates.value)) return
+  area.value = value
+  ++managementGeneration
+  managedLoading.value = false
+  managedError.value = ''
+  if (value === 'deliveries') void loadDeliveries()
+  if (value === 'templates') void loadTemplates()
+}
+
+function queryDeliveries(value: Record<string, unknown>): void {
+  deliveryStatus.value = (value.status ?? '') as DeliveryStatus | ''
+  deliveryStatusDraft.status = deliveryStatus.value
+  deliveryPage.value = 1
+  void loadDeliveries()
+}
+
+async function retryDelivery(row: NotificationDelivery): Promise<void> {
+  if (area.value !== 'deliveries' || !canRetryDelivery.value || row.status === 'SENT' || retrying.value !== null) return
+  const generation = managementGeneration
+  retrying.value = row.id
+  managedError.value = ''
+  const key = retryKeys.get(row.id) ?? newCommandKey()
+  retryKeys.set(row.id, key)
+  try {
+    await retryNotificationDelivery(row.id, key)
+    retryKeys.delete(row.id)
+    await loadDeliveries()
+  } catch (error) {
+    if (area.value === 'deliveries' && canRetryDelivery.value && generation === managementGeneration) managedError.value = platformErrorCopy(error)
+  }
+  finally { retrying.value = null }
+}
+
+function openTemplate(): void {
+  if (!canCreateTemplate.value) return
+  Object.assign(templateDraft, { code: '', channel: 'IN_APP', subject: '', body: '' })
+  commandKey.value = newCommandKey()
+  frozenCommand.value = null
+  commandError.value = ''
+  templateOpen.value = true
+}
+
+function openDispatch(): void {
+  if (!canDispatch.value) return
+  Object.assign(dispatchDraft, { templateCode: '', recipientUserId: null, variables: [] })
+  recipients.value = []; recipientPage.value = 0; recipientTotal.value = 0; recipientQuery.value = ''
+  commandKey.value = newCommandKey()
+  eventKey.value = newCommandKey()
+  frozenCommand.value = null
+  commandError.value = ''
+  dispatchOpen.value = true
+}
+
+async function saveTemplate(): Promise<void> {
+  if (!canCreateTemplate.value || commandLoading.value || !await templateForm.value?.validate()) return
+  frozenCommand.value ??= { ...templateDraft }
+  commandLoading.value = true
+  commandError.value = ''
+  try {
+    await createNotificationTemplate(frozenCommand.value as typeof templateDraft, commandKey.value)
+    templateOpen.value = false
+    pickerTemplates.value = []; pickerTemplatePage.value = 0
+    await loadTemplates()
+  } catch (error) { commandError.value = platformErrorCopy(error) }
+  finally { commandLoading.value = false }
+}
+
+async function saveDispatch(): Promise<void> {
+  if (!canDispatch.value || commandLoading.value || !await dispatchForm.value?.validate()) return
+  const names = dispatchDraft.variables.map((row) => row.name.trim())
+  if (names.some((name) => name === '') || new Set(names).size !== names.length) {
+    commandError.value = '变量名称不能为空或重复。'; return
+  }
+  frozenCommand.value ??= { event_key: eventKey.value, template_code: dispatchDraft.templateCode,
+    recipient_user_id: dispatchDraft.recipientUserId!, variables: Object.fromEntries(dispatchDraft.variables.map((row) => [row.name.trim(), row.value])) }
+  commandLoading.value = true
+  commandError.value = ''
+  try {
+    await dispatchNotification(frozenCommand.value as Parameters<typeof dispatchNotification>[0], commandKey.value)
+    dispatchOpen.value = false
+    await loadDeliveries()
+  } catch (error) { commandError.value = platformErrorCopy(error) }
+  finally { commandLoading.value = false }
+}
+
+async function loadPickerTemplates(visible = true, next = false): Promise<void> {
+  if (!visible || !dispatchOpen.value || area.value !== 'deliveries' || !canReadTemplates.value || pickerTemplateLoading.value || (!next && pickerTemplatePage.value > 0)) return
+  const generation = ++pickerTemplateGeneration
+  pickerTemplateLoading.value = true
+  try {
+    const result = await listNotificationTemplates({ page: next ? pickerTemplatePage.value + 1 : 1, pageSize: 100 })
+    if (generation !== pickerTemplateGeneration || !dispatchOpen.value || !canReadTemplates.value) return
+    pickerTemplates.value = next ? [...pickerTemplates.value, ...result.items] : result.items
+    pickerTemplatePage.value = result.page; pickerTemplateTotal.value = result.total
+  } catch (error) { if (generation === pickerTemplateGeneration) commandError.value = platformErrorCopy(error) }
+  finally { if (generation === pickerTemplateGeneration) pickerTemplateLoading.value = false }
+}
+
+async function loadRecipients(q: string, next = false): Promise<void> {
+  if (!dispatchOpen.value || area.value !== 'deliveries' || !canDispatch.value || !session.can('iam.user.read')) return
+  const generation = ++recipientGeneration
+  recipientLoading.value = true
+  try {
+    const result = await listNotificationRecipients(q, next ? recipientPage.value + 1 : 1)
+    if (generation !== recipientGeneration || !dispatchOpen.value || area.value !== 'deliveries' || !canDispatch.value || !session.can('iam.user.read')) return
+    const selected = recipients.value.find((row) => row.id === dispatchDraft.recipientUserId)
+    const rows = next ? [...recipients.value, ...result.items] : result.items
+    recipients.value = selected && !rows.some((row) => row.id === selected.id) ? [selected, ...rows] : rows
+    recipientPage.value = result.page; recipientTotal.value = result.total
+  } catch (error) { if (generation === recipientGeneration) commandError.value = platformErrorCopy(error) }
+  finally { if (generation === recipientGeneration) recipientLoading.value = false }
+}
+
+function searchRecipients(q: string): void {
+  if (!dispatchOpen.value || area.value !== 'deliveries' || !canDispatch.value || !session.can('iam.user.read')) return
+  recipientQuery.value = q
+  recipientPage.value = 0; recipientTotal.value = 0
+  ++recipientGeneration
+  clearTimeout(recipientTimer)
+  recipientTimer = setTimeout(() => { void loadRecipients(q) }, 250)
+}
+
+function openRecipients(visible: boolean): void {
+  if (visible && recipientPage.value === 0) void loadRecipients(recipientQuery.value)
+}
+
+watch([canReadDeliveries, canReadTemplates], () => {
+  ++managementGeneration
+  managedLoading.value = false
+  if (!canReadDeliveries.value) { deliveries.value = []; dispatchOpen.value = false }
+  if (!canReadTemplates.value) { templates.value = []; pickerTemplates.value = []; pickerTemplatePage.value = 0; templateOpen.value = false }
+  if ((area.value === 'deliveries' && !canReadDeliveries.value) || (area.value === 'templates' && !canReadTemplates.value)) area.value = 'inbox'
+})
+watch([dispatchOpen, area, canDispatch, () => session.can('iam.user.read')], () => {
+  if (!dispatchOpen.value || area.value !== 'deliveries' || !canDispatch.value || !session.can('iam.user.read')) {
+    clearTimeout(recipientTimer); ++recipientGeneration; recipientLoading.value = false
+  }
+  if (!dispatchOpen.value || area.value !== 'deliveries' || !canDispatch.value) {
+    ++pickerTemplateGeneration; pickerTemplateLoading.value = false
+    if (area.value !== 'deliveries' || !canDispatch.value) dispatchOpen.value = false
+  }
+})
+onBeforeUnmount(() => { clearTimeout(recipientTimer); ++recipientGeneration; ++managementGeneration; ++pickerTemplateGeneration })
 
 const loading = ref(true)
 const loadError = ref<unknown>(null)
@@ -63,7 +310,8 @@ const actionMessage = ref('')
 const openedNotice = ref<VisibleNotice | null>(null)
 const openingNoticeId = ref<number | null>(null)
 
-const unreadCount = computed(() => notifications.value.filter((item) => item.valid && !item.read).length)
+const isUnread = (item: { valid: boolean; read: boolean }): boolean => item.valid && !item.read
+const unreadCount = computed(() => notifications.value.filter(isUnread).length)
 
 const typeOptions = computed(() => {
   const seen = new Map<string, { type: string; label: string; count: number }>()
@@ -80,7 +328,7 @@ const typeOptions = computed(() => {
 
 const rows = computed(() => {
   const filtered = notifications.value.filter((item) => {
-    if (filter.value === 'unread' && item.read) return false
+    if (filter.value === 'unread' && !isUnread(item)) return false
     if (filter.value === 'read' && !item.read) return false
     if (selectedType.value !== '' && item.type !== selectedType.value) return false
     return true
@@ -226,7 +474,7 @@ function applySearch(value: Record<string, unknown>): void {
 }
 
 async function markRead(item: InboxNotification): Promise<void> {
-  if (item.read || marking.value !== null || markingAll.value) return
+  if (!canMarkInboxRead.value || !item.valid || item.read || marking.value !== null || markingAll.value) return
   marking.value = item.id
   actionError.value = ''
   actionMessage.value = ''
@@ -246,7 +494,8 @@ async function markRead(item: InboxNotification): Promise<void> {
 }
 
 async function markAllRead(): Promise<void> {
-  const pending = notifications.value.filter((item) => item.valid && !item.read)
+  if (!canMarkInboxRead.value) return
+  const pending = notifications.value.filter(isUnread)
   if (pending.length === 0 || markingAll.value) return
   markingAll.value = true
   actionError.value = ''
@@ -297,11 +546,9 @@ onMounted(() => {
     description="查看当前账号自己的站内业务通知，按业务类型和阅读状态筛选，并标记已读；列表只返回当前账号的消息。"
   >
     <template #actions>
-      <el-button plain :disabled="loading || markingAll" @click="retry">刷新</el-button>
-      <ActionGate
-        v-if="canRead && unreadCount > 0 && filter !== 'read'"
-        page-code="notifications"
-        action-key="engagementNotificationsRead"
+      <el-button v-if="area === 'inbox'" plain :disabled="loading || markingAll" @click="retry">刷新</el-button>
+      <template
+        v-if="area === 'inbox' && canRead && canMarkInboxRead && unreadCount > 0 && filter !== 'read'"
       >
         <el-button
           type="primary"
@@ -312,17 +559,22 @@ onMounted(() => {
         >
           全部标记已读
         </el-button>
-      </ActionGate>
+      </template>
     </template>
 
-    <section v-if="!canRead" class="panel" data-testid="notification-forbidden">
+    <div class="notification-areas" role="group" aria-label="通知区域">
+      <el-button :type="area === 'inbox' ? 'primary' : 'default'" @click="selectArea('inbox')">我的通知</el-button>
+      <el-button v-if="canReadDeliveries" data-testid="notification-view-deliveries" :type="area === 'deliveries' ? 'primary' : 'default'" @click="selectArea('deliveries')">投递管理</el-button>
+      <el-button v-if="canReadTemplates" data-testid="notification-view-templates" :type="area === 'templates' ? 'primary' : 'default'" @click="selectArea('templates')">模板管理</el-button>
+    </div>
+    <section v-if="area === 'inbox' && !canRead" class="panel" data-testid="notification-forbidden">
       <div class="panel__body">
         <h2 class="panel__title">无权查看消息通知</h2>
         <p class="muted">当前账号没有站内通知查看权限。请联系系统管理员授予通知查看能力。</p>
       </div>
     </section>
 
-    <template v-else>
+    <template v-else-if="area === 'inbox'">
       <p v-if="actionMessage" class="inline-success" data-testid="notification-action-message">{{ actionMessage }}</p>
       <p v-if="actionError" class="inline-error" role="alert" data-testid="notification-action-error">{{ actionError }}</p>
       <p v-if="partial" class="inline-warning" data-testid="notification-partial">{{ partialReason }}</p>
@@ -424,7 +676,7 @@ onMounted(() => {
             v-for="item in rows"
             :key="item.id"
             class="notification-row"
-            :class="{ 'notification-row--unread': !item.read }"
+            :class="{ 'notification-row--unread': isUnread(item) }"
             :data-testid="`notification-row-${item.id}`"
           >
             <div class="notification-row__main">
@@ -451,10 +703,8 @@ onMounted(() => {
                 {{ openingNoticeId === item.id ? '正在读取公告…' : '查看公告' }}
               </el-button>
               <RouterLink v-else-if="item.link !== null" :to="item.link" class="notification-link">查看关联对象</RouterLink>
-              <ActionGate
-                v-if="item.valid && !item.read"
-                page-code="notifications"
-                action-key="engagementNotificationsRead"
+              <template
+                v-if="item.valid && !item.read && canMarkInboxRead"
               >
                 <el-button
                   text
@@ -466,16 +716,114 @@ onMounted(() => {
                 >
                   标记已读
                 </el-button>
-              </ActionGate>
+              </template>
             </div>
           </li>
         </ul>
       </section>
     </template>
+    <UiPermissionGate v-if="area === 'deliveries'" permission-key="platform.notification.delivery" operation="read">
+      <section v-if="canReadDeliveries" class="panel" data-testid="notification-delivery-management">
+        <div class="panel__header">
+          <h2 class="panel__title">投递管理</h2>
+          <UiPermissionGate permission-key="platform.notification.delivery" operation="create">
+            <el-button v-if="canDispatch" type="primary" data-testid="notification-dispatch-open" @click="openDispatch">派发通知</el-button>
+          </UiPermissionGate>
+        </div>
+        <SearchPanel :model-value="deliveryStatusDraft" :defaults="{ status: '' }" :loading="managedLoading" @query="queryDeliveries" @reset="queryDeliveries">
+          <SearchField label="投递状态" prop="status">
+            <el-select v-model="deliveryStatusDraft.status" clearable placeholder="全部状态">
+              <el-option value="PENDING" label="待投递" /><el-option value="SENT" label="已发送" /><el-option value="FAILED" label="失败" />
+            </el-select>
+          </SearchField>
+        </SearchPanel>
+        <DataTable
+          :columns="deliveryColumns" :rows="deliveryRows" :total="deliveryTotal" :page="deliveryPage" :page-size="deliveryPageSize"
+          :loading="managedLoading" :error="managedError || null" :row-test-id="row => 'notification-delivery-' + row.id" empty-title="没有匹配的投递记录"
+          @update:page="deliveryPage = $event; loadDeliveries()" @update:page-size="deliveryPageSize = $event; deliveryPage = 1; loadDeliveries()" @retry="loadDeliveries"
+        >
+          <template #cell-actions="{ row }">
+            <UiPermissionGate permission-key="platform.notification.delivery" operation="update">
+              <el-button
+                v-if="canRetryDelivery && row.status !== 'SENT'" text :loading="retrying === row.id" :disabled="retrying !== null"
+                :data-testid="'notification-delivery-retry-' + row.id" @click="retryDelivery(row as NotificationDelivery)"
+              >
+                重试投递
+              </el-button>
+            </UiPermissionGate>
+          </template>
+        </DataTable>
+      </section>
+    </UiPermissionGate>
+    <UiPermissionGate v-if="area === 'templates'" permission-key="platform.notification.template" operation="read">
+      <section v-if="canReadTemplates" class="panel" data-testid="notification-template-management">
+        <div class="panel__header">
+          <h2 class="panel__title">模板管理</h2>
+          <UiPermissionGate permission-key="platform.notification.template" operation="create">
+            <el-button v-if="canCreateTemplate" type="primary" data-testid="notification-template-open" @click="openTemplate">新建模板</el-button>
+          </UiPermissionGate>
+        </div>
+        <DataTable
+          :columns="templateColumns" :rows="templateRows" :total="templateTotal" :page="templatePage" :page-size="templatePageSize"
+          :loading="managedLoading" :error="managedError || null" empty-title="没有通知模板"
+          @update:page="templatePage = $event; loadTemplates()" @update:page-size="templatePageSize = $event; templatePage = 1; loadTemplates()" @retry="loadTemplates"
+        />
+      </section>
+    </UiPermissionGate>
+    <UiPermissionGate permission-key="platform.notification.template" operation="create">
+      <FormDialog
+        v-if="canCreateTemplate" v-model="templateOpen" title="新建通知模板" :confirm-loading="commandLoading" :submit-error="commandError"
+        :dirty="templateDraft.code !== '' || templateDraft.subject !== '' || templateDraft.body !== ''" @confirm="saveTemplate"
+      >
+        <BusinessForm
+          ref="templateForm" :model="templateDraft" :disabled="frozenCommand !== null" :rules="{
+            code: [{ required: true, pattern: /^[A-Z][A-Z0-9_]{2,63}$/, message: '模板代码需为 3–64 位大写字母、数字或下划线，并以字母开头。' }],
+            subject: [{ required: true, whitespace: true, max: 200, message: '请输入不超过 200 字的标题。' }],
+            body: [{ required: true, whitespace: true, max: 10000, message: '请输入不超过 10000 字的正文。' }],
+          }" @submit="saveTemplate"
+        >
+          <BusinessField label="模板代码" prop="code"><el-input v-model="templateDraft.code" maxlength="64" data-testid="notification-template-code" /></BusinessField>
+          <BusinessField label="渠道" prop="channel"><el-select v-model="templateDraft.channel"><el-option value="IN_APP" label="站内" /><el-option value="EMAIL" label="邮件" /><el-option value="WECHAT_WORK" label="企业微信" /></el-select></BusinessField>
+          <BusinessField label="标题" prop="subject"><el-input v-model="templateDraft.subject" maxlength="200" data-testid="notification-template-subject" /></BusinessField>
+          <BusinessField label="正文" prop="body"><el-input v-model="templateDraft.body" type="textarea" :rows="5" maxlength="10000" data-testid="notification-template-body" /></BusinessField>
+        </BusinessForm>
+      </FormDialog>
+    </UiPermissionGate>
+    <UiPermissionGate permission-key="platform.notification.delivery" operation="create">
+      <FormDialog
+        v-if="canDispatch" v-model="dispatchOpen" title="派发通知" confirm-text="派发" :confirm-loading="commandLoading" :submit-error="commandError"
+        :dirty="dispatchDraft.templateCode !== '' || dispatchDraft.recipientUserId !== null || dispatchDraft.variables.length > 0" @confirm="saveDispatch"
+      >
+        <BusinessForm
+          ref="dispatchForm" :model="dispatchDraft" :disabled="frozenCommand !== null" :rules="{
+            templateCode: [{ required: true, message: '请选择启用的通知模板。' }], recipientUserId: [{ required: true, message: '请选择收件账号。' }],
+          }" @submit="saveDispatch"
+        >
+          <BusinessField label="模板" prop="templateCode" :help="canReadTemplates ? '' : '当前账号没有模板查看权限，请联系管理员。'">
+            <el-select v-model="dispatchDraft.templateCode" :disabled="!canReadTemplates" :loading="pickerTemplateLoading" placeholder="选择启用模板" data-testid="notification-dispatch-template" @visible-change="loadPickerTemplates">
+              <el-option v-for="item in pickerTemplates.filter(item => item.active)" :key="item.id" :value="item.code" :label="item.code + ' · ' + item.subject" />
+              <template #footer><el-button v-if="pickerTemplatePage * 100 < pickerTemplateTotal" text :loading="pickerTemplateLoading" @click="loadPickerTemplates(true, true)">加载更多模板</el-button></template>
+            </el-select>
+          </BusinessField>
+          <BusinessField label="收件账号" prop="recipientUserId" :help="session.can('iam.user.read') ? '' : '当前账号没有账号目录查看权限，请联系管理员。'">
+            <el-select v-model="dispatchDraft.recipientUserId" filterable remote :remote-method="searchRecipients" :loading="recipientLoading" :disabled="!session.can('iam.user.read')" placeholder="搜索并选择账号" data-testid="notification-dispatch-recipient" @visible-change="openRecipients">
+              <el-option v-for="item in recipients" :key="item.id" :value="item.id" :label="item.label" />
+              <template #footer><el-button v-if="recipientPage * 100 < recipientTotal" text :loading="recipientLoading" @click="loadRecipients(recipientQuery, true)">加载更多账号</el-button></template>
+            </el-select>
+          </BusinessField>
+          <template v-for="(variable, index) in dispatchDraft.variables" :key="index">
+            <BusinessField :label="'变量名称 ' + (index + 1)"><el-input v-model="variable.name" maxlength="64" /></BusinessField>
+            <BusinessField :label="'变量值 ' + (index + 1)"><el-input v-model="variable.value" /><el-button text @click="dispatchDraft.variables.splice(index, 1)">移除此变量</el-button></BusinessField>
+          </template>
+          <BusinessField label="通知变量"><el-button :disabled="frozenCommand !== null" plain @click="dispatchDraft.variables.push({ name: '', value: '' })">添加变量</el-button></BusinessField>
+        </BusinessForm>
+      </FormDialog>
+    </UiPermissionGate>
   </PageShell>
 </template>
 
 <style scoped>
+.notification-areas { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
 .notification-filter-group {
   display: inline-flex;
   flex-wrap: wrap;

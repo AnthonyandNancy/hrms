@@ -5,7 +5,7 @@ declare(strict_types=1);
 // @generated. Do not edit by hand.
 
 return [
-    'registry_digest' => 'f1be39abbcc41ef107d50e8678171fbbcd54c6a86e0a395efc82607a64c50458',
+    'registry_digest' => 'bde568b562814cdf05fc4e568ae29dc3079f6386c588937077622b7b1f8be462',
     'pages' => [
         'account' => [
             'page_code' => 'account',
@@ -1018,6 +1018,11 @@ return [
                 'icon' => 'Lock',
             ],
             'required_apis' => [
+                'GET /v1/notification-templates',
+                'POST /v1/notification-templates',
+                'GET /v1/notifications/deliveries',
+                'POST /v1/notifications/dispatch',
+                'GET /v1/users',
                 'GET /v1/me/permissions',
                 'GET /v1/engagement/notifications',
                 'POST /v1/notifications/deliveries/{id}/retry',
@@ -1031,10 +1036,22 @@ return [
                     'label' => '标记通知已读',
                 ],
                 [
+                    'action_key' => 'notifications.delivery.dispatch',
+                    'capability_code' => 'notification.delivery.manage',
+                    'api' => 'POST /v1/notifications/dispatch',
+                    'label' => '派发通知',
+                ],
+                [
                     'action_key' => 'notifications.delivery.retry',
                     'capability_code' => 'notification.delivery.manage',
                     'api' => 'POST /v1/notifications/deliveries/{id}/retry',
                     'label' => '重试消息投递',
+                ],
+                [
+                    'action_key' => 'notifications.template.create',
+                    'capability_code' => 'notification.template.manage',
+                    'api' => 'POST /v1/notification-templates',
+                    'label' => '新建通知模板',
                 ],
             ],
         ],
@@ -1629,6 +1646,8 @@ return [
                 'icon' => 'Lock',
             ],
             'required_apis' => [
+                'GET /v1/access-review',
+                'GET /v1/auth/events',
                 'GET /v1/audit/events',
                 'POST /v1/audit/events/export',
                 'GET /v1/health/ready',
@@ -5147,21 +5166,9 @@ return [
             ],
         ],
         [
-            'api' => 'GET /v1/access-review',
-            'capability_codes' => [
-                'iam.audit.read',
-            ],
-        ],
-        [
             'api' => 'GET /v1/auth/csrf',
             'capability_codes' => [
                 'iam.session.manage',
-            ],
-        ],
-        [
-            'api' => 'GET /v1/auth/events',
-            'capability_codes' => [
-                'iam.audit.read',
             ],
         ],
         [
@@ -5366,18 +5373,6 @@ return [
             'api' => 'GET /v1/me/capabilities',
             'capability_codes' => [
                 'iam.session.manage',
-            ],
-        ],
-        [
-            'api' => 'GET /v1/notification-templates',
-            'capability_codes' => [
-                'notification.template.manage',
-            ],
-        ],
-        [
-            'api' => 'GET /v1/notifications/deliveries',
-            'capability_codes' => [
-                'notification.delivery.manage',
             ],
         ],
         [
@@ -5825,18 +5820,6 @@ return [
             ],
         ],
         [
-            'api' => 'POST /v1/notification-templates',
-            'capability_codes' => [
-                'notification.template.manage',
-            ],
-        ],
-        [
-            'api' => 'POST /v1/notifications/dispatch',
-            'capability_codes' => [
-                'notification.delivery.manage',
-            ],
-        ],
-        [
             'api' => 'POST /v1/org-units',
             'capability_codes' => [
                 'org.unit.manage',
@@ -6001,12 +5984,6 @@ return [
             'reason' => 'Deprecated compatibility or alias endpoint; POST /v1/system/menus is retired with 410 LEGACY_WRITE_RETIRED; use POST /v1/system/pages.',
         ],
         [
-            'action_key' => 'createNotificationTemplate',
-            'capability_code' => 'notification.template.manage',
-            'api' => 'POST /v1/notification-templates',
-            'reason' => 'Service-only operation used by an owning backend/UI workflow; POST /v1/notification-templates has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 16.',
-        ],
-        [
             'action_key' => 'createOrgUnit',
             'capability_code' => 'org.unit.manage',
             'api' => 'POST /v1/org-units',
@@ -6041,12 +6018,6 @@ return [
             'capability_code' => 'iam.menu.manage',
             'api' => 'DELETE /v1/system/menus/{page_code}',
             'reason' => 'Deprecated compatibility or alias endpoint; DELETE /v1/system/menus/{page_code} is retired with 410 LEGACY_WRITE_RETIRED; page drafts use DELETE /v1/system/pages/{pageCode}.',
-        ],
-        [
-            'action_key' => 'dispatchNotification',
-            'capability_code' => 'notification.delivery.manage',
-            'api' => 'POST /v1/notifications/dispatch',
-            'reason' => 'Internal authentication or delivery flow; POST /v1/notifications/dispatch has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 16.',
         ],
         [
             'action_key' => 'leaveRequestsCancelAlias',

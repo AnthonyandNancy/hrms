@@ -187,41 +187,65 @@ final class CaseService
 
             $this->assertWithdrawable($locked);
 
-            $now = $this->clock->now();
-            $locked->forceFill([
-                'status' => CaseStatus::WITHDRAWN,
-                'closed_at' => $now,
-            ])->save();
-
-            WorkflowTask::query()
-                ->where('case_id', $locked->id)
-                ->where('status', TaskStatus::PENDING->value)
-                ->update(['status' => TaskStatus::CANCELLED->value, 'acted_at' => $now]);
-
-            WorkflowInstance::query()
-                ->where('case_id', $locked->id)
-                ->update(['status' => InstanceStatus::CANCELLED->value, 'completed_at' => $now]);
-
-            $this->event($locked, 'case.withdrawn', $principal->userId, [
-                'case_id' => $locked->id,
-                'comment' => $comment,
-            ], $now);
-
-            $rawOnboardingDraftId = ((array) $locked->payload_json)['onboarding_draft_id'] ?? null;
-            $hasValidOnboardingDraftIdType = is_int($rawOnboardingDraftId)
-                || (is_string($rawOnboardingDraftId) && preg_match('/^[1-9][0-9]*$/D', $rawOnboardingDraftId) === 1);
-            $onboardingDraftId = $hasValidOnboardingDraftIdType
-                ? filter_var($rawOnboardingDraftId, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]])
-                : false;
-
-            if (strtolower((string) $locked->type) === 'onboarding' && $onboardingDraftId !== false) {
-                $this->onboardingDrafts->releaseForCase((int) $locked->id, $principal->userId);
-            }
-
-            $this->effects->materializeOutcome($locked);
-
-            return $locked->fresh() ?? $locked;
+            return $this->writeWithdrawal($locked, $principal->userId, $comment);
         });
+    }
+
+    /** The Workflow command owner has already validated and locked this travel dependency. */
+    public function withdrawTravelDependentForOutcome(CaseModel $case, ?int $actorUserId, string $reason): CaseModel
+    {
+        if (DB::transactionLevel() < 1
+            || $case->type !== 'TRAVEL_REQUEST'
+            || ($case->payload_json['change'] ?? false) !== true) {
+            throw new ConflictException('Only a prepared travel dependency can be withdrawn by its root outcome.', [
+                'reason' => 'TRAVEL_WITHDRAWAL_DEPENDENTS_INVALID',
+            ]);
+        }
+
+        $this->assertWithdrawable($case);
+
+        return $this->writeWithdrawal($case, $actorUserId, $reason);
+    }
+
+    private function writeWithdrawal(CaseModel $locked, ?int $actorUserId, string $comment): CaseModel
+    {
+        $now = $this->clock->now();
+        $locked->forceFill([
+            'status' => CaseStatus::WITHDRAWN,
+            'closed_at' => $now,
+        ])->save();
+
+        WorkflowTask::query()
+            ->where('case_id', $locked->id)
+            ->where('status', TaskStatus::PENDING->value)
+            ->update(['status' => TaskStatus::CANCELLED->value, 'acted_at' => $now]);
+
+        WorkflowInstance::query()
+            ->where('case_id', $locked->id)
+            ->update(['status' => InstanceStatus::CANCELLED->value, 'completed_at' => $now]);
+
+        $this->event($locked, 'case.withdrawn', $actorUserId, [
+            'case_id' => $locked->id,
+            'comment' => $comment,
+        ], $now);
+
+        $rawOnboardingDraftId = ((array) $locked->payload_json)['onboarding_draft_id'] ?? null;
+        $hasValidOnboardingDraftIdType = is_int($rawOnboardingDraftId)
+            || (is_string($rawOnboardingDraftId) && preg_match('/^[1-9][0-9]*$/D', $rawOnboardingDraftId) === 1);
+        $onboardingDraftId = $hasValidOnboardingDraftIdType
+            ? filter_var($rawOnboardingDraftId, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]])
+            : false;
+
+        if (strtolower((string) $locked->type) === 'onboarding' && $onboardingDraftId !== false) {
+            if ($actorUserId === null) {
+                throw new \LogicException('Onboarding withdrawal requires its original management actor.');
+            }
+            $this->onboardingDrafts->releaseForCase((int) $locked->id, $actorUserId);
+        }
+
+        $this->effects->materializeOutcome($locked);
+
+        return $locked->fresh() ?? $locked;
     }
 
     public function assertWithdrawable(CaseModel $case): void

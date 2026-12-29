@@ -57,6 +57,7 @@ const router = createRouter({
   routes: [
     { path: '/notifications', name: 'notifications', component: { template: '<div />' } },
     { path: '/notices', name: 'notices', component: { template: '<div />' } },
+    { path: '/reports', name: 'reports', component: { template: '<div />' } },
     { path: '/workflow/cases/:id', name: 'workflow-case-detail', component: { template: '<div />' } },
   ],
 })
@@ -109,6 +110,45 @@ beforeEach(() => {
 })
 
 describe('notification notice facts boundary', () => {
+  it('uses the valid unread count for unread rows and keeps invalid history in all rows', async () => {
+    resource.get.mockResolvedValue([
+      notification(),
+      notification({ id: 2, read: true }),
+      notification({
+        id: 3,
+        valid: false,
+        payload: {},
+        invalidReason: '公告已过期，原通知内容不可查看。',
+      }),
+    ])
+
+    const wrapper = await mountInbox()
+    expect(wrapper.get('[data-testid="notification-filter-unread"]').text()).toBe('未读 1')
+    expect(wrapper.findAll('[data-testid^="notification-row-"]')).toHaveLength(3)
+
+    await wrapper.get('[data-testid="notification-filter-status"]').setValue('unread')
+    await wrapper.get('form[role="search"]').trigger('submit')
+    await flushPromises()
+
+    expect(wrapper.findAll('[data-testid^="notification-row-"]')).toHaveLength(1)
+    expect(wrapper.find('[data-testid="notification-row-1"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="notification-row-2"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="notification-row-3"]').exists()).toBe(false)
+    expect(resource.get).toHaveBeenCalledTimes(1)
+
+    await wrapper.get('[data-testid="notification-filter-status"]').setValue('all')
+    await wrapper.get('form[role="search"]').trigger('submit')
+    await flushPromises()
+
+    expect(wrapper.findAll('[data-testid^="notification-row-"]')).toHaveLength(3)
+    expect(wrapper.get('[data-testid="notification-row-2"]').text()).toContain('已读')
+    expect(wrapper.get('[data-testid="notification-row-3"]').text()).toContain('已失效')
+    expect(wrapper.get('[data-testid="notification-summary-3"]').text()).toContain('原通知内容不可查看')
+    expect(wrapper.find('[data-testid="notification-unread-3"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="notification-mark-read-3"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="notification-open-notice-3"]').exists()).toBe(false)
+  })
+
   it('never renders a notice title from the notification payload', async () => {
     resource.get.mockResolvedValue([
       notification({

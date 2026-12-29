@@ -110,11 +110,16 @@ final class RequirementGapsTest extends PeopleTestCase
         $document = $scenario->document($employment, $scenario->fileObject());
 
         $response = $this->getJson("/v1/documents/{$document->id}/download")->assertOk();
-        $this->assertTrue($response->json('data.download_requires_signed_url'));
-        $this->assertNull($response->json('data.storage_key'));
+        $this->assertSame([
+            'document_id' => (int) $document->id,
+            'download_requires_signed_url' => true,
+            'storage_key' => null,
+        ], $response->json('data'));
 
-        $this->authorizer->deniedCapabilities = ['people.contract.read'];
-        $this->getJson("/v1/documents/{$document->id}/download")->assertForbidden();
+        foreach (['people.contract.read', 'people.document.download'] as $capability) {
+            $this->authorizer->deniedCapabilities = [$capability];
+            $this->getJson("/v1/documents/{$document->id}/download")->assertForbidden();
+        }
     }
 
     public function test_terms_historical_row_is_not_overwritten_when_new_version_closes_it(): void

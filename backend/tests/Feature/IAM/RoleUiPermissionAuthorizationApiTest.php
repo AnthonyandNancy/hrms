@@ -62,7 +62,7 @@ final class RoleUiPermissionAuthorizationApiTest extends AuthorizationTestSuppor
 
         foreach (['HR_ADMIN', 'ATTENDANCE_SPECIALIST'] as $roleCode) {
             $this->assertEqualsCanonicalizing(
-                ['read', 'export'],
+                $roleCode === 'HR_ADMIN' ? ['create', 'delete', 'export', 'import', 'read', 'update'] : ['read', 'export'],
                 RoleUiPermission::query()
                     ->where('role_code', $roleCode)
                     ->where('permission_key', 'time.attendance')
@@ -81,6 +81,43 @@ final class RoleUiPermissionAuthorizationApiTest extends AuthorizationTestSuppor
                     ->all(),
             );
         }
+    }
+
+    public function test_new_hr_specialist_preset_opens_the_four_read_pages_and_employee_import_only(): void
+    {
+        $this->seedRootOrgUnit();
+        $this->artisan('iam:seed-role-presets')->assertExitCode(0);
+
+        foreach (['people.position', 'people.movement', 'people.contract', 'people.contract.detail'] as $permissionKey) {
+            $this->assertSame(['read'], RoleUiPermission::query()
+                ->where('role_code', 'HR_SPECIALIST')->where('permission_key', $permissionKey)
+                ->pluck('operation_key')->all());
+        }
+        $this->assertEqualsCanonicalizing(['read', 'import'], RoleUiPermission::query()
+            ->where('role_code', 'HR_SPECIALIST')->where('permission_key', 'people.employee')
+            ->pluck('operation_key')->all());
+        $this->assertDatabaseMissing('role_capabilities', ['role_code' => 'HR_SPECIALIST', 'anchor_type' => 'SELF', 'capability_code' => 'people.employee.import']);
+    }
+
+    public function test_hr_admin_ui_whitelist_has_91_pairs_and_audit_export_remains_separate(): void
+    {
+        $this->seedRootOrgUnit();
+        $this->artisan('iam:seed-role-presets')->assertExitCode(0);
+
+        $this->assertSame(91, RoleUiPermission::query()->where('role_code', 'HR_ADMIN')->count());
+        $this->assertEqualsCanonicalizing(['create', 'read', 'update'], RoleUiPermission::query()
+            ->where('role_code', 'HR_ADMIN')->where('permission_key', 'platform.notification.delivery')
+            ->pluck('operation_key')->all());
+        $this->assertEqualsCanonicalizing(['create', 'read'], RoleUiPermission::query()
+            ->where('role_code', 'HR_ADMIN')->where('permission_key', 'platform.notification.template')
+            ->pluck('operation_key')->all());
+        $this->assertEqualsCanonicalizing(['read', 'export'], RoleUiPermission::query()
+            ->where('role_code', 'SYSTEM_ADMIN')->where('permission_key', 'platform.audit')
+            ->pluck('operation_key')->all());
+        $this->assertSame(['read'], RoleUiPermission::query()
+            ->where('role_code', 'AUDITOR')->where('permission_key', 'platform.audit')
+            ->pluck('operation_key')->all());
+        $this->assertDatabaseMissing('role_ui_permissions', ['role_code' => 'HR_SPECIALIST', 'permission_key' => 'platform.notification.delivery']);
     }
 
     public function test_existing_line_manager_report_read_repair_merges_fresh_snapshot_after_conflict(): void

@@ -15,6 +15,7 @@ use App\Modules\Time\Contracts\EmploymentDirectory;
 use App\Modules\Time\Contracts\PayrollPeriodLockReader;
 use App\Modules\Time\Contracts\TimeActorResolver;
 use App\Modules\Time\Http\Controllers\OvertimeRequestController;
+use App\Modules\Time\Models\OvertimePolicyVersion;
 use App\Modules\Time\Models\OvertimeRequest;
 use App\Modules\Time\Services\OvertimeRequestService;
 use App\Modules\Workflow\Authorization\EloquentCaseMembershipDirectory;
@@ -353,6 +354,16 @@ final class OvertimeApprovalAuthorizationTest extends TestCase
 
     private function pendingRequest(int $employmentId = 1, string $businessDate = '2026-11-24', int $assigneeUserId = 20): OvertimeRequest
     {
+        if (! OvertimePolicyVersion::query()->exists()) {
+            OvertimePolicyVersion::query()->create([
+                'version' => 1, 'status' => OvertimePolicyVersion::STATUS_PUBLISHED,
+                'effective_from' => '2026-01-01', 'effective_to' => '2026-12-31',
+                'time_unit_minutes' => 30, 'multiplier' => '1.500000', 'statutory_holiday_multiplier' => '3.000000',
+                'allow_pay' => true, 'allow_timeoff' => true, 'allocation' => 'EMPLOYEE_CHOICE', 'rounding' => 'HALF_UP',
+                'legal_basis' => 'Synthetic approval authorization policy', 'published_at' => app(Clock::class)->now(),
+                'published_by' => 10, 'created_at' => app(Clock::class)->now(),
+            ]);
+        }
         $this->assignees->managers['employment:'.$employmentId] = $assigneeUserId;
         $this->actor(10);
 

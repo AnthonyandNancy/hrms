@@ -200,8 +200,12 @@ final class DecisionService
     }
 
     /** @return array{can_decide: bool, can_admin_override: bool, requires_reason: bool} */
-    public function approvalContext(WorkflowPrincipal $principal, CaseModel $case, bool $authorized): array
-    {
+    public function approvalContext(
+        WorkflowPrincipal $principal,
+        CaseModel $case,
+        bool $authorized,
+        ?string $overrideDomainCapability = null,
+    ): array {
         $unavailable = ['can_decide' => false, 'can_admin_override' => false, 'requires_reason' => false];
 
         if (! $authorized || ! in_array($case->status, [CaseStatus::SUBMITTED, CaseStatus::IN_REVIEW], true)
@@ -210,7 +214,7 @@ final class DecisionService
         }
 
         try {
-            $grant = $this->resolveActingGrant($principal, $case, DecisionAction::APPROVE, $this->currentNode($case), null, false);
+            $grant = $this->resolveActingGrant($principal, $case, DecisionAction::APPROVE, $this->currentNode($case), null, false, $overrideDomainCapability);
             $this->guard->assertAllowed(DecisionAction::APPROVE, (int) $case->requester_user_id, $principal->userId, $grant?->principalUserId);
             $this->assertActorEligible($principal, $case, $grant);
         } catch (DomainException) {

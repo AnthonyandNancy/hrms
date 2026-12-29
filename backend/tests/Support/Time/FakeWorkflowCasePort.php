@@ -8,7 +8,10 @@ use App\Modules\Time\Contracts\WorkflowCasePort;
 use App\Modules\Time\Contracts\WorkflowCaseSnapshot;
 use App\Modules\Time\Services\OvertimeRequestService;
 use App\Modules\Time\Services\TravelService;
+use App\Modules\Workflow\Contracts\DomainEffectCommand;
+use App\Shared\Exceptions\ConflictException;
 use App\Shared\RequestContext;
+use Illuminate\Support\Facades\DB;
 
 final class FakeWorkflowCasePort implements WorkflowCasePort
 {
@@ -19,6 +22,58 @@ final class FakeWorkflowCasePort implements WorkflowCasePort
 
     /** @var list<array{case_id: int, reason: string, effective_on: string}> */
     public array $reversals = [];
+
+    public function pendingDecisionCaseIds(array $caseTypes): array
+    {
+        return [];
+    }
+
+    public function approvalContext(int $caseId, ?string $overrideDomainCapability = null): array
+    {
+        $case = $this->cases[$caseId] ?? null;
+
+        return [
+            'can_decide' => $case !== null && in_array($case->status, ['SUBMITTED', 'IN_REVIEW'], true),
+            'can_admin_override' => false,
+            'requires_reason' => false,
+        ];
+    }
+
+    public function decideMany(
+        array $caseIds,
+        string $action,
+        string $comment,
+        ?string $reason = null,
+        ?string $overrideDomainCapability = null,
+    ): void {
+        $caseIds = array_values(array_unique($caseIds));
+        sort($caseIds, SORT_NUMERIC);
+        $this->lockCasesForCommand($caseIds);
+        $before = $this->cases;
+
+        try {
+            DB::transaction(function () use ($caseIds, $action, $comment, $reason, $overrideDomainCapability): void {
+                foreach ($caseIds as $caseId) {
+                    $this->decide($caseId, $action, $comment, $reason, $overrideDomainCapability);
+                }
+            });
+        } catch (\Throwable $exception) {
+            $this->cases = $before;
+            throw $exception;
+        }
+    }
+
+    public function lockCasesForCommand(array $caseIds, ?string $authorizingCapability = null): void
+    {
+        $caseIds = array_values(array_unique($caseIds));
+        sort($caseIds, SORT_NUMERIC);
+
+        foreach ($caseIds as $caseId) {
+            if (! isset($this->cases[$caseId])) {
+                throw new ConflictException('The workflow case was not found.', ['reason' => 'CASE_NOT_FOUND']);
+            }
+        }
+    }
 
     public function createCase(
         int $requesterUserId,
@@ -113,6 +168,31 @@ final class FakeWorkflowCasePort implements WorkflowCasePort
         ?string $authorizingCapability = null,
     ): void {
         $this->decideCase($caseId, 'CANCELLED');
+    }
+
+    public function requestCancelMany(array $caseIds, int $actorUserId, string $reason, ?string $authorizingCapability = null): void
+    {
+        $caseIds = array_values(array_unique($caseIds));
+        sort($caseIds, SORT_NUMERIC);
+        $this->lockCasesForCommand($caseIds, $authorizingCapability);
+        foreach ($caseIds as $caseId) {
+            if (! in_array($this->cases[$caseId]->status, ['DRAFT', 'SUBMITTED', 'IN_REVIEW', 'WITHDRAWN', 'CANCELLED'], true)) {
+                throw new ConflictException('The case can no longer be withdrawn.', ['reason' => 'CASE_NOT_WITHDRAWABLE']);
+            }
+        }
+        foreach ($caseIds as $caseId) {
+            $this->requestCancel($caseId, $actorUserId, $reason, $authorizingCapability);
+        }
+    }
+
+    public function prepareTravelWithdrawalOutcome(DomainEffectCommand $source, int $travelId, array $childCaseIds): array
+    {
+        throw new \LogicException('Persisted travel outcomes must be tested through the real Workflow owner.');
+    }
+
+    public function withdrawTravelDependentsForOutcome(DomainEffectCommand $source, int $travelId, array $childCaseIds): void
+    {
+        throw new \LogicException('Persisted travel outcomes must be tested through the real Workflow owner.');
     }
 
     /**

@@ -204,23 +204,79 @@ final class ContractLifecycleService
                 ]);
             }
 
-            $this->assertNoPeriodOverlap($contract, $effective->value());
-
+            $history = $this->versions->history($contractId, currentRead: true);
+            $agreed = $this->agreedTerms($contractId, $data);
+            $effectiveTo = $contract->end_date !== null ? (string) $contract->end_date : BusinessDate::OPEN_END;
             $today = $this->businessDates->today()->value();
             $nextStatus = $effective->isAfter(BusinessDate::from($today))
                 ? 'PENDING_EFFECTIVE'
                 : 'ACTIVE';
+
+            if ((string) $contract->status === 'PENDING_EFFECTIVE') {
+                $activations = array_values(array_filter(
+                    $history,
+                    static fn (array $version): bool => ($version['change_type'] ?? null) === 'ACTIVATION',
+                ));
+                usort($activations, static fn (array $left, array $right): int => ((int) ($right['document_version'] ?? 0) <=> (int) ($left['document_version'] ?? 0))
+                    ?: ((int) ($right['id'] ?? 0) <=> (int) ($left['id'] ?? 0)));
+                $version = $activations[0] ?? null;
+                $snapshot = $version['snapshot'] ?? null;
+                $recordedAfter = is_array($snapshot) ? ($snapshot['after'] ?? null) : null;
+
+                if ($version === null
+                    || ! is_array($snapshot)
+                    || ! is_array($recordedAfter)
+                    || ! array_key_exists('start_date', $recordedAfter)
+                    || ! is_string($recordedAfter['start_date'])
+                    || ! array_key_exists('end_date', $recordedAfter)
+                    || ($recordedAfter['end_date'] !== null && ! is_string($recordedAfter['end_date']))
+                    || ! array_key_exists('agreed_salary_cents', $snapshot)
+                    || ($snapshot['agreed_salary_cents'] !== null && ! is_int($snapshot['agreed_salary_cents']))
+                    || ! array_key_exists('agreed_currency', $snapshot)
+                    || ($snapshot['agreed_currency'] !== null && ! is_string($snapshot['agreed_currency']))) {
+                    throw new ConflictException('The pending contract has no complete recorded activation fact.', [
+                        'reason' => 'CONTRACT_ACTIVATION_HISTORY_INVALID',
+                    ]);
+                }
+
+                if (! $this->activationMatches($version, $agreed, $effective->value(), $effectiveTo)) {
+                    throw new ConflictException('Activation intent differs from the recorded contract period or agreed terms; use an amendment.', [
+                        'reason' => 'CONTRACT_ACTIVATION_INTENT_MISMATCH',
+                    ]);
+                }
+
+                if ($nextStatus !== (string) $contract->status) {
+                    $beforeStatus = (string) $contract->status;
+                    $contract->forceFill(['status' => $nextStatus])->save();
+                    $this->audit->record(
+                        actorUserId: $actorUserId,
+                        action: 'people.contract.activated',
+                        aggregateType: 'employment_contract',
+                        aggregateId: (int) $contract->id,
+                        before: ['status' => $beforeStatus],
+                        after: ['status' => $nextStatus],
+                        metadata: [
+                            'version_id' => $version['id'],
+                            'effective_from' => $effective->value(),
+                            'activation_status' => $nextStatus,
+                        ],
+                    );
+                }
+
+                return ['contract' => $this->contractPayload($contract, $today), 'version' => $version];
+            }
+
+            $this->assertNoPeriodOverlap($contract, $effective->value());
             $before = $this->contractPayload($contract, $today);
             $contract->forceFill(['status' => $nextStatus])->save();
             $after = $this->contractPayload($contract, $today);
-            $agreed = $this->agreedTerms($contractId, $data);
 
             $version = $this->versions->append(
                 contractId: (int) $contract->id,
                 employmentId: (int) $contract->employment_id,
                 changeType: 'ACTIVATION',
                 effectiveFrom: $effective->value(),
-                effectiveTo: $contract->end_date !== null ? (string) $contract->end_date : BusinessDate::OPEN_END,
+                effectiveTo: $effectiveTo,
                 reason: isset($data['reason']) ? (string) $data['reason'] : null,
                 snapshot: ['before' => $before, 'after' => $after, ...$agreed],
                 actorUserId: $actorUserId,
@@ -242,6 +298,24 @@ final class ContractLifecycleService
 
             return ['contract' => $after, 'version' => $version];
         });
+    }
+
+    /**
+     * @param  array<string, mixed>  $version
+     * @param  array<string, mixed>  $agreed
+     */
+    private function activationMatches(array $version, array $agreed, string $from, string $to): bool
+    {
+        $snapshot = (array) ($version['snapshot'] ?? []);
+        $after = (array) ($snapshot['after'] ?? []);
+        $recordedTo = $after['end_date'] ?? BusinessDate::OPEN_END;
+
+        return ($version['change_type'] ?? null) === 'ACTIVATION'
+            && ($version['effective_from'] ?? null) === $from
+            && ($after['start_date'] ?? null) === $from
+            && (string) $recordedTo === $to
+            && ($snapshot['agreed_salary_cents'] ?? null) === $agreed['agreed_salary_cents']
+            && ($snapshot['agreed_currency'] ?? null) === $agreed['agreed_currency'];
     }
 
     private function assertNoPeriodOverlap(EmploymentContract $contract, string $effectiveFrom): void
@@ -751,9 +825,8 @@ final class ContractLifecycleService
                 throw new ConflictException('Only a draft template can be published.', ['reason' => 'TEMPLATE_NOT_DRAFT']);
             }
 
-            $maxPublishedVersion = ContractTemplate::query()
-                ->where('code', (string) $template->code)
-                ->whereNotNull('published_at')
+            $maxPublishedVersion = $versions
+                ->filter(static fn (ContractTemplate $version): bool => $version->published_at !== null)
                 ->max('version');
 
             if ($maxPublishedVersion !== null && (int) $template->version < (int) $maxPublishedVersion) {
@@ -764,10 +837,23 @@ final class ContractLifecycleService
                 ]);
             }
 
-            ContractTemplate::query()
-                ->where('code', (string) $template->code)
-                ->where('status', 'PUBLISHED')
-                ->update(['status' => 'ARCHIVED', 'updated_at' => $this->clock->now()]);
+            foreach ($versions as $previous) {
+                if ((string) $previous->status !== 'PUBLISHED') {
+                    continue;
+                }
+
+                $before = $this->templatePayload($previous);
+                $previous->forceFill(['status' => 'ARCHIVED'])->save();
+                $this->audit->record(
+                    actorUserId: $actorUserId,
+                    action: 'people.contract.template.archived',
+                    aggregateType: 'contract_template',
+                    aggregateId: (int) $previous->id,
+                    before: $before,
+                    after: $this->templatePayload($previous),
+                    metadata: ['superseded_by_template_id' => $templateId],
+                );
+            }
 
             $template->forceFill([
                 'status' => 'PUBLISHED',

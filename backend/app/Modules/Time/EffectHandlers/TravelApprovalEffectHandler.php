@@ -29,7 +29,7 @@ final class TravelApprovalEffectHandler implements DomainEffectHandler
             throw new ConflictException('Unsupported travel approval effect.');
         }
 
-        $this->travel->applyDecidedCase($command->caseId, RequestContext::userId());
+        $this->travel->applyDecidedCase($command->caseId, RequestContext::userId(), $command);
 
         return DomainEffectResult::applied();
     }

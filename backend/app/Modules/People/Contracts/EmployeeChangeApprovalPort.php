@@ -32,4 +32,10 @@ interface EmployeeChangeApprovalPort
      * @return array{status: string, case_no: string, subject_type: string, subject_id: int|null}|null
      */
     public function find(int $caseId): ?array;
+
+    /**
+     * @param  list<int>  $caseIds
+     * @return array<int, array<string, mixed>>
+     */
+    public function resultsById(array $caseIds): array;
 }

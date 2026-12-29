@@ -813,6 +813,12 @@ onBeforeUnmount(() => {
         @save="savePosition"
       />
     </div>
+    <template #fallback>
+      <section class="panel" role="status">
+        <h2 class="panel__title">无权查看</h2>
+        <p class="panel__subtitle">当前账号没有此页面的查看权限，请联系管理员。</p>
+      </section>
+    </template>
   </UiPermissionGate>
   <UiPermissionGate permission-key="people.position" operation="import">
     <ImportWizard

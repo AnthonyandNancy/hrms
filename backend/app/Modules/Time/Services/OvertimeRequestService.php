@@ -56,6 +56,7 @@ final class OvertimeRequestService
         private readonly PayrollFreezeGuard $freezeGuard,
         private readonly TimeoffLedgerService $timeoffLedger,
         private readonly WorkflowCasePort $workflow,
+        private readonly TimePeriodConflictGuard $conflicts,
     ) {}
 
     public function apply(
@@ -88,6 +89,9 @@ final class OvertimeRequestService
                     'overtime_request_id' => (int) $duplicate->id,
                 ]);
             }
+
+            $this->requireEffectivePolicy($businessDate);
+            $this->assertNoActiveTravel($employmentId, $businessDate);
 
             $caseId = $this->workflow->createCase(
                 requesterUserId: $actorUserId,
@@ -220,11 +224,11 @@ final class OvertimeRequestService
                 return null;
             }
 
-            $request = OvertimeRequest::query()->where('case_id', $caseId)->lockForUpdate()->first();
+            $discovered = OvertimeRequest::query()->where('case_id', $caseId)->first();
 
-            if ($request === null || $case->subjectType !== 'employment'
-                || $case->subjectId !== (int) $request->employment_id
-                || (int) ($case->payload['employment_id'] ?? 0) !== (int) $request->employment_id) {
+            if ($discovered === null || $case->subjectType !== 'employment'
+                || $case->subjectId !== (int) $discovered->employment_id
+                || (int) ($case->payload['employment_id'] ?? 0) !== (int) $discovered->employment_id) {
                 throw new ConflictException('The overtime case does not match its owning request.', [
                     'reason' => 'OVERTIME_CASE_SUBJECT_MISMATCH', 'case_id' => $caseId,
                 ]);
@@ -232,19 +236,25 @@ final class OvertimeRequestService
 
             $target = $case->status === 'APPROVED' ? OvertimeRequest::STATUS_APPROVED : OvertimeRequest::STATUS_REJECTED;
 
-            if ($request->status === $target
-                || ($target === OvertimeRequest::STATUS_APPROVED && $request->status === OvertimeRequest::STATUS_CONFIRMED)
-                || $request->status === OvertimeRequest::STATUS_CANCELLED) {
-                return $request;
+            if ($discovered->status === $target
+                || ($target === OvertimeRequest::STATUS_APPROVED && $discovered->status === OvertimeRequest::STATUS_CONFIRMED)
+                || $discovered->status === OvertimeRequest::STATUS_CANCELLED) {
+                return $discovered;
             }
 
-            if ($request->status !== OvertimeRequest::STATUS_SUBMITTED) {
+            if ($discovered->status !== OvertimeRequest::STATUS_SUBMITTED) {
                 throw new ConflictException('The overtime request cannot apply this case outcome.', [
-                    'reason' => 'OVERTIME_REQUEST_NOT_SUBMITTED', 'status' => $request->status,
+                    'reason' => 'OVERTIME_REQUEST_NOT_SUBMITTED', 'status' => $discovered->status,
                 ]);
             }
 
-            $this->freezeGuard->lockAndAssertOpen($request->business_date->format('Y-m'));
+            $this->freezeGuard->lockAndAssertOpen($discovered->business_date->format('Y-m'));
+            $request = OvertimeRequest::query()->whereKey((int) $discovered->id)->lockForUpdate()->first();
+            $this->assertRequestUnchanged($discovered, $request);
+            $this->caseForRequest($request);
+            if ($target === OvertimeRequest::STATUS_APPROVED) {
+                $this->assertNoActiveTravel((int) $request->employment_id, $request->business_date->format('Y-m-d'));
+            }
             $request->forceFill(['status' => $target, 'updated_at' => $this->clock->now()])->save();
             $this->audit->record(
                 $actorUserId,
@@ -270,43 +280,44 @@ final class OvertimeRequestService
         }
 
         return DB::transaction(function () use ($overtimeRequestId, $confirmedMinutes, $actorUserId): OvertimeRequest {
-            $request = OvertimeRequest::query()
+            $discovered = OvertimeRequest::query()
                 ->whereKey($overtimeRequestId)
-                ->lockForUpdate()
                 ->first();
 
-            if ($request === null) {
+            if ($discovered === null) {
                 throw new NotFoundOrForbiddenException;
             }
 
-            if ((string) $request->status === OvertimeRequest::STATUS_CONFIRMED) {
+            if ($discovered->case_id !== null) {
+                $this->caseForRequest($discovered);
+                $this->workflow->lockCasesForCommand([(int) $discovered->case_id], 'time.overtime.confirm');
+                $this->caseForRequest($discovered);
+            }
+
+            if ((string) $discovered->status === OvertimeRequest::STATUS_CONFIRMED) {
                 throw new ConflictException('This overtime request has already been confirmed.', [
                     'reason' => 'ALREADY_CONFIRMED',
-                    'confirmed_minutes' => (int) $request->confirmed_minutes,
-                    'overtime_record_id' => $request->overtime_record_id !== null ? (int) $request->overtime_record_id : null,
+                    'confirmed_minutes' => (int) $discovered->confirmed_minutes,
+                    'overtime_record_id' => $discovered->overtime_record_id !== null ? (int) $discovered->overtime_record_id : null,
                 ]);
             }
 
-            if ((string) $request->status !== OvertimeRequest::STATUS_APPROVED) {
+            if ((string) $discovered->status !== OvertimeRequest::STATUS_APPROVED) {
                 throw new ConflictException('Only an approved overtime request can be confirmed.', [
                     'reason' => 'OVERTIME_REQUEST_NOT_APPROVED',
-                    'status' => (string) $request->status,
+                    'status' => (string) $discovered->status,
                 ]);
             }
 
-            $businessDate = $request->business_date->format('Y-m-d');
+            $businessDate = $discovered->business_date->format('Y-m-d');
             $this->freezeGuard->lockAndAssertOpen(substr($businessDate, 0, 7));
-            $policy = $this->effectiveFor($businessDate);
-
-            if ($policy === null) {
-                throw new ConflictException(
-                    'No company overtime policy is effective on this business date.',
-                    [
-                        'reason' => 'OVERTIME_POLICY_UNCONFIGURED',
-                        'business_date' => $businessDate,
-                    ],
-                );
+            $request = OvertimeRequest::query()->whereKey($overtimeRequestId)->lockForUpdate()->first();
+            $this->assertRequestUnchanged($discovered, $request);
+            if ($request->case_id !== null) {
+                $this->caseForRequest($request);
             }
+            $policy = $this->requireEffectivePolicy($businessDate);
+            $this->assertNoActiveTravel((int) $request->employment_id, $businessDate);
 
             $snapshot = $this->snapshot($policy);
 
@@ -362,17 +373,57 @@ final class OvertimeRequestService
     /**
      * Effective company policy. No fallback to config or a code-owned default.
      */
-    public function effectiveFor(string $businessDate): ?OvertimePolicyVersion
+    public function effectiveFor(string $businessDate, bool $currentRead = false): ?OvertimePolicyVersion
     {
         $date = BusinessDate::from($businessDate)->value();
 
-        return OvertimePolicyVersion::query()
+        $query = OvertimePolicyVersion::query()
             ->where('status', OvertimePolicyVersion::STATUS_PUBLISHED)
             ->whereNull('retired_at')
             ->where('effective_from', '<=', $date)
             ->where('effective_to', '>=', $date)
-            ->orderByDesc('version')
-            ->first();
+            ->orderByDesc('version');
+        if ($currentRead) {
+            $query->lockForUpdate();
+        }
+
+        return $query->first();
+    }
+
+    private function requireEffectivePolicy(string $businessDate): OvertimePolicyVersion
+    {
+        $policy = $this->effectiveFor($businessDate, currentRead: true);
+        if ($policy === null) {
+            throw new ConflictException(
+                'No company overtime policy is effective on this business date.',
+                ['reason' => 'OVERTIME_POLICY_UNCONFIGURED', 'business_date' => $businessDate],
+            );
+        }
+
+        return $policy;
+    }
+
+    private function assertNoActiveTravel(int $employmentId, string $businessDate): void
+    {
+        $conflicts = $this->conflicts->activeTravelConflicts($employmentId, $businessDate, $businessDate, currentRead: true);
+        if ($conflicts !== []) {
+            throw new ConflictException($conflicts[0]['message'], ['reason' => $conflicts[0]['code']]);
+        }
+    }
+
+    /** @phpstan-assert OvertimeRequest $request */
+    private function assertRequestUnchanged(OvertimeRequest $discovered, ?OvertimeRequest $request): void
+    {
+        if ($request === null
+            || $request->employment_id !== $discovered->employment_id
+            || $request->case_id !== $discovered->case_id
+            || $request->business_date->format('Y-m-d') !== $discovered->business_date->format('Y-m-d')
+            || $request->status !== $discovered->status
+            || $request->overtime_record_id !== $discovered->overtime_record_id) {
+            throw new ConflictException('The overtime request changed; retry the command.', [
+                'reason' => 'OVERTIME_REQUEST_CHANGED', 'overtime_request_id' => (int) $discovered->id,
+            ]);
+        }
     }
 
     /**

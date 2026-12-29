@@ -6,8 +6,13 @@ namespace Tests\Feature\Engagement;
 
 use App\Modules\Engagement\Contracts\NoticeApprovalPort;
 use App\Modules\Engagement\Models\Notice;
+use App\Modules\Engagement\Models\NoticeAudienceSnapshot;
+use App\Modules\Engagement\Models\NoticeReminder;
+use App\Modules\Engagement\Models\Notification;
 use App\Modules\Engagement\Services\NoticeGovernanceService;
 use App\Modules\Engagement\Services\NoticeService;
+use App\Modules\Platform\Models\AuditEvent;
+use App\Modules\Platform\Models\OutboxEvent;
 use App\Shared\Exceptions\ConflictException;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
@@ -138,6 +143,50 @@ final class NoticeLifecycleLockTest extends PeopleTestCase
         $this->assertSame($reminderCount, DB::table('notice_reminders')->count());
         $this->assertSame($notificationCount, DB::table('notifications')->where('type', 'NOTICE_REMINDER')->count());
         $this->assertSame($auditCount, DB::table('audit_events')->where('aggregate_id', $notice->id)->count());
+        $this->assertNotEmpty($noticeSelects);
+        $this->assertGreaterThan($transactionLevelBeforeCall, $noticeSelects[0]);
+    }
+
+    public function test_remind_checks_expiry_after_reading_the_notice_inside_transaction(): void
+    {
+        $fixture = $this->workforceFixture();
+        $principal = $this->actAs($fixture['manager_id'], $fixture['employment_a_id']);
+        $expiresAt = $this->clock->now()->addSecond();
+        $notice = $this->notice($fixture['manager_id'], Notice::STATUS_PUBLISHED, [
+            'expires_at' => $expiresAt,
+            'audience_count' => 1,
+        ]);
+        NoticeAudienceSnapshot::query()->create([
+            'notice_id' => (int) $notice->id,
+            'user_id' => $fixture['user_a_id'],
+            'recorded_at' => $this->clock->now(),
+        ]);
+        $reminderCount = NoticeReminder::query()->count();
+        $notificationCount = Notification::query()->count();
+        $outboxCount = OutboxEvent::query()->count();
+        $auditCount = AuditEvent::query()->where('action', 'engagement.notice.reminded')->count();
+        $transactionLevelBeforeCall = DB::connection()->transactionLevel();
+        $noticeSelects = [];
+        $clock = $this->clock;
+        DB::listen(static function (QueryExecuted $query) use (&$noticeSelects, $clock, $expiresAt): void {
+            if (preg_match('/from ["`]?notices["`]?/i', $query->sql) === 1) {
+                $noticeSelects[] = $query->connection->transactionLevel();
+                $clock->set($expiresAt);
+            }
+        });
+
+        try {
+            app(NoticeGovernanceService::class)->remind($principal, (int) $notice->id, '2026-11-23');
+            $this->fail('A notice expiring as its row is read must not create reminders.');
+        } catch (ConflictException $exception) {
+            $this->assertSame('NOTICE_EXPIRED', $exception->details()['reason'] ?? null);
+        }
+
+        $this->assertSame(Notice::STATUS_PUBLISHED, (string) $notice->fresh()->status);
+        $this->assertSame($reminderCount, NoticeReminder::query()->count());
+        $this->assertSame($notificationCount, Notification::query()->count());
+        $this->assertSame($outboxCount, OutboxEvent::query()->count());
+        $this->assertSame($auditCount, AuditEvent::query()->where('action', 'engagement.notice.reminded')->count());
         $this->assertNotEmpty($noticeSelects);
         $this->assertGreaterThan($transactionLevelBeforeCall, $noticeSelects[0]);
     }

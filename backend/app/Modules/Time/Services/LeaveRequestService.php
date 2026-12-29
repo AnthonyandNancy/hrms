@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Time\Services;
 
 use App\Modules\Time\Contracts\WorkflowCasePort;
+use App\Modules\Time\Contracts\WorkflowCaseSnapshot;
 use App\Modules\Time\Models\LeaveLedgerEntry;
 use App\Modules\Time\Models\LeaveRequestProjection;
 use App\Modules\Time\Models\LeaveType;
@@ -40,6 +41,7 @@ final class LeaveRequestService
         private readonly PayrollFreezeGuard $freezeGuard,
         private readonly AuditRecorder $audit,
         private readonly CompanyBusinessDate $businessDates,
+        private readonly TimePeriodConflictGuard $conflicts,
     ) {}
 
     /**
@@ -93,6 +95,8 @@ final class LeaveRequestService
                 'case_id' => (int) $overlap->case_id,
             ];
         }
+
+        $conflicts = [...$conflicts, ...$this->conflicts->activeTravelConflicts($employmentId, $fromDate, $toDate)];
 
         $standardDayDivisor = max(1, $standardDay);
         $blocking = array_values(array_filter(
@@ -252,8 +256,18 @@ final class LeaveRequestService
             $postedOn = $this->businessDates->today()->value();
             $openedOn = min($fromDate, $postedOn);
 
-            foreach (PayrollFreezeGuard::periodsForRange($fromDate, $toDate) as $period) {
+            $periods = array_values(array_unique([
+                ...PayrollFreezeGuard::periodsForRange($fromDate, $toDate),
+                substr($postedOn, 0, 7),
+            ]));
+            sort($periods, SORT_STRING);
+            foreach ($periods as $period) {
                 $this->freezeGuard->lockAndAssertOpen($period);
+            }
+
+            $travelConflicts = $this->conflicts->activeTravelConflicts($employmentId, $fromDate, $toDate, currentRead: true);
+            if ($travelConflicts !== []) {
+                throw new ConflictException($travelConflicts[0]['message'], ['reason' => $travelConflicts[0]['code']]);
             }
 
             // Serialize requests for one leave account before checking the
@@ -374,21 +388,30 @@ final class LeaveRequestService
         bool $managerOverride = false,
     ): array {
         return DB::transaction(function () use ($caseId, $actorUserId, $reason, $revoke, $managerOverride): array {
-            /** @var LeaveRequestProjection|null $projection */
-            $projection = LeaveRequestProjection::query()
+            /** @var LeaveRequestProjection|null $discovered */
+            $discovered = LeaveRequestProjection::query()
                 ->where('case_id', $caseId)
-                ->lockForUpdate()
                 ->first();
 
-            if ($projection === null) {
+            if ($discovered === null) {
                 throw new ConflictException('The leave request was not found.', ['reason' => 'LEAVE_REQUEST_NOT_FOUND']);
             }
 
             $case = $this->workflow->case($caseId);
-            $state = strtoupper((string) $projection->state);
-            $shouldRevoke = $revoke ?? in_array($state, ['APPROVED', 'CONSUMED', 'REVOKED'], true);
+            $this->assertCancellationSubject($discovered, $case);
+            $this->workflow->lockCasesForCommand([$caseId], $managerOverride ? 'time.leave.admin' : null);
+            $case = $this->workflow->case($caseId);
+            $this->assertCancellationSubject($discovered, $case);
+            $state = strtoupper((string) $discovered->state);
+            if ($revoke === false && in_array($state, ['APPROVED', 'CONSUMED'], true)) {
+                throw new ConflictException('An approved or consumed leave must be revoked.', [
+                    'reason' => 'LEAVE_REVOCATION_REQUIRED',
+                    'state' => $state,
+                ]);
+            }
+            $shouldRevoke = in_array($state, ['APPROVED', 'CONSUMED', 'REVOKED'], true);
 
-            if (in_array($state, ['CANCELLED', 'RELEASED'], true) && ! $shouldRevoke) {
+            if (in_array($state, ['CANCELLED', 'RELEASED', 'WITHDRAWN'], true) && ! $shouldRevoke) {
                 return [
                     'case_id' => $caseId,
                     'state' => $state,
@@ -412,103 +435,108 @@ final class LeaveRequestService
                 throw new NotFoundOrForbiddenException;
             }
 
-            $periods = PayrollFreezeGuard::periodsForRange(
-                $projection->from_date->format('Y-m-d'),
-                $projection->to_date->format('Y-m-d'),
-            );
-
-            foreach ($periods as $period) {
-                $this->freezeGuard->lockAndAssertOpen($period);
-            }
-
-            if ($shouldRevoke) {
-                $this->freezeGuard->assertNotFrozen((int) $projection->employment_id, $periods);
-            }
-
             $businessDate = $this->businessDates->today()->value();
-            $minutes = (int) $projection->minutes;
-            $released = 0;
-            $reversed = 0;
+            // Measure before Workflow can settle the hold; Time row locks follow its effects.
+            $ledgerBefore = LeaveLedgerEntry::query()
+                ->where('case_id', $caseId)
+                ->where('employment_id', $discovered->employment_id)
+                ->where('leave_type_id', $discovered->leave_type_id)
+                ->where('source_id', (string) $caseId)
+                ->whereIn('source_type', ['LEAVE_REQUEST', 'LEAVE_REVOKE'])
+                ->get();
+            $releasedBefore = (int) $ledgerBefore->where('source_type', 'LEAVE_REQUEST')->where('account', 'RELEASE')->sum('quantity_minutes');
+            $reversedBefore = (int) $ledgerBefore->where('source_type', 'LEAVE_REVOKE')->where('account', 'REVERSE')->sum('quantity_minutes');
+            $effectReversed = 0;
 
             if ($shouldRevoke) {
-                $reversed = $this->approvedEffectReversal(
-                    projection: $projection,
-                    reason: $reason !== '' ? $reason : 'Leave revoked',
-                    caseStatus: $case !== null ? (string) $case->status : null,
-                    authorizingCapability: $managerOverride ? 'time.leave.admin' : null,
-                );
-
-                if ($reversed === 0) {
-                    $consumed = $this->consumedMinutes($projection);
-
-                    if ($consumed > 0) {
-                        $this->ledger->reverse(
-                            employmentId: (int) $projection->employment_id,
-                            leaveTypeId: (int) $projection->leave_type_id,
-                            minutes: $consumed,
-                            businessDate: $businessDate,
-                            sourceType: 'LEAVE_REVOKE',
-                            sourceId: (string) $caseId,
-                            reason: $reason !== '' ? $reason : 'Leave revoked',
-                            targetAccount: 'CONSUME',
-                            caseId: $caseId,
-                        );
-                        $reversed = $consumed;
-                    }
-                }
-
-                // If an approval consumed the reservation, CONSUME already
-                // released it. Only release a still-outstanding hold.
-                if ($this->consumedMinutes($projection) === 0) {
-                    $this->ledger->release(
-                        employmentId: (int) $projection->employment_id,
-                        leaveTypeId: (int) $projection->leave_type_id,
-                        minutes: $minutes,
-                        businessDate: $businessDate,
-                        sourceType: 'LEAVE_REQUEST',
-                        sourceId: (string) $caseId,
+                try {
+                    $effectReversed = $this->approvedEffectReversal(
+                        projection: $discovered,
                         reason: $reason !== '' ? $reason : 'Leave revoked',
-                        caseId: $caseId,
+                        caseStatus: $case !== null ? (string) $case->status : null,
+                        authorizingCapability: $managerOverride ? 'time.leave.admin' : null,
                     );
-                    $released = $minutes;
+                } catch (ConflictException $exception) {
+                    $this->lockCancellationPeriods($discovered, $businessDate, true);
+                    throw $exception;
                 }
+            }
 
-                if ($case !== null && in_array($case->status, ['SUBMITTED', 'IN_REVIEW', 'DRAFT'], true)) {
+            $withdrawing = $case !== null && in_array($case->status, ['SUBMITTED', 'IN_REVIEW', 'DRAFT'], true);
+            if ($withdrawing) {
+                try {
                     $this->workflow->requestCancel(
                         $caseId,
                         $actorUserId,
                         $reason,
                         $managerOverride ? 'time.leave.admin' : null,
                     );
+                } catch (ConflictException $exception) {
+                    $this->lockCancellationPeriods($discovered, $businessDate, $shouldRevoke);
+                    throw $exception;
                 }
+            }
 
-                $projection->forceFill(['state' => 'REVOKED', 'updated_at' => $this->clock->now()])->save();
-                $newState = 'REVOKED';
-            } else {
-                $this->ledger->release(
+            $this->lockCancellationPeriods($discovered, $businessDate, $shouldRevoke);
+            $projection = LeaveRequestProjection::query()->whereKey((int) $discovered->id)->lockForUpdate()->first();
+            $this->assertCancellationUnchanged($discovered, $projection, $effectReversed > 0 ? 'REVOKED' : ($withdrawing ? 'WITHDRAWN' : null));
+            $this->assertCancellationSubject($projection, $this->workflow->case($caseId));
+            $entries = LeaveLedgerEntry::query()
+                ->where('case_id', $caseId)
+                ->where('employment_id', $projection->employment_id)
+                ->where('leave_type_id', $projection->leave_type_id)
+                ->where('source_id', (string) $caseId)
+                ->whereIn('source_type', ['LEAVE_REQUEST', 'LEAVE_REVOKE'])
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get();
+            $requestEntries = $entries->where('source_type', 'LEAVE_REQUEST');
+            $revokeEntries = $entries->where('source_type', 'LEAVE_REVOKE');
+            $released = max(0, (int) $requestEntries->where('account', 'RELEASE')->sum('quantity_minutes') - $releasedBefore);
+            $reversed = max(0, (int) $revokeEntries->where('account', 'REVERSE')->sum('quantity_minutes') - $reversedBefore);
+            $reserve = $requestEntries->firstWhere('account', 'RESERVE');
+            $outstanding = $reserve !== null
+                && ! $requestEntries->contains('account', 'RELEASE')
+                && ! $requestEntries->contains('account', 'CONSUME')
+                && ! $revokeEntries->contains('account', 'REVERSE')
+                    ? abs((int) $reserve->quantity_minutes)
+                    : 0;
+
+            if ($shouldRevoke && $reversed === 0) {
+                $consumed = $this->consumedMinutes($projection, currentRead: true);
+
+                if ($consumed > 0) {
+                    $entry = $this->ledger->reverse(
+                        employmentId: (int) $projection->employment_id,
+                        leaveTypeId: (int) $projection->leave_type_id,
+                        minutes: $consumed,
+                        businessDate: $businessDate,
+                        sourceType: 'LEAVE_REVOKE',
+                        sourceId: (string) $caseId,
+                        reason: $reason !== '' ? $reason : 'Leave revoked',
+                        targetAccount: 'CONSUME',
+                        caseId: $caseId,
+                    );
+                    $reversed += $entry->wasRecentlyCreated ? abs((int) $entry->quantity_minutes) : 0;
+                }
+            }
+
+            if ($outstanding > 0) {
+                $entry = $this->ledger->release(
                     employmentId: (int) $projection->employment_id,
                     leaveTypeId: (int) $projection->leave_type_id,
-                    minutes: $minutes,
+                    minutes: $outstanding,
                     businessDate: $businessDate,
                     sourceType: 'LEAVE_REQUEST',
                     sourceId: (string) $caseId,
-                    reason: $reason !== '' ? $reason : 'Leave request cancelled',
+                    reason: $reason !== '' ? $reason : ($shouldRevoke ? 'Leave revoked' : 'Leave request cancelled'),
                     caseId: $caseId,
                 );
-                $released = $minutes;
-
-                if ($case !== null && in_array($case->status, ['SUBMITTED', 'IN_REVIEW', 'DRAFT'], true)) {
-                    $this->workflow->requestCancel(
-                        $caseId,
-                        $actorUserId,
-                        $reason,
-                        $managerOverride ? 'time.leave.admin' : null,
-                    );
-                }
-
-                $projection->forceFill(['state' => 'CANCELLED', 'updated_at' => $this->clock->now()])->save();
-                $newState = 'CANCELLED';
+                $released += $entry->wasRecentlyCreated ? abs((int) $entry->quantity_minutes) : 0;
             }
+
+            $newState = $shouldRevoke ? 'REVOKED' : 'CANCELLED';
+            $projection->forceFill(['state' => $newState, 'updated_at' => $this->clock->now()])->save();
 
             $this->audit->record(
                 $actorUserId,
@@ -785,24 +813,77 @@ final class LeaveRequestService
         return $consumed;
     }
 
-    private function consumedMinutes(LeaveRequestProjection $projection): int
+    private function lockCancellationPeriods(LeaveRequestProjection $projection, string $businessDate, bool $requireUnfrozen): void
     {
-        $consume = LeaveLedgerEntry::query()
+        $requestPeriods = PayrollFreezeGuard::periodsForRange($projection->from_date->format('Y-m-d'), $projection->to_date->format('Y-m-d'));
+        $periods = array_values(array_unique([...$requestPeriods, substr($businessDate, 0, 7)]));
+        sort($periods, SORT_STRING);
+        foreach ($periods as $period) {
+            $this->freezeGuard->lockAndAssertOpen($period);
+        }
+        if ($requireUnfrozen) {
+            $this->freezeGuard->assertNotFrozen((int) $projection->employment_id, $requestPeriods);
+        }
+    }
+
+    private function assertCancellationSubject(LeaveRequestProjection $projection, ?WorkflowCaseSnapshot $case): void
+    {
+        if ($case === null
+            || $case->id !== (int) $projection->case_id
+            || $case->type !== 'LEAVE_REQUEST'
+            || $case->subjectType !== 'employment'
+            || $case->subjectId !== (int) $projection->employment_id
+            || (isset($case->payload['employment_id']) && (int) $case->payload['employment_id'] !== (int) $projection->employment_id)) {
+            throw new ConflictException('The leave case does not match its owning request.', [
+                'reason' => 'LEAVE_CASE_SUBJECT_MISMATCH', 'case_id' => (int) $projection->case_id,
+            ]);
+        }
+    }
+
+    /** @phpstan-assert LeaveRequestProjection $projection */
+    private function assertCancellationUnchanged(LeaveRequestProjection $discovered, ?LeaveRequestProjection $projection, ?string $commandState): void
+    {
+        if ($projection === null
+            || $projection->case_id !== $discovered->case_id
+            || $projection->employment_id !== $discovered->employment_id
+            || $projection->leave_type_id !== $discovered->leave_type_id
+            || $projection->leave_policy_version_id !== $discovered->leave_policy_version_id
+            || $projection->from_date->format('Y-m-d') !== $discovered->from_date->format('Y-m-d')
+            || $projection->to_date->format('Y-m-d') !== $discovered->to_date->format('Y-m-d')
+            || $projection->minutes !== $discovered->minutes
+            || ($projection->state !== $discovered->state && $projection->state !== $commandState)) {
+            throw new ConflictException('The leave request changed; retry the command.', [
+                'reason' => 'LEAVE_REQUEST_CHANGED', 'case_id' => (int) $discovered->case_id,
+            ]);
+        }
+    }
+
+    private function consumedMinutes(LeaveRequestProjection $projection, bool $currentRead = false): int
+    {
+        $consumeQuery = LeaveLedgerEntry::query()
             ->where('case_id', $projection->case_id)
             ->where('account', 'CONSUME')
-            ->first();
+            ->orderBy('id');
+        if ($currentRead) {
+            $consumeQuery->lockForUpdate();
+        }
+        $consume = $consumeQuery->first();
 
         if ($consume === null) {
             return 0;
         }
 
-        $alreadyReversed = LeaveLedgerEntry::query()
+        $reverseQuery = LeaveLedgerEntry::query()
             ->where('case_id', $projection->case_id)
             ->where('account', 'REVERSE')
             ->where('source_type', 'LEAVE_REVOKE')
-            ->exists();
+            ->orderBy('id');
+        if ($currentRead) {
+            $reverseQuery->lockForUpdate();
+        }
+        $alreadyReversed = $reverseQuery->first();
 
-        return $alreadyReversed ? 0 : abs((int) $consume->quantity_minutes);
+        return $alreadyReversed !== null ? 0 : abs((int) $consume->quantity_minutes);
     }
 
     private function requestedMinutes(int $employmentId, LeaveType $type, int $workingDays, bool $halfDay): int

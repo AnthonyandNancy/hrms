@@ -706,8 +706,7 @@ onBeforeUnmount(() => {
                   <el-button
                     v-if="
                       canManage &&
-                        (row as unknown as Contract).display_status_label !== '已终止' &&
-                        (row as unknown as Contract).display_status_label !== '已续签'
+                        ['EFFECTIVE', 'EXPIRING'].includes((row as unknown as Contract).display_status)
                     "
                     link
                     class="contract-action"
@@ -719,7 +718,7 @@ onBeforeUnmount(() => {
                 </UiPermissionGate>
                 <UiPermissionGate permission-key="people.contract" operation="update">
                   <el-button
-                    v-if="canTerminate && (row as unknown as Contract).display_status_label !== '已终止'"
+                    v-if="canTerminate && ['EFFECTIVE', 'EXPIRING'].includes((row as unknown as Contract).display_status)"
                     link
                     class="contract-action contract-action--danger"
                     :data-testid="`contract-terminate-${(row as unknown as Contract).id}`"
@@ -832,6 +831,12 @@ onBeforeUnmount(() => {
         </template>
       </FormDialog>
     </PageShell>
+    <template #fallback>
+      <section class="panel" role="status">
+        <h2 class="panel__title">无权查看</h2>
+        <p class="panel__subtitle">当前账号没有此页面的查看权限，请联系管理员。</p>
+      </section>
+    </template>
   </UiPermissionGate>
 </template>
 

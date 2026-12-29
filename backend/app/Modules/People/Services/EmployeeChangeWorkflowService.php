@@ -121,6 +121,11 @@ final class EmployeeChangeWorkflowService implements EmployeeChangeApprovalPort
         ];
     }
 
+    public function resultsById(array $caseIds): array
+    {
+        return $this->caseQueries->resultsById($caseIds, 'employment');
+    }
+
     private function principalFor(int $actorUserId): WorkflowPrincipal
     {
         $principal = $this->principals->resolve();

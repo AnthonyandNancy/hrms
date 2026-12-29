@@ -31,6 +31,7 @@ const STATUS_LABELS: Readonly<Record<string, string>> = {
   DRAFT: '草稿',
   SUBMITTED: '已提交',
   IN_APPROVAL: '审批中',
+  IN_REVIEW: '审批中',
   APPROVED: '已通过',
   REJECTED: '已驳回',
   WITHDRAWN: '已撤回',
@@ -40,6 +41,7 @@ const STATUS_TONES: Readonly<Record<string, string>> = {
   DRAFT: 'muted',
   SUBMITTED: 'info',
   IN_APPROVAL: 'warning',
+  IN_REVIEW: 'warning',
   APPROVED: 'success',
   REJECTED: 'danger',
   WITHDRAWN: 'muted',
@@ -60,6 +62,16 @@ type ChangeRow = {
   decidedByVisible: boolean
   decidedAt: string | null
   decidedAtVisible: boolean
+  effectStatus: string | null
+  effectStatusVisible: boolean
+  failureReason: string | null
+  failureReasonVisible: boolean
+  attempts: number | null
+  attemptsVisible: boolean
+  escalation: boolean | null
+  escalationVisible: boolean
+  projectionIssue: string | null
+  projectionIssueVisible: boolean
   caseId: number | null
   caseIdVisible: boolean
   raw: Record<string, unknown>
@@ -119,7 +131,9 @@ const draft = ref<Draft>({ changeType: 'PROFILE_CORRECTION', reason: '', resourc
 
 const columns: DataTableColumn[] = [
   { key: 'display_type', label: '变更类型' },
-  { key: 'display_status', label: '状态' },
+  { key: 'display_status', label: '审批状态' },
+  { key: 'display_effect', label: '应用状态' },
+  { key: 'display_projection', label: '记录核查' },
   { key: 'display_submitted', label: '提交时间' },
   { key: 'display_decision', label: '审批结果' },
   { key: 'display_actions', label: '操作', width: '160px' },
@@ -137,6 +151,10 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 function has(row: Record<string, unknown>, key: string): boolean {
   return Object.prototype.hasOwnProperty.call(row, key)
+}
+
+function visible(row: Record<string, unknown>, key: string): boolean {
+  return has(row, key) && !isRecord(row[key])
 }
 
 function nullableText(value: unknown): string | null {
@@ -159,21 +177,31 @@ function normaliseRow(row: Record<string, unknown>): ChangeRow | null {
   if (id === null || id <= 0) return null
   return {
     id,
-    status: nullableText(row.status),
-    statusVisible: has(row, 'status'),
+    status: row.status === 'IN_REVIEW' ? 'IN_APPROVAL' : nullableText(row.status),
+    statusVisible: visible(row, 'status'),
     reason: nullableText(row.reason),
-    reasonVisible: has(row, 'reason'),
+    reasonVisible: visible(row, 'reason'),
     changeType: changeTypeOf(row),
     changeTypeVisible: has(row, 'diff'),
     requestedBy: nullableInteger(row.requested_by),
     submittedAt: nullableText(row.submitted_at),
-    submittedAtVisible: has(row, 'submitted_at'),
+    submittedAtVisible: visible(row, 'submitted_at'),
     decidedBy: nullableInteger(row.decided_by),
-    decidedByVisible: has(row, 'decided_by'),
+    decidedByVisible: visible(row, 'decided_by'),
     decidedAt: nullableText(row.decided_at),
-    decidedAtVisible: has(row, 'decided_at'),
+    decidedAtVisible: visible(row, 'decided_at'),
+    effectStatus: nullableText(row.effect_status),
+    effectStatusVisible: visible(row, 'effect_status'),
+    failureReason: nullableText(row.effect_failure_reason),
+    failureReasonVisible: visible(row, 'effect_failure_reason'),
+    attempts: nullableInteger(row.effect_attempts),
+    attemptsVisible: visible(row, 'effect_attempts'),
+    escalation: typeof row.effect_requires_escalation === 'boolean' ? row.effect_requires_escalation : null,
+    escalationVisible: visible(row, 'effect_requires_escalation'),
+    projectionIssue: nullableText(row.projection_issue),
+    projectionIssueVisible: visible(row, 'projection_issue'),
     caseId: nullableInteger(row.case_id),
-    caseIdVisible: has(row, 'case_id'),
+    caseIdVisible: visible(row, 'case_id'),
     raw: row,
   }
 }
@@ -215,11 +243,42 @@ function decisionLabel(row: ChangeRow): string {
   return '尚未提交'
 }
 
+function effectLabel(row: ChangeRow): string {
+  if (!row.effectStatusVisible) return HIDDEN
+  if (row.effectStatus === null) return '尚无应用结果'
+  const labels: Readonly<Record<string, string>> = {
+    NONE: '无需应用', PENDING: '等待应用', SCHEDULED: '等待应用', PARTIAL: '部分应用',
+    APPLIED: '已应用', FAILED: '应用失败', REVERSED: '已撤销应用',
+  }
+  return labels[row.effectStatus] ?? '未知应用状态'
+}
+
+function projectionLabel(row: ChangeRow): string {
+  if (!row.projectionIssueVisible) return HIDDEN
+  return row.projectionIssue === null ? '记录正常' : '审批记录待核查'
+}
+
+function failureLabel(row: ChangeRow): string {
+  if (!row.failureReasonVisible) return HIDDEN
+  if (row.failureReason === null) return '暂无失败原因'
+  return row.failureReason === 'CHANGE_TARGET_UNAVAILABLE' ? '目标资料已不可用' : row.failureReason
+}
+
+function effectDetails(row: ChangeRow): string {
+  const parts = [effectLabel(row)]
+  if (row.effectStatus === 'FAILED') parts.push(failureLabel(row))
+  parts.push(row.attemptsVisible ? (row.attempts === null ? '尚无执行次数' : `执行 ${row.attempts} 次`) : `执行次数：${HIDDEN}`)
+  parts.push(!row.escalationVisible ? `升级处理：${HIDDEN}` : row.escalation === true ? '需要升级处理' : '暂无升级处理要求')
+  return parts.join(' · ')
+}
+
 const displayRows = computed<Record<string, unknown>[]>(() =>
   rows.value.map((row) => ({
     id: row.id,
     display_type: row.changeTypeVisible ? changeTypeLabel(row.changeType) : HIDDEN,
     display_status: row.statusVisible ? statusLabel(row.status) : HIDDEN,
+    display_effect: effectLabel(row),
+    display_projection: projectionLabel(row),
     display_submitted:
       !row.submittedAtVisible || row.submittedAt === null ? HIDDEN : dateTimeLabel(row.submittedAt),
     display_decision: decisionLabel(row),
@@ -264,7 +323,10 @@ function timelineFor(row: ChangeRow): Array<{ label: string; at: string; state: 
 const decisionText = computed(() => {
   const row = selected.value
   if (row === null) return ''
-  if (row.status !== 'APPROVED' && row.status !== 'REJECTED') return '暂无审批决定'
+  if (row.decidedByVisible && row.decidedAtVisible && row.decidedBy === null && row.decidedAt === null) return '尚未产生审批决定'
+  if (row.status !== 'APPROVED' && row.status !== 'REJECTED') {
+    return !row.decidedByVisible || !row.decidedAtVisible ? HIDDEN : '尚未产生审批决定'
+  }
   const parts: string[] = []
   parts.push(row.status === 'APPROVED' ? '审批结果：已通过' : '审批结果：已驳回')
   parts.push(
@@ -548,6 +610,14 @@ watch(
           <div>
             <dt>审批决定</dt>
             <dd data-testid="change-decision">{{ decisionText }}</dd>
+          </div>
+          <div>
+            <dt>应用结果</dt>
+            <dd data-testid="change-effect">{{ effectDetails(selected) }}</dd>
+          </div>
+          <div>
+            <dt>记录核查</dt>
+            <dd data-testid="change-projection">{{ projectionLabel(selected) }}</dd>
           </div>
           <div>
             <dt>审批入口</dt>

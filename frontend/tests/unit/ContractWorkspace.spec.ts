@@ -130,6 +130,18 @@ const CONTRACTS = [
   },
 ]
 
+const CONTRACT_STATUS_CASES = [
+  { state: 'DRAFT', row: { status: 'DRAFT', start_date: '2027-01-01', end_date: '2027-12-31' }, label: '草稿', activate: true, mutate: false },
+  { state: 'PENDING_EFFECTIVE', row: { status: 'PENDING_EFFECTIVE', start_date: '2027-01-01', end_date: '2027-12-31' }, label: '待生效', activate: true, mutate: false },
+  { state: 'EFFECTIVE', row: { status: 'ACTIVE', end_date: null, days_to_expiry: null }, label: '生效中', activate: false, mutate: true },
+  { state: 'EXPIRING', row: { status: 'EXPIRING' }, label: '即将到期', activate: false, mutate: true },
+  { state: 'EXPIRED', row: { status: 'ACTIVE', end_date: '2026-11-22', days_to_expiry: -1 }, label: '已到期', activate: false, mutate: false },
+  { state: 'TERMINATED', row: { status: 'TERMINATED' }, label: '已终止', activate: false, mutate: false },
+  { state: 'RENEWED', row: { status: 'RENEWED' }, label: '已续签', activate: false, mutate: false },
+  { state: 'ARCHIVED', row: { status: 'ARCHIVED' }, label: '已归档', activate: false, mutate: false },
+  { state: 'UNKNOWN', row: { status: 'UNKNOWN' }, label: '未知状态', activate: false, mutate: false },
+]
+
 const EMPLOYEES = [
   { employment_id: 1, person_name: '合成员工甲', employee_no: 'DEMO-0001', status: 'ACTIVE' },
   { employment_id: 2, person_name: '合成员工乙', employee_no: 'DEMO-0002', status: 'ACTIVE' },
@@ -285,9 +297,9 @@ beforeEach(() => {
   mockWorkspaceGet()
 })
 
-  it('hides contract detail mutations when only the entry is granted', async () => {
+  it.each(['DRAFT', 'PENDING_EFFECTIVE', 'ACTIVE'])('hides %s contract detail mutations when only the entry is granted', async (status) => {
     resource.get.mockImplementation((path: string) => {
-      if (path === '/v1/employments/1/contracts/31') return Promise.resolve(CONTRACTS[0])
+      if (path === '/v1/employments/1/contracts/31') return Promise.resolve({ ...CONTRACTS[0], status })
       if (path === '/v1/employment-contracts/31/amendments') return Promise.resolve(projectionEnvelope(VERSIONS))
       if (path === '/v1/employments/1/document-files') return Promise.resolve(projectionEnvelope(ATTACHMENTS))
       return Promise.reject(new Error(`Unexpected GET ${path}`))
@@ -298,12 +310,14 @@ beforeEach(() => {
     expect(wrapper.find('[data-testid="contract-amend"]').exists()).toBe(false)
     expect(wrapper.find('[data-testid="contract-terminate"]').exists()).toBe(false)
     expect(wrapper.find('[data-testid="contract-activate"]').exists()).toBe(false)
+    expect(wrapper.get('[data-testid="contract-detail"]').text()).toContain('CT-2026-0031')
+    expect(resource.post).not.toHaveBeenCalled()
     wrapper.unmount()
   })
 
-  it('shows contract detail mutations when the exact update operation is granted', async () => {
+  it.each(['DRAFT', 'PENDING_EFFECTIVE', 'ACTIVE'])('shows only legal %s contract detail mutations when the exact update operation is granted', async (status) => {
     resource.get.mockImplementation((path: string) => {
-      if (path === '/v1/employments/1/contracts/31') return Promise.resolve(CONTRACTS[0])
+      if (path === '/v1/employments/1/contracts/31') return Promise.resolve({ ...CONTRACTS[0], status })
       if (path === '/v1/employment-contracts/31/amendments') return Promise.resolve(projectionEnvelope(VERSIONS))
       if (path === '/v1/employments/1/document-files') return Promise.resolve(projectionEnvelope(ATTACHMENTS))
       return Promise.reject(new Error(`Unexpected GET ${path}`))
@@ -311,8 +325,9 @@ beforeEach(() => {
     const wrapper = await mountPage(ContractDetailPage, '/hr/contracts/31?employment_id=1')
     useSessionStore().uiBusinessPermissions = [{ permission_key: 'people.contract.detail', page_code: 'hr-contracts-by-id', operations: ['read', 'update'] }]
     await flushPromises()
-    expect(wrapper.find('[data-testid="contract-amend"]').exists()).toBe(true)
-    expect(wrapper.find('[data-testid="contract-terminate"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="contract-activate"]').exists()).toBe(status !== 'ACTIVE')
+    expect(wrapper.find('[data-testid="contract-amend"]').exists()).toBe(status === 'ACTIVE')
+    expect(wrapper.find('[data-testid="contract-terminate"]').exists()).toBe(status === 'ACTIVE')
     wrapper.unmount()
   })
 
@@ -468,6 +483,62 @@ describe('contract workspace', () => {
     expect(wrapper.get('[data-testid="contract-table"]').text()).toContain('CT-2026-0031')
     expect(wrapper.get('[data-testid="contract-table"]').text()).not.toContain('CT-2026-0032')
     expect(wrapper.get('[data-testid="contract-table"]').text()).not.toContain('CT-2025-0033')
+  })
+
+  it.each(CONTRACT_STATUS_CASES)('shows only legal list actions for $state', async ({ state, row, label, mutate }) => {
+    resource.get.mockImplementation((path: string) => {
+      if (path === '/v1/employments/contracts') return Promise.resolve(projectionEnvelope([{ ...CONTRACTS[0], ...row }]))
+      if (path === '/v1/employees') return Promise.resolve(listEnvelope(EMPLOYEES))
+      return Promise.reject(new Error(`Unexpected GET ${path}`))
+    })
+    const wrapper = await mountPage(ContractWorkspacePage, '/hr/contracts?as_of=2026-11-23')
+    try {
+      const badge = wrapper.get('[data-testid="contract-table"] .status-badge')
+      expect(badge.text()).toBe(label)
+      if (state === 'PENDING_EFFECTIVE') expect(badge.classes()).toContain('status-badge--warning')
+      expect(wrapper.find('[data-testid="contract-renew-31"]').exists()).toBe(mutate)
+      expect(wrapper.find('[data-testid="contract-terminate-31"]').exists()).toBe(mutate)
+      expect(wrapper.find('[data-testid="contract-activate"]').exists()).toBe(false)
+      expect(resource.post).not.toHaveBeenCalled()
+      expect(resource.patch).not.toHaveBeenCalled()
+      expect(resource.delete).not.toHaveBeenCalled()
+    } finally {
+      wrapper.unmount()
+    }
+  })
+
+  it.each([
+    { capability: 'people.contract.manage', renew: true, terminate: false },
+    { capability: 'people.contract.terminate', renew: false, terminate: true },
+  ])('keeps the list action capability $capability independent', async ({ capability, renew, terminate }) => {
+    const wrapper = await mountPage(ContractWorkspacePage, '/hr/contracts', ['people.contract.read', capability])
+    try {
+      expect(wrapper.find('[data-testid="contract-renew-31"]').exists()).toBe(renew)
+      expect(wrapper.find('[data-testid="contract-terminate-31"]').exists()).toBe(terminate)
+    } finally {
+      wrapper.unmount()
+    }
+  })
+
+  it.each([
+    { operations: ['read'] },
+    { operations: ['read', 'create'] },
+    { operations: ['read', 'update'] },
+  ])('requires the exact list update UI operation: $operations', async ({ operations }) => {
+    const wrapper = await mountPage(ContractWorkspacePage, '/hr/contracts')
+    try {
+      useSessionStore().uiBusinessPermissions = [
+        { permission_key: 'people.contract', page_code: 'hr-contracts', operations },
+        { permission_key: 'people.contract.detail', page_code: 'hr-contracts-by-id', operations: ['read', 'update'] },
+      ]
+      await flushPromises()
+      expect(wrapper.get('[data-testid="contract-table"]').text()).toContain('CT-2026-0031')
+      expect(wrapper.find('[data-testid="contract-renew-31"]').exists()).toBe(operations.includes('update'))
+      expect(wrapper.find('[data-testid="contract-terminate-31"]').exists()).toBe(operations.includes('update'))
+      expect(resource.post).not.toHaveBeenCalled()
+    } finally {
+      wrapper.unmount()
+    }
   })
 
   it('requires both contract manage capability and the exact create UI operation for the button and openCreate', async () => {
@@ -647,8 +718,8 @@ describe('contract workspace', () => {
     )
   })
 
-  it('activates a draft contract through an explicit effective date', async () => {
-    const draft = { ...CONTRACTS[0], status: 'DRAFT' }
+  it.each(['DRAFT', 'PENDING_EFFECTIVE'])('activates a %s contract through an explicit future effective date', async (status) => {
+    const draft = { ...CONTRACTS[0], status, start_date: '2027-01-01', end_date: '2027-12-31' }
     resource.get.mockImplementation((path: string) => {
       if (path === '/v1/employments/1/contracts/31') return Promise.resolve(draft)
       if (path === '/v1/employment-contracts/31/amendments') return Promise.resolve(projectionEnvelope(VERSIONS))
@@ -659,12 +730,13 @@ describe('contract workspace', () => {
     const wrapper = await mountPage(ContractDetailPage, '/hr/contracts/31?employment_id=1')
     await flushPromises()
 
+    expect(wrapper.find('[data-testid="contract-activate"]').exists()).toBe(true)
     await wrapper.get('[data-testid="contract-activate"]').trigger('click')
     const dialog = wrapper.get('[data-testid="contract-activate-dialog"]')
     expect(dialog.text()).toContain('合成员工甲')
     expect(dialog.text()).toContain('确认与签署起始日期一致')
 
-    await wrapper.get('[data-testid="activate-date"]').setValue('2026-01-01')
+    await wrapper.get('[data-testid="activate-date"]').setValue('2027-01-01')
     await wrapper.get('[data-testid="activate-reason"]').setValue('合成合同激活')
     resource.post.mockResolvedValueOnce({})
     await wrapper.get('[data-testid="activate-confirm"]').trigger('click')
@@ -672,9 +744,77 @@ describe('contract workspace', () => {
 
     expect(resource.post).toHaveBeenCalledWith(
       '/v1/employment-contracts/31/activate',
-      { effective_from: '2026-01-01', reason: '合成合同激活' },
+      { effective_from: '2027-01-01', reason: '合成合同激活' },
       expect.objectContaining({ idempotencyKey: expect.any(String) }),
     )
+    wrapper.unmount()
+  })
+
+  it.each(CONTRACT_STATUS_CASES)('shows only legal detail actions for $state', async ({ state, row, label, activate, mutate }) => {
+    resource.get.mockImplementation((path: string) => {
+      if (path === '/v1/employments/1/contracts/31') return Promise.resolve({ ...CONTRACTS[0], ...row })
+      if (path === '/v1/employment-contracts/31/amendments') return Promise.resolve(projectionEnvelope(VERSIONS))
+      if (path === '/v1/employments/1/document-files') return Promise.resolve(projectionEnvelope(ATTACHMENTS))
+      return Promise.reject(new Error(`Unexpected GET ${path}`))
+    })
+    const wrapper = await mountPage(ContractDetailPage, '/hr/contracts/31?employment_id=1&as_of=2026-11-23')
+    try {
+      const badge = wrapper.get('[data-testid="contract-detail-status"]')
+      expect(badge.text()).toBe(label)
+      if (state === 'PENDING_EFFECTIVE') expect(badge.classes()).toContain('status-badge--warning')
+      expect(wrapper.find('[data-testid="contract-activate"]').exists()).toBe(activate)
+      expect(wrapper.find('[data-testid="contract-amend"]').exists()).toBe(mutate)
+      expect(wrapper.find('[data-testid="contract-terminate"]').exists()).toBe(mutate)
+      expect(wrapper.find('[data-testid="contract-renew-31"]').exists()).toBe(false)
+      expect(wrapper.find('[data-testid="contract-expired-alert"]').exists()).toBe(state === 'EXPIRED')
+      expect(resource.post).not.toHaveBeenCalled()
+      expect(resource.patch).not.toHaveBeenCalled()
+      expect(resource.delete).not.toHaveBeenCalled()
+    } finally {
+      wrapper.unmount()
+    }
+  })
+
+  it.each(['PENDING_EFFECTIVE', 'ACTIVE'])('does not grant %s detail mutations through the list UI permission', async (status) => {
+    resource.get.mockImplementation((path: string) => {
+      if (path === '/v1/employments/1/contracts/31') return Promise.resolve({ ...CONTRACTS[0], status })
+      if (path === '/v1/employment-contracts/31/amendments') return Promise.resolve(projectionEnvelope(VERSIONS))
+      if (path === '/v1/employments/1/document-files') return Promise.resolve(projectionEnvelope(ATTACHMENTS))
+      return Promise.reject(new Error(`Unexpected GET ${path}`))
+    })
+    const wrapper = await mountPage(ContractDetailPage, '/hr/contracts/31?employment_id=1')
+    try {
+      useSessionStore().uiBusinessPermissions = [
+        { permission_key: 'people.contract.detail', page_code: 'hr-contracts-by-id', operations: ['read'] },
+        { permission_key: 'people.contract', page_code: 'hr-contracts', operations: ['read', 'update'] },
+      ]
+      await flushPromises()
+      expect(wrapper.get('[data-testid="contract-detail"]').text()).toContain('CT-2026-0031')
+      expect(wrapper.find('[data-testid="contract-activate"]').exists()).toBe(false)
+      expect(wrapper.find('[data-testid="contract-amend"]').exists()).toBe(false)
+      expect(wrapper.find('[data-testid="contract-terminate"]').exists()).toBe(false)
+      expect(resource.post).not.toHaveBeenCalled()
+    } finally {
+      wrapper.unmount()
+    }
+  })
+
+  it.each(['PENDING_EFFECTIVE', 'ACTIVE'])('keeps %s detail readable without mutation capabilities', async (status) => {
+    resource.get.mockImplementation((path: string) => {
+      if (path === '/v1/employments/1/contracts/31') return Promise.resolve({ ...CONTRACTS[0], status })
+      if (path === '/v1/employment-contracts/31/amendments') return Promise.resolve(projectionEnvelope(VERSIONS))
+      return Promise.reject(new Error(`Unexpected GET ${path}`))
+    })
+    const wrapper = await mountPage(ContractDetailPage, '/hr/contracts/31?employment_id=1', ['people.contract.read'])
+    try {
+      expect(wrapper.get('[data-testid="contract-detail"]').text()).toContain('CT-2026-0031')
+      expect(wrapper.find('[data-testid="contract-activate"]').exists()).toBe(false)
+      expect(wrapper.find('[data-testid="contract-amend"]').exists()).toBe(false)
+      expect(wrapper.find('[data-testid="contract-terminate"]').exists()).toBe(false)
+      expect(resource.post).not.toHaveBeenCalled()
+    } finally {
+      wrapper.unmount()
+    }
   })
 
   it('renders forbidden, error, empty and partial states without fabricating rows', async () => {
@@ -745,6 +885,9 @@ describe('contract workspace', () => {
     expect(wrapper.find('[data-testid="contract-create"]').exists()).toBe(false)
     expect(wrapper.find('[data-testid="contract-renew-31"]').exists()).toBe(false)
     expect(wrapper.find('[data-testid="contract-terminate-31"]').exists()).toBe(false)
+    expect(wrapper.get('[data-testid="contract-table"]').text()).toContain('CT-2026-0031')
+    expect(resource.post).not.toHaveBeenCalled()
+    wrapper.unmount()
   })
 })
 
@@ -882,18 +1025,22 @@ describe('contract version display boundary', () => {
     expect(changeTypeLabel(changeType)).toBe(label)
   })
 
-  it('maps pending status only for version display without changing the ledger algorithm', async () => {
+  it.each(['2026-11-23', '2027-02-01'])('maps pending status consistently without changing immutable history or advancing it at %s', async (asOf) => {
     const snapshot = { after: { status: 'PENDING_EFFECTIVE' } }
+    const rawHistory = JSON.stringify(snapshot)
     resource.get.mockResolvedValueOnce(projectionEnvelope([{ ...VERSIONS[0], change_type: 'ACTIVATION', snapshot }]))
     const versions = await listContractVersions(31)
     expect(versions.items[0]!.status_label).toBe('待生效')
     expect(versions.items[0]!.snapshot).toBe(snapshot)
     expect(snapshot.after.status).toBe('PENDING_EFFECTIVE')
-    resource.get.mockResolvedValueOnce(projectionEnvelope([{ ...CONTRACTS[0], status: 'PENDING_EFFECTIVE' }]))
-    const contracts = await listContracts({ asOf: '2026-11-23' })
+    resource.get.mockResolvedValueOnce(projectionEnvelope([{
+      ...CONTRACTS[0], status: 'PENDING_EFFECTIVE', start_date: '2027-01-01', end_date: '2027-12-31',
+    }], { as_of: asOf }))
+    const contracts = await listContracts({ asOf })
     expect(contracts.items[0]!.status).toBe('PENDING_EFFECTIVE')
-    expect(contracts.items[0]!.display_status).toBe('UNKNOWN')
-    expect(contracts.items[0]!.display_status_label).toBe('未知状态')
+    expect(contracts.items[0]!.display_status).toBe('PENDING_EFFECTIVE')
+    expect(contracts.items[0]!.display_status_label).toBe('待生效')
+    expect(JSON.stringify(snapshot)).toBe(rawHistory)
     expect(resource.post).not.toHaveBeenCalled()
   })
 })

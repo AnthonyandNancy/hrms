@@ -135,6 +135,111 @@ async function renderedGridColumns(grid: Locator) {
   })
 }
 
+async function employeeCompensationGeometry(dialog: Locator) {
+  const groups = await dialog.locator('.employee-drawer__group').all()
+  const fieldsetColumns = await Promise.all(groups.map(renderedGridColumns))
+
+  return dialog.evaluate((root, fieldsetColumns) => {
+    const checkbox = root.querySelector<HTMLElement>(
+      '[data-testid="compensation-pending"]',
+    )
+    const label = checkbox?.querySelector<HTMLElement>(
+      '.el-checkbox__label',
+    ) ?? null
+    const owner = checkbox?.closest<HTMLElement>(
+      '.business-field',
+    ) ?? null
+    const help = owner?.querySelector<HTMLElement>(
+      '.business-field__help',
+    ) ?? null
+    const salary = root.querySelector<HTMLElement>(
+      '[data-testid="employee-salary-yuan"]',
+    )
+    const salaryOwner = salary?.closest<HTMLElement>(
+      '.business-field',
+    ) ?? null
+    const form = root.querySelector<HTMLElement>(
+      '[data-testid="employee-drawer-form"]',
+    )
+    const body = root.querySelector<HTMLElement>(
+      '.form-drawer__body',
+    )
+    const fieldsets = Array.from(
+      root.querySelectorAll<HTMLElement>('.employee-drawer__group'),
+    )
+    if (checkbox === null || label === null || owner === null || help === null ||
+        form === null || body === null || fieldsets.length !== 4) {
+      throw new Error('employee compensation controls must belong to the real drawer form')
+    }
+
+    const asRect = (rect: DOMRect) => ({
+      top: rect.top,
+      right: rect.right,
+      bottom: rect.bottom,
+      left: rect.left,
+      width: rect.width,
+      height: rect.height,
+    })
+    const contains = (outer: DOMRect, inner: DOMRect) =>
+      inner.top >= outer.top - 0.5 && inner.bottom <= outer.bottom + 0.5 &&
+      inner.left >= outer.left - 0.5 && inner.right <= outer.right + 0.5
+    const intersects = (first: DOMRect, second: DOMRect) =>
+      Math.min(first.right, second.right) - Math.max(first.left, second.left) > 0.5 &&
+      Math.min(first.bottom, second.bottom) - Math.max(first.top, second.top) > 0.5
+    const checkboxRect = checkbox.getBoundingClientRect()
+    const labelRect = label.getBoundingClientRect()
+    const ownerRect = owner.getBoundingClientRect()
+    const helpRect = help.getBoundingClientRect()
+    const salaryRect = salaryOwner?.getBoundingClientRect() ?? null
+    const salaryControlRect = salary?.getBoundingClientRect() ?? null
+
+    return {
+      formRect: asRect(form.getBoundingClientRect()),
+      formContainerType: getComputedStyle(form).containerType,
+      fieldsetColumns,
+      computedFieldsetTracks: fieldsets.map((fieldset) =>
+        getComputedStyle(fieldset).gridTemplateColumns,
+      ),
+      labelText: label.textContent?.trim() ?? '',
+      labelRect: asRect(labelRect),
+      checkboxRect: asRect(checkboxRect),
+      ownerRect: asRect(ownerRect),
+      helpText: help.textContent?.trim() ?? '',
+      helpRect: asRect(helpRect),
+      salaryFieldRect: salaryRect === null ? null : asRect(salaryRect),
+      salaryControlRect: salaryControlRect === null ? null : asRect(salaryControlRect),
+      containment: {
+        labelInField: contains(ownerRect, labelRect),
+        checkboxInField: contains(ownerRect, checkboxRect),
+        labelInCheckbox: contains(checkboxRect, labelRect),
+        helpInField: contains(ownerRect, helpRect),
+        helpAfterCheckbox: helpRect.top >= checkboxRect.bottom - 0.5,
+        salaryInField: salaryRect === null || salaryControlRect === null
+          ? null : contains(salaryRect, salaryControlRect),
+      },
+      intersections: {
+        labelWithSalary: salaryRect === null ? null : intersects(labelRect, salaryRect),
+        checkboxWithSalary: salaryRect === null ? null : intersects(checkboxRect, salaryRect),
+        helpWithSalary: salaryRect === null ? null : intersects(helpRect, salaryRect),
+      },
+      errorsInNormalFlow: Array.from(
+        root.querySelectorAll<HTMLElement>('.business-field .el-form-item__error'),
+      ).every((error) => getComputedStyle(error).position === 'static'),
+      helpInNormalFlow: getComputedStyle(help).position === 'static',
+      overflow: {
+        body: body.scrollWidth > body.clientWidth,
+        form: form.scrollWidth > form.clientWidth,
+        fieldsets: fieldsets.some((fieldset) => fieldset.scrollWidth > fieldset.clientWidth),
+        owner: owner.scrollWidth > owner.clientWidth,
+        checkbox: checkbox.scrollWidth > checkbox.clientWidth,
+        label: label.scrollWidth > label.clientWidth,
+        help: help.scrollWidth > help.clientWidth,
+        document: document.documentElement.scrollWidth > document.documentElement.clientWidth,
+      },
+    }
+  }, fieldsetColumns)
+}
+
 const DEMO_PASSWORD = process.env.HRMS_DEMO_PASSWORD ?? process.env.DEMO_SEED_PASSWORD ?? ''
 
 test.describe('V2.6 form and search conformance', () => {
@@ -210,7 +315,7 @@ test.describe('V2.6 form and search conformance', () => {
       const columns = await renderedGridColumns(
         dialog.locator('.employee-drawer__group').first(),
       )
-      expect(columns).toBe(2)
+      expect(columns).toBe(1)
 
       const geometry = await validationGeometry(dialog)
       expect(geometry).toHaveLength(5)
@@ -337,6 +442,111 @@ test.describe('V2.6 form and search conformance', () => {
       contentType: 'application/json',
     })
     })
+  })
+
+  test.describe('BUG-0231 employee compensation layout', () => {
+    test.use({ storageState: 'test-results/auth/admin.json' })
+
+    const viewports = [
+      { name: 'desktop-1920', width: 1920, height: 1080 },
+      { name: 'laptop-1440', width: 1440, height: 900 },
+      { name: 'narrow-640', width: 640, height: 900 },
+      { name: 'mobile-375', width: 375, height: 812 },
+    ] as const
+
+    for (const viewport of viewports) {
+      test(`keeps the long label inside its field at ${viewport.width}x${viewport.height}`, async ({ page }) => {
+        const onboardRequests: string[] = []
+        page.on('request', (request) => {
+          const path = new URL(request.url()).pathname
+          if (request.method() === 'POST' && path === '/v1/employees/onboard') {
+            onboardRequests.push(`${request.method()} ${path}`)
+          }
+        })
+        const measurements: Array<{
+          compensationPending: boolean
+          geometries: Awaited<ReturnType<typeof employeeCompensationGeometry>>[]
+          errors: Awaited<ReturnType<typeof validationGeometry>>
+        }> = []
+
+        await page.setViewportSize({ width: viewport.width, height: viewport.height })
+        await page.goto('/hr/employees')
+        const create = page.getByTestId('employee-create')
+        await expect(create).toBeVisible()
+
+        for (const compensationPending of [false, true] as const) {
+          await create.click()
+          const dialog = page.getByRole('dialog', { name: '新建员工' })
+          await expect(dialog).toBeVisible()
+          const checkbox = dialog.getByTestId('compensation-pending')
+          const input = checkbox.getByRole('checkbox')
+          await checkbox.scrollIntoViewIfNeeded()
+          await checkbox.setChecked(compensationPending)
+          await expect(input).toBeChecked({ checked: compensationPending })
+          await input.focus()
+          await expect(input).toBeFocused()
+          await expect(dialog.getByTestId('employee-salary-yuan')).toHaveCount(compensationPending ? 0 : 1)
+          await expect(dialog.locator('.el-form-item__error')).toHaveCount(0)
+          const initial = await employeeCompensationGeometry(dialog)
+
+          const save = dialog.getByRole('button', { name: '保存', exact: true })
+          const cancel = dialog.getByRole('button', { name: '取消', exact: true })
+          await expect(save).toBeInViewport({ ratio: 1 })
+          await expect(cancel).toBeInViewport({ ratio: 1 })
+          await save.click()
+          await expect(dialog.getByTestId('employee-drawer-error')).toContainText('请检查标记的字段')
+          await expect(dialog.locator('.el-form-item__error')).toHaveCount(compensationPending ? 4 : 5)
+          await page.waitForLoadState('networkidle')
+          expect(onboardRequests).toEqual([])
+          await checkbox.scrollIntoViewIfNeeded()
+          const errors = await validationGeometry(dialog)
+          const validated = await employeeCompensationGeometry(dialog)
+          measurements.push({ compensationPending, geometries: [initial, validated], errors })
+          await test.info().attach(`employee-compensation-${viewport.name}-${compensationPending}.png`, {
+            body: await dialog.screenshot(),
+            contentType: 'image/png',
+          })
+          await cancel.click()
+          await expect(dialog).toBeHidden()
+        }
+
+        await test.info().attach(`employee-compensation-${viewport.name}-geometry.json`, {
+          body: JSON.stringify({ viewport, onboardRequests, measurements }, null, 2),
+          contentType: 'application/json',
+        })
+
+        for (const { compensationPending, geometries, errors } of measurements) {
+          expect(errors.filter(({ insideOwner }) => !insideOwner)).toEqual([])
+          expect(errors.flatMap(({ collisions }) => collisions)).toEqual([])
+          if (!compensationPending) {
+            expect(errors.find(({ text }) => text.includes('工资金额'))?.text.length).toBeGreaterThan(20)
+          }
+          for (const geometry of geometries) {
+            expect(geometry.formContainerType).toBe('inline-size')
+            expect(geometry.formRect.width).toBeLessThanOrEqual(759)
+            expect(geometry.labelText).toBe('薪酬待补（先建立员工，补齐前不能计算工资）')
+            expect(geometry.helpText).toContain(compensationPending ? 'COMPENSATION_PENDING' : '已确认的工资金额')
+            expect(geometry.containment).toEqual({
+              labelInField: true, checkboxInField: true, labelInCheckbox: true,
+              helpInField: true, helpAfterCheckbox: true,
+              salaryInField: compensationPending ? null : true,
+            })
+            expect(geometry.intersections).toEqual({
+              labelWithSalary: compensationPending ? null : false,
+              checkboxWithSalary: compensationPending ? null : false,
+              helpWithSalary: compensationPending ? null : false,
+            })
+            expect(geometry.fieldsetColumns).toEqual([1, 1, 1, 1])
+            expect(geometry.errorsInNormalFlow).toBe(true)
+            expect(geometry.helpInNormalFlow).toBe(true)
+            expect(geometry.overflow).toEqual({
+              body: false, form: false, fieldsets: false, owner: false,
+              checkbox: false, label: false, help: false, document: false,
+            })
+          }
+        }
+      })
+    }
   })
 
   test('department picker stays one row when closed and filters through the tree select', async ({ page }) => {

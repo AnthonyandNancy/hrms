@@ -117,6 +117,19 @@ beforeEach(() => {
 })
 
 describe('employee list import/export actions', () => {
+  it('requires the independent employee import UI grant, and the specialist read/import grant does not expose other writes', async () => {
+    const { wrapper } = await mountPage(['people.employee.read', 'people.employee.manage', 'platform.import.job.manage', 'people.employee.import'])
+    useSessionStore().uiBusinessPermissions = [{ permission_key: 'people.employee', page_code: 'hr-employees', operations: ['read'] }]
+    await flushPromises()
+    expect(wrapper.find('[data-testid="employee-import"]').exists()).toBe(false)
+    useSessionStore().uiBusinessPermissions = [{ permission_key: 'people.employee', page_code: 'hr-employees', operations: ['read', 'import'] }]
+    await flushPromises()
+    expect(wrapper.find('[data-testid="employee-import"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="employee-export"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="employee-create"]').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
   it('shows import history only with both job and employee import capabilities', async () => {
     const reader = await mountPage(['people.employee.read'])
     expect(reader.wrapper.find('[data-testid="employee-imports"]').exists()).toBe(false)

@@ -7,6 +7,7 @@ namespace Tests\Feature\People;
 use App\Modules\IAM\Models\User;
 use App\Modules\People\Models\EmployeeChangeRequest;
 use App\Modules\People\Services\EmployeeProfileService;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\PeopleTestCase;
 
 /**
@@ -15,6 +16,96 @@ use Tests\Support\PeopleTestCase;
  */
 final class EmployeeChangeRequestWorkflowTest extends PeopleTestCase
 {
+    /** @return iterable<string, array{string, string, string}> */
+    public static function unavailableTargets(): iterable
+    {
+        foreach (['education', 'experiences', 'contacts', 'certificates'] as $resource) {
+            foreach (['missing', 'foreign', 'superseded', 'retired'] as $condition) {
+                foreach (['create', 'update', 'submit'] as $entry) {
+                    yield "{$resource}-{$condition}-{$entry}" => [$resource, $condition, $entry];
+                }
+            }
+        }
+    }
+
+    #[DataProvider('unavailableTargets')]
+    public function test_unavailable_change_targets_are_concealed_before_any_case_is_opened(
+        string $resource,
+        string $condition,
+        string $entry,
+    ): void {
+        $this->seedHrApprover();
+        $scenario = $this->scenario();
+        $employment = $scenario->employment($scenario->person(), 'SYNTHETIC-CHANGE-TARGET');
+        $scenario->assignment($employment, $scenario->orgUnit('SYNTHETIC-TARGET-ORG'));
+        $profiles = app(EmployeeProfileService::class);
+        $targetEmployment = $condition === 'foreign'
+            ? $scenario->employment($scenario->person(), 'SYNTHETIC-FOREIGN-TARGET')
+            : $employment;
+        $record = $profiles->open($resource, (int) $targetEmployment->id, $this->profileInput($resource), 10);
+        $recordId = (int) $record['id'];
+        $changes = $this->profileChanges($resource);
+
+        if ($condition === 'missing') {
+            $recordId += 900000;
+        } elseif ($condition === 'superseded') {
+            $profiles->revise($resource, (int) $employment->id, $recordId, $changes, 10);
+        } elseif ($condition === 'retired') {
+            $profiles->retire($resource, (int) $employment->id, $recordId, 'Synthetic retirement', '2026-11-23', 10);
+        }
+
+        $diff = ['resource' => $resource, 'record_id' => $recordId, 'changes' => $changes];
+        $base = "/v1/employees/{$employment->id}/change_requests";
+        if ($entry === 'create') {
+            $this->postJson($base, ['reason' => 'Synthetic target correction', 'diff' => $diff], ['Idempotency-Key' => 'synthetic-target-create'])
+                ->assertNotFound();
+            $this->assertDatabaseCount('employee_change_requests', 0);
+        } else {
+            $draft = EmployeeChangeRequest::query()->create([
+                'employment_id' => $employment->id,
+                'requested_by' => 10,
+                'status' => 'DRAFT',
+                'reason' => 'Synthetic legacy draft',
+                'diff_json' => $diff,
+            ]);
+            if ($entry === 'update') {
+                $this->patchJson("{$base}/{$draft->id}", ['reason' => 'Synthetic rejected edit', 'diff' => $diff], ['Idempotency-Key' => 'synthetic-target-update'])
+                    ->assertNotFound();
+            } else {
+                $this->postJson("{$base}/{$draft->id}/submit", [], ['Idempotency-Key' => 'synthetic-target-submit'])->assertNotFound();
+            }
+            $this->assertDatabaseHas('employee_change_requests', [
+                'id' => $draft->id, 'status' => 'DRAFT', 'reason' => 'Synthetic legacy draft', 'case_id' => null,
+            ]);
+            $this->assertSame($diff, $draft->refresh()->getAttribute('diff_json'));
+        }
+        $this->assertDatabaseCount('cases', 0);
+    }
+
+    /** @return array<string, mixed> */
+    private function profileInput(string $resource): array
+    {
+        return match ($resource) {
+            'education' => ['school' => 'Synthetic school', 'degree' => 'BACHELOR', 'start_date' => '2010-09-01'],
+            'experiences' => ['company' => 'Synthetic employer', 'title' => 'Synthetic role', 'start_date' => '2015-01-01'],
+            'contacts' => ['name' => 'Synthetic contact', 'relationship' => 'FAMILY'],
+            'certificates' => ['certificate_type' => 'SYNTHETIC', 'issuer' => 'Synthetic issuer'],
+            default => throw new \InvalidArgumentException('Unsupported synthetic profile resource.'),
+        };
+    }
+
+    /** @return array<string, mixed> */
+    private function profileChanges(string $resource): array
+    {
+        return match ($resource) {
+            'education' => ['major' => 'Synthetic new major'],
+            'experiences' => ['title' => 'Synthetic new role'],
+            'contacts' => ['relationship' => 'OTHER'],
+            'certificates' => ['issuer' => 'Synthetic new issuer'],
+            default => throw new \InvalidArgumentException('Unsupported synthetic profile resource.'),
+        };
+    }
+
     private function seedHrApprover(): int
     {
         $user = User::query()->create([

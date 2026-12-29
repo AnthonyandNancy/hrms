@@ -8,8 +8,11 @@ use App\Modules\Workflow\Enums\EffectStatus;
 use App\Modules\Workflow\Models\CaseModel;
 use App\Modules\Workflow\Models\Effect;
 use App\Modules\Workflow\Services\EffectExecutor;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\CountingEffectHandler;
 use Tests\Support\ProbeEffectHandler;
 use Tests\Support\WorkflowTestHelpers;
@@ -96,6 +99,52 @@ class EffectIdempotencyTest extends TestCase
             ->assertJsonPath('data.reason', 'EFFECT_RETRY_EXHAUSTED');
 
         $this->assertSame(EffectExecutor::MAX_ATTEMPTS, $effect->fresh()?->attempts);
+    }
+
+    #[DataProvider('effectEntryPoints')]
+    public function test_effect_entry_locks_its_case_before_the_current_effect_read(string $entryPoint): void
+    {
+        $this->bootWorkflow();
+        $handler = new CountingEffectHandler('idem.effect');
+        $this->bindEffectHandler($handler);
+        $case = $this->submittedCase($this->createTemplate([], $this->effectDefinition('idem.effect')));
+        $this->decideThroughApi((int) $case->id, 'effect-lock-order-approve')->assertOk();
+        $effect = Effect::query()->where('case_id', $case->id)->firstOrFail();
+        if ($entryPoint === 'retry') {
+            $effect->forceFill(['status' => EffectStatus::FAILED])->save();
+        }
+        $reads = [];
+        DB::listen(static function (QueryExecuted $query) use (&$reads): void {
+            $sql = strtolower($query->sql);
+            if (! str_starts_with($sql, 'select')) {
+                return;
+            }
+            if (str_contains($sql, 'from "cases"')) {
+                $reads[] = 'case';
+            } elseif (str_contains($sql, 'from "effects"')) {
+                $reads[] = 'effect';
+            }
+        });
+        try {
+            $executor = app(EffectExecutor::class);
+            match ($entryPoint) {
+                'apply' => $executor->apply((int) $effect->id),
+                'reverse' => $executor->reverse((int) $effect->id, 'Synthetic reversal.', '2026-11-23'),
+                'retry' => $executor->retry((int) $effect->id, $this->principalResolver->resolve()),
+                default => throw new \LogicException('Unknown effect entry point.'),
+            };
+        } finally {
+            DB::getEventDispatcher()?->forget(QueryExecuted::class);
+        }
+        self::assertSame(['effect', 'case', 'effect'], array_slice($reads, 0, 3));
+        self::assertSame($case->id, $effect->refresh()->case_id);
+        self::assertSame($entryPoint === 'reverse' ? EffectStatus::REVERSED : EffectStatus::APPLIED, $effect->status);
+    }
+
+    /** @return array<string, array{string}> */
+    public static function effectEntryPoints(): array
+    {
+        return ['apply' => ['apply'], 'reverse' => ['reverse'], 'retry' => ['retry']];
     }
 
     private function submittedCase(\App\Modules\Workflow\Models\WorkflowTemplate $template): CaseModel

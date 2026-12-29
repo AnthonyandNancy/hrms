@@ -18,6 +18,7 @@ final class EmployeeChangeRequest extends Model
         'employment_id',
         'requested_by',
         'status',
+        'effect_status',
         'diff_json',
         'reason',
         'case_id',
@@ -33,6 +34,13 @@ final class EmployeeChangeRequest extends Model
      */
     protected function casts(): array
     {
-        return ['diff_json' => 'array', 'errors_json' => 'array'];
+        return [
+            'diff_json' => 'array',
+            'errors_json' => 'array',
+            'case_id' => 'integer',
+            'decided_by' => 'integer',
+            'submitted_at' => 'immutable_datetime',
+            'decided_at' => 'immutable_datetime',
+        ];
     }
 }

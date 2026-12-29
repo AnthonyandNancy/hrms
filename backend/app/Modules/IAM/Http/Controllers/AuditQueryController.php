@@ -11,6 +11,7 @@ use App\Shared\Authorization\PrincipalResolver;
 use App\Shared\Observability\AuditRecorder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 /**
  * Security audit read/export surface. Filters run on the server; exported
@@ -87,7 +88,7 @@ final class AuditQueryController
             'action' => ['sometimes', 'nullable', 'string', 'max:64'],
             'result' => ['sometimes', 'nullable', 'string', 'max:16'],
             'from' => ['sometimes', 'nullable', 'date_format:Y-m-d'],
-            'to' => ['sometimes', 'nullable', 'date_format:Y-m-d'],
+            'to' => ['sometimes', 'nullable', 'date_format:Y-m-d', Rule::when($request->filled('from'), 'after_or_equal:from')],
             'page' => ['sometimes', 'integer', 'min:1'],
             'page_size' => ['sometimes', 'integer', 'min:1', 'max:100'],
         ]);

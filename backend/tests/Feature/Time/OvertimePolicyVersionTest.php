@@ -8,6 +8,7 @@ use App\Modules\Time\Contracts\PayrollPeriodLockReader;
 use App\Modules\Time\Models\OvertimePolicyVersion;
 use App\Modules\Time\Models\OvertimeRequest;
 use Illuminate\Support\Facades\Route;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\Time\TimeHttpTestCase;
 use Tests\Support\Time\TimeTestFixtures;
 
@@ -218,6 +219,50 @@ final class OvertimePolicyVersionTest extends TimeHttpTestCase
         $row = OvertimeRequest::query()->findOrFail($requestId);
         $this->assertSame(1, (int) $row->policy_version_id);
         $this->assertSame('1.500000', $row->policy_snapshot_json['multiplier']);
+    }
+
+    #[DataProvider('unconfiguredApplicationPolicies')]
+    public function test_application_requires_an_effective_published_policy_before_creating_a_case(string $policyState): void
+    {
+        $this->actingAsTimeEmployee();
+        if ($policyState !== 'ABSENT') {
+            $policy = $this->seedPolicy('2026-01-01', $policyState === 'EXPIRED' ? '2026-11-19' : '2026-12-31');
+            if (in_array($policyState, ['DRAFT', 'RETIRED'], true)) {
+                $policy->forceFill(['status' => $policyState, 'retired_at' => $policyState === 'RETIRED' ? $this->clock->now() : null])->save();
+            }
+        }
+
+        $this->postJson('/v1/time/overtime/requests', [
+            'business_date' => '2026-11-20', 'declared_minutes' => 60,
+            'reason' => 'Synthetic unconfigured application.',
+        ], ['Idempotency-Key' => 'ot-apply-unconfigured'])->assertConflict()
+            ->assertJsonPath('data.reason', 'OVERTIME_POLICY_UNCONFIGURED')
+            ->assertJsonPath('data.business_date', '2026-11-20');
+        $this->assertDatabaseCount('overtime_requests', 0);
+        $this->assertDatabaseCount('cases', 0);
+        $this->assertDatabaseCount('overtime_records', 0);
+        $this->assertDatabaseCount('overtime_settlements', 0);
+        $this->assertDatabaseCount('time_period_locks', 0);
+    }
+
+    /** @return array<string, array{string}> */
+    public static function unconfiguredApplicationPolicies(): array
+    {
+        return ['absent' => ['ABSENT'], 'draft' => ['DRAFT'], 'retired' => ['RETIRED'], 'expired' => ['EXPIRED']];
+    }
+
+    public function test_application_accepts_both_inclusive_policy_boundaries_without_snapshotting(): void
+    {
+        $this->seedPolicy('2026-11-20', '2026-11-21');
+        $this->actingAsTimeEmployee();
+        foreach (['2026-11-20', '2026-11-21'] as $businessDate) {
+            $this->postJson('/v1/time/overtime/requests', [
+                'business_date' => $businessDate, 'declared_minutes' => 60, 'reason' => 'Synthetic policy boundary.',
+            ], ['Idempotency-Key' => 'ot-policy-boundary-'.$businessDate])->assertCreated()
+                ->assertJsonPath('data.policy_version_id', null)->assertJsonPath('data.policy_snapshot', null);
+        }
+        $this->assertDatabaseCount('overtime_requests', 2);
+        $this->assertDatabaseCount('overtime_records', 0);
     }
 
     public function test_confirm_without_a_company_policy_is_409_and_writes_no_record(): void

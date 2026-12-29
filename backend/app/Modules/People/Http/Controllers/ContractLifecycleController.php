@@ -22,8 +22,11 @@ use App\Shared\Validation\BusinessDateRule;
 use Closure;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use RuntimeException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
+use Throwable;
 
 /**
  * HTTP shell for the contract lifecycle. Reads are projections; every write is
@@ -89,31 +92,55 @@ final class ContractLifecycleController
     public function exportContracts(Request $request): StreamedResponse
     {
         $principal = $this->principals->resolve();
-        $projection = $this->contractProjection($request, $principal, 'people.contract.export');
-        $items = $projection->items;
-        $asOf = $this->businessDates->today()->value();
-        $this->audit->record(
-            actorUserId: $principal->userId(),
-            action: 'people.contract.exported',
-            aggregateType: 'employment_contract',
-            aggregateId: $asOf,
-            after: ['rows' => count($items), 'as_of' => $asOf],
-        );
 
-        return $this->csvResponse(
-            'employment-contracts-'.$asOf.'.csv',
-            ['合同编号', '员工编号', '员工姓名', '合同类型', '状态', '起始日', '截止日', '签署日'],
-            array_map(static fn (array $row): array => [
-                $row['contract_no'] ?? '',
-                $row['employee_no'] ?? '',
-                $row['employee_name'] ?? $row['person_name'] ?? '',
-                $row['contract_type'] ?? '',
-                $row['status'] ?? '',
-                $row['start_date'] ?? '',
-                $row['end_date'] ?? '',
-                $row['signed_on'] ?? '',
-            ], $items),
-        );
+        return DB::transaction(function () use ($request, $principal): StreamedResponse {
+            $first = $this->contractProjection($request, $principal, 'people.contract.export');
+            $asOf = $first->asOf;
+            $expectedRows = $first->total;
+            $filename = 'employment-contracts-'.$asOf.'.csv';
+            $rows = (function () use ($request, $principal, $asOf): \Generator {
+                for ($page = 1; ; $page++) {
+                    $pageRequest = $request->duplicate(query: array_replace($request->query->all(), [
+                        'page' => $page, 'page_size' => 100, 'as_of' => $asOf,
+                    ]));
+                    $projection = $this->contractProjection($pageRequest, $principal, 'people.contract.export');
+                    foreach ($projection->items as $row) {
+                        yield [
+                            $row['contract_no'] ?? '',
+                            $row['employee_no'] ?? '',
+                            $row['employee_name'] ?? $row['person_name'] ?? '',
+                            $row['contract_type'] ?? '',
+                            $row['status'] ?? '',
+                            $row['start_date'] ?? '',
+                            $row['end_date'] ?? '',
+                            $row['signed_on'] ?? '',
+                        ];
+                    }
+                    if (count($projection->items) < 100) {
+                        break;
+                    }
+                }
+            })();
+
+            return $this->csvResponse(
+                $filename,
+                ['合同编号', '员工编号', '员工姓名', '合同类型', '状态', '起始日', '截止日', '签署日'],
+                $rows,
+                function (int $written) use ($principal, $asOf, $filename, $expectedRows): void {
+                    if ($written !== $expectedRows) {
+                        throw new RuntimeException('Contract export row count does not match the projection.');
+                    }
+                    $this->audit->record(
+                        actorUserId: $principal->userId(),
+                        action: 'people.contract.exported',
+                        aggregateType: 'employment_contract',
+                        aggregateId: $asOf,
+                        after: ['rows' => $written, 'as_of' => $asOf],
+                        metadata: ['phase' => 'FILE_GENERATED', 'filename' => $filename],
+                    );
+                },
+            );
+        });
     }
 
     public function amendments(Request $request, int $id): JsonResponse
@@ -494,23 +521,56 @@ final class ContractLifecycleController
 
     /**
      * @param  list<string>  $headers
-     * @param  list<list<mixed>>  $rows
+     * @param  iterable<list<mixed>>  $rows
+     * @param  Closure(int): void  $afterPrepared
      */
-    private function csvResponse(string $filename, array $headers, array $rows): StreamedResponse
+    private function csvResponse(string $filename, array $headers, iterable $rows, Closure $afterPrepared): StreamedResponse
     {
-        return response()->streamDownload(function () use ($headers, $rows): void {
-            $out = fopen('php://output', 'w');
-            if ($out === false) {
-                return;
+        $out = fopen('php://temp/maxmemory:2097152', 'w+b');
+        if ($out === false) {
+            throw new RuntimeException('Unable to prepare contract CSV.');
+        }
+        try {
+            if (fwrite($out, chr(0xEF).chr(0xBB).chr(0xBF)) !== 3) {
+                throw new RuntimeException('Unable to prepare contract CSV.');
             }
-            fwrite($out, chr(0xEF).chr(0xBB).chr(0xBF));
-            fputcsv($out, $headers, ',', '"', chr(92), '
-');
+            if (fputcsv($out, $headers, ',', '"', chr(92), "\n") === false) {
+                throw new RuntimeException('Unable to prepare contract CSV.');
+            }
+            $written = 0;
             foreach ($rows as $row) {
-                fputcsv($out, $row, ',', '"', chr(92), '
-');
+                if (fputcsv($out, $row, ',', '"', chr(92), "\n") === false) {
+                    throw new RuntimeException('Unable to prepare contract CSV.');
+                }
+                $written++;
             }
-            fclose($out);
-        }, $filename, ['Content-Type' => 'text/csv; charset=UTF-8']);
+            if (! rewind($out)) {
+                throw new RuntimeException('Unable to prepare contract CSV.');
+            }
+            $afterPrepared($written);
+
+            return response()->streamDownload(static function () use ($out): void {
+                $output = null;
+                try {
+                    if (! rewind($out)) {
+                        throw new RuntimeException('Unable to transfer contract CSV.');
+                    }
+                    $output = fopen('php://output', 'wb');
+                    if ($output === false || stream_copy_to_stream($out, $output) === false) {
+                        throw new RuntimeException('Unable to transfer contract CSV.');
+                    }
+                } finally {
+                    if (is_resource($output)) {
+                        fclose($output);
+                    }
+                    fclose($out);
+                }
+            }, $filename, ['Content-Type' => 'text/csv; charset=UTF-8']);
+        } catch (Throwable $exception) {
+            if (is_resource($out)) {
+                fclose($out);
+            }
+            throw $exception;
+        }
     }
 }

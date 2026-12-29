@@ -275,6 +275,47 @@ final class EmployeeDocumentTest extends PeopleTestCase
     }
 
     #[DataProvider('objectScopes')]
+    public function test_legacy_download_descriptor_conceals_outside_and_missing_documents(string $scope): void
+    {
+        [$allowed, $outside] = $this->scopedDocuments($scope);
+        $documents = app(DocumentService::class);
+        $allowedDocument = $documents->openBytes(
+            (int) $allowed->id,
+            ['category' => 'OTHER', 'retention_class' => 'GENERAL_2Y'],
+            'synthetic descriptor allowed bytes', 'allowed.pdf', 'application/pdf', 10,
+        );
+        $outsideDocument = $documents->openBytes(
+            (int) $outside->id,
+            ['category' => 'OTHER', 'retention_class' => 'GENERAL_2Y'],
+            'synthetic descriptor outside bytes', 'outside.pdf', 'application/pdf', 10,
+        );
+
+        $descriptor = $this->getJson("/v1/documents/{$allowedDocument->id}/download")->assertOk();
+        $this->assertSame([
+            'document_id' => (int) $allowedDocument->id,
+            'download_requires_signed_url' => true,
+            'storage_key' => null,
+        ], $descriptor->json('data'));
+
+        $missing = $this->getJson('/v1/documents/999999/download')
+            ->assertNotFound()
+            ->assertJsonPath('code', 'NOT_FOUND');
+        $denied = $this->getJson("/v1/documents/{$outsideDocument->id}/download")->assertNotFound();
+
+        $this->assertSame($missing->json('code'), $denied->json('code'));
+        $this->assertSame($missing->json('message'), $denied->json('message'));
+        $this->assertSame([], $missing->json('data'));
+        $this->assertSame($missing->json('data'), $denied->json('data'));
+        foreach ([$descriptor, $missing, $denied] as $response) {
+            $this->assertStringNotContainsString('private/', $response->getContent());
+            $this->assertStringNotContainsString('synthetic descriptor allowed bytes', $response->getContent());
+            $this->assertStringNotContainsString('synthetic descriptor outside bytes', $response->getContent());
+        }
+        $this->assertDatabaseHas('documents', ['id' => $outsideDocument->id, 'owner_id' => $outside->id]);
+        $this->assertDatabaseCount('documents', 2);
+    }
+
+    #[DataProvider('objectScopes')]
     public function test_in_scope_document_round_trip_uses_the_real_authorizer(string $scope): void
     {
         [$employment] = $this->scopedDocuments($scope);
@@ -352,7 +393,7 @@ final class EmployeeDocumentTest extends PeopleTestCase
         $user = User::factory()->create(['auth_version' => 1]);
         $scenario->userLink((int) $user->id, $manager);
         $this->actAs((int) $user->id, (int) $manager->id);
-        foreach (['people.employee.read', 'people.document.read', 'people.document.download', 'people.employee.manage'] as $capability) {
+        foreach (['people.employee.read', 'people.contract.read', 'people.document.read', 'people.document.download', 'people.employee.manage'] as $capability) {
             AuthorityBinding::factory()->forPrincipal((int) $user->id)->anchor(AnchorType::from($scope), $scope === 'ORG_UNIT' ? (int) $mine->id : null)
                 ->create(['capability_code' => $capability]);
         }

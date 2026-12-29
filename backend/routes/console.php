@@ -13,3 +13,7 @@ Artisan::command('inspire', function () {
 Schedule::command('reporting:subscriptions:run-due')
     ->everyMinute()
     ->withoutOverlapping();
+
+Schedule::command('people:sync-employee-change-requests')
+    ->everyMinute()
+    ->withoutOverlapping();

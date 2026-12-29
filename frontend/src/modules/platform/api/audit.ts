@@ -145,6 +145,40 @@ export type ReadinessCheck = {
   time: string | null
 }
 
+export type AccessReviewData = {
+  generatedAt: string
+  unusedHighRiskBindings: Array<{ bindingId: number; principalId: number; capability: string; risk: string | null; createdAt: string | null }>
+  sodRisks: Array<{ principalId: number; capabilities: string[]; kind: string }>
+}
+
+export async function getAccessReview(): Promise<AccessReviewData> {
+  const payload = record(await resourceGet<unknown>('/v1/access-review'), '访问复核')
+  if (!Array.isArray(payload.unused_high_risk_bindings) || !Array.isArray(payload.sod_risks)) contractError('访问复核列表')
+  return {
+    generatedAt: text(payload.generated_at, '复核时间'),
+    unusedHighRiskBindings: payload.unused_high_risk_bindings.map((value) => {
+      const row = record(value, '高风险绑定')
+      return { bindingId: integer(row.binding_id, '绑定编号'), principalId: integer(row.principal_id, '操作人编号'),
+        capability: text(row.capability_code, '权限代码'), risk: nullableText(row.risk), createdAt: nullableText(row.created_at) }
+    }),
+    sodRisks: payload.sod_risks.map((value) => {
+      const row = record(value, '职责分离风险')
+      if (!Array.isArray(row.capabilities) || !row.capabilities.every((item) => typeof item === 'string')) contractError('冲突权限')
+      return { principalId: integer(row.principal_id, '操作人编号'), capabilities: row.capabilities, kind: text(row.kind, '风险类型') }
+    }),
+  }
+}
+
+export async function listAuthorizationEvents(query: { page: number; pageSize: number }): Promise<PageResult<AuthEvent>> {
+  const payload = record(await resourceGet<unknown>('/v1/auth/events', { page: query.page, page_size: query.pageSize }), '授权事件分页')
+  if (!Array.isArray(payload.items)) contractError('授权事件列表')
+  const page = integer(payload.page, '当前页')
+  const pageSize = integer(payload.page_size, '每页行数')
+  const total = integer(payload.total, '总行数')
+  if (page < 1 || pageSize < 1 || total < 0) contractError('授权事件分页范围')
+  return { items: payload.items.map(eventOf), page, pageSize, total }
+}
+
 export async function getReadiness(): Promise<ReadinessCheck> {
   const payload = record(await resourceGet<unknown>('/v1/health/ready'), '健康检查')
   const checks = isRecord(payload.checks) ? payload.checks : {}

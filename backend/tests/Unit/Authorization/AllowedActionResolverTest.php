@@ -183,6 +183,37 @@ final class AllowedActionResolverTest extends TestCase
         }
     }
 
+    #[DataProvider('reopenProjectionStateMatrix')]
+    public function test_reopen_projection_follows_the_explicit_command_state_matrix(string $status, bool $expected): void
+    {
+        $actions = $this->payrollActions([
+            ...$this->payrollState($status),
+            'run_type' => 'REGULAR',
+        ]);
+
+        $this->assertSame(
+            $expected,
+            in_array('payroll.run.detail.reopen', $actions, true),
+            $status.' reopen projection must agree with the command guard.',
+        );
+        $this->assertNotContains('payroll.run.detail.void-correction', $actions);
+    }
+
+    /** @return iterable<string, array{string, bool}> */
+    public static function reopenProjectionStateMatrix(): iterable
+    {
+        yield 'DRAFT' => ['DRAFT', false];
+        yield 'INPUT_LOCKED' => ['INPUT_LOCKED', false];
+        yield 'CALCULATED' => ['CALCULATED', true];
+        yield 'CALCULATED_WITH_BLOCKERS' => ['CALCULATED_WITH_BLOCKERS', true];
+        yield 'REVIEWED' => ['REVIEWED', true];
+        yield 'APPROVED' => ['APPROVED', true];
+        yield 'PUBLISHED' => ['PUBLISHED', false];
+        yield 'PAID' => ['PAID', false];
+        yield 'CLOSED' => ['CLOSED', false];
+        yield 'CANCELLED' => ['CANCELLED', false];
+    }
+
     #[DataProvider('voidCorrectionProjectionMatrix')]
     public function test_void_correction_projection_matches_the_correction_guard(
         string $runType,

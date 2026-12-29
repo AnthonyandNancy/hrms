@@ -477,4 +477,28 @@ watch(
 .employee-drawer__group :deep(.el-form-item__label) {
   font-size: 11px;
 }
+
+.employee-drawer__group :deep([data-testid="compensation-pending"]) {
+  min-width: 0;
+  max-width: 100%;
+  height: auto;
+}
+
+.employee-drawer__group :deep([data-testid="compensation-pending"] .el-checkbox__label) {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: normal;
+}
+
+@container (max-width: 759px) {
+  .employee-drawer__group {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 879px) {
+  .employee-drawer__group {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
 </style>

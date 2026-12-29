@@ -11,6 +11,28 @@ namespace App\Modules\Workflow\Contracts;
 interface CaseDecisionPort
 {
     /**
+     * @param  list<string>  $caseTypes
+     * @return list<int>
+     */
+    public function pendingCaseIds(int $userId, array $caseTypes): array;
+
+    /** @return array{can_decide: bool, can_admin_override: bool, requires_reason: bool} */
+    public function approvalContext(int $userId, int $caseId, ?string $overrideDomainCapability = null): array;
+
+    /**
+     * @param  list<int>  $caseIds
+     * @return array<int, array{case_id: int, case_status: string, effect_status: string}>
+     */
+    public function decideMany(
+        int $userId,
+        array $caseIds,
+        string $action,
+        string $comment,
+        ?string $reason = null,
+        ?string $overrideDomainCapability = null,
+    ): array;
+
+    /**
      * @return array{case_id: int, case_status: string, effect_status: string}
      */
     public function decide(

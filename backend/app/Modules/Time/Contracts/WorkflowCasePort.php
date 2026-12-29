@@ -4,12 +4,35 @@ declare(strict_types=1);
 
 namespace App\Modules\Time\Contracts;
 
+use App\Modules\Workflow\Contracts\DomainEffectCommand;
+
 /**
  * Narrow Workflow port. Time requests are Cases; Time never stores an
  * approval status of its own and never imports Workflow models.
  */
 interface WorkflowCasePort
 {
+    /**
+     * @param  list<string>  $caseTypes
+     * @return list<int>
+     */
+    public function pendingDecisionCaseIds(array $caseTypes): array;
+
+    /** @return array{can_decide: bool, can_admin_override: bool, requires_reason: bool} */
+    public function approvalContext(int $caseId, ?string $overrideDomainCapability = null): array;
+
+    /** @param list<int> $caseIds */
+    public function decideMany(
+        array $caseIds,
+        string $action,
+        string $comment,
+        ?string $reason = null,
+        ?string $overrideDomainCapability = null,
+    ): void;
+
+    /** @param list<int> $caseIds */
+    public function lockCasesForCommand(array $caseIds, ?string $authorizingCapability = null): void;
+
     /**
      * @param  array<string, mixed>  $payload
      */
@@ -42,6 +65,18 @@ interface WorkflowCasePort
         string $reason,
         ?string $authorizingCapability = null,
     ): void;
+
+    /** @param list<int> $caseIds */
+    public function requestCancelMany(array $caseIds, int $actorUserId, string $reason, ?string $authorizingCapability = null): void;
+
+    /**
+     * @param  list<int>  $childCaseIds
+     * @return array{actor_user_id: int|null, reason: string}
+     */
+    public function prepareTravelWithdrawalOutcome(DomainEffectCommand $source, int $travelId, array $childCaseIds): array;
+
+    /** @param list<int> $childCaseIds */
+    public function withdrawTravelDependentsForOutcome(DomainEffectCommand $source, int $travelId, array $childCaseIds): void;
 
     /**
      * Execute the declared reversal for an already applied case effect.

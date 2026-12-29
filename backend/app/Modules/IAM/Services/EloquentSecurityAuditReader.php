@@ -6,7 +6,9 @@ namespace App\Modules\IAM\Services;
 
 use App\Modules\IAM\Contracts\SecurityAuditReader;
 use App\Modules\IAM\Models\AuthEvent;
+use App\Modules\Organization\Contracts\CompanyProfileReader;
 use App\Shared\Exceptions\ValidationException;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
@@ -16,6 +18,8 @@ use Illuminate\Database\Eloquent\Builder;
 final class EloquentSecurityAuditReader implements SecurityAuditReader
 {
     public const EXPORT_FIELDS = ['event_type', 'result', 'user_id', 'request_id', 'occurred_at'];
+
+    public function __construct(private readonly CompanyProfileReader $companyProfiles) {}
 
     public function page(array $filters): array
     {
@@ -73,6 +77,7 @@ final class EloquentSecurityAuditReader implements SecurityAuditReader
     private function filtered(array $filters): Builder
     {
         $query = AuthEvent::query();
+        $timezone = $this->companyProfiles->current()->timezone;
 
         if (($filters['actor'] ?? null) !== null && $filters['actor'] !== '') {
             $query->where('user_id', (int) $filters['actor']);
@@ -83,11 +88,13 @@ final class EloquentSecurityAuditReader implements SecurityAuditReader
         if (($filters['result'] ?? null) !== null && $filters['result'] !== '') {
             $query->where('result', (string) $filters['result']);
         }
-        if (($filters['from'] ?? null) !== null && $filters['from'] !== '') {
-            $query->where('occurred_at', '>=', $filters['from'].' 00:00:00');
+        if (($filters['from'] ?? '') !== '') {
+            $lower = CarbonImmutable::parse($filters['from'], $timezone)->startOfDay()->utc();
+            $query->where('occurred_at', '>=', $lower);
         }
-        if (($filters['to'] ?? null) !== null && $filters['to'] !== '') {
-            $query->where('occurred_at', '<=', $filters['to'].' 23:59:59');
+        if (($filters['to'] ?? '') !== '') {
+            $upper = CarbonImmutable::parse($filters['to'], $timezone)->addDay()->startOfDay()->utc();
+            $query->where('occurred_at', '<', $upper);
         }
 
         return $query;

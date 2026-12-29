@@ -194,7 +194,7 @@ export interface paths {
         put?: never;
         /**
          * 代员工登记请假（可显式选择操作者本人）
-         * @description 管理登记必须显式提供员工；允许操作者选择本人作为申请主体，但审批仍由 独立 Workflow 完成且反自审策略继续生效。
+         * @description 管理登记必须显式提供员工；允许操作者选择本人作为申请主体，但审批仍由 独立 Workflow 完成且反自审策略继续生效。 PENDING_APPROVAL/APPROVED 出差与请假区间（含端点）相交时返回 409 ACTIVE_TRAVEL_CONFLICT，不创建 case 或预留记录。最终审批生效再次校验； 新增冲突可保留 APPROVED/FAILED，解决冲突后沿原 effect 重试。
          */
         post: operations["createLeaveRequestOnBehalf"];
         delete?: never;
@@ -214,7 +214,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** 撤销已批假期 */
+        /**
+         * 撤销已批假期
+         * @description 撤销沿原 Workflow reversal 与追加式台账执行。关闭月份返回 409 PERIOD_CLOSED，冻结期间沿原拒绝规则处理；区间或归属变化返回 LEAVE_REQUEST_CHANGED，整次命令回滚后重新读取并重试。
+         */
         post: operations["revokeLeaveRequest"];
         delete?: never;
         options?: never;
@@ -271,7 +274,7 @@ export interface paths {
         put?: never;
         /**
          * 提交出差变更（员工由原出差记录派生）
-         * @description 变更主体从持久化的出差记录派生，客户端不能通过提交其他员工编号改变 主体；服务端在命令执行时重新校验归属和授权范围。
+         * @description 变更主体从持久化的出差记录派生，客户端不能通过提交其他员工编号改变 主体；服务端在命令执行时重新校验归属和授权范围。 提交及最终生效均检查拟议区间的原出差、请假、已批/已确认加班和实际 考勤冲突，排除原出差自身；409 TRAVEL_OVERLAP 或 TRAVEL_TIME_CONFLICT （conflict_type 为 LEAVE/OVERTIME/ATTENDANCE）不产生业务增量。原区间与 拟议区间的关闭月份均返回 PERIOD_CLOSED；锁后区间或依赖变化返回 TRAVEL_REQUEST_CHANGED，整次命令回滚后重新读取并重试。
          */
         post: operations["changeTravelRequest"];
         delete?: never;
@@ -1126,7 +1129,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Withdraw a submitted case */
+        /**
+         * Withdraw a submitted case
+         * @description Withdraws an eligible case using the original requester authorization. Withdrawing an initial travel case also closes its pending change cases and tasks, cancels the travel request and retires its active attendance link in the same transaction. Withdrawing a travel change closes only that change.
+         */
         post: operations["workflowCasesWithdraw"];
         delete?: never;
         options?: never;
@@ -1814,7 +1820,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Activate a draft contract at its signed start date */
+        /**
+         * Activate a draft contract at its signed start date
+         * @description The first activation of a DRAFT contract appends one immutable ACTIVATION version. A PENDING_EFFECTIVE retry with a different Idempotency-Key and the same signed contract period and normalized agreed salary and currency returns that version without changing the contract, appending history, or recording another activation audit. When the company business date reaches the start date, a matching retry changes only status to ACTIVE and audits that transition while preserving the original activation version and snapshot. Different terms or contract dates return 409 CONTRACT_ACTIVATION_INTENT_MISMATCH; effective_from must still equal the contract start date (422 otherwise). Missing or malformed activation facts return 409 CONTRACT_ACTIVATION_HISTORY_INVALID. ACTIVE and other non-activatable states retain 409 CONTRACT_NOT_ACTIVATABLE. The original Idempotency-Key replays its original response. Reason and request key are not activation intent.
+         */
         post: operations["activateEmploymentContract"];
         delete?: never;
         options?: never;
@@ -1866,7 +1875,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** 导出劳动合同台账 */
+        /**
+         * 导出劳动合同台账
+         * @description Exports the complete set matching the ledger filters, the people.contract.export row scope and the existing field projection, ordered by start_date DESC then id DESC. The original request is validated first. Valid page and page_size values do not limit or offset the export; invalid values still return 422. The as_of business date defaults to today in the company timezone and is resolved once for filtering, scope, the employment-contracts-{as_of}.csv filename and audit evidence. All pages and CSV bytes are prepared in one database transaction before the download response is returned. Successful preparation records people.contract.exported once with the actual rows and resolved as_of, and metadata containing the filename and phase FILE_GENERATED. This is evidence of server-side file generation and does not prove client receipt. An empty set contains the UTF-8 BOM and one header. Fields above the covering export profile remain omitted or blank. Preparation or audit failure returns an error response without a successful generation event.
+         */
         get: operations["exportEmploymentContracts"];
         put?: never;
         post?: never;
@@ -5804,7 +5816,7 @@ export interface paths {
         put?: never;
         /**
          * Preview requested minutes, availability and conflicts
-         * @description Requires capability `time.leave.read`.
+         * @description Requires capability `time.leave.read`. An inclusive overlap with a PENDING_APPROVAL or APPROVED travel request adds a BLOCKING conflict with code ACTIVE_TRAVEL_CONFLICT. Preview creates no case, reservation or durable lock; submission and final application recheck current facts.
          */
         post: operations["timeLeavePreview"];
         delete?: never;
@@ -5828,7 +5840,7 @@ export interface paths {
         put?: never;
         /**
          * Reserve leave and create a Workflow Case for an authorized subject
-         * @description Requires capability `time.leave.request`. A RESERVE ledger entry is written at submit. Management actors must supply `employment_id`; a SELF actor may omit it and is pinned to its session employment.
+         * @description Requires capability `time.leave.request`. A RESERVE ledger entry is written at submit. Management actors must supply `employment_id`; a SELF actor may omit it and is pinned to its session employment. Inclusive overlap with PENDING_APPROVAL/APPROVED travel returns 409 ACTIVE_TRAVEL_CONFLICT before any case or reservation is created. Approval and pending settlement recheck current travel facts; a new approval conflict can leave APPROVED/FAILED with the reservation intact until the same effect is legally retried.
          */
         post: operations["timeLeaveRequestsStore"];
         delete?: never;
@@ -5847,8 +5859,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Release a leave reservation and cancel the Case exactly once
-         * @description Requires capability `time.leave.request.cancel`. Replay is a no-op.
+         * Cancel pending leave or revoke approved leave exactly once
+         * @description Requires capability `time.leave.request.cancel`. The server selects cancellation for pending requests and revocation for APPROVED or CONSUMED leave. Explicit revoke:false on APPROVED or CONSUMED leave returns 409 LEAVE_REVOCATION_REQUIRED with the current state and no business changes. CANCELLED, RELEASED, WITHDRAWN and REVOKED remain terminal across all revoke flags. The minute deltas include ledger entries written by this command's Workflow outcome and exclude previously recorded releases or reversals. A new-key terminal replay returns zero deltas; a same-key replay returns the stored response without new writes. Closed request or ledger-posting months return 409 PERIOD_CLOSED. Changed request ranges or owning dependencies return LEAVE_REQUEST_CHANGED; the whole command rolls back for a fresh read and retry.
          */
         post: operations["timeLeaveRequestsCancel"];
         delete?: never;
@@ -5928,6 +5940,12 @@ export interface paths {
          * @description Stores `declared_minutes` only. Actual minutes are recorded by the
          *     separate confirmation command; an omitted or blank Idempotency-Key is
          *     rejected with 422. Management actors must supply `employment_id`.
+         *     An effective PUBLISHED company policy is required before case creation;
+         *     its effective_from/effective_to boundaries are inclusive. Missing, draft,
+         *     retired or out-of-window policies return 409 OVERTIME_POLICY_UNCONFIGURED
+         *     with no case or overtime record. Closed months retain PERIOD_CLOSED
+         *     precedence. Active PENDING_APPROVAL/APPROVED travel on the business date
+         *     returns ACTIVE_TRAVEL_CONFLICT; approval application rechecks that conflict.
          */
         post: operations["timeOvertimeRequestsStore"];
         delete?: never;
@@ -5950,6 +5968,11 @@ export interface paths {
          * @description Allowed only for an APPROVED request. A second confirmation with a new
          *     idempotency key is a 409 `ALREADY_CONFIRMED`; the same key replays the
          *     original 200 response.
+         *     Rechecks active PENDING_APPROVAL/APPROVED travel and the effective company
+         *     policy before any record or policy snapshot write. Conflicts return 409
+         *     ACTIVE_TRAVEL_CONFLICT or OVERTIME_POLICY_UNCONFIGURED; closed months
+         *     retain PERIOD_CLOSED precedence. Changed dates or case dependencies return
+         *     OVERTIME_REQUEST_CHANGED and roll back the whole command for a fresh retry.
          */
         post: operations["timeOvertimeRequestsConfirm"];
         delete?: never;
@@ -5979,6 +6002,10 @@ export interface paths {
          *     effect; confirmation and settlement remain separate. Further approval
          *     nodes, deferred or failed effects may leave the request SUBMITTED after
          *     the decision was recorded.
+         *     A new active-travel conflict at final application keeps the case APPROVED
+         *     with a FAILED effect and no confirmation, record, snapshot or settlement.
+         *     After the conflict is resolved, retry the same effect through the existing
+         *     authorized retry command.
          */
         post: operations["timeOvertimeRequestsApprove"];
         delete?: never;
@@ -6470,12 +6497,20 @@ export interface paths {
          *     supplies an explicit `employment_id` without a `view` defaults to
          *     `view=team`. A management request with neither an explicit subject nor
          *     a team/approval view is rejected with 422 `SUBJECT_REQUIRED`. Management
-         *     reads remain bounded by the actor's employment scope and never widen
-         *     beyond managed employment.
+         *     team and general reads remain bounded by the actor's employment scope.
+         *     `view=my_approvals` is restricted to real current-node PENDING Workflow
+         *     tasks assigned to the server-side actor or covered by a valid existing
+         *     delegation, for the initial application or a pending change. Eligibility
+         *     is checked against each case's frozen business date; today's managed
+         *     employment list does not hide a future-effective assigned task. An empty
+         *     task set returns an empty queue, including for company-wide actors.
          */
         get: operations["listTravelRequests"];
         put?: never;
-        /** Open a travel request for an explicit authorized employee; overlapping trips conflict */
+        /**
+         * Open a travel request for an explicit authorized employee; overlapping trips conflict
+         * @description Inclusive overlaps with PENDING_APPROVAL/APPROVED travel return 409 TRAVEL_OVERLAP. SUBMITTED/APPROVED/CONSUMED leave, APPROVED/CONFIRMED overtime or attendance with worked_minutes greater than zero return TRAVEL_TIME_CONFLICT with conflict_type LEAVE/OVERTIME/ATTENDANCE. Terminal facts and SUBMITTED overtime retain their original nonblocking behavior. Closed months return PERIOD_CLOSED. Conflicting submissions create no case, trip or attendance link; final application rechecks facts.
+         */
         post: operations["createTravelRequest"];
         delete?: never;
         options?: never;
@@ -6492,7 +6527,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Record an APPROVE or REJECT Workflow decision for a travel request */
+        /**
+         * Record an APPROVE or REJECT Workflow decision for a travel request
+         * @description Approval records the Workflow decision; the declared Time effect revalidates current conflicts before changing the trip or attendance link. A conflict can leave the case APPROVED with a FAILED effect and unchanged Time facts. Resolve the conflict and retry the same effect through the existing authorized retry command. Change outcomes check the original and proposed months, including rejection; closed months remain immutable. The initial and pending change cases are authorized independently, and all candidate cases are locked in ID order before the first Time effect. An authorization or case-state failure rolls back the whole command. Real task assignees and valid delegates use each case's frozen business date for eligibility; other actors retain the domain/case override, employment scope, separation-of-duties and reason requirements.
+         */
         post: operations["approveTravelRequest"];
         delete?: never;
         options?: never;
@@ -6509,7 +6547,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Cancel a pending or approved travel request */
+        /**
+         * Cancel a pending or approved travel request
+         * @description Cancels the travel request and closes all pending Workflow change cases and tasks atomically using the authenticated management actor and employment scope. A pending initial case is withdrawn; an approved initial case and its approval history are preserved. Active attendance links are retired. The original and every proposed range must be open. Same-key replay returns the original result; another cancellation key keeps the original state check.
+         */
         post: operations["cancelTravelRequest"];
         delete?: never;
         options?: never;
@@ -7847,6 +7888,20 @@ export interface components {
             case_id: number | null;
             /** Format: date-time */
             submitted_at: string | null;
+            /** @description Independent application outcome; null means no persisted outcome yet. Omitted or masked fields do not grant visibility. */
+            effect_status?: ("NONE" | "PENDING" | "SCHEDULED" | "APPLIED" | "PARTIAL" | "FAILED" | "REVERSED" | null) | components["schemas"]["MaskedFieldValue"];
+            case_no?: (string | null) | components["schemas"]["MaskedFieldValue"];
+            /** @description Immutable final APPROVE or REJECT Decision ID; null for an intermediate or undecided case. */
+            decision_id?: (number | null) | components["schemas"]["MaskedFieldValue"];
+            /** @description Actor of the real final Decision, independent of the effect execution or retry actor. */
+            decided_by?: (number | null) | components["schemas"]["MaskedFieldValue"];
+            decided_at?: (string | null) | components["schemas"]["MaskedFieldValue"];
+            /** @description Safe summary from the relevant profile application effect, available only through the live projection. */
+            effect_failure_reason?: (string | null) | components["schemas"]["MaskedFieldValue"];
+            effect_attempts?: (number | null) | components["schemas"]["MaskedFieldValue"];
+            effect_requires_escalation?: (boolean | null) | components["schemas"]["MaskedFieldValue"];
+            /** @description Safe per-record anomaly; preserves stored approval, effect and decision history and requires record verification. Null means no detected anomaly. */
+            projection_issue?: ("CHANGE_CASE_NOT_FOUND" | "CHANGE_CASE_MISMATCH" | "CHANGE_DECISION_MISSING" | "CHANGE_DECISION_MISMATCH" | "CHANGE_OUTCOME_CONFLICT" | null) | components["schemas"]["MaskedFieldValue"];
         };
         EmployeeImportBatch: {
             id: number;
@@ -9656,9 +9711,15 @@ export interface components {
             actor?: string;
             action?: string;
             result?: string;
-            /** Format: date */
+            /**
+             * Format: date
+             * @description Inclusive first business date in the current company profile timezone. Local midnight is converted to UTC. Omission leaves the lower boundary open.
+             */
             from?: string;
-            /** Format: date */
+            /**
+             * Format: date
+             * @description Inclusive last business date in the current company profile timezone. Events before local midnight of the following calendar day are included, respecting daylight saving time. Must be on or after from when both dates are supplied. Omission leaves the upper boundary open.
+             */
             to?: string;
         };
         AuditExportResult: {
@@ -11606,7 +11667,9 @@ export interface operations {
                 actor?: string;
                 action?: string;
                 result?: string;
+                /** @description Inclusive first business date in the current company profile timezone. Local midnight is converted to UTC. Omission leaves the lower boundary open. */
                 from?: string;
+                /** @description Inclusive last business date in the current company profile timezone. Events before local midnight of the following calendar day are included, respecting daylight saving time. Must be on or after from when both dates are supplied. Omission leaves the upper boundary open. */
                 to?: string;
                 page?: number;
                 page_size?: number;
@@ -13858,7 +13921,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Case withdrawn */
+            /** @description Case withdrawn with its applicable pending travel dependencies closed */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -13872,7 +13935,15 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
+            /** @description The case is not withdrawable, a travel dependency changed, an affected period is closed or the persisted outcome could not be applied. The withdrawal and all dependent writes roll back together. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
             419: components["responses"]["CsrfFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -14493,6 +14564,17 @@ export interface operations {
         responses: {
             /** @description Effect retry result */
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"] & {
+                        data?: components["schemas"]["EffectRetryResult"];
+                    };
+                };
+            };
+            /** @description Retry executed; effect remains pending or failed */
+            202: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -15840,7 +15922,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Contract activated and activation history appended */
+            /** @description First activation recorded, matching pending activation reused, or status advanced with the same immutable activation version */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -15935,7 +16017,22 @@ export interface operations {
     };
     exportEmploymentContracts: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Business date. Defaults to today in the legal entity timezone. */
+                as_of?: components["parameters"]["AsOf"];
+                /** @description Ledger status filter. EXPIRED is derived from the resolved business date. */
+                status?: "DRAFT" | "PENDING_EFFECTIVE" | "ACTIVE" | "EXPIRING" | "EXPIRED" | "RENEWED" | "TERMINATED" | "ARCHIVED";
+                /** @description Searches contract number, employee number or employee legal name using the existing server matching. */
+                q?: string;
+                /** @description Explicit employment subject filter within the caller's export scope. */
+                employment_id?: number;
+                /** @description Upcoming expiry window in days, or already expired contracts, relative to the resolved as_of date. */
+                expiry_window?: "7" | "30" | "60" | "EXPIRED";
+                /** @description Validated list parameter. Valid values are ignored when selecting the complete export set. */
+                page?: number;
+                /** @description Validated list parameter. Valid values are ignored; export reads bounded pages of 100 rows. */
+                page_size?: number;
+            };
             header: {
                 "X-CSRF-Token": components["parameters"]["CsrfToken"];
             };
@@ -15944,7 +16041,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description UTF-8 CSV attachment */
+            /** @description Complete UTF-8 CSV attachment with BOM, LF line endings and one header. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -25163,6 +25260,8 @@ export interface operations {
             content: {
                 "application/json": {
                     reason?: string;
+                    /** @description Optional revocation intent; false is rejected for APPROVED or CONSUMED leave, and pending requests are cancelled even when true. */
+                    revoke?: boolean;
                 };
             };
         };
@@ -25176,9 +25275,16 @@ export interface operations {
                     "application/json": components["schemas"]["Envelope"] & {
                         data?: {
                             caseId?: number;
-                            /** @example CANCELLED */
+                            /**
+                             * @example CANCELLED
+                             * @example REVOKED
+                             * @example WITHDRAWN
+                             */
                             state?: string;
+                            /** @description New reservation release minutes written by this command. */
                             releasedMinutes?: number;
+                            /** @description New consumption reversal minutes written by this command. */
+                            reversedMinutes?: number;
                             replayed?: boolean;
                             applicationStatus?: string;
                         };
@@ -26889,7 +26995,7 @@ export interface operations {
     listTravelRequests: {
         parameters: {
             query?: {
-                /** @description Projection view. `my` applies to SELF callers only. A non-SELF caller with an explicit `employment_id` and no `view` defaults to `team`; without a subject, `team` or `my_approvals` is required. An explicit non-SELF `view=my` is rejected with 422 `VIEW_NOT_ALLOWED`. */
+                /** @description Projection view. `my` applies to SELF callers only. A non-SELF caller with an explicit `employment_id` and no `view` defaults to `team`; without a subject, `team` or `my_approvals` is required. An explicit non-SELF `view=my` is rejected with 422 `VIEW_NOT_ALLOWED`. `my_approvals` uses actual pending task case IDs for initial applications and pending changes; other views retain their existing employment scope. */
                 view?: "my" | "my_approvals" | "team";
                 /** @description Explicit employee subject. Management actors must supply this or a team/approval view. */
                 employment_id?: number;
@@ -26994,7 +27100,7 @@ export interface operations {
                     /** @enum {string} */
                     decision: "APPROVE" | "REJECT";
                     comment?: string;
-                    /** @description 非直接待办/非 Case 成员走差旅域覆核时的审批理由（≥10 字符）；直接待办审批可省略，省略时回退 comment。 */
+                    /** @description 差旅域或管理员覆核的实际理由，去除首尾空白后至少 10 字符。 优先使用非空 reason，否则回退到有效 comment；非空但过短的 reason 不被 comment 替代。 真实当前节点待办或有效委托审批可省略，Case 成员身份或广域 capability 不被当作真实待办。 初案和待审变更逐案判定，覆核理由保留在不可变 Decision 的 actor snapshot。 */
                     reason?: string;
                 };
             };
@@ -27037,7 +27143,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Travel request cancelled */
+            /** @description Travel request cancelled with all pending change cases closed and active attendance links retired */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -27051,7 +27157,15 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
+            /** @description TRAVEL_REQUEST_CHANGED when the trip or its dependencies change during locking; cancellation also fails for an ineligible state, settled expenses, a closed affected period or an ineligible Workflow case. All cancellation and dependent writes roll back together. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
             419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
