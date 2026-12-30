@@ -1,6 +1,16 @@
 {
   "actions": [
     {
+      "pageCode": "reports",
+      "key": "reporting.subscription-execution.retry",
+      "label": "重试订阅报表",
+      "capability": "reporting.report.read",
+      "api": "POST /v1/reporting/subscription-executions/{executionId}/retry",
+      "ui": "secondary",
+      "confirm": "none",
+      "disposition": "PAGE_ACTION"
+    },
+    {
       "pageCode": "notifications",
       "key": "notifications.template.create",
       "label": "新建通知模板",

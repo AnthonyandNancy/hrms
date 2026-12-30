@@ -55,6 +55,41 @@ final class ReportSubscriptionController
         ));
     }
 
+    public function history(Request $request): JsonResponse
+    {
+        $principal = $this->principals->resolve();
+        $data = $request->validate([
+            'page' => ['sometimes', 'integer', 'min:1'],
+            'page_size' => ['sometimes', 'integer', 'min:1', 'max:100'],
+        ]);
+
+        return ApiResponse::ok($this->subscriptions->executionHistory(
+            $principal->userId(),
+            (int) ($data['page'] ?? 1),
+            (int) ($data['page_size'] ?? 20),
+        ));
+    }
+
+    public function retry(Request $request, int $executionId): JsonResponse
+    {
+        return $this->command(
+            $request,
+            new CommandDefinition(
+                name: 'reporting.subscription-execution.retry',
+                capability: 'reporting.report.read',
+                anchor: AnchorType::SELF,
+                idempotent: true,
+                invariants: [],
+                effect: null,
+                auditAction: 'reporting.subscription-execution.retried',
+            ),
+            ['execution_id' => $executionId],
+            fn (int $actorUserId): array => $this->subscriptions->retryExecution($actorUserId, $executionId),
+            200,
+            'report_subscription_execution',
+        );
+    }
+
     public function store(Request $request): JsonResponse
     {
         $data = $request->validate([

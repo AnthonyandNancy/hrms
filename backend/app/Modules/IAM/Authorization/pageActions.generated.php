@@ -2327,6 +2327,24 @@ return [
     'reports' => [
         [
             'pageCode' => 'reports',
+            'key' => 'reporting.subscription-execution.retry',
+            'label' => '重试订阅报表',
+            'capability' => 'reporting.report.read',
+            'api' => 'POST /v1/reporting/subscription-executions/{executionId}/retry',
+            'ui' => 'secondary',
+            'confirm' => 'none',
+            'disposition' => 'PAGE_ACTION',
+            'anchorTypes' => [
+                'SELF',
+                'MANAGED',
+                'ORG_UNIT',
+                'ORG_SUBTREE',
+                'COMPANY',
+            ],
+            'fieldProfileMax' => 'P2_SENSITIVE',
+        ],
+        [
+            'pageCode' => 'reports',
             'key' => 'reportingExportsStore',
             'label' => '创建报表导出',
             'capability' => 'reporting.export',

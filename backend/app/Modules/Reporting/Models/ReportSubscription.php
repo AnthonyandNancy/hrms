@@ -28,6 +28,11 @@ final class ReportSubscription extends Model
         'active',
         'last_run_at',
         'next_run_at',
+        'anchor_local_date',
+        'anchor_local_time',
+        'schedule_revision',
+        'config_revision',
+        'schedule_timezone',
     ];
 
     /** @return array<string, string> */
@@ -40,6 +45,9 @@ final class ReportSubscription extends Model
             'active' => 'boolean',
             'last_run_at' => 'immutable_datetime',
             'next_run_at' => 'immutable_datetime',
+            'anchor_local_date' => 'immutable_date:Y-m-d',
+            'schedule_revision' => 'integer',
+            'config_revision' => 'integer',
             'deleted_at' => 'immutable_datetime',
         ];
     }

@@ -4,15 +4,13 @@ declare(strict_types=1);
 
 namespace App\Modules\Reporting\Console;
 
+use App\Modules\Organization\Contracts\CompanyProfileReader;
 use App\Modules\Reporting\Jobs\RunReportSubscriptionJob;
 use App\Modules\Reporting\Models\ReportSubscription;
 use App\Modules\Reporting\Models\ReportSubscriptionExecution;
-use App\Modules\Reporting\Services\ReportSubscriptionService;
+use App\Modules\Reporting\Services\ReportSubscriptionPlanner;
 use App\Shared\Time\Clock;
-use App\Shared\Time\CompanyBusinessDate;
-use Carbon\CarbonImmutable;
 use Illuminate\Console\Command;
-use Illuminate\Support\Facades\DB;
 
 /**
  * Turn every due subscription into exactly one occurrence and enqueue its run.
@@ -26,80 +24,72 @@ final class RunDueSubscriptionsCommand extends Command
     protected $description = 'Create due report subscription occurrences and queue their execution';
 
     public function handle(
-        ReportSubscriptionService $subscriptions,
-        CompanyBusinessDate $businessDates,
+        ReportSubscriptionPlanner $planner,
         Clock $clock,
+        CompanyProfileReader $profiles,
     ): int {
         $limit = max(1, (int) $this->option('limit'));
         $now = $clock->now();
-        $asOf = $businessDates->today()->value();
+        $timezone = $profiles->current()->timezone;
         $dispatched = 0;
 
         $due = ReportSubscription::query()
             ->where('active', true)
             ->whereNotNull('next_run_at')
-            ->where('next_run_at', '<=', $now)
+            ->where(function ($query) use ($now, $timezone): void {
+                $query->where('next_run_at', '<=', $now)
+                    ->orWhereNull('schedule_timezone')
+                    ->orWhere('schedule_timezone', '!=', $timezone);
+            })
             ->orderBy('id')
             ->limit($limit)
             ->get();
 
+        $planned = [];
+
         foreach ($due as $candidate) {
-            $executionId = DB::transaction(function () use ($candidate, $now, $asOf, $subscriptions): ?int {
-                /** @var ReportSubscription|null $subscription */
-                $subscription = ReportSubscription::query()
-                    ->whereKey((int) $candidate->id)
-                    ->lockForUpdate()
-                    ->first();
-
-                if ($subscription === null || ! (bool) $subscription->active) {
-                    return null;
-                }
-
-                $nextRunAt = $subscription->getAttribute('next_run_at');
-
-                if (! $nextRunAt instanceof CarbonImmutable || $nextRunAt->greaterThan($now)) {
-                    return null;
-                }
-
-                $scheduledFor = $nextRunAt;
-
-                /** @var ReportSubscriptionExecution $execution */
-                $execution = ReportSubscriptionExecution::query()->firstOrCreate(
-                    [
-                        'subscription_id' => (int) $subscription->id,
-                        'scheduled_for' => $scheduledFor,
-                    ],
-                    [
-                        'recipient_user_id' => (int) $subscription->recipient_user_id,
-                        'definition_code' => (string) $subscription->definition_code,
-                        'as_of' => $asOf,
-                        'filters_json' => (array) ($subscription->filters_json ?? []),
-                        'status' => ReportSubscriptionExecution::STATUS_QUEUED,
-                        'attempts' => 0,
-                    ],
-                );
-
-                $subscription->forceFill([
-                    'next_run_at' => $subscriptions->advanceNextRunAt(
-                        $scheduledFor,
-                        (string) $subscription->frequency,
-                        $now,
-                    ),
-                ])->save();
-
-                return (int) $execution->id;
-            });
-
+            $executionId = $planner->planDue((int) $candidate->id);
             if ($executionId === null) {
                 continue;
             }
 
+            $planned[] = $executionId;
             RunReportSubscriptionJob::dispatch($executionId)->afterCommit();
             $dispatched++;
         }
 
-        // A worker that died holding a lease must not hide the occurrence
-        // forever; re-dispatch the same job, which re-claims an expired lease.
+        $recoverable = ReportSubscriptionExecution::query()
+            ->where(function ($query) use ($now): void {
+                $query->where(function ($queued) use ($now): void {
+                    $queued->where('status', ReportSubscriptionExecution::STATUS_QUEUED)
+                        ->where('attempts', 0)
+                        ->where('updated_at', '<=', $now->subMinutes(2));
+                })->orWhere(function ($retry) use ($now): void {
+                    $retry->where('status', ReportSubscriptionExecution::STATUS_WAITING_RETRY)
+                        ->where('next_attempt_at', '<=', $now);
+                })->orWhere(function ($notification) use ($now): void {
+                    $notification->where('status', ReportSubscriptionExecution::STATUS_COMPLETED)
+                        ->where('notification_state', 'RETRY_WAIT')
+                        ->where('notification_next_attempt_at', '<=', $now);
+                });
+            })
+            ->when($planned !== [], static fn ($query) => $query->whereNotIn('id', $planned))
+            ->orderBy('id')
+            ->limit(max(0, $limit - $dispatched))
+            ->pluck('id')
+            ->map(static fn (mixed $id): int => (int) $id)
+            ->all();
+
+        foreach ($recoverable as $executionId) {
+            ReportSubscriptionExecution::query()->whereKey($executionId)->update([
+                'next_attempt_at' => null,
+                'notification_next_attempt_at' => null,
+                'updated_at' => $now,
+            ]);
+            RunReportSubscriptionJob::dispatch($executionId)->afterCommit();
+            $dispatched++;
+        }
+
         $stale = ReportSubscriptionExecution::query()
             ->where('status', ReportSubscriptionExecution::STATUS_RUNNING)
             ->whereNotNull('lease_expires_at')

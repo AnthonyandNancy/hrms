@@ -458,7 +458,10 @@ describe('reporting workspace', () => {
 
     expect(wrapper.find('[data-testid="export-panel"]').exists()).toBe(false)
     expect(wrapper.find('[data-testid="report-runner"]').exists()).toBe(true)
-    expect(resource.get.mock.calls.map(([path]) => path)).toEqual(['/v1/reporting/definitions'])
+    expect(resource.get.mock.calls.map(([path]) => path)).toEqual([
+      '/v1/reporting/definitions',
+      '/v1/reporting/subscription-executions',
+    ])
     expect(wrapper.find('[data-testid="reports-partial"]').exists()).toBe(false)
     await wrapper.get('.report-parameters').trigger('submit')
     await flushPromises()
@@ -490,12 +493,19 @@ describe('reporting workspace', () => {
     resource.post.mockResolvedValue(reportResult())
     const wrapper = await mountWithSession(ReportsPage, ['reporting.report.read'])
 
-    expect(resource.get.mock.calls.map(([path]) => path)).toEqual(['/v1/reporting/definitions'])
+    expect(resource.get.mock.calls.map(([path]) => path)).toEqual([
+      '/v1/reporting/definitions',
+      '/v1/reporting/subscription-executions',
+    ])
     const picker = wrapper.getComponent(DepartmentPicker)
     picker.getComponent({ name: 'ElTreeSelect' }).vm.$emit('visible-change', true)
     await flushPromises()
-    expect(resource.get).toHaveBeenCalledTimes(2)
-    expect(resource.get.mock.calls.map(([path]) => path)).toEqual(['/v1/reporting/definitions', '/v1/departments'])
+    expect(resource.get).toHaveBeenCalledTimes(3)
+    expect(resource.get.mock.calls.map(([path]) => path)).toEqual([
+      '/v1/reporting/definitions',
+      '/v1/reporting/subscription-executions',
+      '/v1/departments',
+    ])
     expect(picker.get('[role="alert"]').text()).toContain('没有读取组织结构的权限')
     expect(wrapper.find('[data-testid="reports-error"]').exists()).toBe(false)
     expect(wrapper.find('[data-testid="reports-partial"]').exists()).toBe(false)

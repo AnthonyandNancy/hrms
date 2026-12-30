@@ -4744,6 +4744,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/reporting/subscription-executions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the caller's report subscription execution history
+         * @description Returns only occurrences for which the caller was an execution recipient, together with explicitly skipped scheduler windows. Report rows are never returned.
+         */
+        get: operations["reportSubscriptionExecutionHistory"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/reporting/subscription-executions/{executionId}/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Retry a failed recipient execution or missing inbox notification
+         * @description Reuses the same scheduled occurrence. Report retries recheck the current subscription state and recipient authority. A successful report whose in-app notification failed only retries notification creation.
+         */
+        post: operations["reportSubscriptionExecutionRetry"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/reporting/subscriptions": {
         parameters: {
             query?: never;
@@ -22256,6 +22296,70 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             500: components["responses"]["InternalError"];
+        };
+    };
+    reportSubscriptionExecutionHistory: {
+        parameters: {
+            query?: {
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Recipient-scoped execution and skipped-window history */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationFailed"];
+        };
+    };
+    reportSubscriptionExecutionRetry: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Required for this command. A missing or blank key is 422. For a completed command with a shared success status of 201, replaying the same key and payload returns HTTP 200 with Idempotency-Replayed true; operations whose declared shared success status is 202 (for example POST /v1/employees/onboard) replay with 202 and the same header; retired routes never replay. A different payload is 409. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path: {
+                executionId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Retry accepted for the same occurrence */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description The occurrence is already running or has already succeeded. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            422: components["responses"]["ValidationFailed"];
         };
     };
     reportingSubscriptionsIndex: {

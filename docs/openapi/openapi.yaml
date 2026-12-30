@@ -23345,6 +23345,78 @@ paths:
       x-capability: reporting.report.read
       x-action-label: 查看订阅执行结果
 
+  /v1/reporting/subscription-executions:
+    get:
+      operationId: reportSubscriptionExecutionHistory
+      tags:
+        - Reporting
+      summary: List the caller's report subscription execution history
+      description: >
+        Returns only occurrences for which the caller was an execution
+        recipient, together with explicitly skipped scheduler windows. Report
+        rows are never returned.
+      parameters:
+        - name: page
+          in: query
+          schema: { type: integer, minimum: 1, default: 1 }
+        - name: page_size
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+      responses:
+        "200":
+          description: Recipient-scoped execution and skipped-window history
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Envelope"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+      x-capability: reporting.report.read
+
+  /v1/reporting/subscription-executions/{executionId}/retry:
+    post:
+      operationId: reportSubscriptionExecutionRetry
+      tags:
+        - Reporting
+      summary: Retry a failed recipient execution or missing inbox notification
+      description: >
+        Reuses the same scheduled occurrence. Report retries recheck the
+        current subscription state and recipient authority. A successful report
+        whose in-app notification failed only retries notification creation.
+      parameters:
+        - name: executionId
+          in: path
+          required: true
+          schema: { type: integer, minimum: 1 }
+        - $ref: "#/components/parameters/IdempotencyKeyRequired"
+      responses:
+        "200":
+          description: Retry accepted for the same occurrence
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Envelope"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          description: The occurrence is already running or has already succeeded.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+      x-capability: reporting.report.read
+      x-action-label: 重试订阅报表
+
   /v1/reporting/subscriptions:
     get:
       operationId: reportingSubscriptionsIndex

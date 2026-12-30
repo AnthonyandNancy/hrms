@@ -1705,10 +1705,17 @@ Route::prefix('reporting')->middleware(['auth.session', 'csrf.header'])->group(f
         ->whereNumber('subscriptionId')
         ->middleware(['mfa.step-up', 'capability:reporting.subscription.manage,COMPANY'])
         ->name('reporting.subscriptions.destroy');
+    Route::get('/subscription-executions', [ReportSubscriptionController::class, 'history'])
+        ->middleware('capability:reporting.report.read')
+        ->name('reporting.subscription-executions.index');
     Route::get('/subscription-executions/{executionId}', [ReportSubscriptionController::class, 'execution'])
         ->whereNumber('executionId')
         ->middleware('capability:reporting.report.read')
         ->name('reporting.subscription-executions.show');
+    Route::post('/subscription-executions/{executionId}/retry', [ReportSubscriptionController::class, 'retry'])
+        ->whereNumber('executionId')
+        ->middleware(['mfa.step-up', 'capability:reporting.report.read,SELF'])
+        ->name('reporting.subscription-executions.retry');
     Route::get('/exports', [ReportingController::class, 'exports'])
         ->middleware('capability:reporting.export.read')
         ->name('reporting.exports.index');

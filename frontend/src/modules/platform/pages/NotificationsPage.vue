@@ -486,6 +486,9 @@ async function markRead(item: InboxNotification): Promise<void> {
     actionMessage.value = '已标记为已读。'
     ElMessage.success(actionMessage.value)
   } catch (error) {
+    if (error instanceof ApiError && error.status === 404) {
+      notifications.value = notifications.value.filter((notification) => notification.id !== item.id)
+    }
     actionError.value = platformErrorCopy(error)
     ElMessage.error(actionError.value)
   } finally {

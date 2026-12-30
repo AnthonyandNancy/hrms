@@ -5,7 +5,7 @@ declare(strict_types=1);
 // @generated. Do not edit by hand.
 
 return [
-    'registry_digest' => 'bde568b562814cdf05fc4e568ae29dc3079f6386c588937077622b7b1f8be462',
+    'registry_digest' => 'af5b3dcfc09cf73dfeaff3543e8cfec5a500c265778fdd5156d8d02c48ef5da1',
     'pages' => [
         'account' => [
             'page_code' => 'account',
@@ -1612,9 +1612,17 @@ return [
                 'GET /v1/reporting/definitions',
                 'POST /v1/reporting/exports',
                 'POST /v1/reporting/run',
+                'GET /v1/reporting/subscription-executions',
                 'GET /v1/reporting/subscription-executions/{executionId}',
+                'POST /v1/reporting/subscription-executions/{executionId}/retry',
             ],
             'actions' => [
+                [
+                    'action_key' => 'reporting.subscription-execution.retry',
+                    'capability_code' => 'reporting.report.read',
+                    'api' => 'POST /v1/reporting/subscription-executions/{executionId}/retry',
+                    'label' => '重试订阅报表',
+                ],
                 [
                     'action_key' => 'reportingExportsStore',
                     'capability_code' => 'reporting.export',
@@ -3304,6 +3312,12 @@ return [
             ],
         ],
         [
+            'api' => 'GET /v1/reporting/subscription-executions',
+            'capability_codes' => [
+                'reporting.report.read',
+            ],
+        ],
+        [
             'api' => 'GET /v1/reporting/subscription-executions/{executionId}',
             'capability_codes' => [
                 'reporting.report.read',
@@ -4667,6 +4681,12 @@ return [
         ],
         [
             'api' => 'POST /v1/reporting/run',
+            'capability_codes' => [
+                'reporting.report.read',
+            ],
+        ],
+        [
+            'api' => 'POST /v1/reporting/subscription-executions/{executionId}/retry',
             'capability_codes' => [
                 'reporting.report.read',
             ],

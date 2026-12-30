@@ -1,5 +1,5 @@
 import { ApiError } from '@/api/errors'
-import { resourceGet, resourceGetBlob, resourcePost } from '@/api/resourceClient'
+import { resourceDelete, resourceGet, resourceGetBlob, resourcePatch, resourcePost } from '@/api/resourceClient'
 import { formatMoney } from '@/utils/format'
 
 /**
@@ -1219,6 +1219,37 @@ export type ReportSubscriptionExecution = {
   deliveryError: string | null
   scheduledFor: string | null
   completedAt: string | null
+  resultKind?: string | null
+  notificationState?: string
+  plannedBusinessDate?: string | null
+  nextAttemptAt?: string | null
+  allowedActions?: string[]
+  attempts?: Array<Record<string, unknown>>
+}
+
+export type ReportSubscription = {
+  id: number
+  definitionCode: string
+  recipientUserId: number
+  frequency: string
+  active: boolean
+  lastRunAt: string | null
+  nextRunAt: string | null
+  filters: Record<string, string>
+}
+
+export type ReportSubscriptionHistoryItem = {
+  kind: 'EXECUTION' | 'SKIPPED'
+  id: number
+  subscriptionId: number
+  status: string
+  resultKind: string | null
+  scheduledFor: string
+  plannedBusinessDate: string | null
+  failureReason: string | null
+  notificationState: string | null
+  occurrences: number | null
+  allowedActions?: string[]
 }
 
 export async function getSubscriptionExecution(executionId: number): Promise<ReportSubscriptionExecution> {
@@ -1245,5 +1276,68 @@ export async function getSubscriptionExecution(executionId: number): Promise<Rep
     deliveryError: typeof raw.deliveryError === 'string' ? raw.deliveryError : null,
     scheduledFor: typeof raw.scheduledFor === 'string' ? raw.scheduledFor : null,
     completedAt: typeof raw.completedAt === 'string' ? raw.completedAt : null,
+    resultKind: typeof raw.resultKind === 'string' ? raw.resultKind : null,
+    notificationState: typeof raw.notificationState === 'string' ? raw.notificationState : undefined,
+    nextAttemptAt: typeof raw.nextAttemptAt === 'string' ? raw.nextAttemptAt : null,
+    allowedActions: Array.isArray(raw.allowedActions) ? raw.allowedActions.filter((item): item is string => typeof item === 'string') : [],
+    attempts: Array.isArray(raw.attempts) ? raw.attempts.filter(isRecord) : [],
   }
+}
+
+function subscriptionOf(value: unknown): ReportSubscription {
+  if (!isRecord(value)) throw new ApiError('INTERNAL', '服务端返回的数据不符合契约：报表订阅。', { status: 502 })
+
+  return {
+    id: integer(value.id),
+    definitionCode: text(value.definitionCode, 'definitionCode'),
+    recipientUserId: integer(value.recipientUserId),
+    frequency: text(value.frequency, 'frequency'),
+    active: value.active === true,
+    lastRunAt: typeof value.lastRunAt === 'string' ? value.lastRunAt : null,
+    nextRunAt: typeof value.nextRunAt === 'string' ? value.nextRunAt : null,
+    filters: isRecord(value.filters) ? Object.fromEntries(Object.entries(value.filters).map(([key, item]) => [key, String(item)])) : {},
+  }
+}
+
+export async function listReportSubscriptions(): Promise<ReportSubscription[]> {
+  const raw = await resourceGet<unknown>('/v1/reporting/subscriptions', { page: 1, page_size: 100 })
+  const payload = isRecord(raw) ? raw : {}
+  return Array.isArray(payload.items) ? payload.items.map(subscriptionOf) : []
+}
+
+export async function createReportSubscription(body: Record<string, unknown>, idempotencyKey: string): Promise<ReportSubscription> {
+  return subscriptionOf(await resourcePost<unknown>('/v1/reporting/subscriptions', body, { idempotencyKey }))
+}
+
+export async function updateReportSubscription(id: number, body: Record<string, unknown>, idempotencyKey: string): Promise<ReportSubscription> {
+  return subscriptionOf(await resourcePatch<unknown>(`/v1/reporting/subscriptions/${id}`, body, { idempotencyKey }))
+}
+
+export async function deleteReportSubscription(id: number, idempotencyKey: string): Promise<void> {
+  await resourceDelete<unknown>(`/v1/reporting/subscriptions/${id}`, { idempotencyKey })
+}
+
+export async function listSubscriptionHistory(): Promise<ReportSubscriptionHistoryItem[]> {
+  const raw = await resourceGet<unknown>('/v1/reporting/subscription-executions', { page: 1, page_size: 100 })
+  const payload = isRecord(raw) ? raw : {}
+  if (!Array.isArray(payload.items)) return []
+
+  return payload.items.filter(isRecord).map((item) => ({
+    kind: item.kind === 'SKIPPED' ? 'SKIPPED' : 'EXECUTION',
+    id: integer(item.id ?? item.executionId),
+    subscriptionId: integer(item.subscriptionId),
+    status: String(item.status ?? ''),
+    resultKind: typeof item.resultKind === 'string' ? item.resultKind : null,
+    scheduledFor: String(item.scheduledFor ?? ''),
+    plannedBusinessDate: typeof item.plannedBusinessDate === 'string' ? item.plannedBusinessDate : null,
+    failureReason: typeof item.failureReason === 'string' ? item.failureReason : null,
+    notificationState: typeof item.notificationState === 'string' ? item.notificationState : null,
+    occurrences: nullableInteger(item.occurrences),
+  }))
+}
+
+export async function retrySubscriptionExecution(id: number, idempotencyKey: string): Promise<ReportSubscriptionExecution> {
+  const raw = await resourcePost<unknown>(`/v1/reporting/subscription-executions/${id}/retry`, {}, { idempotencyKey })
+  if (!isRecord(raw)) throw new ApiError('INTERNAL', '服务端返回的数据不符合契约：订阅执行重试。', { status: 502 })
+  return getSubscriptionExecution(integer(raw.executionId))
 }

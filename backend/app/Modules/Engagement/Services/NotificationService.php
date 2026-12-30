@@ -270,11 +270,21 @@ final class NotificationService implements NotificationDeliveryRetry
             $deliveries[$delivery->notificationId] = $delivery;
         }
 
-        return $notifications->map(function (Notification $notification) use ($principal, $deliveries): array {
+        $visible = [];
+
+        foreach ($notifications as $notification) {
             $invalidReason = $this->invalidReason($principal, $notification);
 
-            return $this->payload($notification, $deliveries[(int) $notification->id] ?? null, $invalidReason);
-        })->all();
+            if ($invalidReason === null) {
+                $visible[] = $this->payload(
+                    $notification,
+                    $deliveries[(int) $notification->id] ?? null,
+                    null,
+                );
+            }
+        }
+
+        return $visible;
     }
 
     /**

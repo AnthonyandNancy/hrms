@@ -7,6 +7,7 @@ namespace Tests\Feature\Reporting;
 use App\Modules\Reporting\Jobs\RunReportSubscriptionJob;
 use App\Modules\Reporting\Models\ReportRun;
 use App\Modules\Reporting\Models\ReportSubscription;
+use App\Modules\Reporting\Models\ReportSubscriptionAttempt;
 use App\Modules\Reporting\Models\ReportSubscriptionExecution;
 use App\Modules\Reporting\Services\ReportSubscriptionRunner;
 use App\Modules\Reporting\Services\ReportSubscriptionService;
@@ -70,6 +71,10 @@ final class ReportSubscriptionExecutionTest extends ReportingTestCase
         $this->assertCount(1, $runs);
         $this->assertSame((int) $ids['narrow_user']->id, (int) $runs[0]->requested_by, 'The report must run as the recipient.');
         $this->assertSame((int) $runs[0]->id, (int) $execution->report_run_id);
+        $attempts = ReportSubscriptionAttempt::query()->where('execution_id', $executionId)->get();
+        $this->assertCount(1, $attempts);
+        $this->assertSame(ReportSubscriptionAttempt::TRIGGER_INITIAL, (string) $attempts[0]->trigger);
+        $this->assertSame(ReportSubscriptionAttempt::STATUS_COMPLETED, (string) $attempts[0]->status);
 
         // Re-entering the same occurrence must not produce a second run.
         $runner->run($executionId);
@@ -128,6 +133,9 @@ final class ReportSubscriptionExecutionTest extends ReportingTestCase
         $this->assertSame(ReportSubscriptionExecution::STATUS_FAILED, (string) $execution->status);
         $this->assertSame('RECIPIENT_NOT_AUTHORIZED', (string) $execution->failure_reason);
         $this->assertSame(0, ReportRun::query()->count());
+        $attempt = ReportSubscriptionAttempt::query()->where('execution_id', $executionId)->firstOrFail();
+        $this->assertSame(ReportSubscriptionAttempt::STATUS_FAILED, (string) $attempt->status);
+        $this->assertSame('AUTHORITY', (string) $attempt->failure_class);
         $this->assertDatabaseHas('audit_events', [
             'action' => 'reporting.subscription.execution_denied',
             'aggregate_type' => 'report_subscription',

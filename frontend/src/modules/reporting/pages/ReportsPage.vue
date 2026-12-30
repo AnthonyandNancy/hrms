@@ -25,6 +25,7 @@ import { useSessionStore } from '@/stores/session'
 import ExportPanel from '../components/ExportPanel.vue'
 import ReportRunner, { type ReportRunPayload } from '../components/ReportRunner.vue'
 import ReportCatalog from '../components/ReportCatalog.vue'
+import SubscriptionWorkspace from '../components/SubscriptionWorkspace.vue'
 
 const reportColumns = computed<DataTableColumn[]>(() =>
   (result.value?.columns ?? []).map((column) => ({
@@ -293,6 +294,8 @@ void load()
             >
               <template #title>{{ subscriptionExecutionError }}</template>
             </el-alert>
+
+            <SubscriptionWorkspace :definitions="definitions" />
 
             <ErrorState
               v-if="runError"

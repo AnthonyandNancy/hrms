@@ -294,11 +294,7 @@ final class NotificationDeliveryAndRevocationTest extends PeopleTestCase
         $this->actAs($fixture['user_a_id'], $fixture['employment_a_id']);
         $after = $this->getJson('/v1/engagement/notifications')
             ->assertOk()
-            ->assertJsonCount(1, 'data')
-            ->json('data.0');
-        $this->assertFalse((bool) $after['valid']);
-        $this->assertSame([], $after['payload']);
-        $this->assertStringContainsString('撤回、过期或不再属于有效受众', (string) $after['invalidReason']);
+            ->assertJsonCount(0, 'data');
         $this->postJson('/v1/engagement/notifications/'.$before['id'].'/read')->assertNotFound();
         $this->getJson('/v1/engagement/notices/'.$noticeId)->assertNotFound();
     }
@@ -338,12 +334,9 @@ final class NotificationDeliveryAndRevocationTest extends PeopleTestCase
             ->where('role_code', 'NOTICE_RECIPIENT')
             ->delete();
 
-        $invalid = $this->getJson('/v1/engagement/notifications')
+        $this->getJson('/v1/engagement/notifications')
             ->assertOk()
-            ->json('data.0');
-        $this->assertFalse((bool) $invalid['valid']);
-        $this->assertSame([], $invalid['payload']);
-        $this->assertStringContainsString('不再属于有效受众', (string) $invalid['invalidReason']);
+            ->assertJsonCount(0, 'data');
         $this->postJson('/v1/engagement/notifications/'.$visible['id'].'/read')->assertNotFound();
         $this->getJson('/v1/engagement/notices/'.$noticeId)->assertNotFound();
     }
@@ -372,11 +365,9 @@ final class NotificationDeliveryAndRevocationTest extends PeopleTestCase
         $this->clock->setNow(\Carbon\CarbonImmutable::parse('2026-11-23T03:00:00Z', 'UTC'));
 
         $this->actAs($fixture['user_a_id'], $fixture['employment_a_id']);
-        $notification = $this->getJson('/v1/engagement/notifications')
+        $this->getJson('/v1/engagement/notifications')
             ->assertOk()
-            ->json('data.0');
-        $this->assertFalse((bool) $notification['valid']);
-        $this->assertSame([], $notification['payload']);
+            ->assertJsonCount(0, 'data');
         $this->getJson('/v1/engagement/notices/'.$noticeId)->assertNotFound();
     }
 
@@ -417,11 +408,9 @@ final class NotificationDeliveryAndRevocationTest extends PeopleTestCase
         $this->assertSame(['payslip_id' => 501], $visible['payload']);
 
         $directory->published = [];
-        $invalid = $this->getJson('/v1/engagement/notifications')
+        $this->getJson('/v1/engagement/notifications')
             ->assertOk()
-            ->json('data.0');
-        $this->assertFalse((bool) $invalid['valid']);
-        $this->assertSame([], $invalid['payload']);
+            ->assertJsonCount(0, 'data');
         $this->postJson('/v1/engagement/notifications/'.$visible['id'].'/read')->assertNotFound();
     }
 }

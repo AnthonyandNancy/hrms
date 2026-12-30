@@ -21,6 +21,7 @@ use App\Modules\Reporting\Services\NullReportSubscriptionNotifier;
 use App\Modules\Reporting\Services\ProjectionBuilder;
 use App\Modules\Reporting\Services\QueueExportDispatcher;
 use App\Modules\Reporting\Services\ReportDefinitionCatalog;
+use App\Modules\Reporting\Services\ReportSchedulePolicy;
 use App\Modules\Reporting\Services\ReportService;
 use App\Modules\Reporting\Services\ReportSubscriptionRunner;
 use App\Modules\Reporting\Services\ReportSubscriptionService;
@@ -82,7 +83,8 @@ final class ReportingServiceProvider extends ServiceProvider
             $app->make(\App\Shared\Observability\AuditRecorder::class),
             $app->make(\App\Shared\Time\CompanyBusinessDate::class),
             $app->make(\App\Shared\Time\Clock::class),
-            $app->make(\App\Modules\Platform\Contracts\NotificationDeliveryLedger::class),
+            $app->make(ReportSchedulePolicy::class),
+            $app->make(\App\Modules\Organization\Contracts\CompanyProfileReader::class),
         ));
 
         $this->app->bindIf(ReportSubscriptionNotifier::class, NullReportSubscriptionNotifier::class);
@@ -93,6 +95,7 @@ final class ReportingServiceProvider extends ServiceProvider
             $app->make(ReportSubscriptionService::class),
             $app->make(\App\Shared\Authorization\Contracts\AccessSubjectStateDirectory::class),
             $app->make(ReportSubscriptionNotifier::class),
+            $app->make(\App\Modules\Reporting\Services\ReportSubscriptionExecutionPolicy::class),
             $app->make(\App\Shared\Time\Clock::class),
         ));
 

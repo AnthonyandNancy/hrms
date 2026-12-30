@@ -45,9 +45,7 @@ final class V25NotificationLinkAndRetryTest extends PeopleTestCase
         // The old notification row is not authority: once the target is no
         // longer valid, the inbox hides the payload and mark-read 404s.
         $this->actAs($fixture['user_a_id'], $fixture['employment_a_id']);
-        $visible = $this->getJson('/v1/engagement/notifications')->assertOk()->json('data.0');
-        $this->assertFalse((bool) $visible['valid']);
-        $this->assertSame([], $visible['payload']);
+        $this->getJson('/v1/engagement/notifications')->assertOk()->assertJsonCount(0, 'data');
 
         DB::table('notifications')->where('id', $ids[0])->update([
             'payload_json' => json_encode(['payslip_id' => 901], JSON_THROW_ON_ERROR),
@@ -55,7 +53,7 @@ final class V25NotificationLinkAndRetryTest extends PeopleTestCase
         ]);
         // No published payslip exists for this id, so the owning domain
         // invalidates the old link rather than trusting the stored payload.
-        $this->postJson('/v1/engagement/notifications/'.$visible['id'].'/read')->assertNotFound();
+        $this->postJson('/v1/engagement/notifications/'.$ids[0].'/read')->assertNotFound();
     }
 
     public function test_retrying_the_same_business_event_does_not_duplicate_notification_or_delivery(): void
