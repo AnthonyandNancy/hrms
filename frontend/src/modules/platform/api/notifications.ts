@@ -71,7 +71,11 @@ export async function listInboxNotifications(): Promise<InboxNotification[]> {
 }
 
 export async function markInboxNotificationRead(id: number): Promise<InboxNotification> {
-  return notificationOf(await resourcePost<unknown>(`/v1/engagement/notifications/${id}/read`, {}))
+  return notificationOf(await resourcePost<unknown>(
+    `/v1/engagement/notifications/${id}/read`,
+    {},
+    { idempotencyKey: `notification-read-${id}` },
+  ))
 }
 
 export type NotificationChannel = 'IN_APP' | 'EMAIL' | 'WECHAT_WORK'

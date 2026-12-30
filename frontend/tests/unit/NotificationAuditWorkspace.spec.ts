@@ -429,7 +429,11 @@ describe('notification center workspace', () => {
     await wrapper.get('[data-testid="notification-mark-read-9"]').trigger('click')
     await flushPromises()
 
-    expect(resource.post).toHaveBeenCalledWith('/v1/engagement/notifications/9/read', {})
+    expect(resource.post).toHaveBeenCalledWith(
+      '/v1/engagement/notifications/9/read',
+      {},
+      { idempotencyKey: 'notification-read-9' },
+    )
     expect(wrapper.get('[data-testid="notification-row-9"]').text()).toContain('已读')
   })
 
@@ -457,8 +461,18 @@ describe('notification center workspace', () => {
     await flushPromises()
 
     expect(resource.post).toHaveBeenCalledTimes(2)
-    expect(resource.post).toHaveBeenNthCalledWith(1, '/v1/engagement/notifications/9/read', {})
-    expect(resource.post).toHaveBeenNthCalledWith(2, '/v1/engagement/notifications/10/read', {})
+    expect(resource.post).toHaveBeenNthCalledWith(
+      1,
+      '/v1/engagement/notifications/9/read',
+      {},
+      { idempotencyKey: 'notification-read-9' },
+    )
+    expect(resource.post).toHaveBeenNthCalledWith(
+      2,
+      '/v1/engagement/notifications/10/read',
+      {},
+      { idempotencyKey: 'notification-read-10' },
+    )
     expect(wrapper.find('[data-testid="notification-unread-9"]').exists()).toBe(false)
     expect(wrapper.find('[data-testid="notification-unread-10"]').exists()).toBe(false)
     expect(wrapper.text()).toContain('未读 0 条 · 共 5 条')
@@ -469,6 +483,92 @@ describe('notification center workspace', () => {
       expect(wrapper.find(`[data-testid="notification-mark-read-${id}"]`).exists()).toBe(false)
     }
     expect(wrapper.find('[data-testid="notification-mark-all-read"]').exists()).toBe(false)
+  })
+
+  it('reuses the same command key when a failed single read is retried', async () => {
+    resource.get.mockResolvedValue([inboxNotification({ id: 9 })])
+    resource.post
+      .mockRejectedValueOnce(new ApiError('INTERNAL', 'Internal error.', { status: 500 }))
+      .mockResolvedValueOnce(inboxNotification({ id: 9, read: true }))
+
+    const wrapper = await mountPage(NotificationsPage, ['notification.read'])
+    await flushPromises()
+
+    await wrapper.get('[data-testid="notification-mark-read-9"]').trigger('click')
+    await flushPromises()
+
+    expect(resource.post).toHaveBeenCalledTimes(1)
+    expect(wrapper.get('[data-testid="notification-row-9"]').text()).toContain('未读')
+
+    await wrapper.get('[data-testid="notification-mark-read-9"]').trigger('click')
+    await flushPromises()
+
+    expect(resource.post).toHaveBeenCalledTimes(2)
+    expect(resource.post.mock.calls[0]?.[2]).toEqual({ idempotencyKey: 'notification-read-9' })
+    expect(resource.post.mock.calls[1]?.[2]).toEqual(resource.post.mock.calls[0]?.[2])
+    expect(wrapper.get('[data-testid="notification-row-9"]').text()).toContain('已读')
+  })
+
+  it('keeps a single notification unread when the read command is rejected by the contract', async () => {
+    resource.get.mockResolvedValue([inboxNotification({ id: 9 })])
+    resource.post.mockRejectedValueOnce(new ApiError('VALIDATION_FAILED', 'A valid Idempotency-Key header is required.', { status: 422 }))
+
+    const wrapper = await mountPage(NotificationsPage, ['notification.read'])
+    await flushPromises()
+
+    await wrapper.get('[data-testid="notification-mark-read-9"]').trigger('click')
+    await flushPromises()
+
+    expect(resource.post).toHaveBeenCalledTimes(1)
+    expect(wrapper.get('[data-testid="notification-row-9"]').text()).toContain('未读')
+    expect(wrapper.get('[data-testid="notification-action-error"]').text()).not.toBe('')
+    expect(wrapper.find('[data-testid="notification-action-message"]').exists()).toBe(false)
+  })
+
+  it('stops mark-all without hiding unread rows when the first read command is rejected by the contract', async () => {
+    resource.get.mockResolvedValue([
+      inboxNotification({ id: 9 }),
+      inboxNotification({ id: 10 }),
+    ])
+    resource.post.mockRejectedValueOnce(new ApiError('VALIDATION_FAILED', 'A valid Idempotency-Key header is required.', { status: 422 }))
+
+    const wrapper = await mountPage(NotificationsPage, ['notification.read'])
+    await flushPromises()
+
+    await wrapper.get('[data-testid="notification-mark-all-read"]').trigger('click')
+    await flushPromises()
+
+    expect(resource.post).toHaveBeenCalledTimes(1)
+    expect(wrapper.get('[data-testid="notification-row-9"]').text()).toContain('未读')
+    expect(wrapper.get('[data-testid="notification-row-10"]').text()).toContain('未读')
+    expect(wrapper.get('[data-testid="notification-partial"]').text()).toContain('全部标记已读未完成')
+    expect(wrapper.get('[data-testid="notification-action-error"]').text()).not.toBe('')
+  })
+
+  it('does not start mark-all while a single read command is still pending', async () => {
+    resource.get.mockResolvedValue([
+      inboxNotification({ id: 9 }),
+      inboxNotification({ id: 10 }),
+    ])
+    let resolveRead!: (value: unknown) => void
+    resource.post.mockReturnValue(new Promise((resolve) => {
+      resolveRead = resolve
+    }))
+
+    const wrapper = await mountPage(NotificationsPage, ['notification.read'])
+    await flushPromises()
+
+    await wrapper.get('[data-testid="notification-mark-read-9"]').trigger('click')
+    await flushPromises()
+    await wrapper.get('[data-testid="notification-mark-all-read"]').trigger('click')
+    await flushPromises()
+
+    expect(resource.post).toHaveBeenCalledTimes(1)
+    expect(resource.post.mock.calls[0]?.[0]).toBe('/v1/engagement/notifications/9/read')
+
+    resolveRead(inboxNotification({ id: 9, read: true }))
+    await flushPromises()
+    expect(wrapper.get('[data-testid="notification-row-9"]').text()).toContain('已读')
   })
 
   it('continues mark-all when the current notification became invalid before the read command', async () => {

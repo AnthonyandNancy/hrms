@@ -497,7 +497,7 @@ async function markRead(item: InboxNotification): Promise<void> {
 }
 
 async function markAllRead(): Promise<void> {
-  if (!canMarkInboxRead.value) return
+  if (!canMarkInboxRead.value || marking.value !== null) return
   const pending = notifications.value.filter(isUnread)
   if (pending.length === 0 || markingAll.value) return
   markingAll.value = true
@@ -571,6 +571,7 @@ onMounted(() => {
           type="primary"
           plain
           :loading="markingAll"
+          :disabled="marking !== null"
           data-testid="notification-mark-all-read"
           @click="markAllRead"
         >

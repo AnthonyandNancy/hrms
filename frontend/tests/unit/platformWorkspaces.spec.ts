@@ -344,7 +344,11 @@ describe('platform workspaces', () => {
 
     await wrapper.get('[data-testid="notification-mark-read-9"]').trigger('click')
     await flushPromises()
-    expect(resource.post).toHaveBeenCalledWith('/v1/engagement/notifications/9/read', {})
+    expect(resource.post).toHaveBeenCalledWith(
+      '/v1/engagement/notifications/9/read',
+      {},
+      { idempotencyKey: 'notification-read-9' },
+    )
 
     // The inbox filter is a SearchPanel select: choosing a value is draft-only
     // and the query action applies it to the local computed snapshot.

@@ -510,6 +510,11 @@ const R34_IAM_ACCEPTANCE: Record<string, Acceptance> = {
     required_layers: R34_API_NATIVE_LAYERS, required_native: true, required_mcp: true,
     applicability_basis: 'Original four pages include the real contract detail. Existing/new HR_SPECIALIST keep shipped explicit capabilities; independent controlled roles prove UI/capability/object/field dimensions. Old UI-only zero-read-request expectation stays associated NOT RUN.',
   },
+  'BUG-0235/1': {
+    required_names: ['real-three-unread-notifications', 'single-read-request-key', 'single-read-200', 'single-read-row-and-count', 'single-read-owner-db', 'replay-200', 'replay-replayed-header', 'replay-read-at-stable', 'replay-single-audit', 'mark-all-two-request-keys', 'mark-all-two-200', 'mark-all-owner-db', 'mark-all-single-audits', 'native-unread-zero', 'native-unread-filter-empty', 'original-browser-criterion'],
+    required_layers: ['positive_api', 'owner_db', 'downstream', 'browser'], required_native: true, required_mcp: false,
+    applicability_basis: 'Real browser requests for one single read and two per-item mark-all commands carry immutable notification keys; owner read_at, audit uniqueness and idempotent replay are asserted against the real database.',
+  },
   'BUG-0231/1': {
     required_names: ['original-1920-two-states-two-phases', 'original-1440-two-states-two-phases', 'original-640-two-states-two-phases', 'original-focus-scroll-save-cancel-reopen', 'empty-submit-zero-post', 'drawer-zero-person-employment', 'drawer-zero-lifecycle-case-account', 'drawer-zero-success-audit-outbox', 'original-browser-criterion'],
     required_layers: ['owner_db', 'downstream', 'browser'], required_native: true, required_mcp: true,
@@ -1328,6 +1333,113 @@ register(['BUG-0211'], async (context, record) => {
   const safe = fixture.notices.every(notice => !body?.includes(notice.body)) && !await visible(page.getByTestId('notification-mark-read-' + invalidId)) && !await visible(page.getByTestId('notification-open-notice-' + invalidId))
   record.check('native-invalid-no-body-or-mark-action', 'browser', 'Identifier-only inbox and invalid row have no body/read/open controls', { bodyLeak: fixture.notices.some(notice => body?.includes(notice.body)), mark: await visible(page.getByTestId('notification-mark-read-' + invalidId)), open: await visible(page.getByTestId('notification-open-notice-' + invalidId)) }, safe)
   r34NativeDone(record, invalidNoUnread && invalidKept && safe && hash(visibleIds) === hash(unreadIds) && hash(requested) === hash(unreadIds) && hash(changedIds) === hash(unreadIds), { actorId: recipient.identity, unreadIds, requested, changedIds, invalidKept, safe })
+})
+registerApi(['BUG-0235'], async (context, record) => {
+  const { role, recipient } = await r34NoticeRecipient(context, '235')
+  const notices = []
+  for (const label of ['235_one', '235_two', '235_three']) notices.push(await r34PublishedNotice(context, label, [role]))
+  const inboxRows = await r34NoticeNotifications(context, recipient.identity)
+  const rows = notices.map(notice => inboxRows.find(row => Number(r34Json(row.payload_json).notice_id) === notice.id))
+  const requiredRows = rows.filter((row): row is Evidence => row !== undefined)
+  if (requiredRows.length !== notices.length) throw new Error('BUG_0235_EXACT_UNREAD_NOTIFICATION_ROWS_REQUIRED')
+  const ids = requiredRows.map(row => Number(row.id)).sort((a, b) => a - b)
+  const unread = requiredRows.every(row => row.read_at === null)
+  record.check('real-three-unread-notifications', 'owner_db', 'Three real published-notice notifications for one fresh synthetic recipient remain unread', { ids, rows: requiredRows }, ids.length === 3 && unread)
+  context.cache.set('bug235', { recipient, notices, ids })
+  context.fixtures.bug235 = { synthetic: true, actorId: recipient.identity, noticeIds: notices.map(notice => notice.id), notificationIds: ids, nativePath: '/notifications' }
+})
+register(['BUG-0235'], async (context, record) => {
+  const fixture = context.cache.get('bug235') as { recipient: NativeSession; notices: Evidence[]; ids: number[] } | undefined
+  if (!fixture) {
+    record.block('API_BUG_0235_FIXTURE_REQUIRED')
+    return
+  }
+  const { recipient, ids } = fixture
+  const page = recipient.page
+  const readId = (url: string): number | undefined => {
+    const path = new URL(url).pathname
+    const match = /^\/v1\/engagement\/notifications\/(\d+)\/read$/.exec(path)
+    return match ? Number(match[1]) : undefined
+  }
+  const subtitle = async (): Promise<string[]> => page.locator('.panel__subtitle').allTextContents()
+  const singleId = ids[0]
+  if (singleId === undefined) throw new Error('BUG_0235_SINGLE_NOTIFICATION_REQUIRED')
+  const remaining = ids.filter(id => id !== singleId).sort((a, b) => a - b)
+  const singleKey = 'notification-read-' + singleId
+
+  await page.goto(context.origin + '/notifications')
+  await settle(page)
+
+  const singleResponsePromise = page.waitForResponse(response => response.request().method() === 'POST' && readId(response.url()) === singleId)
+  await page.getByTestId('notification-mark-read-' + singleId).click()
+  const singleNativeResponse = await singleResponsePromise
+  await settle(page)
+  const singleResponse = await r34NativeResponse(context, recipient, singleNativeResponse)
+  record.http('single-read-200', singleResponse, 200)
+  record.check('single-read-request-key', 'positive_api', singleKey, singleNativeResponse.request().headers()['idempotency-key'], singleNativeResponse.request().headers()['idempotency-key'] === singleKey, singleResponse.provenance)
+
+  const singleSubtitle = await subtitle()
+  const singleUi = await visible(page.getByTestId('notification-row-' + singleId))
+    && (await page.getByTestId('notification-row-' + singleId).textContent())?.includes('已读') === true
+    && singleSubtitle.some(value => value.includes('未读 2 条') && value.includes('共 3 条'))
+  record.check('single-read-row-and-count', 'browser', 'The clicked row is read and the local unread count drops from three to two', singleSubtitle, singleUi, singleResponse.provenance)
+
+  const beforeReplay = await context.db.rows('SELECT id, read_at FROM notifications WHERE id IN (?, ?, ?) ORDER BY id', ids)
+  const singleReadIds = beforeReplay.filter(row => row.read_at !== null && row.read_at !== undefined && row.read_at !== '').map(row => Number(row.id))
+  same(record, 'single-read-owner-db', 'owner_db', [singleId], singleReadIds, singleResponse.provenance)
+
+  const replay = await recipient.api('POST', '/v1/engagement/notifications/' + singleId + '/read', {}, singleKey)
+  record.http('replay-200', replay, 200)
+  record.check('replay-replayed-header', 'positive_api', 'true', replay.headers?.replayed, replay.headers?.replayed === 'true', replay.provenance)
+  const afterReplay = await context.db.rows('SELECT id, read_at FROM notifications WHERE id IN (?, ?, ?) ORDER BY id', ids)
+  record.check('replay-read-at-stable', 'owner_db', beforeReplay, afterReplay, hash(beforeReplay) === hash(afterReplay), replay.provenance)
+  const replayAudit = await context.auditCount('engagement.notification.read', singleId, recipient.identity)
+  record.check('replay-single-audit', 'downstream', 1, replayAudit, replayAudit === 1, replay.provenance)
+
+  const batchResponses: R34NativeResponse[] = []
+  const responseListener = (response: R34NativeResponse): void => {
+    if (response.request().method() === 'POST' && readId(response.url()) !== undefined) batchResponses.push(response)
+  }
+  page.on('response', responseListener)
+  try {
+    await page.getByTestId('notification-mark-all-read').click()
+    await expect(page.getByTestId('notification-action-message')).toContainText('全部未读通知已标记为已读')
+    await settle(page)
+  } finally {
+    page.off('response', responseListener)
+  }
+
+  const batch = batchResponses.map(response => ({
+    id: readId(response.url()),
+    key: response.request().headers()['idempotency-key'],
+    status: response.status(),
+  })).sort((left, right) => Number(left.id) - Number(right.id))
+  const expectedBatch = remaining.map(id => ({ id, key: 'notification-read-' + id }))
+  const batchKeys = batch.map(row => ({ id: row.id, key: row.key }))
+  record.check('mark-all-two-request-keys', 'positive_api', expectedBatch, batchKeys, hash(expectedBatch) === hash(batchKeys))
+  const batchOk = batch.length === 2 && batch.every(row => row.status === 200)
+  record.check('mark-all-two-200', 'positive_api', 'Two per-item POST commands return HTTP 200', batch, batchOk)
+
+  const afterBatch = await context.db.rows('SELECT id, read_at FROM notifications WHERE id IN (?, ?, ?) ORDER BY id', ids)
+  const allRead = afterBatch.filter(row => row.read_at !== null && row.read_at !== undefined && row.read_at !== '').map(row => Number(row.id)).sort((a, b) => a - b)
+  same(record, 'mark-all-owner-db', 'owner_db', ids, allRead, { responses: batch.map(row => row.id) })
+
+  const auditCounts = await Promise.all(ids.map(id => context.auditCount('engagement.notification.read', id, recipient.identity)))
+  const auditsExact = auditCounts.every(count => count === 1)
+  record.check('mark-all-single-audits', 'downstream', 'Exactly one successful read audit per notification', auditCounts, auditsExact, replay.provenance)
+
+  const finalSubtitle = await subtitle()
+  const zero = finalSubtitle.some(value => value.includes('未读 0 条') && value.includes('共 3 条'))
+  record.check('native-unread-zero', 'browser', 'Native unread count reaches zero after the two remaining per-item commands', finalSubtitle, zero)
+
+  await page.getByTestId('notification-filter-status').click()
+  await page.getByTestId('notification-filter-unread').click()
+  await page.getByTestId('notification-filter-submit').click()
+  await settle(page)
+  const emptyUnread = await visible(page.getByTestId('notification-empty'))
+  record.check('native-unread-filter-empty', 'browser', 'The native unread filter is empty after all three notifications are read', { empty: emptyUnread, subtitle: await subtitle() }, emptyUnread)
+
+  r34NativeDone(record, singleUi && batchOk && allRead.length === 3 && auditsExact && zero && emptyUnread, { actorId: recipient.identity, ids, singleKey, batchKeys, allRead, auditCounts, finalSubtitle })
 })
 function r34UtcMs(value: unknown): number {
   const raw = String(value ?? '').replace(' ', 'T')
