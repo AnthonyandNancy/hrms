@@ -8,6 +8,7 @@ use App\Shared\ApiResponse;
 use App\Shared\ErrorCode;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Auth\AuthenticationException;
+use Illuminate\Encryption\MissingAppKeyException;
 use Illuminate\Validation\ValidationException as LaravelValidationException;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
@@ -36,6 +37,10 @@ final class ExceptionRenderer
                 $exception->errorCode()->status(),
                 $exception->details(),
             );
+        }
+
+        if ($exception instanceof MissingAppKeyException) {
+            return $this->standard(ErrorCode::SERVICE_UNAVAILABLE);
         }
 
         if ($exception instanceof LaravelValidationException) {

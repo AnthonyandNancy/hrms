@@ -70,7 +70,7 @@ final class V27RegisteredResourceContractTest extends TestCase
 
         $this->assertSame($dispositionIdentities, $registryIdentities, 'Generated page actions must match the exact PAGE_ACTION identities in the disposition registry.');
         $this->assertCount(38, $pages);
-        $this->assertCount(212, $registryIdentities);
+        $this->assertCount(213, $registryIdentities);
         $this->assertCount(47, $serviceActions);
         $this->assertContains('notifications|notifications.delivery.dispatch|POST /v1/notifications/dispatch|notification.delivery.manage', $registryIdentities);
         $this->assertContains('notifications|notifications.template.create|POST /v1/notification-templates|notification.template.manage', $registryIdentities);
@@ -270,8 +270,8 @@ final class V27RegisteredResourceContractTest extends TestCase
         $this->assertSame(self::DISPOSITION_COLUMNS, $header);
 
         $rows = array_map(static fn (string $line): array => str_getcsv($line, ',', '"', ''), $lines);
-        $this->assertCount(259, $rows);
-        $this->assertCount(212, array_filter($rows, static fn (array $row): bool => $row[5] === 'PAGE_ACTION'));
+        $this->assertCount(260, $rows);
+        $this->assertCount(213, array_filter($rows, static fn (array $row): bool => $row[5] === 'PAGE_ACTION'));
         $this->assertSame([], array_values(array_filter(
             $rows,
             static fn (array $row): bool => count($row) !== count(self::DISPOSITION_COLUMNS)

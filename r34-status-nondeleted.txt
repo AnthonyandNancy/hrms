@@ -1,0 +1,36 @@
+M  .gitignore
+M  backend/app/Modules/Payroll/Imports/BenefitImportHandler.php
+M  backend/app/Modules/Payroll/Services/BenefitService.php
+M  backend/app/Modules/People/Http/Controllers/ContractLifecycleController.php
+M  backend/app/Modules/People/Services/ContractLifecycleService.php
+M  backend/app/Modules/Time/Http/Controllers/LeaveController.php
+M  backend/tests/Contract/V27RegisteredResourceContractTest.php
+M  backend/tests/Feature/IAM/MePermissionsPageGrantTest.php
+M  backend/tests/Feature/IAM/Step42AuthorizationBoundaryTest.php
+M  backend/tests/Feature/People/ContractLedgerFilterTest.php
+M  backend/tests/Feature/Platform/BenefitTest.php
+M  backend/tests/Feature/Talent/TrainingLifecycleTest.php
+M  backend/tests/Feature/Time/LeaveRequestAsOfTest.php
+M  backend/tests/Feature/Time/TimeApprovalEffectTest.php
+M  backend/tests/Feature/Time/TravelPolicyExpenseTest.php
+A  backend/tests/Integration/Payroll/BenefitPeriodConcurrencyTest.php
+M  backend/tests/Support/EngagementAuthorizer.php
+M  backend/tests/Support/Time/FakeWorkflowCasePort.php
+M  docs/openapi/openapi.yaml
+A  docs/plans/2026-12-29-r34-gate-and-historical-defect-closure-implementation-plan.md
+M  docs/testing/后台管理系统全量测试与缺陷审计报告.md
+M  frontend/src/generated/api.ts
+M  frontend/src/modules/time/leave/components/LeaveCalendarPanel.vue
+M  frontend/tests/e2e/real/full-audit-defect-closure.spec.ts
+A  frontend/tests/fixtures/r34-mysql/cleanup.json
+A  frontend/tests/fixtures/r34-mysql/mysql-benefit-concurrency-green.junit.xml
+A  frontend/tests/fixtures/r34-mysql/mysql-benefit-concurrency-green.log
+A  frontend/tests/fixtures/r34-mysql/mysql-benefit-concurrency-red.junit.xml
+A  frontend/tests/fixtures/r34-mysql/mysql-benefit-concurrency-red.log
+A  frontend/tests/unit/LeaveCalendarPanel.spec.ts
+R  docs/testing/evidence/audit-remediation-20261229/run-api-db-probes.cjs -> scripts/audit/run-api-db-probes.cjs
+R  evidence/v25/release-browser-final-clean/result.txt -> scripts/fixtures/v25-release-browser/clean/result.txt
+R  evidence/v25/release-browser-final-clean/summary.txt -> scripts/fixtures/v25-release-browser/clean/summary.txt
+R  evidence/v25/release-browser-final-upgrade/result.txt -> scripts/fixtures/v25-release-browser/upgrade/result.txt
+R  evidence/v25/release-browser-final-upgrade/summary.txt -> scripts/fixtures/v25-release-browser/upgrade/summary.txt
+M  scripts/verify_v25_real_gate_evidence.mjs

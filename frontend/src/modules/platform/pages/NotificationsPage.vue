@@ -506,6 +506,7 @@ async function markAllRead(): Promise<void> {
   partial.value = false
   partialReason.value = ''
   let completed = 0
+  let removed = 0
   for (const item of pending) {
     try {
       const updated = await markInboxNotificationRead(item.id)
@@ -514,17 +515,30 @@ async function markAllRead(): Promise<void> {
       )
       completed += 1
     } catch (error) {
+      if (error instanceof ApiError && error.status === 404) {
+        notifications.value = notifications.value.filter((notification) => notification.id !== item.id)
+        removed += 1
+        continue
+      }
       actionError.value = platformErrorCopy(error)
       partial.value = true
-      partialReason.value = completed === 0
+      partialReason.value = completed === 0 && removed === 0
         ? '全部标记已读未完成，未读通知保持不变。'
-        : `已标记 ${completed} 条，剩余未读通知未能标记；请稍后重试。`
+        : [
+            completed > 0 ? `已标记 ${completed} 条` : '',
+            removed > 0 ? `已移除 ${removed} 条失效通知` : '',
+            '剩余未读通知未能标记；请稍后重试。',
+          ].filter(Boolean).join('，')
       ElMessage.error(actionError.value)
       markingAll.value = false
       return
     }
   }
-  actionMessage.value = '全部未读通知已标记为已读。'
+  actionMessage.value = completed === 0 && removed > 0
+    ? `已移除 ${removed} 条失效通知。`
+    : removed > 0
+      ? `已标记 ${completed} 条通知，并移除 ${removed} 条失效通知。`
+      : '全部未读通知已标记为已读。'
   ElMessage.success(actionMessage.value)
   markingAll.value = false
 }

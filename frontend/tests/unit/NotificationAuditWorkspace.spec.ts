@@ -471,6 +471,46 @@ describe('notification center workspace', () => {
     expect(wrapper.find('[data-testid="notification-mark-all-read"]').exists()).toBe(false)
   })
 
+  it('continues mark-all when the current notification became invalid before the read command', async () => {
+    resource.get.mockResolvedValue([
+      inboxNotification({ id: 9 }),
+      inboxNotification({ id: 10 }),
+    ])
+    resource.post
+      .mockRejectedValueOnce(new ApiError('NOT_FOUND', 'Notification is no longer available.', { status: 404 }))
+      .mockResolvedValueOnce(inboxNotification({ id: 10, read: true }))
+
+    const wrapper = await mountPage(NotificationsPage, ['notification.read'])
+    await flushPromises()
+    await wrapper.get('[data-testid="notification-mark-all-read"]').trigger('click')
+    await flushPromises()
+
+    expect(resource.post).toHaveBeenCalledTimes(2)
+    expect(wrapper.find('[data-testid="notification-row-9"]').exists()).toBe(false)
+    expect(wrapper.get('[data-testid="notification-row-10"]').text()).toContain('已读')
+    expect(wrapper.text()).toContain('未读 0 条 · 共 1 条')
+    expect(wrapper.find('[data-testid="notification-partial"]').exists()).toBe(false)
+    expect(wrapper.get('[data-testid="notification-action-message"]').text()).toContain('移除 1 条失效通知')
+  })
+
+  it('stops mark-all on authorization failure without hiding the remaining notification', async () => {
+    resource.get.mockResolvedValue([
+      inboxNotification({ id: 9 }),
+      inboxNotification({ id: 10 }),
+    ])
+    resource.post.mockRejectedValueOnce(new ApiError('FORBIDDEN', 'Forbidden.', { status: 403 }))
+
+    const wrapper = await mountPage(NotificationsPage, ['notification.read'])
+    await flushPromises()
+    await wrapper.get('[data-testid="notification-mark-all-read"]').trigger('click')
+    await flushPromises()
+
+    expect(resource.post).toHaveBeenCalledTimes(1)
+    expect(wrapper.get('[data-testid="notification-row-9"]').text()).toContain('未读')
+    expect(wrapper.get('[data-testid="notification-row-10"]').text()).toContain('未读')
+    expect(wrapper.find('[data-testid="notification-partial"]').exists()).toBe(true)
+  })
+
   it('renders a live-invalid notification without a payload or mark-read action', async () => {
     resource.get.mockResolvedValue([
       inboxNotification({

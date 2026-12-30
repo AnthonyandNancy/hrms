@@ -123,8 +123,7 @@ final class V27RoleAudienceTest extends PeopleTestCase
         $this->actAs($member->id);
         $this->getJson('/v1/engagement/notifications')
             ->assertOk()
-            ->assertJsonPath('data.0.valid', false)
-            ->assertJsonPath('data.0.payload', []);
+            ->assertJsonCount(0, 'data');
         $this->postJson('/v1/engagement/notifications/'.$notification->id.'/read')->assertNotFound();
     }
 

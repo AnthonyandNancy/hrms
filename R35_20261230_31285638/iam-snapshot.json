@@ -1,0 +1,329 @@
+{
+  "me": {
+    "id": 1,
+    "username": "demo.admin",
+    "email": "demo.admin@example.test",
+    "employment_id": 5,
+    "is_privileged": true,
+    "has_mfa": false,
+    "mfa_verified": false,
+    "auth_version": 2,
+    "company_name": "锦禾人事管理系统",
+    "tenant_timezone": "Asia/Shanghai",
+    "roles": [
+      "SUPER_ADMIN",
+      "SYSTEM_ADMIN"
+    ]
+  },
+  "mfa": {
+    "enabled": false,
+    "enrolled": false,
+    "mfa_verified": false
+  },
+  "features": [
+    {
+      "flag": "payroll_enabled",
+      "enabled": false,
+      "risky": true
+    },
+    {
+      "flag": "time_enabled",
+      "enabled": false,
+      "risky": true
+    },
+    {
+      "flag": "self_service_enabled",
+      "enabled": false,
+      "risky": false
+    },
+    {
+      "flag": "recruitment_enabled",
+      "enabled": false,
+      "risky": false
+    },
+    {
+      "flag": "export_enabled",
+      "enabled": false,
+      "risky": true
+    }
+  ],
+  "summary": {
+    "roles": 14,
+    "activeRoles": 14,
+    "pages": 20,
+    "grants": 455,
+    "actions": 206,
+    "accessible_pages": 38,
+    "wildcard": true
+  },
+  "roles": [
+    {
+      "code": "SUPER_ADMIN",
+      "name": "超级管理员",
+      "status": "ACTIVE",
+      "protected": true,
+      "capabilities": 1,
+      "pages": 38,
+      "active_members": 1
+    },
+    {
+      "code": "ATTENDANCE_SPECIALIST",
+      "name": "考勤专员",
+      "status": "ACTIVE",
+      "protected": false,
+      "capabilities": 39,
+      "pages": 11,
+      "active_members": 0
+    },
+    {
+      "code": "AUDITOR",
+      "name": "审计员",
+      "status": "ACTIVE",
+      "protected": false,
+      "capabilities": 8,
+      "pages": 10,
+      "active_members": 0
+    },
+    {
+      "code": "BENEFITS_ADMIN",
+      "name": "福利管理员",
+      "status": "ACTIVE",
+      "protected": false,
+      "capabilities": 10,
+      "pages": 6,
+      "active_members": 0
+    },
+    {
+      "code": "HR_ADMIN",
+      "name": "人力资源管理员",
+      "status": "ACTIVE",
+      "protected": false,
+      "capabilities": 138,
+      "pages": 28,
+      "active_members": 1
+    },
+    {
+      "code": "HR_SPECIALIST",
+      "name": "人事专员",
+      "status": "ACTIVE",
+      "protected": false,
+      "capabilities": 61,
+      "pages": 19,
+      "active_members": 0
+    },
+    {
+      "code": "LINE_MANAGER",
+      "name": "直属主管",
+      "status": "ACTIVE",
+      "protected": false,
+      "capabilities": 34,
+      "pages": 17,
+      "active_members": 1
+    },
+    {
+      "code": "ONBOARDING_CLERK",
+      "name": "入职经办人",
+      "status": "ACTIVE",
+      "protected": false,
+      "capabilities": 8,
+      "pages": 6,
+      "active_members": 0
+    },
+    {
+      "code": "PAYROLL_APPROVER",
+      "name": "薪资审批人",
+      "status": "ACTIVE",
+      "protected": false,
+      "capabilities": 15,
+      "pages": 7,
+      "active_members": 2
+    },
+    {
+      "code": "PAYROLL_SPECIALIST",
+      "name": "薪资专员",
+      "status": "ACTIVE",
+      "protected": false,
+      "capabilities": 21,
+      "pages": 8,
+      "active_members": 1
+    },
+    {
+      "code": "RECRUITER",
+      "name": "招聘专员",
+      "status": "ACTIVE",
+      "protected": false,
+      "capabilities": 29,
+      "pages": 11,
+      "active_members": 0
+    },
+    {
+      "code": "REPORT_VIEWER",
+      "name": "报表查看员",
+      "status": "ACTIVE",
+      "protected": false,
+      "capabilities": 9,
+      "pages": 5,
+      "active_members": 0
+    },
+    {
+      "code": "SYSTEM_ADMIN",
+      "name": "系统管理员",
+      "status": "ACTIVE",
+      "protected": false,
+      "capabilities": 43,
+      "pages": 8,
+      "active_members": 1
+    },
+    {
+      "code": "TRAINING_ADMIN",
+      "name": "培训管理员",
+      "status": "ACTIVE",
+      "protected": false,
+      "capabilities": 18,
+      "pages": 7,
+      "active_members": 0
+    }
+  ],
+  "pages": [
+    {
+      "page_code": "dashboard",
+      "path": "/dashboard",
+      "name_zh": "首页看板",
+      "kind": "workspace",
+      "menu_visible": true
+    },
+    {
+      "page_code": "menu-group-0853bf3c01440ea8",
+      "path": "/menu-group-0853bf3c01440ea8",
+      "name_zh": "仪表盘",
+      "kind": "DIRECTORY",
+      "menu_visible": true
+    },
+    {
+      "page_code": "employee-detail",
+      "path": "/hr/employees/:id",
+      "name_zh": "员工档案详情",
+      "kind": "detail",
+      "menu_visible": false
+    },
+    {
+      "page_code": "forbidden",
+      "path": "/forbidden",
+      "name_zh": "无权访问",
+      "kind": "base",
+      "menu_visible": false
+    },
+    {
+      "page_code": "menu-group-81921395adbe0a05",
+      "path": "/menu-group-81921395adbe0a05",
+      "name_zh": "报表中心",
+      "kind": "DIRECTORY",
+      "menu_visible": true
+    },
+    {
+      "page_code": "reports",
+      "path": "/reports",
+      "name_zh": "报表目录",
+      "kind": "workspace",
+      "menu_visible": true
+    },
+    {
+      "page_code": "hr-contracts-by-id",
+      "path": "/hr/contracts/:id",
+      "name_zh": "合同台账详情",
+      "kind": "detail",
+      "menu_visible": false
+    },
+    {
+      "page_code": "hr-movements-by-id",
+      "path": "/hr/movements/:id",
+      "name_zh": "异动审批详情",
+      "kind": "detail",
+      "menu_visible": false
+    },
+    {
+      "page_code": "login",
+      "path": "/login",
+      "name_zh": "登录",
+      "kind": "base",
+      "menu_visible": false
+    },
+    {
+      "page_code": "hr-employees",
+      "path": "/hr/employees",
+      "name_zh": "员工列表",
+      "kind": "workspace",
+      "menu_visible": true
+    },
+    {
+      "page_code": "menu-group-f60282c6d68918d5",
+      "path": "/menu-group-f60282c6d68918d5",
+      "name_zh": "员工档案",
+      "kind": "DIRECTORY",
+      "menu_visible": true
+    },
+    {
+      "page_code": "not-found",
+      "path": "/not-found",
+      "name_zh": "页面不存在",
+      "kind": "base",
+      "menu_visible": false
+    },
+    {
+      "page_code": "payroll-run-detail",
+      "path": "/payroll/runs/:id",
+      "name_zh": "薪资批次详情",
+      "kind": "detail",
+      "menu_visible": false
+    },
+    {
+      "page_code": "performance-cycle-detail",
+      "path": "/performance/cycles/:id",
+      "name_zh": "绩效周期详情",
+      "kind": "detail",
+      "menu_visible": false
+    },
+    {
+      "page_code": "recruitment-candidates-by-id",
+      "path": "/recruitment/candidates/:id",
+      "name_zh": "候选人详情",
+      "kind": "detail",
+      "menu_visible": false
+    },
+    {
+      "page_code": "hr-departments",
+      "path": "/hr/departments",
+      "name_zh": "组织架构树",
+      "kind": "workspace",
+      "menu_visible": true
+    },
+    {
+      "page_code": "menu-group-5635374f91ba9726",
+      "path": "/menu-group-5635374f91ba9726",
+      "name_zh": "部门管理",
+      "kind": "DIRECTORY",
+      "menu_visible": true
+    },
+    {
+      "page_code": "hr-positions",
+      "path": "/hr/positions",
+      "name_zh": "岗位目录",
+      "kind": "workspace",
+      "menu_visible": true
+    },
+    {
+      "page_code": "menu-group-71fbda0312128420",
+      "path": "/menu-group-71fbda0312128420",
+      "name_zh": "岗位管理",
+      "kind": "DIRECTORY",
+      "menu_visible": true
+    },
+    {
+      "page_code": "workflow-case-detail",
+      "path": "/workflow/cases/:id",
+      "name_zh": "审批事项详情",
+      "kind": "detail",
+      "menu_visible": false
+    }
+  ]
+}

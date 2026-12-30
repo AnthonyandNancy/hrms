@@ -547,7 +547,7 @@ return [
         'capability' => 'reporting.report.read',
         'anchor' => 'SELF',
         'risk' => 'medium',
-        'negative_tests' => ['unauthenticated', 'no_capability', 'cross_anchor', 'field_or_export'],
+        'negative_tests' => ['unauthenticated', 'no_capability', 'wrong_anchor', 'cross_anchor', 'field_or_export'],
     ],
     'POST /v1/reporting/subscription-executions/{executionId}/retry' => [
         'capability' => 'reporting.report.read',

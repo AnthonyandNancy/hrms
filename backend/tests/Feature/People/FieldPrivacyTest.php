@@ -6,6 +6,7 @@ namespace Tests\Feature\People;
 
 use App\Modules\People\Models\Person;
 use App\Modules\People\Services\PersonPrivacy;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\PeopleTestCase;
 
@@ -93,5 +94,24 @@ final class FieldPrivacyTest extends PeopleTestCase
         $this->assertNotNull($row);
         $this->assertStringNotContainsString('LOG-SECRET-1', (string) $row->id_number_ciphertext);
         $this->assertStringNotContainsString('+8613800001111', (string) $row->mobile_ciphertext);
+    }
+
+    public function test_missing_app_key_returns_service_unavailable_without_person_or_audit_writes(): void
+    {
+        $auditCount = DB::table('audit_events')->count();
+        config(['app.key' => null]);
+        $this->app->forgetInstance('encrypter');
+        Crypt::clearResolvedInstance('encrypter');
+
+        $this->postJson('/v1/persons', [
+            'legal_name' => 'Synthetic Missing Key Person',
+            'id_type' => 'NATIONAL_ID',
+            'id_number' => 'SYNTHETIC-ID-APP-KEY-0001',
+        ])
+            ->assertStatus(503)
+            ->assertJsonPath('code', 'SERVICE_UNAVAILABLE');
+
+        $this->assertDatabaseMissing('persons', ['legal_name' => 'Synthetic Missing Key Person']);
+        $this->assertSame($auditCount, DB::table('audit_events')->count());
     }
 }

@@ -247,6 +247,8 @@
 | 226 | `DELETE` | `/v1/reporting/subscriptions/{subscriptionId}` | `reporting.subscription.manage` | `LEGAL_ENTITY` | kernel | — |
 | 227 | `PATCH` | `/v1/reporting/subscriptions/{subscriptionId}` | `reporting.subscription.manage` | `LEGAL_ENTITY` | kernel | — |
 | 458 | `GET` | `/v1/reporting/subscription-executions/{executionId}` | `reporting.report.read` | `—` | kernel | — |
+| 459 | `GET` | `/v1/reporting/subscription-executions` | `reporting.report.read` | `—` | kernel | — |
+| 460 | `POST` | `/v1/reporting/subscription-executions/{executionId}/retry` | `reporting.report.read` | `—` | kernel | — |
 | 228 | `GET` | `/v1/roles` | `iam.role.manage` | `LEGAL_ENTITY` | kernel | — |
 | 229 | `POST` | `/v1/roles` | `iam.role.manage` | `LEGAL_ENTITY` | kernel | — |
 | 230 | `PUT` | `/v1/roles/{id}/capabilities` | `iam.role.manage` | `LEGAL_ENTITY` | kernel | — |
