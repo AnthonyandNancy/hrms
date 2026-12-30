@@ -258,8 +258,8 @@ final class ContractLedgerFilterTest extends PeopleTestCase
         return ['empty' => [0], '20 rows' => [20], '21 rows' => [21], '100 rows' => [100], '101 rows' => [101]];
     }
 
-    #[DataProvider('exportFilters')]
     /** @param array<string, string> $filters */
+    #[DataProvider('exportFilters')]
     public function test_export_reuses_ledger_filters_and_historical_business_date(array $filters, int $expectedCount): void
     {
         $scenario = $this->scenario();

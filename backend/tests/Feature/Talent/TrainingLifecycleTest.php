@@ -356,12 +356,18 @@ final class TrainingLifecycleTest extends TalentTestCase
             ->count());
     }
 
-    public function test_completed_or_cancelled_session_rejects_new_enrollment_and_keeps_replay(): void
+    #[\PHPUnit\Framework\Attributes\DataProvider('terminalSessionStates')]
+    public function test_completed_or_cancelled_session_rejects_new_enrollment_and_keeps_replay(string $status): void
     {
         $session = $this->seedTrainingSession();
 
-        $this->patchJson("/v1/training/sessions/{$session->id}", ['status' => 'COMPLETED'], ['Idempotency-Key' => 'session-complete-before-enrol'])
+        $this->patchJson("/v1/training/sessions/{$session->id}", ['status' => $status], ['Idempotency-Key' => 'session-terminal-before-enrol'])
             ->assertOk();
+        $sessionBefore = $session->refresh()->getRawOriginal();
+        $enrollment = TrainingEnrollment::query()->where('session_id', $session->id)->firstOrFail();
+        $enrollmentBefore = $enrollment->getRawOriginal();
+        $enrolledAudits = \App\Modules\Platform\Models\AuditEvent::query()
+            ->where('action', 'talent.training.enrolled')->orderBy('id')->get()->toArray();
 
         $this->postJson('/v1/training/enrollments', [
             'session_id' => $session->id,
@@ -371,6 +377,69 @@ final class TrainingLifecycleTest extends TalentTestCase
             ->assertJsonPath('data.reason', 'TRAINING_SESSION_NOT_ENROLLABLE');
 
         $this->assertSame(1, TrainingEnrollment::query()->where('session_id', $session->id)->count());
+        $this->postJson('/v1/training/enrollments', [
+            'session_id' => $session->id,
+            'employment_id' => 1,
+        ], ['Idempotency-Key' => 'enrol-terminal-existing-new-key'])
+            ->assertOk()
+            ->assertJsonPath('data.enrollment_id', (int) $enrollment->id)
+            ->assertJsonPath('data.status', 'COMPLETED')
+            ->assertJsonPath('data.completion_result', 'PASS');
+
+        $this->assertSame($sessionBefore, $session->refresh()->getRawOriginal());
+        $this->assertSame($enrollmentBefore, $enrollment->refresh()->getRawOriginal());
+        $this->assertSame($enrolledAudits, \App\Modules\Platform\Models\AuditEvent::query()
+            ->where('action', 'talent.training.enrolled')->orderBy('id')->get()->toArray());
+        $this->assertDatabaseCount('training_checkins', 0);
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('terminalSessionStates')]
+    public function test_api_created_empty_terminal_session_rejects_enrollment_without_writes(string $status): void
+    {
+        $program = $this->postJson('/v1/training/programs', [
+            'code' => 'SYN-EMPTY-TERMINAL',
+            'title' => 'Synthetic empty terminal programme',
+            'default_capacity' => 5,
+        ], ['Idempotency-Key' => 'program-empty-terminal'])->assertCreated();
+        $created = $this->postJson('/v1/training/sessions', [
+            'program_id' => (int) $program->json('data.program_id'),
+            'starts_on' => '2026-12-03',
+            'ends_on' => '2026-12-03',
+            'starts_at' => '2026-12-03T09:00:00Z',
+            'ends_at' => '2026-12-03T17:00:00Z',
+            'capacity' => 5,
+        ], ['Idempotency-Key' => 'session-empty-terminal'])->assertCreated();
+        $sessionId = (int) $created->json('data.session_id');
+        $this->assertSame(0, TrainingEnrollment::query()->where('session_id', $sessionId)->count());
+        $this->assertDatabaseCount('training_checkins', 0);
+
+        $this->patchJson('/v1/training/sessions/'.$sessionId, ['status' => $status], ['Idempotency-Key' => 'empty-session-terminal'])
+            ->assertOk();
+        $session = \App\Modules\Talent\Models\TrainingSession::query()->findOrFail($sessionId);
+        $sessionBefore = $session->getRawOriginal();
+        $enrolledAudits = \App\Modules\Platform\Models\AuditEvent::query()
+            ->where('action', 'talent.training.enrolled')->orderBy('id')->get()->toArray();
+
+        $this->postJson('/v1/training/enrollments', [
+            'session_id' => $sessionId,
+            'employment_id' => 1,
+        ], ['Idempotency-Key' => 'enrol-empty-terminal-new-key'])
+            ->assertStatus(409)
+            ->assertJsonPath('code', 'CONFLICT')
+            ->assertJsonPath('data.reason', 'TRAINING_SESSION_NOT_ENROLLABLE');
+
+        $this->assertSame(0, TrainingEnrollment::query()->where('session_id', $sessionId)->count());
+        $this->assertDatabaseCount('training_checkins', 0);
+        $this->assertSame($sessionBefore, $session->refresh()->getRawOriginal());
+        $this->assertSame($status, (string) $session->status);
+        $this->assertSame($enrolledAudits, \App\Modules\Platform\Models\AuditEvent::query()
+            ->where('action', 'talent.training.enrolled')->orderBy('id')->get()->toArray());
+    }
+
+    /** @return array<string, array{0: string}> */
+    public static function terminalSessionStates(): array
+    {
+        return ['completed' => ['COMPLETED'], 'cancelled' => ['CANCELLED']];
     }
 
     private function enrollmentId(\App\Modules\Talent\Models\TrainingSession $session): int

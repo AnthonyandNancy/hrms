@@ -1,5 +1,0 @@
-mysql backup/restore drill
-project=factoryhr-evidence-r4 container=2a4df083eb63169e18d9790839a3e3c5b49d8e4c3375f8f0048be9cec623d593 database=factoryhr
-dump_sha256=7f14fc53b4e3ea651db1d88508385756094eb89abac56f3065c7cfbe906c1090 bytes=676411
-tables_checked=189 mismatches=0
-PASS: mysql dump restored with identical table row counts

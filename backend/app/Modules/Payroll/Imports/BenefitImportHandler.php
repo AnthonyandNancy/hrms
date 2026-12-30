@@ -424,6 +424,23 @@ final class BenefitImportHandler implements ImportDomainHandler
     {
         return DB::transaction(function () use ($normalized, $principal): array {
             $existing = $this->enrollmentForUpdate($normalized);
+            BenefitPlan::query()
+                ->whereKey((int) $existing->plan_id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $existing = BenefitEnrollment::query()
+                ->whereKey((int) $existing->id)
+                ->lockForUpdate()
+                ->first();
+
+            if ($existing === null
+                || (string) $existing->effective_from !== (string) ($normalized['effective_from'] ?? '')
+                || (int) $existing->employment_id !== (int) ($normalized['employment_id'] ?? 0)
+                || (int) $existing->plan_id !== (int) ($normalized['plan_id'] ?? 0)) {
+                throw new ImportRowException('BENEFIT_ENROLLMENT_NOT_FOUND', 'plan_code', '更新模式下参保记录必须存在。');
+            }
+
             $latest = BenefitEnrollment::query()
                 ->where('employment_id', (int) $existing->employment_id)
                 ->where('plan_id', (int) $existing->plan_id)

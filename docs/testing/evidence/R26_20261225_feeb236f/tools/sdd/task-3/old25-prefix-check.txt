@@ -1,5 +1,0 @@
-old_test_prefix_bytes_expected=17174
-old25_prefix_sha256=575b3f2cc6f545da8c7a270c9a0875d7170beb2cef79174180bbabab4c3fec1e
-before_test_sha256=575b3f2cc6f545da8c7a270c9a0875d7170beb2cef79174180bbabab4c3fec1e
-after_test_bytes=27104
-prefix_cmp_exit=0 (cmp head -c 17174 mcp-session.test.cjs sdd/task-3/before-mcp-session.test.cjs)

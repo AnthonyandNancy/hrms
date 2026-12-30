@@ -32,6 +32,14 @@ final class EngagementAuthorizer implements Authorizer
 
     public function permits(Principal $principal, string $capability, string $businessDate): bool
     {
+        if ($capability === 'workflow.case.decide') {
+            return in_array(
+                $principal->userId(),
+                array_filter([$this->managerUserId, $this->caseApproverUserId]),
+                true,
+            );
+        }
+
         return $this->allows($principal, $capability, AnchorRef::self(), $businessDate);
     }
 

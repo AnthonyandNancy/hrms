@@ -20,12 +20,34 @@ final class FakeWorkflowCasePort implements WorkflowCasePort
 
     private int $nextId = 1001;
 
+    /** @var list<int> */
+    private array $pendingDecisionIds = [];
+
+    private bool $pendingDecisionIdsConfigured = false;
+
     /** @var list<array{case_id: int, reason: string, effective_on: string}> */
     public array $reversals = [];
 
+    /** @param list<int> $caseIds */
+    public function setPendingDecisionCaseIds(array $caseIds): void
+    {
+        $this->pendingDecisionIdsConfigured = true;
+        $this->pendingDecisionIds = array_values(array_unique($caseIds));
+        sort($this->pendingDecisionIds, SORT_NUMERIC);
+    }
+
     public function pendingDecisionCaseIds(array $caseTypes): array
     {
-        return [];
+        return array_values(array_filter(
+            $this->pendingDecisionIds,
+            function (int $caseId) use ($caseTypes): bool {
+                $case = $this->cases[$caseId] ?? null;
+
+                return $case !== null
+                    && in_array($case->type, $caseTypes, true)
+                    && in_array($case->status, ['SUBMITTED', 'IN_REVIEW'], true);
+            },
+        ));
     }
 
     public function approvalContext(int $caseId, ?string $overrideDomainCapability = null): array
@@ -33,7 +55,9 @@ final class FakeWorkflowCasePort implements WorkflowCasePort
         $case = $this->cases[$caseId] ?? null;
 
         return [
-            'can_decide' => $case !== null && in_array($case->status, ['SUBMITTED', 'IN_REVIEW'], true),
+            'can_decide' => $case !== null
+                && in_array($case->status, ['SUBMITTED', 'IN_REVIEW'], true)
+                && (! $this->pendingDecisionIdsConfigured || in_array($caseId, $this->pendingDecisionIds, true)),
             'can_admin_override' => false,
             'requires_reason' => false,
         ];

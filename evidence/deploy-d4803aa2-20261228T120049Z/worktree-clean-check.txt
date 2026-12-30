@@ -1,9 +1,0 @@
-commit=d4803aa297168d371f5a1cf4d60bdf92403625eb
-branch=detached
-worktree=.worktrees/main-deploy-d4803aa2-20261228T120049Z
-git_head=d4803aa297168d371f5a1cf4d60bdf92403625eb
-tracked_status_lines=0
-staged_diff_exit=0
-tracked_diff_exit=0
-compose_env_present=yes
-backend_env_present=yes

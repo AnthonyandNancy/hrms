@@ -61,7 +61,29 @@ backups/
 # Local audit/reconciliation output and ad-hoc runners (not source or evidence)
 /output/
 .audit-runner.mjs
+/.review-*.diff
+/analysis/
+/docs/testing/*.bak
 
 # Local training scratch logs
 /training-test.log
 /training-typecheck.log
+
+# Run-specific test / audit evidence and generated reports (never committed)
+/evidence/
+/docs/evidence/
+/docs/testing/evidence/
+/docs/superpowers/evidence/
+/docs/implementation/**/evidence/
+/frontend/output/
+
+# Local tool, agent and scratch state
+/.agents/
+/.playwright-mcp/
+/docs/.playwright-mcp/
+/backend/.scratch/
+/docs/docs/
+/docs/implementation/v24/00-baseline/
+
+# Committed proof fixtures read by the R34 defect-closure spec
+!/frontend/tests/fixtures/r34-mysql/*.log

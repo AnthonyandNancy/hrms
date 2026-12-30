@@ -1,3 +1,0 @@
-441085d573c7221e5dae16e534f4ffc1e53c4aabf7409aa5d1ca3c1f7e9b4f0f  /usr/share/nginx/html/index.html
--rw-r--r--    1 root     root           169 Dec 27 22:51 /usr/share/nginx/html/assets/index--B5__O2K.js
--rw-r--r--    1 root     root       1269440 Dec 27 22:51 /usr/share/nginx/html/assets/index-8f6yHfnU.js

@@ -1,7 +1,0 @@
-seq 474 time 1798258677120 result keys ['role', 'source', 'toolCallId', 'content', 'isError', 'id'] content ['type', 'text']
-type str 'text'
-text str '\n> factoryhr@1.0.0 lint D:\\code\\ai\\factoryHR\n> node scripts/frontend-workspace.mjs lint\n\n\n> @hrms/frontend@0.1.0 lint D:\\code\\ai\\factoryHR\\frontend\n> eslint . --max-warnings=0\n\nEXACT_RC:0\n'
-seq 515 time 1798258770674 result keys ['role', 'source', 'toolCallId', 'content', 'isError', 'id'] content ['type', 'text']
-type str 'text'
-text str '\n> factoryhr@1.0.0 lint D:\\code\\ai\\factoryHR\n> node scripts/frontend-workspace.mjs lint\n\n\n> @hrms/frontend@0.1.0 lint D:\\code\\ai\\factoryHR\\frontend\n> eslint . --max-warnings=0\n\nEXACT_RC:0\nshell exit 0\r\n'
-found 2

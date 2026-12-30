@@ -1,0 +1,460 @@
+{"phase":"red","run_id":"e323c766bc9f403f83bf3bf4","head":"312856386d41e0ca608d5ee3ae073300760adf0d","source":[{"file":"backend/app/Modules/Payroll/Services/BenefitService.php","sha256":"DBF87A6D3A9AB16F961A261F313DB228CC1A4E14828F70F5B0E826BC7157CF43"},{"file":"backend/app/Modules/Payroll/Imports/BenefitImportHandler.php","sha256":"35376404BB6988E2AE3C226916366A85BC3C0329B91FF215B1EC735B535902EB"},{"file":"backend/tests/Integration/Payroll/BenefitPeriodConcurrencyTest.php","sha256":"82D783830977568A9A1192FAD6E03B28B26E0FDE5E94A0D489AEFE19D486947D"}],"started_at_utc":"2026-12-29T17:59:18.2767873Z","command_argv":["docker","compose","-f","deploy/compose/mysql84-test.compose.yml","-p","audit-benefit-e323c766bc9f403f83bf3bf4","run","--rm","--no-deps","-T","--volume","D:\\code\\ai\\factoryHR\\docs\\testing\\evidence\\r34-implementation-20261229:/evidence","-e","HRMS_BENEFIT_PHASE=red","integration-test","bash","-lc","set -euo pipefail\ntest -w /evidence\nphp -r 'exit(extension_loaded(\"pcntl\") ? 0 : 2);'\nphp -d memory_limit=1G tests/Support/MySql84/bootstrap.php\nphp -d memory_limit=1G artisan migrate --force\nif [ \"$HRMS_BENEFIT_PHASE\" = red ]; then\n  php -d memory_limit=1G vendor/bin/phpunit -c phpunit.mysql.xml tests/Integration/Payroll/BenefitPeriodConcurrencyTest.php --filter 'test_two_existing_versions_reject_same_plan_month_with_stale_read_view|test_new_third_version_is_visible_after_stale_read_view' --do-not-cache-result --fail-on-empty-test-suite --fail-on-skipped --fail-on-incomplete --fail-on-risky --fail-on-warning --log-events-text php://stdout --log-junit /evidence/mysql-benefit-concurrency-red.junit.xml\nelse\n  php -d memory_limit=1G vendor/bin/phpunit -c phpunit.mysql.xml tests/Integration/Payroll/BenefitPeriodConcurrencyTest.php --do-not-cache-result --fail-on-empty-test-suite --fail-on-skipped --fail-on-incomplete --fail-on-risky --fail-on-warning --log-events-text php://stdout --log-junit /evidence/mysql-benefit-concurrency-green.junit.xml\nfi"]}
+ Container audit-benefit-e323c766bc9f403f83bf3bf4-integration-test-run-cfe74459e2fb Creating 
+ Container audit-benefit-e323c766bc9f403f83bf3bf4-integration-test-run-cfe74459e2fb Created 
+[mysql84-preflight] PASS version=8.4.13 database=v27_iam_mysql84_test_e323c766bc9f403f83bf3bf4 session_time_zone=+00:00 transaction_isolation=REPEATABLE-READ connection_id=10
+
+   INFO  Preparing database.  
+
+  Creating migration table ...................................... 57.03ms DONE
+
+   INFO  Running migrations.  
+
+  0001_01_01_000000_create_users_table ......................... 251.97ms DONE
+  0001_01_01_000001_create_cache_table ......................... 168.47ms DONE
+  0001_01_01_000002_create_jobs_table .......................... 274.10ms DONE
+  2026_11_23_000001_create_audit_events_table .................. 260.38ms DONE
+  2026_11_23_000002_create_outbox_events_table ................. 273.90ms DONE
+  2026_11_23_000003_create_idempotency_keys_table .............. 155.36ms DONE
+  2026_11_23_000004_create_file_objects_table .................. 267.97ms DONE
+  2026_11_23_000010_create_organization_tables ...................... 1 秒 DONE
+  2026_11_23_000011_create_people_tables ............................ 2 秒 DONE
+  2026_11_23_000100_create_workflow_tables .......................... 1 秒 DONE
+  2026_11_23_100000_create_iam_tables ............................... 2 秒 DONE
+  2026_11_23_100001_create_migration_runs_tables .................... 2 秒 DONE
+  2026_11_23_100001_create_time_calendar_tables ................ 711.22ms DONE
+  2026_11_23_100002_create_attendance_tables ................... 437.08ms DONE
+  2026_11_23_100002_create_feature_flags_table ................. 121.52ms DONE
+  2026_11_23_100003_create_leave_tables ............................. 1 秒 DONE
+  2026_11_23_100003_create_retention_tables .................... 278.33ms DONE
+  2026_11_23_100004_create_demo_datasets_table ................. 116.09ms DONE
+  2026_11_23_110000_create_engagement_tables ................... 691.20ms DONE
+  2026_11_23_110001_create_reporting_tables .................... 920.92ms DONE
+  2026_11_23_200000_add_salary_fields_to_employment_terms ...... 333.45ms DONE
+  2026_11_23_200000_create_payroll_run_tables ....................... 2 秒 DONE
+  2026_11_23_200001_add_payroll_salary_to_employment_terms ....... 0.04ms DONE
+  2026_11_23_200100_create_lifecycle_tables .................... 822.38ms DONE
+  2026_11_23_200200_create_talent_tables ............................ 2 秒 DONE
+  2026_11_24_000001_widen_dashboard_snapshot_reason ............ 179.46ms DONE
+  2026_11_25_000001_add_mfa_challenge_to_sessions .............. 355.24ms DONE
+  2026_11_25_050319_replace_authority_binding_unique_with_version  69.23ms DONE
+  2026_11_25_051425_create_employee_profile_tables .................. 1 秒 DONE
+  2026_11_25_052625_create_employment_contracts_table .......... 372.31ms DONE
+  2026_11_25_053000_add_headcount_limit_to_org_units ........... 202.26ms DONE
+  2026_11_25_054000_create_requisition_openings_table .......... 207.33ms DONE
+  2026_11_25_055000_create_overtime_settlements_table .......... 285.06ms DONE
+  2026_11_25_055500_create_attendance_period_closures_table .... 188.51ms DONE
+  2026_11_25_060000_add_travel_details_to_business_trip_records  652.64ms DONE
+  2026_11_25_100000_create_platform_kernel_tables .............. 308.14ms DONE
+  2026_11_25_101000_create_contract_templates_table ................. 1 秒 DONE
+  2026_11_25_102000_create_overtime_requests_table ............. 254.86ms DONE
+  2026_11_25_103000_create_performance_cycle_detail_tables ..... 985.22ms DONE
+  2026_11_25_105000_create_employee_compensations_table ........ 529.44ms DONE
+  2026_11_25_106000_create_position_qualifications_and_grades_tables  572.52ms DONE
+  2026_11_25_107000_create_attendance_schedule_and_device_tables  485.38ms DONE
+  2026_11_25_108000_create_travel_policy_and_expense_tables .... 763.30ms DONE
+  2026_11_25_110000_create_iam_governance_policy_tables ........ 245.42ms DONE
+  2026_11_25_110100_create_platform_governance_tables .......... 731.37ms DONE
+  2026_11_25_111000_create_notice_governance_tables ................. 1 秒 DONE
+  2026_11_25_111100_create_benefit_tables ...................... 807.44ms DONE
+  2026_11_25_112000_create_training_lifecycle_tables ................ 1 秒 DONE
+  2026_11_25_113000_extend_reporting_definitions_and_subscriptions .. 1 秒 DONE
+  2026_11_25_114000_create_recruitment_funnel_tables ................ 1 秒 DONE
+  2026_11_26_000050_create_company_profile ...................... 71.75ms DONE
+  2026_11_26_000100_create_role_pages_table .................... 142.46ms DONE
+  2026_11_26_000200_add_soft_deletes_to_employment_contracts ... 627.59ms DONE
+  2026_11_26_000210_add_employee_archive_columns ............... 591.57ms DONE
+  2026_11_26_000300_migrate_legal_entity_bindings_to_company ..... 2.13ms DONE
+  2026_11_26_000320_drop_tenant_and_legal_entity_columns ........... 32 秒 DONE
+  2026_11_27_000100_add_anchor_id_to_role_capabilities ......... 125.42ms DONE
+  2026_11_27_000100_create_leave_policy_versions_table ......... 961.57ms DONE
+  2026_11_27_000150_add_payroll_item_versions .................. 298.33ms DONE
+  2026_11_27_000201_add_manager_employment_id_to_org_units ..... 246.48ms DONE
+  2026_11_27_000202_create_org_unit_headcount_versions ......... 125.37ms DONE
+  2026_11_27_000310_create_candidate_applications .............. 240.35ms DONE
+  2026_11_27_000320_add_session_id_to_training_exams ........... 173.83ms DONE
+  2026_11_27_000321_add_onboarding_case_id_to_candidate_conversions  199.13ms DONE
+  2026_11_27_000330_add_offer_id_to_lifecycle_intents .......... 238.33ms DONE
+  2026_11_27_000430_add_notice_reminders ....................... 299.61ms DONE
+  2026_11_27_000701_add_ledger_and_effect_snapshots_to_lifecycle_intents  1 秒 DONE
+  2026_11_27_000801_add_contract_detail_fields ................. 364.25ms DONE
+  2026_11_27_000900_create_overtime_policy_versions_and_request_snapshots  497.60ms DONE
+  2026_11_27_001001_create_travel_change_and_attendance_tables . 347.52ms DONE
+  2026_11_27_001100_create_performance_result_snapshots ........ 433.14ms DONE
+  2026_11_27_001200_create_notice_audience_snapshots ........... 131.03ms DONE
+  2026_11_28_000100_create_platform_installation_states ......... 99.27ms DONE
+  2026_11_28_000200_add_version_to_roles ....................... 144.60ms DONE
+  2026_11_28_000300_add_agreed_terms_to_employment_contract_versions  961.33ms DONE
+  2026_11_28_000400_extend_employee_compensations_for_execution ..... 1 秒 DONE
+  2026_11_28_000500_create_time_payroll_fact_versions .......... 499.79ms DONE
+  2026_11_28_000600_add_payroll_treatment_to_leave_policies .... 363.83ms DONE
+  2026_11_28_000700_extend_notification_delivery_and_notice_expiry  688.45ms DONE
+  2026_11_28_000710_add_notification_event_key ................. 181.08ms DONE
+  2026_11_28_000720_add_notification_delivery_claim ............ 768.89ms DONE
+  2026_11_28_000900_create_time_period_locks .................... 97.48ms DONE
+  2026_11_28_001000_create_people_onboarding_drafts ............ 213.29ms DONE
+  2026_11_28_001010_add_pending_unique_key_to_people_onboarding_drafts  212.95ms DONE
+  2026_11_28_001100_add_unique_reversal_to_effects .............. 43.19ms DONE
+  2026_11_28_001300_create_payroll_run_members ................. 224.34ms DONE
+  2026_11_28_001310_add_orthogonal_payroll_states .............. 821.38ms DONE
+  2026_11_28_001320_allow_ytd_stamp_after_disbursement ........... 0.05ms DONE
+  2026_11_28_001400_create_payroll_ytd_ledger .................. 278.64ms DONE
+  2026_11_28_001410_add_correction_chain_identity .............. 573.81ms DONE
+  2026_11_28_001420_remove_tenant_from_ytd_ledger .............. 193.31ms DONE
+  2026_11_28_001430_add_correction_target_amounts .............. 674.54ms DONE
+  2026_11_28_001440_add_benefit_multi_plan_and_reversals ....... 908.37ms DONE
+  2026_11_28_001450_add_performance_bonus_mappings ............. 689.45ms DONE
+  2026_11_28_001460_add_salary_scheme_to_offers ................ 165.74ms DONE
+  2026_11_28_001470_create_training_exam_attempts .............. 232.81ms DONE
+  2026_11_28_001480_add_formula_json_to_payroll_scheme_items ... 133.50ms DONE
+  2026_11_28_001490_create_payroll_rule_versions ............... 162.64ms DONE
+  2026_11_28_001500_create_timeoff_ledger_entries .............. 165.05ms DONE
+  2026_11_28_001510_add_correction_void_state .................. 628.60ms DONE
+  2026_11_28_001520_backfill_installation_state_for_upgrades ..... 3.55ms DONE
+  2026_11_29_000100_create_v25_import_platform ................. 415.29ms DONE
+  2026_11_29_000200_retire_employee_self_service ................. 6.17ms DONE
+  2026_11_29_000300_add_mode_to_import_jobs .................... 222.86ms DONE
+  2026_11_29_000400_add_enrollment_revision_versioning .......... 52.33ms DONE
+  2026_11_30_100000_create_v27_iam_catalog_tables ................... 1 秒 DONE
+  2026_11_30_100100_evolve_v27_iam_authorization .................... 3 秒 DONE
+  2026_11_30_100200_add_description_to_iam_pages ............... 187.41ms DONE
+  2026_11_30_100300_add_origin_to_iam_pages .................... 219.35ms DONE
+  2026_12_02_000100_bridge_v27_granular_iam_capabilities ......... 1.64ms DONE
+  2026_12_02_000200_retire_v27_legacy_capabilities ............... 3.51ms DONE
+  2026_12_02_000300_add_v27_iam_date_shadow_columns ............ 862.57ms DONE
+  2026_12_03_193956_add_notice_aggregates_and_revision_provenance  740.25ms DONE
+  2026_12_04_000100_allow_null_authority_binding_valid_to ...... 191.72ms DONE
+  2026_12_04_000200_localize_v27_role_presets .................... 9.19ms DONE
+  2026_12_04_000300_localize_v27_detail_page_names ............... 6.20ms DONE
+  2026_12_04_000400_localize_v27_capability_metadata ............ 87.79ms DONE
+  2026_12_04_000500_create_iam_catalog_publication_guard ........ 61.00ms DONE
+  2026_12_05_000100_create_iam_ui_business_permissions_tables .. 801.63ms DONE
+  2026_12_05_000200_keep_iam_ui_permission_publication_overrides  817.94ms DONE
+  2026_12_06_000100_add_origin_to_iam_ui_permissions ........... 330.71ms DONE
+  2026_12_07_000100_drop_user_role_anchors ...................... 41.72ms DONE
+  2026_12_07_141001_add_metric_to_reporting_projection_identity . 55.57ms DONE
+  2026_12_07_141812_create_attendance_recalculation_jobs ....... 124.54ms DONE
+  2026_12_07_160200_create_payroll_export_artifacts ............ 163.48ms DONE
+  2026_12_09_000100_create_employment_archive_periods .......... 203.27ms DONE
+  2026_12_09_000200_backfill_employment_archive_periods .......... 0.98ms DONE
+  2026_12_13_000200_add_owner_employment_id_to_recruitment_requisitions  463.48ms DONE
+  2026_12_13_170000_add_notice_publication_schedule ............ 229.99ms DONE
+  2026_12_14_071434_create_notice_publication_intents_table .... 131.45ms DONE
+  2026_12_15_000100_add_link_purpose_to_employment_user_links .. 133.66ms DONE
+  2026_12_16_000100_add_link_purpose_to_employment_user_links_unique  56.57ms DONE
+  2026_12_16_000200_repair_historical_user_roles ................. 3.94ms DONE
+  2026_12_16_000300_add_active_payroll_run_unique .............. 287.58ms DONE
+  2026_12_19_180000_add_payroll_run_id_to_overtime_records ..... 173.32ms DONE
+  2026_12_23_230000_add_profile_retirement_effective_on ........ 553.67ms DONE
+  2026_12_23_230100_create_report_subscription_executions ...... 197.87ms DONE
+  2026_12_29_010000_add_effect_status_to_employee_change_requests  155.07ms DONE
+
+[mysql84-preflight] PASS version=8.4.13 database=v27_iam_mysql84_test_e323c766bc9f403f83bf3bf4 session_time_zone=+00:00 transaction_isolation=REPEATABLE-READ connection_id=64
+PHPUnit Started (PHPUnit 12.5.45 using PHP 8.4.28 (cli) on Linux)
+Test Runner Configured
+Bootstrap Finished (/var/www/html/backend/tests/Support/MySql84/bootstrap.php)
+Event Facade Sealed
+Data Provider Method Called (Tests\Integration\Payroll\BenefitPeriodConcurrencyTest::ownerEntries for test method Tests\Integration\Payroll\BenefitPeriodConcurrencyTest::test_owner_entry_waits_for_plan_before_enrollment)
+Data Provider Method Finished for Tests\Integration\Payroll\BenefitPeriodConcurrencyTest::test_owner_entry_waits_for_plan_before_enrollment:
+- Tests\Integration\Payroll\BenefitPeriodConcurrencyTest::ownerEntries
+Test Suite Loaded (6 tests)
+PHPUnit 12.5.45 by Sebastian Bergmann and contributors.
+
+Runtime:       PHP 8.4.28
+Configuration: /var/www/html/backend/phpunit.mysql.xml
+
+Test Runner Started
+Test Suite Sorted
+Test Suite Filtered (2 tests)
+Test Runner Execution Started (2 tests)
+Test Suite Started (Tests\Integration\Payroll\BenefitPeriodConcurrencyTest, 2 tests)
+Test Preparation Started (Tests\Integration\Payroll\BenefitPeriodConcurrencyTest::test_two_existing_versions_reject_same_plan_month_with_stale_read_view)
+Test Triggered PHP Warning (Tests\Integration\Payroll\BenefitPeriodConcurrencyTest::test_two_existing_versions_reject_same_plan_month_with_stale_read_view, suppressed using operator) in /var/www/html/backend/vendor/vlucas/phpdotenv/src/Store/File/Reader.php:73
+file_get_contents(/var/www/html/backend/.env): Failed to open stream: No such file or directory
+Before Test Method Called (Tests\Integration\Payroll\BenefitPeriodConcurrencyTest::setUp)
+Before Test Method Finished:
+- Tests\Integration\Payroll\BenefitPeriodConcurrencyTest::setUp
+Test Prepared (Tests\Integration\Payroll\BenefitPeriodConcurrencyTest::test_two_existing_versions_reject_same_plan_month_with_stale_read_view)
+[benefit-rr-evidence] {"schema":"factoryhr.r34.benefit-rr.v1","run_id":"e323c766bc9f403f83bf3bf4","phase":"red","scenario":"stale-existing","employment_id":1,"plan_id":1,"second_plan_id":null,"period":"2026-05","workers":{"a":{"runtime":{"version":"8.4.13","database":"v27_iam_mysql84_test_e323c766bc9f403f83bf3bf4","session_time_zone":"+00:00","transaction_isolation":"REPEATABLE-READ","global_transaction_isolation":"REPEATABLE-READ","connection_id":69},"transport":"http","status":201,"reason":null,"enrollment_id":2},"b":{"runtime":{"version":"8.4.13","database":"v27_iam_mysql84_test_e323c766bc9f403f83bf3bf4","session_time_zone":"+00:00","transaction_isolation":"REPEATABLE-READ","global_transaction_isolation":"REPEATABLE-READ","connection_id":68},"transport":"http","status":201,"reason":null,"enrollment_id":1}},"logical_record_count":2,"records":[{"id":1,"enrollment_id":2,"employee_amount_cents":96000,"employer_amount_cents":192000,"source_hash":"9b977c67b7d5dd8f6c7db406c182d99a9b6a12b248e9e02b191f902f46a93d0b"},{"id":2,"enrollment_id":1,"employee_amount_cents":80000,"employer_amount_cents":160000,"source_hash":"c855abc2fff9805c33392ec224d4fec177132a56823ec40a02645697fabcc070"}],"recorded_audits":2,"benefit_outbox_delta":0,"read_view":{"connection_id":68,"transaction_level":1,"scope":"CMD:payroll.benefit.transaction.record","key":"b184-D90AD86BBC7D-b-record"},"holder":null,"waiter":null,"lock_wait":null,"b_committed_before_a_release":null,"child_exits":{"16":0,"17":0}}
+Test Failed (Tests\Integration\Payroll\BenefitPeriodConcurrencyTest::test_two_existing_versions_reject_same_plan_month_with_stale_read_view)
+REPRO_BENEFIT_PERIOD_DUPLICATE a=201 b=201 records=2
+Failed asserting that 201 is identical to 409.
+After Test Method Called (Tests\Integration\Payroll\BenefitPeriodConcurrencyTest::tearDown)
+After Test Method Finished:
+- Tests\Integration\Payroll\BenefitPeriodConcurrencyTest::tearDown
+Test Finished (Tests\Integration\Payroll\BenefitPeriodConcurrencyTest::test_two_existing_versions_reject_same_plan_month_with_stale_read_view)
+[41;37mF[0mTest Preparation Started (Tests\Integration\Payroll\BenefitPeriodConcurrencyTest::test_new_third_version_is_visible_after_stale_read_view)
+Test Triggered PHP Warning (Tests\Integration\Payroll\BenefitPeriodConcurrencyTest::test_new_third_version_is_visible_after_stale_read_view, suppressed using operator) in /var/www/html/backend/vendor/vlucas/phpdotenv/src/Store/File/Reader.php:73
+file_get_contents(/var/www/html/backend/.env): Failed to open stream: No such file or directory
+Before Test Method Called (Tests\Integration\Payroll\BenefitPeriodConcurrencyTest::setUp)
+Before Test Method Failed (Tests\Integration\Payroll\BenefitPeriodConcurrencyTest::setUp)
+Refusing to publish a security reduction: 0 role grant(s) and 2 authority binding(s) exceed the new ceiling. Re-run with --accept-security-reduction after review.
+
+Failed asserting that 1 is identical to 0.
+Before Test Method Finished:
+- Tests\Integration\Payroll\BenefitPeriodConcurrencyTest::setUp
+Test Preparation Failed (Tests\Integration\Payroll\BenefitPeriodConcurrencyTest::test_new_third_version_is_visible_after_stale_read_view)
+Refusing to publish a security reduction: 0 role grant(s) and 2 authority binding(s) exceed the new ceiling. Re-run with --accept-security-reduction after review.
+
+Failed asserting that 1 is identical to 0.
+Test Failed (Tests\Integration\Payroll\BenefitPeriodConcurrencyTest::test_new_third_version_is_visible_after_stale_read_view)
+Refusing to publish a security reduction: 0 role grant(s) and 2 authority binding(s) exceed the new ceiling. Re-run with --accept-security-reduction after review.
+
+Failed asserting that 1 is identical to 0.
+After Test Method Called (Tests\Integration\Payroll\BenefitPeriodConcurrencyTest::tearDown)
+After Test Method Finished:
+- Tests\Integration\Payroll\BenefitPeriodConcurrencyTest::tearDown
+Test Finished (Tests\Integration\Payroll\BenefitPeriodConcurrencyTest::test_new_third_version_is_visible_after_stale_read_view)
+[41;37mF[0m                                                                  2 / 2 (100%)After Last Test Method Called (Tests\Integration\Payroll\BenefitPeriodConcurrencyTest::tearDownAfterClass)
+After Last Test Method Finished:
+- Tests\Integration\Payroll\BenefitPeriodConcurrencyTest::tearDownAfterClass
+Test Suite Finished (Tests\Integration\Payroll\BenefitPeriodConcurrencyTest, 2 tests)
+Test Runner Execution Finished
+Test Runner Finished
+
+
+Time: 00:02.259, Memory: 65.00 MB
+
+There were 2 failures:
+
+1) Tests\Integration\Payroll\BenefitPeriodConcurrencyTest::test_two_existing_versions_reject_same_plan_month_with_stale_read_view
+REPRO_BENEFIT_PERIOD_DUPLICATE a=201 b=201 records=2
+Failed asserting that 201 is identical to 409.
+
+/var/www/html/backend/tests/Integration/Payroll/BenefitPeriodConcurrencyTest.php:104
+
+2) Tests\Integration\Payroll\BenefitPeriodConcurrencyTest::test_new_third_version_is_visible_after_stale_read_view
+Refusing to publish a security reduction: 0 role grant(s) and 2 authority binding(s) exceed the new ceiling. Re-run with --accept-security-reduction after review.
+
+Failed asserting that 1 is identical to 0.
+
+/var/www/html/backend/tests/Integration/Payroll/BenefitPeriodConcurrencyTest.php:71
+
+[37;41mFAILURES![0m
+[37;41mTests: 2[0m[37;41m, Assertions: 15[0m[37;41m, Failures: 2[0m[37;41m.[0m
+PHPUnit Finished (Shell Exit Code: 1)
+
+{"phase":"red","run_id":"e323c766bc9f403f83bf3bf4","ended_at_utc":"2026-12-29T18:01:51.9895989Z","primary_exit":1,"primary_error":null,"phase_accepted":false,"cleanup_errors":[],"residual_count":0}
+{"phase":"red","run_id":"c5820daebc8640a6b94fecc0","head":"312856386d41e0ca608d5ee3ae073300760adf0d","source":[{"file":"backend/app/Modules/Payroll/Services/BenefitService.php","sha256":"DBF87A6D3A9AB16F961A261F313DB228CC1A4E14828F70F5B0E826BC7157CF43"},{"file":"backend/app/Modules/Payroll/Imports/BenefitImportHandler.php","sha256":"35376404BB6988E2AE3C226916366A85BC3C0329B91FF215B1EC735B535902EB"},{"file":"backend/tests/Integration/Payroll/BenefitPeriodConcurrencyTest.php","sha256":"2ED6AFABED238A967B745D2CCE0B0D709CF86218FC32631B0EF96DB4C241720A"}],"started_at_utc":"2026-12-29T18:04:46.2516754Z","command_argv":["docker","compose","-f","deploy/compose/mysql84-test.compose.yml","-p","audit-benefit-c5820daebc8640a6b94fecc0","run","--rm","--no-deps","-T","--volume","D:\\code\\ai\\factoryHR\\docs\\testing\\evidence\\r34-implementation-20261229:/evidence","-e","HRMS_BENEFIT_PHASE=red","integration-test","bash","-lc","set -euo pipefail\ntest -w /evidence\nphp -r 'exit(extension_loaded(\"pcntl\") ? 0 : 2);'\nphp -d memory_limit=1G tests/Support/MySql84/bootstrap.php\nphp -d memory_limit=1G artisan migrate --force\nif [ \"$HRMS_BENEFIT_PHASE\" = red ]; then\n  php -d memory_limit=1G vendor/bin/phpunit -c phpunit.mysql.xml tests/Integration/Payroll/BenefitPeriodConcurrencyTest.php --filter 'test_two_existing_versions_reject_same_plan_month_with_stale_read_view|test_new_third_version_is_visible_after_stale_read_view' --do-not-cache-result --fail-on-empty-test-suite --fail-on-skipped --fail-on-incomplete --fail-on-risky --fail-on-warning --log-events-text php://stdout --log-junit /evidence/mysql-benefit-concurrency-red.junit.xml\nelse\n  php -d memory_limit=1G vendor/bin/phpunit -c phpunit.mysql.xml tests/Integration/Payroll/BenefitPeriodConcurrencyTest.php --do-not-cache-result --fail-on-empty-test-suite --fail-on-skipped --fail-on-incomplete --fail-on-risky --fail-on-warning --log-events-text php://stdout --log-junit /evidence/mysql-benefit-concurrency-green.junit.xml\nfi"]}
+ Container audit-benefit-c5820daebc8640a6b94fecc0-integration-test-run-37c103b14a19 Creating 
+ Container audit-benefit-c5820daebc8640a6b94fecc0-integration-test-run-37c103b14a19 Created 
+[mysql84-preflight] PASS version=8.4.13 database=v27_iam_mysql84_test_c5820daebc8640a6b94fecc0 session_time_zone=+00:00 transaction_isolation=REPEATABLE-READ connection_id=10
+
+   INFO  Preparing database.  
+
+  Creating migration table ...................................... 54.80ms DONE
+
+   INFO  Running migrations.  
+
+  0001_01_01_000000_create_users_table ......................... 243.73ms DONE
+  0001_01_01_000001_create_cache_table ......................... 170.17ms DONE
+  0001_01_01_000002_create_jobs_table .......................... 282.10ms DONE
+  2026_11_23_000001_create_audit_events_table .................. 280.84ms DONE
+  2026_11_23_000002_create_outbox_events_table ................. 265.32ms DONE
+  2026_11_23_000003_create_idempotency_keys_table .............. 171.24ms DONE
+  2026_11_23_000004_create_file_objects_table .................. 285.61ms DONE
+  2026_11_23_000010_create_organization_tables ...................... 1 秒 DONE
+  2026_11_23_000011_create_people_tables ............................ 2 秒 DONE
+  2026_11_23_000100_create_workflow_tables .......................... 1 秒 DONE
+  2026_11_23_100000_create_iam_tables ............................... 2 秒 DONE
+  2026_11_23_100001_create_migration_runs_tables .................... 2 秒 DONE
+  2026_11_23_100001_create_time_calendar_tables ................ 718.24ms DONE
+  2026_11_23_100002_create_attendance_tables ................... 463.50ms DONE
+  2026_11_23_100002_create_feature_flags_table ................. 161.28ms DONE
+  2026_11_23_100003_create_leave_tables ............................. 1 秒 DONE
+  2026_11_23_100003_create_retention_tables .................... 260.39ms DONE
+  2026_11_23_100004_create_demo_datasets_table .................. 89.29ms DONE
+  2026_11_23_110000_create_engagement_tables ................... 662.43ms DONE
+  2026_11_23_110001_create_reporting_tables .................... 875.26ms DONE
+  2026_11_23_200000_add_salary_fields_to_employment_terms ...... 305.66ms DONE
+  2026_11_23_200000_create_payroll_run_tables ....................... 2 秒 DONE
+  2026_11_23_200001_add_payroll_salary_to_employment_terms ....... 0.04ms DONE
+  2026_11_23_200100_create_lifecycle_tables .................... 805.23ms DONE
+  2026_11_23_200200_create_talent_tables ............................ 2 秒 DONE
+  2026_11_24_000001_widen_dashboard_snapshot_reason ............ 173.46ms DONE
+  2026_11_25_000001_add_mfa_challenge_to_sessions .............. 346.31ms DONE
+  2026_11_25_050319_replace_authority_binding_unique_with_version  61.72ms DONE
+  2026_11_25_051425_create_employee_profile_tables .................. 1 秒 DONE
+  2026_11_25_052625_create_employment_contracts_table .......... 307.42ms DONE
+  2026_11_25_053000_add_headcount_limit_to_org_units ........... 170.79ms DONE
+  2026_11_25_054000_create_requisition_openings_table .......... 161.23ms DONE
+  2026_11_25_055000_create_overtime_settlements_table .......... 263.42ms DONE
+  2026_11_25_055500_create_attendance_period_closures_table .... 177.44ms DONE
+  2026_11_25_060000_add_travel_details_to_business_trip_records  607.25ms DONE
+  2026_11_25_100000_create_platform_kernel_tables .............. 294.42ms DONE
+  2026_11_25_101000_create_contract_templates_table ................. 1 秒 DONE
+  2026_11_25_102000_create_overtime_requests_table ............. 260.33ms DONE
+  2026_11_25_103000_create_performance_cycle_detail_tables .......... 1 秒 DONE
+  2026_11_25_105000_create_employee_compensations_table ........ 541.71ms DONE
+  2026_11_25_106000_create_position_qualifications_and_grades_tables  520.18ms DONE
+  2026_11_25_107000_create_attendance_schedule_and_device_tables  485.36ms DONE
+  2026_11_25_108000_create_travel_policy_and_expense_tables .... 685.21ms DONE
+  2026_11_25_110000_create_iam_governance_policy_tables ........ 256.34ms DONE
+  2026_11_25_110100_create_platform_governance_tables .......... 677.42ms DONE
+  2026_11_25_111000_create_notice_governance_tables ................. 1 秒 DONE
+  2026_11_25_111100_create_benefit_tables ...................... 898.42ms DONE
+  2026_11_25_112000_create_training_lifecycle_tables ................ 1 秒 DONE
+  2026_11_25_113000_extend_reporting_definitions_and_subscriptions .. 1 秒 DONE
+  2026_11_25_114000_create_recruitment_funnel_tables ................ 1 秒 DONE
+  2026_11_26_000050_create_company_profile ..................... 102.80ms DONE
+  2026_11_26_000100_create_role_pages_table .................... 129.22ms DONE
+  2026_11_26_000200_add_soft_deletes_to_employment_contracts ... 647.80ms DONE
+  2026_11_26_000210_add_employee_archive_columns ............... 565.51ms DONE
+  2026_11_26_000300_migrate_legal_entity_bindings_to_company ..... 2.50ms DONE
+  2026_11_26_000320_drop_tenant_and_legal_entity_columns ........... 33 秒 DONE
+  2026_11_27_000100_add_anchor_id_to_role_capabilities ......... 138.15ms DONE
+  2026_11_27_000100_create_leave_policy_versions_table ......... 877.70ms DONE
+  2026_11_27_000150_add_payroll_item_versions .................. 318.39ms DONE
+  2026_11_27_000201_add_manager_employment_id_to_org_units ..... 174.63ms DONE
+  2026_11_27_000202_create_org_unit_headcount_versions ......... 115.39ms DONE
+  2026_11_27_000310_create_candidate_applications .............. 237.79ms DONE
+  2026_11_27_000320_add_session_id_to_training_exams ........... 187.64ms DONE
+  2026_11_27_000321_add_onboarding_case_id_to_candidate_conversions  205.95ms DONE
+  2026_11_27_000330_add_offer_id_to_lifecycle_intents .......... 211.31ms DONE
+  2026_11_27_000430_add_notice_reminders ....................... 269.93ms DONE
+  2026_11_27_000701_add_ledger_and_effect_snapshots_to_lifecycle_intents  1 秒 DONE
+  2026_11_27_000801_add_contract_detail_fields ................. 310.32ms DONE
+  2026_11_27_000900_create_overtime_policy_versions_and_request_snapshots  500.33ms DONE
+  2026_11_27_001001_create_travel_change_and_attendance_tables . 368.43ms DONE
+  2026_11_27_001100_create_performance_result_snapshots ........ 448.77ms DONE
+  2026_11_27_001200_create_notice_audience_snapshots ........... 129.65ms DONE
+  2026_11_28_000100_create_platform_installation_states ......... 98.55ms DONE
+  2026_11_28_000200_add_version_to_roles ....................... 120.63ms DONE
+  2026_11_28_000300_add_agreed_terms_to_employment_contract_versions  836.65ms DONE
+  2026_11_28_000400_extend_employee_compensations_for_execution ..... 1 秒 DONE
+  2026_11_28_000500_create_time_payroll_fact_versions .......... 427.38ms DONE
+  2026_11_28_000600_add_payroll_treatment_to_leave_policies .... 300.45ms DONE
+  2026_11_28_000700_extend_notification_delivery_and_notice_expiry  534.60ms DONE
+  2026_11_28_000710_add_notification_event_key ................. 159.35ms DONE
+  2026_11_28_000720_add_notification_delivery_claim ............ 661.37ms DONE
+  2026_11_28_000900_create_time_period_locks .................... 78.90ms DONE
+  2026_11_28_001000_create_people_onboarding_drafts ............ 192.30ms DONE
+  2026_11_28_001010_add_pending_unique_key_to_people_onboarding_drafts  211.85ms DONE
+  2026_11_28_001100_add_unique_reversal_to_effects .............. 32.44ms DONE
+  2026_11_28_001300_create_payroll_run_members ................. 186.27ms DONE
+  2026_11_28_001310_add_orthogonal_payroll_states .............. 688.99ms DONE
+  2026_11_28_001320_allow_ytd_stamp_after_disbursement ........... 0.04ms DONE
+  2026_11_28_001400_create_payroll_ytd_ledger .................. 254.38ms DONE
+  2026_11_28_001410_add_correction_chain_identity .............. 484.99ms DONE
+  2026_11_28_001420_remove_tenant_from_ytd_ledger .............. 202.68ms DONE
+  2026_11_28_001430_add_correction_target_amounts .............. 625.13ms DONE
+  2026_11_28_001440_add_benefit_multi_plan_and_reversals ....... 785.37ms DONE
+  2026_11_28_001450_add_performance_bonus_mappings ............. 719.23ms DONE
+  2026_11_28_001460_add_salary_scheme_to_offers ................ 146.54ms DONE
+  2026_11_28_001470_create_training_exam_attempts .............. 216.50ms DONE
+  2026_11_28_001480_add_formula_json_to_payroll_scheme_items ... 131.55ms DONE
+  2026_11_28_001490_create_payroll_rule_versions ............... 151.38ms DONE
+  2026_11_28_001500_create_timeoff_ledger_entries .............. 163.19ms DONE
+  2026_11_28_001510_add_correction_void_state .................. 555.83ms DONE
+  2026_11_28_001520_backfill_installation_state_for_upgrades ..... 4.17ms DONE
+  2026_11_29_000100_create_v25_import_platform ................. 365.36ms DONE
+  2026_11_29_000200_retire_employee_self_service ................. 2.96ms DONE
+  2026_11_29_000300_add_mode_to_import_jobs .................... 174.46ms DONE
+  2026_11_29_000400_add_enrollment_revision_versioning .......... 53.38ms DONE
+  2026_11_30_100000_create_v27_iam_catalog_tables .............. 952.94ms DONE
+  2026_11_30_100100_evolve_v27_iam_authorization .................... 3 秒 DONE
+  2026_11_30_100200_add_description_to_iam_pages ............... 154.35ms DONE
+  2026_11_30_100300_add_origin_to_iam_pages .................... 190.30ms DONE
+  2026_12_02_000100_bridge_v27_granular_iam_capabilities ......... 1.98ms DONE
+  2026_12_02_000200_retire_v27_legacy_capabilities ............... 2.43ms DONE
+  2026_12_02_000300_add_v27_iam_date_shadow_columns ............ 807.53ms DONE
+  2026_12_03_193956_add_notice_aggregates_and_revision_provenance  750.12ms DONE
+  2026_12_04_000100_allow_null_authority_binding_valid_to ...... 182.69ms DONE
+  2026_12_04_000200_localize_v27_role_presets .................... 6.47ms DONE
+  2026_12_04_000300_localize_v27_detail_page_names ............... 5.27ms DONE
+  2026_12_04_000400_localize_v27_capability_metadata ............ 88.56ms DONE
+  2026_12_04_000500_create_iam_catalog_publication_guard ........ 52.89ms DONE
+  2026_12_05_000100_create_iam_ui_business_permissions_tables .. 773.81ms DONE
+  2026_12_05_000200_keep_iam_ui_permission_publication_overrides  828.82ms DONE
+  2026_12_06_000100_add_origin_to_iam_ui_permissions ........... 334.81ms DONE
+  2026_12_07_000100_drop_user_role_anchors ...................... 42.75ms DONE
+  2026_12_07_141001_add_metric_to_reporting_projection_identity . 50.43ms DONE
+  2026_12_07_141812_create_attendance_recalculation_jobs ....... 113.42ms DONE
+  2026_12_07_160200_create_payroll_export_artifacts ............ 160.29ms DONE
+  2026_12_09_000100_create_employment_archive_periods .......... 163.60ms DONE
+  2026_12_09_000200_backfill_employment_archive_periods .......... 1.15ms DONE
+  2026_12_13_000200_add_owner_employment_id_to_recruitment_requisitions  363.46ms DONE
+  2026_12_13_170000_add_notice_publication_schedule ............ 203.87ms DONE
+  2026_12_14_071434_create_notice_publication_intents_table .... 133.44ms DONE
+  2026_12_15_000100_add_link_purpose_to_employment_user_links .. 134.52ms DONE
+  2026_12_16_000100_add_link_purpose_to_employment_user_links_unique  54.57ms DONE
+  2026_12_16_000200_repair_historical_user_roles ................. 3.78ms DONE
+  2026_12_16_000300_add_active_payroll_run_unique .............. 232.04ms DONE
+  2026_12_19_180000_add_payroll_run_id_to_overtime_records ..... 156.51ms DONE
+  2026_12_23_230000_add_profile_retirement_effective_on ........ 610.60ms DONE
+  2026_12_23_230100_create_report_subscription_executions ...... 174.79ms DONE
+  2026_12_29_010000_add_effect_status_to_employee_change_requests  129.86ms DONE
+
+[mysql84-preflight] PASS version=8.4.13 database=v27_iam_mysql84_test_c5820daebc8640a6b94fecc0 session_time_zone=+00:00 transaction_isolation=REPEATABLE-READ connection_id=63
+PHPUnit Started (PHPUnit 12.5.45 using PHP 8.4.28 (cli) on Linux)
+Test Runner Configured
+Bootstrap Finished (/var/www/html/backend/tests/Support/MySql84/bootstrap.php)
+Event Facade Sealed
+Data Provider Method Called (Tests\Integration\Payroll\BenefitPeriodConcurrencyTest::ownerEntries for test method Tests\Integration\Payroll\BenefitPeriodConcurrencyTest::test_owner_entry_waits_for_plan_before_enrollment)
+Data Provider Method Finished for Tests\Integration\Payroll\BenefitPeriodConcurrencyTest::test_owner_entry_waits_for_plan_before_enrollment:
+- Tests\Integration\Payroll\BenefitPeriodConcurrencyTest::ownerEntries
+Test Suite Loaded (6 tests)
+PHPUnit 12.5.45 by Sebastian Bergmann and contributors.
+
+Runtime:       PHP 8.4.28
+Configuration: /var/www/html/backend/phpunit.mysql.xml
+
+Test Runner Started
+Test Suite Sorted
+Test Suite Filtered (2 tests)
+Test Runner Execution Started (2 tests)
+Test Suite Started (Tests\Integration\Payroll\BenefitPeriodConcurrencyTest, 2 tests)
+Test Preparation Started (Tests\Integration\Payroll\BenefitPeriodConcurrencyTest::test_two_existing_versions_reject_same_plan_month_with_stale_read_view)
+Before Test Method Called (Tests\Integration\Payroll\BenefitPeriodConcurrencyTest::setUp)
+Before Test Method Finished:
+- Tests\Integration\Payroll\BenefitPeriodConcurrencyTest::setUp
+Test Prepared (Tests\Integration\Payroll\BenefitPeriodConcurrencyTest::test_two_existing_versions_reject_same_plan_month_with_stale_read_view)
+[benefit-rr-evidence] {"schema":"factoryhr.r34.benefit-rr.v1","run_id":"c5820daebc8640a6b94fecc0","phase":"red","scenario":"stale-existing","employment_id":1,"plan_id":1,"second_plan_id":null,"period":"2026-05","workers":{"a":{"runtime":{"version":"8.4.13","database":"v27_iam_mysql84_test_c5820daebc8640a6b94fecc0","session_time_zone":"+00:00","transaction_isolation":"REPEATABLE-READ","global_transaction_isolation":"REPEATABLE-READ","connection_id":68},"transport":"http","status":201,"reason":null,"enrollment_id":2},"b":{"runtime":{"version":"8.4.13","database":"v27_iam_mysql84_test_c5820daebc8640a6b94fecc0","session_time_zone":"+00:00","transaction_isolation":"REPEATABLE-READ","global_transaction_isolation":"REPEATABLE-READ","connection_id":66},"transport":"http","status":201,"reason":null,"enrollment_id":1}},"logical_record_count":2,"records":[{"id":1,"enrollment_id":2,"employee_amount_cents":96000,"employer_amount_cents":192000,"source_hash":"9b977c67b7d5dd8f6c7db406c182d99a9b6a12b248e9e02b191f902f46a93d0b"},{"id":2,"enrollment_id":1,"employee_amount_cents":80000,"employer_amount_cents":160000,"source_hash":"c855abc2fff9805c33392ec224d4fec177132a56823ec40a02645697fabcc070"}],"recorded_audits":2,"benefit_outbox_delta":0,"read_view":{"connection_id":66,"transaction_level":1,"scope":"CMD:payroll.benefit.transaction.record","key":"b184-0152C4B2C939-b-record"},"holder":null,"waiter":null,"lock_wait":null,"b_committed_before_a_release":null,"child_exits":{"16":0,"17":0}}
+Test Failed (Tests\Integration\Payroll\BenefitPeriodConcurrencyTest::test_two_existing_versions_reject_same_plan_month_with_stale_read_view)
+REPRO_BENEFIT_PERIOD_DUPLICATE a=201 b=201 records=2
+Failed asserting that 201 is identical to 409.
+After Test Method Called (Tests\Integration\Payroll\BenefitPeriodConcurrencyTest::tearDown)
+After Test Method Finished:
+- Tests\Integration\Payroll\BenefitPeriodConcurrencyTest::tearDown
+Test Finished (Tests\Integration\Payroll\BenefitPeriodConcurrencyTest::test_two_existing_versions_reject_same_plan_month_with_stale_read_view)
+[41;37mF[0mTest Preparation Started (Tests\Integration\Payroll\BenefitPeriodConcurrencyTest::test_new_third_version_is_visible_after_stale_read_view)
+Before Test Method Called (Tests\Integration\Payroll\BenefitPeriodConcurrencyTest::setUp)
+Before Test Method Finished:
+- Tests\Integration\Payroll\BenefitPeriodConcurrencyTest::setUp
+Test Prepared (Tests\Integration\Payroll\BenefitPeriodConcurrencyTest::test_new_third_version_is_visible_after_stale_read_view)
+Test Failed (Tests\Integration\Payroll\BenefitPeriodConcurrencyTest::test_new_third_version_is_visible_after_stale_read_view)
+REPRO_BENEFIT_PERIOD_DUPLICATE a=201 b=201 records=2
+Failed asserting that 201 is identical to 409.
+[benefit-rr-evidence] {"schema":"factoryhr.r34.benefit-rr.v1","run_id":"c5820daebc8640a6b94fecc0","phase":"red","scenario":"stale-third","employment_id":2,"plan_id":2,"second_plan_id":null,"period":"2026-05","workers":{"a":{"runtime":{"version":"8.4.13","database":"v27_iam_mysql84_test_c5820daebc8640a6b94fecc0","session_time_zone":"+00:00","transaction_isolation":"REPEATABLE-READ","global_transaction_isolation":"REPEATABLE-READ","connection_id":73},"transport":"http","status":201,"reason":null,"enrollment_id":5},"b":{"runtime":{"version":"8.4.13","database":"v27_iam_mysql84_test_c5820daebc8640a6b94fecc0","session_time_zone":"+00:00","transaction_isolation":"REPEATABLE-READ","global_transaction_isolation":"REPEATABLE-READ","connection_id":72},"transport":"http","status":201,"reason":null,"enrollment_id":4}},"logical_record_count":2,"records":[{"id":3,"enrollment_id":5,"employee_amount_cents":112000,"employer_amount_cents":224000,"source_hash":"545356cf544b0d9673556ffb7e481e941292b9e09f52914bfff8aececfa6fed1"},{"id":4,"enrollment_id":4,"employee_amount_cents":96000,"employer_amount_cents":192000,"source_hash":"78e1408a989abcf69cb13b26012b911e199fd1e6af25a2beada6a43a398b5457"}],"recorded_audits":2,"benefit_outbox_delta":0,"read_view":{"connection_id":72,"transaction_level":1,"scope":"CMD:payroll.benefit.transaction.record","key":"b184-FDA8A0743BC6-b-record"},"holder":null,"waiter":null,"lock_wait":null,"b_committed_before_a_release":null,"child_exits":{"18":0,"19":0}}
+After Test Method Called (Tests\Integration\Payroll\BenefitPeriodConcurrencyTest::tearDown)
+After Test Method Finished:
+- Tests\Integration\Payroll\BenefitPeriodConcurrencyTest::tearDown
+Test Finished (Tests\Integration\Payroll\BenefitPeriodConcurrencyTest::test_new_third_version_is_visible_after_stale_read_view)
+[41;37mF[0m                                                                  2 / 2 (100%)After Last Test Method Called (Tests\Integration\Payroll\BenefitPeriodConcurrencyTest::tearDownAfterClass)
+After Last Test Method Finished:
+- Tests\Integration\Payroll\BenefitPeriodConcurrencyTest::tearDownAfterClass
+Test Suite Finished (Tests\Integration\Payroll\BenefitPeriodConcurrencyTest, 2 tests)
+Test Runner Execution Finished
+Test Runner Finished
+
+
+Time: 00:03.183, Memory: 65.00 MB
+
+There were 2 failures:
+
+1) Tests\Integration\Payroll\BenefitPeriodConcurrencyTest::test_two_existing_versions_reject_same_plan_month_with_stale_read_view
+REPRO_BENEFIT_PERIOD_DUPLICATE a=201 b=201 records=2
+Failed asserting that 201 is identical to 409.
+
+/var/www/html/backend/tests/Integration/Payroll/BenefitPeriodConcurrencyTest.php:137
+
+2) Tests\Integration\Payroll\BenefitPeriodConcurrencyTest::test_new_third_version_is_visible_after_stale_read_view
+REPRO_BENEFIT_PERIOD_DUPLICATE a=201 b=201 records=2
+Failed asserting that 201 is identical to 409.
+
+/var/www/html/backend/tests/Integration/Payroll/BenefitPeriodConcurrencyTest.php:153
+
+[37;41mFAILURES![0m
+[37;41mTests: 2[0m[37;41m, Assertions: 25[0m[37;41m, Failures: 2[0m[37;41m.[0m
+PHPUnit Finished (Shell Exit Code: 1)
+
+{"phase":"red","run_id":"c5820daebc8640a6b94fecc0","ended_at_utc":"2026-12-29T18:07:15.5586246Z","primary_exit":1,"primary_error":null,"phase_accepted":true,"cleanup_errors":[],"residual_count":0}

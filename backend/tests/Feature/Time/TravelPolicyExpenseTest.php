@@ -268,6 +268,7 @@ final class TravelPolicyExpenseTest extends TimeHttpTestCase
                 'time.travel.read',
                 'time.travel.approve',
                 'time.travel.expense.manage',
+                'workflow.case.decide',
             ],
             managedEmploymentIds: [2],
         );
@@ -278,9 +279,10 @@ final class TravelPolicyExpenseTest extends TimeHttpTestCase
             type: 'TRAVEL_REQUEST',
             subjectType: 'employment',
             subjectId: 2,
-            payload: ['title' => 'Synthetic managed travel request'],
+            payload: ['title' => 'Synthetic managed travel request', 'employment_id' => 2],
             businessDate: '2026-12-01',
         );
+        $this->workflow->setPendingDecisionCaseIds([$caseId]);
 
         $managedTrip = BusinessTripRecord::query()->create([
             'employment_id' => 2,
@@ -293,6 +295,14 @@ final class TravelPolicyExpenseTest extends TimeHttpTestCase
             'created_at' => $this->clock->now(),
         ]);
 
+        $unmanagedCaseId = $this->workflow->createCase(
+            requesterUserId: 20,
+            type: 'TRAVEL_REQUEST',
+            subjectType: 'employment',
+            subjectId: 1,
+            payload: ['title' => 'Synthetic unmanaged travel request', 'employment_id' => 1],
+            businessDate: '2026-12-01',
+        );
         $unmanagedTrip = BusinessTripRecord::query()->create([
             'employment_id' => 1,
             'from_date' => '2026-12-05',
@@ -300,6 +310,7 @@ final class TravelPolicyExpenseTest extends TimeHttpTestCase
             'destination' => 'Synthetic Own City',
             'purpose' => 'Synthetic own trip.',
             'status' => 'PENDING_APPROVAL',
+            'case_id' => $unmanagedCaseId,
             'created_at' => $this->clock->now(),
         ]);
 
@@ -316,6 +327,7 @@ final class TravelPolicyExpenseTest extends TimeHttpTestCase
             'id' => (int) $unmanagedTrip->id,
             'status' => 'PENDING_APPROVAL',
         ]);
+        $this->assertSame('SUBMITTED', $this->workflow->case($unmanagedCaseId)?->status);
     }
 
     public function test_expense_projection_is_scoped_to_the_actors_employments(): void

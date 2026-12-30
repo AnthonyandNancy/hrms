@@ -15,14 +15,12 @@ use App\Shared\Authorization\Authorizer;
 use App\Shared\Authorization\PrincipalResolver;
 use App\Shared\Commands\CommandDefinition;
 use App\Shared\Commands\CommandRunner;
-use App\Shared\Observability\AuditRecorder;
 use App\Shared\Projections\ProjectionResponder;
 use App\Shared\Time\CompanyBusinessDate;
 use App\Shared\Validation\BusinessDateRule;
 use Closure;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use RuntimeException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -43,7 +41,6 @@ final class ContractLifecycleController
         private readonly ProjectionResponder $projections,
         private readonly ContractAccess $access,
         private readonly ContractFieldPolicy $fields,
-        private readonly AuditRecorder $audit,
     ) {}
 
     public function contracts(Request $request): JsonResponse
@@ -93,54 +90,30 @@ final class ContractLifecycleController
     {
         $principal = $this->principals->resolve();
 
-        return DB::transaction(function () use ($request, $principal): StreamedResponse {
-            $first = $this->contractProjection($request, $principal, 'people.contract.export');
-            $asOf = $first->asOf;
-            $expectedRows = $first->total;
-            $filename = 'employment-contracts-'.$asOf.'.csv';
-            $rows = (function () use ($request, $principal, $asOf): \Generator {
-                for ($page = 1; ; $page++) {
-                    $pageRequest = $request->duplicate(query: array_replace($request->query->all(), [
-                        'page' => $page, 'page_size' => 100, 'as_of' => $asOf,
-                    ]));
-                    $projection = $this->contractProjection($pageRequest, $principal, 'people.contract.export');
-                    foreach ($projection->items as $row) {
-                        yield [
-                            $row['contract_no'] ?? '',
-                            $row['employee_no'] ?? '',
-                            $row['employee_name'] ?? $row['person_name'] ?? '',
-                            $row['contract_type'] ?? '',
-                            $row['status'] ?? '',
-                            $row['start_date'] ?? '',
-                            $row['end_date'] ?? '',
-                            $row['signed_on'] ?? '',
-                        ];
-                    }
-                    if (count($projection->items) < 100) {
-                        break;
-                    }
+        return $this->contracts->exportContracts(
+            $principal,
+            function (?int $page, ?int $pageSize, ?string $asOf) use ($request, $principal): \App\Shared\Projections\ProjectionResult {
+                $overrides = [];
+                if ($page !== null) {
+                    $overrides['page'] = $page;
                 }
-            })();
+                if ($pageSize !== null) {
+                    $overrides['page_size'] = $pageSize;
+                }
+                if ($asOf !== null) {
+                    $overrides['as_of'] = $asOf;
+                }
+                $pageRequest = $request->duplicate(query: array_replace($request->query->all(), $overrides));
 
-            return $this->csvResponse(
+                return $this->contractProjection($pageRequest, $principal, 'people.contract.export');
+            },
+            fn (string $filename, array $headers, iterable $rows, Closure $afterPrepared): StreamedResponse => $this->csvResponse(
                 $filename,
-                ['合同编号', '员工编号', '员工姓名', '合同类型', '状态', '起始日', '截止日', '签署日'],
+                $headers,
                 $rows,
-                function (int $written) use ($principal, $asOf, $filename, $expectedRows): void {
-                    if ($written !== $expectedRows) {
-                        throw new RuntimeException('Contract export row count does not match the projection.');
-                    }
-                    $this->audit->record(
-                        actorUserId: $principal->userId(),
-                        action: 'people.contract.exported',
-                        aggregateType: 'employment_contract',
-                        aggregateId: $asOf,
-                        after: ['rows' => $written, 'as_of' => $asOf],
-                        metadata: ['phase' => 'FILE_GENERATED', 'filename' => $filename],
-                    );
-                },
-            );
-        });
+                $afterPrepared,
+            ),
+        );
     }
 
     public function amendments(Request $request, int $id): JsonResponse

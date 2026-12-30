@@ -1,2 +1,0 @@
---- php parity ---
-OK    php-app, php-worker and php-scheduler run identical application code

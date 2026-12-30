@@ -30,27 +30,30 @@ const monthLabel = `${year} 年 ${month} 月`
 const firstWeekday = new Date(year, month - 1, 1).getDay()
 const daysInMonth = new Date(year, month, 0).getDate()
 const leading = (firstWeekday + 6) % 7
-const cells: CalendarDay[] = []
 const pad = (value: number): string => String(value).padStart(2, '0')
 
-for (let index = 0; index < leading; index += 1) {
-  cells.push({ date: '', day: 0, inMonth: false, entries: [] })
-}
+const cells = computed<CalendarDay[]>(() => {
+  const result: CalendarDay[] = []
+  for (let index = 0; index < leading; index += 1) {
+    result.push({ date: '', day: 0, inMonth: false, entries: [] })
+  }
 
-for (let day = 1; day <= daysInMonth; day += 1) {
-  const date = `${year}-${pad(month)}-${pad(day)}`
-  cells.push({
-    date,
-    day,
-    inMonth: true,
-    entries: props.requests.filter(
-      (request) =>
-        request.fromDate <= date
-        && request.toDate >= date
-        && ['APPROVED', 'CONSUMED', 'COMPLETED'].includes(request.applicationStatus),
-    ),
-  })
-}
+  for (let day = 1; day <= daysInMonth; day += 1) {
+    const date = `${year}-${pad(month)}-${pad(day)}`
+    result.push({
+      date,
+      day,
+      inMonth: true,
+      entries: props.requests.filter(
+        (request) =>
+          request.fromDate <= date
+          && request.toDate >= date
+          && ['APPROVED', 'CONSUMED', 'COMPLETED'].includes(request.applicationStatus),
+      ),
+    })
+  }
+  return result
+})
 
 const pendingCount = computed(
   () => props.requests.filter((request) => ['SUBMITTED', 'IN_REVIEW', 'IN_APPROVAL'].includes(request.applicationStatus)).length,

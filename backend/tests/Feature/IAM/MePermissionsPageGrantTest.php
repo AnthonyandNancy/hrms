@@ -107,7 +107,10 @@ final class MePermissionsPageGrantTest extends TestCase
             ));
 
             $this->assertCount(1, $attendanceUi);
-            $this->assertEqualsCanonicalizing(['read', 'export'], $attendanceUi[0]['operations'], $roleCode);
+            $expected = $roleCode === 'HR_ADMIN'
+                ? ['create', 'delete', 'export', 'import', 'read', 'update']
+                : ['read', 'export'];
+            $this->assertEqualsCanonicalizing($expected, $attendanceUi[0]['operations'], $roleCode);
         }
     }
 

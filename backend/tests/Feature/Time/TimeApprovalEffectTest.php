@@ -554,7 +554,16 @@ final class TimeApprovalEffectTest extends TestCase
         self::assertIsArray($lines);
         $source = implode('', array_slice($lines, $method->getStartLine() - 1, $method->getEndLine() - $method->getStartLine() + 1));
 
-        self::assertStringContainsString('$this->workflow->decide(', $source);
+        if ($service === TravelService::class) {
+            self::assertStringContainsString('$this->workflow->decideMany(', $source);
+            $lockAt = strpos($source, '$this->workflow->lockCasesForCommand(');
+            $decideAt = strpos($source, '$this->workflow->decideMany(');
+            self::assertNotFalse($lockAt);
+            self::assertNotFalse($decideAt);
+            self::assertLessThan($decideAt, $lockAt);
+        } else {
+            self::assertStringContainsString('$this->workflow->decide(', $source);
+        }
         self::assertStringNotContainsString('->lockForUpdate(', $source, $service.' must not lock the owner before Workflow.');
         self::assertStringNotContainsString('->lockAndAssertOpen(', $source, $service.' must leave month locks to the effect handler.');
         self::assertStringNotContainsString('->applyDecidedCase(', $source, $service.' must never bypass the effect executor.');

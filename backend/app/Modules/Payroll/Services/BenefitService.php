@@ -209,6 +209,12 @@ final class BenefitService
         }
 
         return DB::transaction(function () use ($principal, $snapshot, $plan, $baseAmount, $effectiveFrom, $effectiveTo): BenefitEnrollment {
+            /** @var BenefitPlan $lockedPlan */
+            $lockedPlan = BenefitPlan::query()
+                ->whereKey((int) $plan->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
             /** @var BenefitEnrollment|null $latest */
             $latest = BenefitEnrollment::query()
                 ->where('employment_id', $snapshot->employmentId)
@@ -218,12 +224,6 @@ final class BenefitService
                 ->orderByDesc('id')
                 ->first();
 
-            /** @var BenefitPlan $lockedPlan */
-            $lockedPlan = BenefitPlan::query()
-                ->whereKey((int) $plan->id)
-                ->lockForUpdate()
-                ->firstOrFail();
-
             if ($latest !== null && $effectiveFrom <= (string) $latest->effective_from) {
                 throw new ConflictException(
                     'An enrollment movement must start after the previous effective date.',
@@ -231,13 +231,13 @@ final class BenefitService
                 );
             }
 
+            $this->assertEnrollmentWithinPlan($effectiveFrom, $effectiveTo, $lockedPlan);
+
             $version = $latest === null ? 1 : ((int) $latest->version) + 1;
 
             if ($latest !== null && $latest->effective_to === null) {
                 $latest->forceFill(['effective_to' => $effectiveFrom])->save();
             }
-
-            $this->assertEnrollmentWithinPlan($effectiveFrom, $effectiveTo, $lockedPlan, $latest);
 
             $enrollment = BenefitEnrollment::query()->create([
                 'employment_id' => $snapshot->employmentId,
@@ -304,12 +304,31 @@ final class BenefitService
         return DB::transaction(function () use ($principal, $enrollmentId, $changes): array {
             $existing = BenefitEnrollment::query()
                 ->whereKey($enrollmentId)
-                ->lockForUpdate()
                 ->first();
 
             if ($existing === null) {
                 throw new NotFoundOrForbiddenException;
             }
+
+            /** @var BenefitPlan $plan */
+            $plan = BenefitPlan::query()
+                ->whereKey((int) $existing->plan_id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $lockedExisting = BenefitEnrollment::query()
+                ->whereKey($enrollmentId)
+                ->lockForUpdate()
+                ->first();
+
+            if ($lockedExisting === null
+                || (int) $lockedExisting->employment_id !== (int) $existing->employment_id
+                || (int) $lockedExisting->plan_id !== (int) $plan->id
+                || (string) $lockedExisting->effective_from !== (string) $existing->effective_from) {
+                throw new NotFoundOrForbiddenException;
+            }
+
+            $existing = $lockedExisting;
 
             $latest = BenefitEnrollment::query()
                 ->where('employment_id', (int) $existing->employment_id)
@@ -347,12 +366,6 @@ final class BenefitService
                     ['reason' => 'BENEFIT_EFFECTIVE_RANGE_INVALID'],
                 );
             }
-
-            /** @var BenefitPlan $plan */
-            $plan = BenefitPlan::query()
-                ->whereKey((int) $latest->plan_id)
-                ->lockForUpdate()
-                ->firstOrFail();
 
             $this->assertEnrollmentWithinPlan((string) $latest->effective_from, $effectiveTo, $plan);
 
@@ -441,30 +454,41 @@ final class BenefitService
         return DB::transaction(function () use ($actorUserId, $enrollment, $plan, $period, $employeeAmount, $employerAmount, $payrollRunId): BenefitTransaction {
             $this->assertPayrollRunNotFrozen($payrollRunId);
 
-            /** @var BenefitEnrollment $lockedEnrollment */
-            $lockedEnrollment = BenefitEnrollment::query()
-                ->whereKey((int) $enrollment->id)
-                ->lockForUpdate()
-                ->firstOrFail();
-
             /** @var BenefitPlan $lockedPlan */
             $lockedPlan = BenefitPlan::query()
                 ->whereKey((int) $plan->id)
                 ->lockForUpdate()
                 ->firstOrFail();
 
+            /** @var BenefitEnrollment $lockedEnrollment */
+            $lockedEnrollment = BenefitEnrollment::query()
+                ->whereKey((int) $enrollment->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ((int) $lockedEnrollment->employment_id !== (int) $enrollment->employment_id
+                || (int) $lockedEnrollment->plan_id !== (int) $lockedPlan->id
+                || (string) $lockedEnrollment->effective_from !== (string) $enrollment->effective_from) {
+                throw new NotFoundOrForbiddenException;
+            }
+
             $this->assertPeriodWithinValidity($period, $lockedEnrollment, $lockedPlan);
 
             $enrollmentIds = BenefitEnrollment::query()
-                ->where('employment_id', (int) $enrollment->employment_id)
-                ->where('plan_id', (int) $enrollment->plan_id)
+                ->where('employment_id', (int) $lockedEnrollment->employment_id)
+                ->where('plan_id', (int) $lockedPlan->id)
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get(['id'])
                 ->pluck('id');
 
             if (BenefitTransaction::query()
                 ->whereIn('enrollment_id', $enrollmentIds)
                 ->where('period', $period)
                 ->where('entry_type', 'RECORD')
-                ->exists()) {
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->first(['id']) !== null) {
                 throw new ConflictException(
                     'This enrollment period is already recorded.',
                     ['reason' => 'BENEFIT_PERIOD_DUPLICATE', 'period' => $period],
@@ -749,7 +773,7 @@ final class BenefitService
      * An enrollment must overlap the selected plan version. The caller uses one
      * concrete plan row, so a newer version of the same code is never implied.
      */
-    private function assertEnrollmentWithinPlan(string $from, ?string $to, BenefitPlan $plan, ?BenefitEnrollment $previous = null): void
+    private function assertEnrollmentWithinPlan(string $from, ?string $to, BenefitPlan $plan): void
     {
         if ($to !== null && $to <= $from) {
             throw new ValidationException(
@@ -757,12 +781,6 @@ final class BenefitService
                 'The given data was invalid.',
                 ['reason' => 'BENEFIT_EFFECTIVE_RANGE_INVALID'],
             );
-        }
-
-        // A continued enrollment after an already-truncated version is an
-        // append, not a new claim on the selected version's window.
-        if ($previous !== null) {
-            return;
         }
 
         $planFrom = (string) $plan->effective_from;

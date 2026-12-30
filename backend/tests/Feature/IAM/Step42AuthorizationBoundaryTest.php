@@ -119,17 +119,65 @@ final class Step42AuthorizationBoundaryTest extends AuthorizationTestSupport
     }
 
     #[DataProvider('hrRoles')]
-    public function test_shipped_hr_ui_presets_remain_read_only(string $roleCode): void
+    public function test_shipped_hr_ui_presets_follow_approved_resource_whitelists(string $roleCode): void
     {
         $permissions = (new RolePageAssignmentCatalog)->uiPermissionsForRole($roleCode);
 
         $this->assertNotEmpty($permissions);
+        $expectedByRole = [
+            'HR_ADMIN' => [
+                'people.employee' => ['create', 'delete', 'export', 'import', 'read', 'restore', 'update'],
+                'people.employee.detail' => ['create', 'delete', 'read', 'update'],
+                'people.department' => ['create', 'delete', 'export', 'read', 'update'],
+                'people.position' => ['create', 'export', 'import', 'read', 'update'],
+                'people.movement' => ['approve', 'create', 'read', 'update'],
+                'people.contract' => ['archive', 'create', 'create_template', 'publish_template', 'read', 'update'],
+                'people.contract.detail' => ['read', 'update'],
+                'time.attendance' => ['create', 'delete', 'export', 'import', 'read', 'update'],
+                'time.leave' => ['approve', 'create', 'delete', 'read', 'update'],
+                'time.overtime' => ['approve', 'create', 'read', 'update'],
+                'time.travel' => ['approve', 'create', 'publish', 'read', 'update'],
+                'talent.performance' => ['approve', 'create', 'publish', 'read', 'update'],
+                'talent.recruitment' => ['approve', 'create', 'read', 'update'],
+                'talent.training' => ['create', 'delete', 'publish', 'read', 'update'],
+                'payroll.run' => ['read'],
+                'payroll.run.detail' => ['read'],
+                'benefits.plan' => ['create', 'delete', 'read', 'update'],
+                'platform.notice' => ['archive', 'create', 'delete', 'publish', 'read', 'update'],
+                'platform.workflow' => ['approve', 'create', 'read', 'review', 'update'],
+                'reporting.report' => ['export', 'read'],
+                'platform.notification.delivery' => ['create', 'read', 'update'],
+                'platform.notification.template' => ['create', 'read'],
+            ],
+            'HR_SPECIALIST' => [
+                'people.employee' => ['import', 'read'],
+                'people.employee.detail' => ['read'],
+                'people.department' => ['read'],
+                'people.position' => ['read'],
+                'people.movement' => ['read'],
+                'people.contract' => ['read'],
+                'people.contract.detail' => ['read'],
+                'time.attendance' => ['read'],
+                'time.leave' => ['read'],
+                'time.overtime' => ['read'],
+                'time.travel' => ['read'],
+                'reporting.report' => ['read'],
+            ],
+        ];
+        $actual = [];
         foreach ($permissions as $permission) {
-            $expected = $roleCode === 'HR_ADMIN' && $permission['permission_key'] === 'time.attendance'
-                ? ['export', 'read']
-                : ['read'];
-            $this->assertSame($expected, $permission['operations'], $roleCode.' '.$permission['permission_key']);
+            $operations = $permission['operations'];
+            sort($operations);
+            $actual[$permission['permission_key']] = $operations;
         }
+        $expected = $expectedByRole[$roleCode];
+        foreach ($expected as &$operations) {
+            sort($operations);
+        }
+        unset($operations);
+        ksort($expected);
+        ksort($actual);
+        $this->assertSame($expected, $actual, $roleCode);
     }
 
     private function hrUser(string $roleCode): User

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites>
+  <testsuite name="Tests\Integration\Payroll\BenefitPeriodConcurrencyTest" file="/var/www/html/backend/tests/Integration/Payroll/BenefitPeriodConcurrencyTest.php" tests="6" assertions="210" errors="0" failures="0" skipped="0" time="7.780437">
+    <testcase name="test_two_existing_versions_reject_same_plan_month_with_stale_read_view" file="/var/www/html/backend/tests/Integration/Payroll/BenefitPeriodConcurrencyTest.php" line="129" class="Tests\Integration\Payroll\BenefitPeriodConcurrencyTest" classname="Tests.Integration.Payroll.BenefitPeriodConcurrencyTest" assertions="28" time="2.039999"/>
+    <testcase name="test_new_third_version_is_visible_after_stale_read_view" file="/var/www/html/backend/tests/Integration/Payroll/BenefitPeriodConcurrencyTest.php" line="145" class="Tests\Integration\Payroll\BenefitPeriodConcurrencyTest" classname="Tests.Integration.Payroll.BenefitPeriodConcurrencyTest" assertions="29" time="1.206580"/>
+    <testsuite name="Tests\Integration\Payroll\BenefitPeriodConcurrencyTest::test_owner_entry_waits_for_plan_before_enrollment" tests="3" assertions="107" errors="0" failures="0" skipped="0" time="3.274166">
+      <testcase name="test_owner_entry_waits_for_plan_before_enrollment with data set &quot;createEnrollment&quot;" file="/var/www/html/backend/tests/Integration/Payroll/BenefitPeriodConcurrencyTest.php" line="173" class="Tests\Integration\Payroll\BenefitPeriodConcurrencyTest" classname="Tests.Integration.Payroll.BenefitPeriodConcurrencyTest" assertions="35" time="1.140650"/>
+      <testcase name="test_owner_entry_waits_for_plan_before_enrollment with data set &quot;reviseEnrollmentIfChanged&quot;" file="/var/www/html/backend/tests/Integration/Payroll/BenefitPeriodConcurrencyTest.php" line="173" class="Tests\Integration\Payroll\BenefitPeriodConcurrencyTest" classname="Tests.Integration.Payroll.BenefitPeriodConcurrencyTest" assertions="36" time="1.017367"/>
+      <testcase name="test_owner_entry_waits_for_plan_before_enrollment with data set &quot;importUpdate&quot;" file="/var/www/html/backend/tests/Integration/Payroll/BenefitPeriodConcurrencyTest.php" line="173" class="Tests\Integration\Payroll\BenefitPeriodConcurrencyTest" classname="Tests.Integration.Payroll.BenefitPeriodConcurrencyTest" assertions="36" time="1.116149"/>
+    </testsuite>
+    <testcase name="test_different_plans_record_the_same_month_independently" file="/var/www/html/backend/tests/Integration/Payroll/BenefitPeriodConcurrencyTest.php" line="211" class="Tests\Integration\Payroll\BenefitPeriodConcurrencyTest" classname="Tests.Integration.Payroll.BenefitPeriodConcurrencyTest" assertions="46" time="1.259693"/>
+  </testsuite>
+</testsuites>

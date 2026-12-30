@@ -5834,7 +5834,7 @@ export interface paths {
         };
         /**
          * Management leave request projections linked to Workflow cases
-         * @description Requires capability `time.leave.read`. Management actors use an explicit `employment_id`; `scope=all` remains the authorized ledger view. Results are filtered to leave requests whose inclusive `[from_date, to_date]` interval covers the resolved `as_of` business date (company timezone by default); `from` and `to` further intersect that window (`to_date >= from` and `from_date <= to`).
+         * @description Requires capability `time.leave.read`. Management actors must supply an explicit `employment_id` for the unpaged view (the default legacy `scope=self` value). `scope=all` returns the authorized ledger view and permits an optional employment filter. Both views return requests whose inclusive `[from_date, to_date]` interval covers the resolved `as_of` business date (company timezone by default). `from` and `to` apply only to `scope=all` and further intersect that window (`to_date >= from` and `from_date <= to`).
          */
         get: operations["timeLeaveRequestsIndex"];
         put?: never;
@@ -25142,14 +25142,17 @@ export interface operations {
             query?: {
                 /** @description Business date. Defaults to today in the legal entity timezone. */
                 as_of?: components["parameters"]["AsOf"];
+                /** @description Selected employee subject. Required for management actors unless `scope=all`, where it is an optional filter within the authorized ledger scope. */
                 employment_id?: number;
-                /** @description `self` returns the acting employment's requests; `all` returns the authorized ledger view with pagination. */
+                /** @description `self` is the legacy enum name for the selected subject's unpaged requests; management actors must provide `employment_id`. `all` returns the authorized ledger view with pagination. */
                 scope?: "self" | "all";
-                /** @description Ledger filter; keeps requests whose `to_date` is on or after this date. */
+                /** @description Applies only to `scope=all`; keeps requests whose `to_date` is on or after this date. */
                 from?: string;
-                /** @description Ledger filter; keeps requests whose `from_date` is on or before this date. */
+                /** @description Applies only to `scope=all`; keeps requests whose `from_date` is on or before this date. */
                 to?: string;
+                /** @description Page number; applies only to `scope=all`. */
                 page?: number;
+                /** @description Page size; applies only to `scope=all`. */
                 page_size?: number;
             };
             header?: never;

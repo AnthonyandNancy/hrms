@@ -1,6 +1,0 @@
-at=2026-12-28T14:15:06.0720749+08:00
-workspace_hash=ef89d9956f47bd47c728c56995a1efa1a1a5ef8c8a25e8048705c21f09a58eaa
-OK    php-app, php-worker and php-scheduler run identical application code
-php-app=ef89d9956f47bd47c728c56995a1efa1a1a5ef8c8a25e8048705c21f09a58eaa
-php-worker=ef89d9956f47bd47c728c56995a1efa1a1a5ef8c8a25e8048705c21f09a58eaa
-php-scheduler=ef89d9956f47bd47c728c56995a1efa1a1a5ef8c8a25e8048705c21f09a58eaa

@@ -1,9 +1,0 @@
-=== PHPStan: changed production/test files ===
-Note: Using configuration file D:\code\ai\factoryHR\.worktrees\admin-audit-24-defects\backend\phpstan.neon.
-
- [OK] No errors
-
-
-=== Pint --test: changed files ===
-{"tool":"pint","result":"passed"}
-EXIT_CODE=0

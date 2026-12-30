@@ -22,8 +22,11 @@ use App\Shared\Projections\ProjectionResult;
 use App\Shared\Time\BusinessDate;
 use App\Shared\Time\Clock;
 use App\Shared\Time\CompanyBusinessDate;
+use Closure;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
+use RuntimeException;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * Contract lifecycle commands and projections.
@@ -47,6 +50,62 @@ final class ContractLifecycleService
         private readonly CompanyBusinessDate $businessDates,
         private readonly EmploymentHistoryLock $employmentHistory,
     ) {}
+
+    /**
+     * @param  Closure(?int, ?int, ?string): ProjectionResult  $projectPage
+     * @param  Closure(string, list<string>, iterable<list<mixed>>, Closure(int): void): StreamedResponse  $prepareCsvResponse
+     */
+    public function exportContracts(
+        Principal $principal,
+        Closure $projectPage,
+        Closure $prepareCsvResponse,
+    ): StreamedResponse {
+        return DB::transaction(function () use ($principal, $projectPage, $prepareCsvResponse): StreamedResponse {
+            $first = $projectPage(null, null, null);
+            $asOf = $first->asOf;
+            $expectedRows = $first->total;
+            $filename = 'employment-contracts-'.$asOf.'.csv';
+            $rows = (static function () use ($projectPage, $asOf): \Generator {
+                for ($page = 1; ; $page++) {
+                    $projection = $projectPage($page, 100, $asOf);
+                    foreach ($projection->items as $row) {
+                        yield [
+                            $row['contract_no'] ?? '',
+                            $row['employee_no'] ?? '',
+                            $row['employee_name'] ?? $row['person_name'] ?? '',
+                            $row['contract_type'] ?? '',
+                            $row['status'] ?? '',
+                            $row['start_date'] ?? '',
+                            $row['end_date'] ?? '',
+                            $row['signed_on'] ?? '',
+                        ];
+                    }
+                    if (count($projection->items) < 100) {
+                        break;
+                    }
+                }
+            })();
+
+            return $prepareCsvResponse(
+                $filename,
+                ['合同编号', '员工编号', '员工姓名', '合同类型', '状态', '起始日', '截止日', '签署日'],
+                $rows,
+                function (int $written) use ($principal, $asOf, $filename, $expectedRows): void {
+                    if ($written !== $expectedRows) {
+                        throw new RuntimeException('Contract export row count does not match the projection.');
+                    }
+                    $this->audit->record(
+                        actorUserId: $principal->userId(),
+                        action: 'people.contract.exported',
+                        aggregateType: 'employment_contract',
+                        aggregateId: $asOf,
+                        after: ['rows' => $written, 'as_of' => $asOf],
+                        metadata: ['phase' => 'FILE_GENERATED', 'filename' => $filename],
+                    );
+                },
+            );
+        });
+    }
 
     /**
      * @param  array{status?: string|null, q?: string|null, employment_id?: int|null, employee_id?: int|null, expiring_within_days?: int|null, expired?: bool|null}  $filters

@@ -11,8 +11,8 @@ import { join, resolve } from 'node:path'
 
 const root = resolve(new URL('..', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1'))
 const environments = [
-  ['clean', join(root, 'evidence/v25/release-browser-final-clean')],
-  ['upgrade', join(root, 'evidence/v25/release-browser-final-upgrade')],
+  ['clean', join(root, 'scripts/fixtures/v25-release-browser/clean')],
+  ['upgrade', join(root, 'scripts/fixtures/v25-release-browser/upgrade')],
 ]
 let failed = false
 for (const [name, dir] of environments) {

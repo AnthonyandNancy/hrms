@@ -70,8 +70,18 @@ final class V27RegisteredResourceContractTest extends TestCase
 
         $this->assertSame($dispositionIdentities, $registryIdentities, 'Generated page actions must match the exact PAGE_ACTION identities in the disposition registry.');
         $this->assertCount(38, $pages);
-        $this->assertCount(210, $registryIdentities);
-        $this->assertCount(49, $serviceActions);
+        $this->assertCount(212, $registryIdentities);
+        $this->assertCount(47, $serviceActions);
+        $this->assertContains('notifications|notifications.delivery.dispatch|POST /v1/notifications/dispatch|notification.delivery.manage', $registryIdentities);
+        $this->assertContains('notifications|notifications.template.create|POST /v1/notification-templates|notification.template.manage', $registryIdentities);
+
+        $serviceActionKeys = array_column($serviceActions, 'action_key');
+        $serviceActionApis = array_column($serviceActions, 'api');
+        $this->assertNotContains('dispatchNotification', $serviceActionKeys);
+        $this->assertNotContains('createNotificationTemplate', $serviceActionKeys);
+        $this->assertNotContains('POST /v1/notifications/dispatch', $serviceActionApis);
+        $this->assertNotContains('POST /v1/notification-templates', $serviceActionApis);
+
         $this->assertArrayHasKey('system-permissions', $pages, 'system-permissions must be present after Step 12.');
         $this->assertCount(6, $pages['system-permissions']['actions']);
     }
@@ -261,7 +271,7 @@ final class V27RegisteredResourceContractTest extends TestCase
 
         $rows = array_map(static fn (string $line): array => str_getcsv($line, ',', '"', ''), $lines);
         $this->assertCount(259, $rows);
-        $this->assertCount(210, array_filter($rows, static fn (array $row): bool => $row[5] === 'PAGE_ACTION'));
+        $this->assertCount(212, array_filter($rows, static fn (array $row): bool => $row[5] === 'PAGE_ACTION'));
         $this->assertSame([], array_values(array_filter(
             $rows,
             static fn (array $row): bool => count($row) !== count(self::DISPOSITION_COLUMNS)
@@ -284,7 +294,10 @@ final class V27RegisteredResourceContractTest extends TestCase
             true,
             flags: JSON_THROW_ON_ERROR,
         );
-        $this->assertCount(49, $gapDocument['gaps']);
+        $this->assertCount(47, $gapDocument['gaps']);
+        $gapApis = array_column($gapDocument['gaps'], 'api');
+        $this->assertNotContains('POST /v1/notifications/dispatch', $gapApis);
+        $this->assertNotContains('POST /v1/notification-templates', $gapApis);
         $this->assertCount(0, $gapDocument['capabilityGaps']);
         $nonPageDispositions = ['SERVICE_ACTION', 'INTERNAL_ACTION', 'DEPRECATED', 'NO_UI'];
         foreach (array_merge($gapDocument['gaps'], $gapDocument['capabilityGaps']) as $gap) {

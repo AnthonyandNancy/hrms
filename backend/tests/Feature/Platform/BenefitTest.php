@@ -6,9 +6,12 @@ namespace Tests\Feature\Platform;
 
 use App\Modules\Payroll\Models\BenefitEnrollment;
 use App\Modules\Payroll\Models\BenefitPlan;
+use App\Modules\Payroll\Models\BenefitTransaction;
+use App\Modules\Platform\Models\AuditEvent;
 use App\Shared\Architecture\ModuleBoundaryScanner;
 use App\Shared\Authorization\FieldProfile;
 use Illuminate\Support\Facades\DB;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\PeopleTestCase;
 
 /**
@@ -66,7 +69,7 @@ final class BenefitTest extends PeopleTestCase
             'plan_id' => $planId,
             'employment_id' => $this->benefitEmploymentId,
             'base_amount_cents' => 1_200_000,
-            'effective_from' => '2026-07-01',
+            'effective_from' => '2026-05-01',
         ], ['Idempotency-Key' => 'benefit-enrollment-2'])
             ->assertCreated()
             ->assertJsonPath('data.base_amount_cents', 1_200_000)
@@ -80,6 +83,110 @@ final class BenefitTest extends PeopleTestCase
             ->pluck('base_amount_cents')
             ->map(static fn (mixed $value): int => (int) $value)
             ->all());
+        $this->assertSame('2026-05-01', (string) BenefitEnrollment::query()
+            ->where('plan_id', $planId)->where('version', 1)->value('effective_to'));
+        $this->assertSame('2026-07-01', (string) BenefitPlan::query()->whereKey($planId)->value('effective_to'));
+        $this->assertSame('0.080000', (string) BenefitPlan::query()->whereKey($planId)->value('employee_rate'));
+        $this->assertSame([1, 2], BenefitPlan::query()->orderBy('version')->pluck('version')->all());
+    }
+
+    #[DataProvider('disjointContinuationWindows')]
+    public function test_continuation_outside_the_selected_plan_rejects_without_changing_history(?string $predecessorEnds, string $newFrom): void
+    {
+        $this->benefitEmployment();
+        $planId = (int) $this->postJson('/v1/benefits/plans', [
+            'code' => 'CONTINUATION_WINDOW',
+            'name' => 'Synthetic continuation window',
+            'employer_rate' => '0.160000',
+            'employee_rate' => '0.080000',
+            'effective_from' => '2026-01-01',
+            'effective_to' => '2026-07-01',
+        ], ['Idempotency-Key' => 'continuation-plan'])->assertCreated()->json('data.id');
+        $enrollmentId = (int) $this->postJson('/v1/benefits/enrollments', [
+            'plan_id' => $planId,
+            'employment_id' => $this->benefitEmploymentId,
+            'base_amount_cents' => 1_000_000,
+            'effective_from' => '2026-01-01',
+            'effective_to' => $predecessorEnds,
+        ], ['Idempotency-Key' => 'continuation-predecessor'])->assertCreated()->json('data.id');
+        $this->postJson('/v1/benefits/transactions', [
+            'enrollment_id' => $enrollmentId,
+            'period' => '2026-01',
+        ], ['Idempotency-Key' => 'continuation-history-record'])->assertCreated();
+
+        $plansBefore = BenefitPlan::query()->orderBy('id')->get()->map->getRawOriginal()->all();
+        $enrollmentsBefore = BenefitEnrollment::query()->orderBy('id')->get()->map->getRawOriginal()->all();
+        $transactionsBefore = BenefitTransaction::query()->orderBy('id')->get()->map->getRawOriginal()->all();
+        $successAuditBefore = AuditEvent::query()->where('action', 'benefit.enrollment.versioned')->count();
+
+        $this->postJson('/v1/benefits/enrollments', [
+            'plan_id' => $planId,
+            'employment_id' => $this->benefitEmploymentId,
+            'base_amount_cents' => 1_200_000,
+            'effective_from' => $newFrom,
+        ], ['Idempotency-Key' => 'continuation-outside-window'])
+            ->assertStatus(422)
+            ->assertJsonPath('data.reason', 'BENEFIT_ENROLLMENT_OUTSIDE_PLAN');
+
+        $this->assertSame($plansBefore, BenefitPlan::query()->orderBy('id')->get()->map->getRawOriginal()->all());
+        $this->assertSame($enrollmentsBefore, BenefitEnrollment::query()->orderBy('id')->get()->map->getRawOriginal()->all());
+        $this->assertSame($transactionsBefore, BenefitTransaction::query()->orderBy('id')->get()->map->getRawOriginal()->all());
+        $this->assertSame(1, BenefitEnrollment::query()->count());
+        $this->assertSame(1, BenefitTransaction::query()->count());
+        $this->assertSame($successAuditBefore, AuditEvent::query()->where('action', 'benefit.enrollment.versioned')->count());
+
+        $this->postJson('/v1/benefits/transactions', [
+            'enrollment_id' => $enrollmentId,
+            'period' => '2026-07',
+        ], ['Idempotency-Key' => 'continuation-invalid-month'])
+            ->assertStatus(409)
+            ->assertJsonPath('data.reason', 'BENEFIT_PERIOD_OUTSIDE_VALIDITY');
+        $this->assertSame($transactionsBefore, BenefitTransaction::query()->orderBy('id')->get()->map->getRawOriginal()->all());
+    }
+
+    /** @return array<string, array{0: ?string, 1: string}> */
+    public static function disjointContinuationWindows(): array
+    {
+        return [
+            'open predecessor at plan end' => [null, '2026-07-01'],
+            'open predecessor after plan end' => [null, '2026-08-01'],
+            'ended predecessor at plan end' => ['2026-06-01', '2026-07-01'],
+            'ended predecessor after plan end' => ['2026-06-01', '2026-08-01'],
+        ];
+    }
+
+    public function test_new_plan_version_accepts_enrollment_when_the_old_plan_window_has_ended(): void
+    {
+        $this->benefitEmployment();
+        $oldPlanId = (int) $this->postJson('/v1/benefits/plans', [
+            'code' => 'NEW_PLAN_WINDOW',
+            'name' => 'Synthetic old plan',
+            'employer_rate' => '0.160000',
+            'employee_rate' => '0.080000',
+            'effective_from' => '2026-01-01',
+        ], ['Idempotency-Key' => 'old-plan-window'])->assertCreated()->json('data.id');
+        $newPlanId = (int) $this->postJson('/v1/benefits/plans', [
+            'code' => 'NEW_PLAN_WINDOW',
+            'name' => 'Synthetic new plan',
+            'employer_rate' => '0.170000',
+            'employee_rate' => '0.090000',
+            'effective_from' => '2026-07-01',
+        ], ['Idempotency-Key' => 'new-plan-window'])->assertCreated()->json('data.id');
+        $plansBefore = BenefitPlan::query()->orderBy('id')->get()->map->getRawOriginal()->all();
+
+        $this->postJson('/v1/benefits/enrollments', [
+            'plan_id' => $newPlanId,
+            'employment_id' => $this->benefitEmploymentId,
+            'base_amount_cents' => 1_200_000,
+            'effective_from' => '2026-07-01',
+        ], ['Idempotency-Key' => 'new-plan-enrollment'])
+            ->assertCreated()
+            ->assertJsonPath('data.version', 1)
+            ->assertJsonPath('data.employee_contribution_cents', 108_000)
+            ->assertJsonPath('data.employer_contribution_cents', 204_000);
+
+        $this->assertSame('2026-07-01', (string) BenefitPlan::query()->whereKey($oldPlanId)->value('effective_to'));
+        $this->assertSame($plansBefore, BenefitPlan::query()->orderBy('id')->get()->map->getRawOriginal()->all());
     }
 
     public function test_rates_below_six_decimal_places_and_fractional_cents_are_rejected(): void
@@ -318,7 +425,7 @@ final class BenefitTest extends PeopleTestCase
         ], ['Idempotency-Key' => 'benefit-period-inside'])->assertCreated();
 
         $this->assertSame(1, BenefitEnrollment::query()->count());
-        $this->assertSame(1, \App\Modules\Payroll\Models\BenefitTransaction::query()->count());
+        $this->assertSame(1, BenefitTransaction::query()->count());
     }
 
     public function test_plan_listing_returns_only_versions_effective_on_the_requested_business_date(): void

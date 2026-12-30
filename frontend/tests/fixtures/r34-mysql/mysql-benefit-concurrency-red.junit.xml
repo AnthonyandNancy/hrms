@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites>
+  <testsuite name="Tests\Integration\Payroll\BenefitPeriodConcurrencyTest" file="/var/www/html/backend/tests/Integration/Payroll/BenefitPeriodConcurrencyTest.php" tests="2" assertions="25" errors="0" failures="2" skipped="0" time="3.181349">
+    <testcase name="test_two_existing_versions_reject_same_plan_month_with_stale_read_view" file="/var/www/html/backend/tests/Integration/Payroll/BenefitPeriodConcurrencyTest.php" line="128" class="Tests\Integration\Payroll\BenefitPeriodConcurrencyTest" classname="Tests.Integration.Payroll.BenefitPeriodConcurrencyTest" assertions="13" time="1.954981">
+      <failure type="PHPUnit\Framework\ExpectationFailedException">Tests\Integration\Payroll\BenefitPeriodConcurrencyTest::test_two_existing_versions_reject_same_plan_month_with_stale_read_view
+REPRO_BENEFIT_PERIOD_DUPLICATE a=201 b=201 records=2
+Failed asserting that 201 is identical to 409.
+
+/var/www/html/backend/tests/Integration/Payroll/BenefitPeriodConcurrencyTest.php:137</failure>
+    </testcase>
+    <testcase name="test_new_third_version_is_visible_after_stale_read_view" file="/var/www/html/backend/tests/Integration/Payroll/BenefitPeriodConcurrencyTest.php" line="144" class="Tests\Integration\Payroll\BenefitPeriodConcurrencyTest" classname="Tests.Integration.Payroll.BenefitPeriodConcurrencyTest" assertions="12" time="1.226368">
+      <failure type="PHPUnit\Framework\ExpectationFailedException">Tests\Integration\Payroll\BenefitPeriodConcurrencyTest::test_new_third_version_is_visible_after_stale_read_view
+REPRO_BENEFIT_PERIOD_DUPLICATE a=201 b=201 records=2
+Failed asserting that 201 is identical to 409.
+
+/var/www/html/backend/tests/Integration/Payroll/BenefitPeriodConcurrencyTest.php:153</failure>
+    </testcase>
+  </testsuite>
+</testsuites>

@@ -1,9 +1,0 @@
-changed_test_files=6
-tests/Contract/OpenApiContractTest.php
-tests/Feature/IAM/V27RoleAdminApiTest.php
-tests/Feature/Time/AttendanceRecordFilterTest.php
-tests/Feature/Time/Http/TimeEndpointsTest.php
-tests/Feature/Time/LeaveWorkflowEffectTest.php
-tests/Feature/Time/TravelReportTest.php
-
-{"tool":"phpunit","result":"passed","tests":95,"passed":95,"assertions":1175,"duration_ms":44226}

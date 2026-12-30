@@ -1,1 +1,0 @@
-name=factoryhr_mysql-data mountpoint=/var/lib/docker/volumes/factoryhr_mysql-data/_data

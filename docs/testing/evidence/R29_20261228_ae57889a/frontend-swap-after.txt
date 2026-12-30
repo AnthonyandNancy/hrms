@@ -1,5 +1,0 @@
-4df97d07a1de116cf4b63dc5728bd3d357c6e11deebc1029c66643fcb937c776  /usr/share/nginx/html/index.html
--rw-r--r--    1 root     root           169 Dec 27 22:51 /usr/share/nginx/html/assets/index--B5__O2K.js
--rw-r--r--    1 root     root       1269440 Dec 27 22:51 /usr/share/nginx/html/assets/index-8f6yHfnU.js
--rwxr-xr-x    1 root     root       1274075 Dec 28 03:24 /usr/share/nginx/html/assets/index-B6BeTclf.js
--rwxr-xr-x    1 root     root           169 Dec 28 03:24 /usr/share/nginx/html/assets/index-B_xLKskU.js

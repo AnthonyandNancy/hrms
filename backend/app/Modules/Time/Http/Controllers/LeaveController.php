@@ -116,7 +116,24 @@ final class LeaveController
             return ApiResponse::ok($result);
         }
 
-        $resolved = $this->scope->selfEmployment($actor, $asOf, $employmentId)->employmentId;
+        $data = $request->validate([
+            'employment_id' => ['sometimes', 'nullable', 'integer', 'min:1'],
+        ]);
+        $requestedEmployment = $employmentId
+            ?? (isset($data['employment_id']) ? (int) $data['employment_id'] : null);
+        if ($requestedEmployment === null && ! $actor->isSelfOnly('time.leave.read')) {
+            throw new ValidationException([
+                'employment_id' => ['An explicit employee subject is required for management operations.'],
+            ], 'An explicit employee subject is required for management operations.', [
+                'reason' => 'SUBJECT_REQUIRED',
+            ]);
+        }
+        $resolved = $this->scope->subjectEmployment(
+            $actor,
+            $asOf,
+            $requestedEmployment,
+            'time.leave.read',
+        )->employmentId;
         $items = $this->enrichRows($this->requests->forEmployment($resolved, $asOf));
 
         return ApiResponse::ok([
