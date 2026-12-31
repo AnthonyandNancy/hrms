@@ -19,6 +19,7 @@ use App\Modules\People\Contracts\EmploymentTermsDirectory;
 use App\Modules\People\Contracts\PeopleDirectory;
 use App\Modules\Time\Contracts\PayrollInputDirectory;
 use App\Shared\Exceptions\ConflictException;
+use App\Shared\Time\BusinessDate;
 use App\Shared\Time\Clock;
 use Illuminate\Support\Facades\DB;
 
@@ -68,6 +69,7 @@ final class SnapshotService
                 ->whereKey($locked->scheme_id)
                 ->firstOrFail();
             $company = $this->company->current();
+            $parameterContext = $this->parameterContext($locked, $company->timezone);
 
             $version = max(1, (int) $locked->snapshot_version);
             $hashes = [];
@@ -80,7 +82,7 @@ final class SnapshotService
             }
 
             foreach ($employments as $employmentId) {
-                $payload = $this->buildPayload($locked, $scheme, $employmentId, $company->currencyCode);
+                $payload = $this->buildPayload($locked, $scheme, $employmentId, $company->currencyCode, $parameterContext);
                 $hash = $this->hashPayload($payload);
                 $hashes[$employmentId] = $hash;
 
@@ -187,12 +189,13 @@ final class SnapshotService
                 ->whereKey($locked->scheme_id)
                 ->firstOrFail();
             $company = $this->company->current();
+            $parameterContext = $this->parameterContext($locked, $company->timezone);
 
             $version = max(1, (int) $locked->snapshot_version);
             $hashes = [];
 
             foreach ($employmentIds as $employmentId) {
-                $payload = $this->buildPayload($locked, $scheme, $employmentId, $company->currencyCode);
+                $payload = $this->buildPayload($locked, $scheme, $employmentId, $company->currencyCode, $parameterContext);
                 $hash = $this->hashPayload($payload);
                 $hashes[$employmentId] = $hash;
 
@@ -233,8 +236,30 @@ final class SnapshotService
     /**
      * @return array<string, mixed>
      */
-    public function buildPayload(PayrollRun $run, PayrollScheme $scheme, int $employmentId, string $currency): array
+    private function parameterContext(PayrollRun $run, string $timezone): array
     {
+        $businessDate = BusinessDate::fromInstant($run->cutoff_at, $timezone);
+
+        return [
+            'company_timezone' => $timezone,
+            'parameter_business_date' => $businessDate->value(),
+            'tax_version' => $this->parameters->versionFor('TAX', $businessDate),
+            'social_insurance_version' => $this->parameters->versionFor('SOCIAL_INSURANCE', $businessDate),
+            'housing_fund_version' => $this->parameters->versionFor('HOUSING_FUND', $businessDate),
+        ];
+    }
+
+    /**
+     * @param  array{company_timezone: string, parameter_business_date: string, tax_version: string, social_insurance_version: string, housing_fund_version: string}  $parameterContext
+     * @return array<string, mixed>
+     */
+    public function buildPayload(
+        PayrollRun $run,
+        PayrollScheme $scheme,
+        int $employmentId,
+        string $currency,
+        array $parameterContext,
+    ): array {
         $closedFact = $this->time->closedFactForPeriod($employmentId, (string) $run->period);
         $attendance = null;
         $blockers = [];
@@ -348,9 +373,9 @@ final class SnapshotService
             ->where('tax_year', $year)
             ->first();
 
-        $taxVersion = $this->parameters->versionFor('TAX', (string) $run->cutoff_at);
-        $siVersion = $this->parameters->versionFor('SOCIAL_INSURANCE', (string) $run->cutoff_at);
-        $hfVersion = $this->parameters->versionFor('HOUSING_FUND', (string) $run->cutoff_at);
+        $taxVersion = (string) $parameterContext['tax_version'];
+        $siVersion = (string) $parameterContext['social_insurance_version'];
+        $hfVersion = (string) $parameterContext['housing_fund_version'];
 
         if ($closedFact !== null) {
             $attendanceSummary = [
@@ -403,7 +428,9 @@ final class SnapshotService
         }
 
         $payload = [
-            'schema_version' => 2,
+            'schema_version' => 3,
+            'company_timezone' => (string) $parameterContext['company_timezone'],
+            'parameter_business_date' => (string) $parameterContext['parameter_business_date'],
             'currency' => $compensation['currency'] ?? $currency,
             'employment_id' => $employmentId,
             'period' => (string) $run->period,

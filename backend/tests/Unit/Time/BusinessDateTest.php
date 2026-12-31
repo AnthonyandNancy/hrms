@@ -6,6 +6,7 @@ namespace Tests\Unit\Time;
 
 use App\Shared\Time\BusinessDate;
 use App\Shared\Time\FrozenClock;
+use Carbon\CarbonImmutable;
 use DateTimeZone;
 use PHPUnit\Framework\TestCase;
 
@@ -32,6 +33,16 @@ final class BusinessDateTest extends TestCase
 
         $this->assertSame('2026-11-24', BusinessDate::today('Asia/Shanghai', $clock)->value());
         $this->assertSame('2026-11-23', BusinessDate::today('UTC', $clock)->value());
+    }
+
+    public function test_an_existing_instant_is_converted_using_the_company_timezone(): void
+    {
+        $instant = CarbonImmutable::parse('2026-12-31T16:30:00Z');
+
+        $this->assertSame(
+            '2027-01-01',
+            BusinessDate::fromInstant($instant, 'Asia/Shanghai')->value(),
+        );
     }
 
     public function test_it_compares_dates_as_business_dates(): void

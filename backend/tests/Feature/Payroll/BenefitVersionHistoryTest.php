@@ -57,8 +57,8 @@ final class BenefitVersionHistoryTest extends PayrollTestCase
         $this->assertSame($before['input_hash'], (string) $fresh->input_hash);
         $this->assertSame($before['snapshot_count'], PayrollInputSnapshot::query()->where('run_id', $run->id)->count());
         $this->assertSame($lockedVersion, (string) $freshSnapshot->payload_json['social_insurance_parameters_version']);
-        $this->assertSame('DEMO-SOCIAL_INSURANCE-2026', app(TaxParameterResolver::class)->versionFor('SOCIAL_INSURANCE', '2026-11-23'));
-        $this->assertSame('DEMO-SOCIAL_INSURANCE-2027', app(TaxParameterResolver::class)->versionFor('SOCIAL_INSURANCE', '2027-01-15'));
+        $this->assertSame('DEMO-SOCIAL_INSURANCE-2026', app(TaxParameterResolver::class)->versionFor('SOCIAL_INSURANCE', \App\Shared\Time\BusinessDate::from('2026-11-23')));
+        $this->assertSame('DEMO-SOCIAL_INSURANCE-2027', app(TaxParameterResolver::class)->versionFor('SOCIAL_INSURANCE', \App\Shared\Time\BusinessDate::from('2027-01-15')));
     }
 
     private function publishedRun(int $schemeId, string $period): PayrollRun

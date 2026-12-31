@@ -155,7 +155,7 @@ final class OvertimeFrozenPeriodTest extends TimeHttpTestCase
             capabilities: ['time.overtime.read', 'time.overtime.settle'],
         ));
 
-        $this->getJson('/v1/time/overtime/requests?as_of=2026-11-30')
+        $this->getJson('/v1/time/overtime/requests?view=self&as_of=2026-11-30')
             ->assertOk()
             ->assertJsonPath('data.items.0.payroll_period_frozen', true)
             ->assertJsonPath('data.items.0.policy_snapshot.multiplier', '1.500000');

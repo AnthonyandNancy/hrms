@@ -188,6 +188,9 @@ export async function getAttendanceDays(query: AttendanceDaysQuery = {}): Promis
   if ((query.month ?? '') === '') {
     throw new ApiError('VALIDATION_FAILED', '请先选择业务月份；页面不会使用浏览器本地月份替代服务端业务日期。', { status: 422 })
   }
+  if (query.employeeId === null || query.employeeId === undefined || query.employeeId < 1) {
+    throw new ApiError('VALIDATION_FAILED', '请先选择员工。', { status: 422 })
+  }
 
   return normalisePeriod(await resourceGet<unknown>('/v1/time/attendance', queryParams(query)))
 }

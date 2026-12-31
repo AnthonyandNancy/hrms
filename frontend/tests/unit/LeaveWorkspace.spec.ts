@@ -184,7 +184,7 @@ async function mountPage(capabilities: string[], employmentId: number | null = 1
       { path: '/login', name: 'login', component: { template: '<div />' } },
     ],
   })
-  await router.push('/leave')
+  await router.push('/leave?view=self')
   await router.isReady()
 
   const wrapper = mount(LeaveWorkspacePage, {

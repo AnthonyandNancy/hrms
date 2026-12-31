@@ -34,7 +34,7 @@ final class TravelRequestTest extends TimeHttpTestCase
             'status' => 'PENDING_APPROVAL',
         ]);
 
-        $this->getJson('/v1/travel/requests')
+        $this->getJson('/v1/travel/requests?view=my')
             ->assertOk()
             ->assertJsonPath('data.items.0.travel_id', $id)
             ->assertJsonPath('data.items.0.destination', 'Synthetic City');

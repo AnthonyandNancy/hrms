@@ -48,7 +48,7 @@ final class OvertimeRequestController
         );
 
         $data = $request->validate([
-            'view' => ['sometimes', 'nullable', 'string', 'in:team'],
+            'view' => ['sometimes', 'nullable', 'string', 'in:self,team'],
             'employment_id' => ['sometimes', 'nullable', 'integer', 'min:1'],
             'status' => ['sometimes', 'nullable', 'string', 'in:SUBMITTED,APPROVED,CONFIRMED,REJECTED,CANCELLED'],
             'from' => ['sometimes', 'nullable', new BusinessDateRule],
@@ -65,8 +65,16 @@ final class OvertimeRequestController
 
         if (($data['view'] ?? null) === 'team') {
             [$employmentId, $employmentIds] = $this->teamScope($actor, $data);
-        } else {
+        } elseif (($data['view'] ?? null) === 'self') {
             $employmentId = $this->scope->subjectEmployment(
+                $actor,
+                $asOf,
+                null,
+                'time.overtime.read',
+            )->employmentId;
+            $employmentIds = null;
+        } else {
+            $employmentId = $this->scope->selectedSubjectEmployment(
                 $actor,
                 $asOf,
                 isset($data['employment_id']) ? (int) $data['employment_id'] : null,
@@ -298,7 +306,7 @@ final class OvertimeRequestController
             'employment_id' => ['sometimes', 'nullable', 'integer', 'min:1'],
         ]);
 
-        $employmentId = $this->scope->subjectEmployment(
+        $employmentId = $this->scope->selectedSubjectEmployment(
             $actor,
             $asOf,
             isset($data['employment_id']) ? (int) $data['employment_id'] : null,

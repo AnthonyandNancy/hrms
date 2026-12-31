@@ -199,7 +199,7 @@ describe('Leave workspace seven-tab closure', () => {
   })
 
   it('hides configuration tabs while preserving the existing own-request tab', async () => {
-    const wrapper = await mountPage(['time.leave.read'], '/leave', 1, 'SELF')
+    const wrapper = await mountPage(['time.leave.read'], '/leave?view=self', 1, 'SELF')
     await flushPromises()
 
     expect(wrapper.find('[data-testid="leave-tab-types"]').exists()).toBe(false)
@@ -343,7 +343,7 @@ describe('Leave request business date filter', () => {
 
 describe('Leave managed read subject application', () => {
   it('keeps existing nonmanagement requests visible on the default tab', async () => {
-    const wrapper = await mountPage(['time.leave.read', 'time.leave.request.cancel'], '/leave', 1, 'SELF')
+    const wrapper = await mountPage(['time.leave.read', 'time.leave.request.cancel'], '/leave?view=self', 1, 'SELF')
     await flushPromises()
     expect(wrapper.find('[data-testid="leave-request-33"]').isVisible()).toBe(true)
     expect(wrapper.get('[data-testid="leave-tab-requests"]').attributes('aria-selected')).toBe('true')
@@ -354,7 +354,7 @@ describe('Leave managed read subject application', () => {
     resource.get.mockImplementation((path: string) => path === '/v1/time/leave/ledger'
       ? Promise.resolve({ leave_type_code: 'ANNUAL', leave_type_name: '年假', unit: 'DAY', as_of: '2026-11-25', opening_minutes: 0, closing_minutes: 3360, entries: [] })
       : defaultGet(path))
-    const wrapper = await mountPage(['time.leave.read', 'time.leave.ledger.read'], '/leave?tab=balances', 1, 'SELF')
+    const wrapper = await mountPage(['time.leave.read', 'time.leave.ledger.read'], '/leave?tab=balances&view=self', 1, 'SELF')
     await flushPromises()
     const panel = wrapper.findAllComponents({ name: 'LeaveBalancePanel' })[0]!
     expect(panel.find('[data-testid="leave-balance-ANNUAL"]').exists()).toBe(true)

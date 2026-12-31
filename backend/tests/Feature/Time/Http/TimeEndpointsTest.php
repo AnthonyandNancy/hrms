@@ -204,6 +204,9 @@ final class TimeEndpointsTest extends TimeHttpTestCase
         ));
 
         $this->getJson('/v1/time/leave/ledger?leave_type=ANNUAL&as_of=2026-11-23')
+            ->assertUnprocessable()
+            ->assertJsonPath('data.reason', 'SUBJECT_REQUIRED');
+        $this->getJson('/v1/time/leave/ledger?employment_id=1&leave_type=ANNUAL&as_of=2026-11-23')
             ->assertOk()
             ->assertJsonPath('data.closing_minutes', 480)
             ->assertJsonPath('data.entries.0.reason', 'Self opening');
@@ -333,7 +336,7 @@ final class TimeEndpointsTest extends TimeHttpTestCase
             'calculated_at' => $this->clock->now(),
         ]);
 
-        $response = $this->getJson('/v1/time/attendance?month=2026-11')
+        $response = $this->getJson('/v1/time/attendance?month=2026-11&employment_id=1')
             ->assertOk()
             ->assertJsonPath('data.month', '2026-11')
             ->assertJsonPath('data.timezone', 'Asia/Shanghai')
@@ -431,7 +434,7 @@ final class TimeEndpointsTest extends TimeHttpTestCase
 
         $this->actAsHttp(TimeTestFixtures::actor());
 
-        $this->getJson('/v1/time/leave/balances?as_of=2026-11-23')
+        $this->getJson('/v1/time/leave/balances?employment_id=1&as_of=2026-11-23')
             ->assertOk()
             ->assertJsonPath('data.0.leaveTypeCode', 'ANNUAL')
             ->assertJsonPath('data.0.available', 10);
@@ -472,7 +475,7 @@ final class TimeEndpointsTest extends TimeHttpTestCase
         ]);
         $this->actAsHttp(TimeTestFixtures::actor());
 
-        $this->getJson('/v1/time/leave/balances?as_of=2026-11-23')
+        $this->getJson('/v1/time/leave/balances?employment_id=1&as_of=2026-11-23')
             ->assertOk()
             ->assertJsonPath('data.0.leaveTypeCode', 'ANNUAL')
             ->assertJsonPath('data.0.available', -1)
@@ -522,7 +525,7 @@ final class TimeEndpointsTest extends TimeHttpTestCase
         app(LeaveLedgerService::class)->reserve(1, (int) $type->id, 960, '2026-11-23', 'LEAVE_REQUEST', 'case-negative', 'Overbook allowed');
         $this->actAsHttp(TimeTestFixtures::actor());
 
-        $this->getJson('/v1/time/leave/balances?as_of=2026-11-23')
+        $this->getJson('/v1/time/leave/balances?employment_id=1&as_of=2026-11-23')
             ->assertOk()
             ->assertJsonPath('data.0.available', -2)
             ->assertJsonPath('data.0.availableMinutes', -960)
@@ -543,7 +546,7 @@ final class TimeEndpointsTest extends TimeHttpTestCase
             'reason' => 'Future planned leave.',
         ], ['Idempotency-Key' => 'leave-future-open'])->assertCreated();
 
-        $this->getJson('/v1/time/leave/balances?as_of=2026-11-23')
+        $this->getJson('/v1/time/leave/balances?employment_id=1&as_of=2026-11-23')
             ->assertOk()
             ->assertJsonPath('data.0.leaveTypeCode', 'ANNUAL')
             ->assertJsonPath('data.0.pending', 1)
@@ -594,7 +597,7 @@ final class TimeEndpointsTest extends TimeHttpTestCase
         $this->actAsHttp(TimeTestFixtures::actor());
 
         $balance = app(LeaveBalanceService::class)->forType(1, $type->id, '2026-11-23');
-        $response = $this->getJson('/v1/time/leave/ledger?leave_type=ANNUAL&as_of=2026-11-23')
+        $response = $this->getJson('/v1/time/leave/ledger?employment_id=1&leave_type=ANNUAL&as_of=2026-11-23')
             ->assertOk()
             ->assertJsonPath('data.leave_type_code', 'ANNUAL')
             ->assertJsonPath('data.summary.balance', $balance['balance'])
@@ -662,7 +665,7 @@ final class TimeEndpointsTest extends TimeHttpTestCase
 
         $this->actAsHttp(TimeTestFixtures::actor());
 
-        $this->getJson('/v1/time/leave/balances?as_of=2026-11-23')
+        $this->getJson('/v1/time/leave/balances?employment_id=1&as_of=2026-11-23')
             ->assertOk()
             ->assertJsonPath('data.0.leaveTypeCode', 'ANNUAL')
             ->assertJsonPath('data.0.granted', 10)
@@ -675,7 +678,7 @@ final class TimeEndpointsTest extends TimeHttpTestCase
             ->assertJsonPath('data.0.availableMinutes', 4800)
             ->assertJsonPath('data.0.balanceMinutes', 4800);
 
-        $this->getJson('/v1/time/leave/ledger?leave_type=ANNUAL&as_of=2026-11-23')
+        $this->getJson('/v1/time/leave/ledger?employment_id=1&leave_type=ANNUAL&as_of=2026-11-23')
             ->assertOk()
             ->assertJsonPath('data.summary.reserved', 960)
             ->assertJsonPath('data.summary.consumed', 0)
@@ -685,7 +688,7 @@ final class TimeEndpointsTest extends TimeHttpTestCase
             ->assertJsonPath('data.summary.effective_consumed', 0)
             ->assertJsonPath('data.summary.balance', 4800);
 
-        $this->getJson('/v1/time/leave/balances?as_of=2026-12-01')
+        $this->getJson('/v1/time/leave/balances?employment_id=1&as_of=2026-12-01')
             ->assertOk()
             ->assertJsonPath('data.0.used', 0)
             ->assertJsonPath('data.0.pending', 0)
@@ -694,7 +697,7 @@ final class TimeEndpointsTest extends TimeHttpTestCase
             ->assertJsonPath('data.0.reservedMinutes', 0)
             ->assertJsonPath('data.0.balanceMinutes', 4800);
 
-        $this->getJson('/v1/time/leave/ledger?leave_type=ANNUAL&as_of=2026-12-01')
+        $this->getJson('/v1/time/leave/ledger?employment_id=1&leave_type=ANNUAL&as_of=2026-12-01')
             ->assertOk()
             ->assertJsonPath('data.summary.reserved', 960)
             ->assertJsonPath('data.summary.consumed', 960)
@@ -737,7 +740,7 @@ final class TimeEndpointsTest extends TimeHttpTestCase
 
         $this->actAsHttp(TimeTestFixtures::actor());
 
-        $this->getJson('/v1/time/leave/balances?as_of=2026-11-23')
+        $this->getJson('/v1/time/leave/balances?employment_id=1&as_of=2026-11-23')
             ->assertOk()
             ->assertJsonPath('data.0.leaveTypeCode', 'COMP_TIME')
             ->assertJsonPath('data.0.unit', 'HOUR')
@@ -751,7 +754,7 @@ final class TimeEndpointsTest extends TimeHttpTestCase
             ->assertJsonPath('data.0.availableMinutes', 510)
             ->assertJsonPath('data.0.balanceMinutes', 510);
 
-        $this->getJson('/v1/time/leave/ledger?leave_type=COMP_TIME&as_of=2026-11-23')
+        $this->getJson('/v1/time/leave/ledger?employment_id=1&leave_type=COMP_TIME&as_of=2026-11-23')
             ->assertOk()
             ->assertJsonPath('data.summary.reserved', 210)
             ->assertJsonPath('data.summary.consumed', 0)
@@ -761,7 +764,7 @@ final class TimeEndpointsTest extends TimeHttpTestCase
             ->assertJsonPath('data.summary.effective_consumed', 0)
             ->assertJsonPath('data.summary.balance', 510);
 
-        $this->getJson('/v1/time/leave/ledger?leave_type=COMP_TIME&as_of=2026-12-01')
+        $this->getJson('/v1/time/leave/ledger?employment_id=1&leave_type=COMP_TIME&as_of=2026-12-01')
             ->assertOk()
             ->assertJsonPath('data.summary.reserved', 210)
             ->assertJsonPath('data.summary.consumed', 120)

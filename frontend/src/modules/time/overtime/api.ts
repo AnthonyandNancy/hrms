@@ -845,6 +845,9 @@ export async function getOvertimeRecords(): Promise<OvertimeRecordsResult> {
 }
 
 export async function getOvertimeRequests(query: OvertimeRequestQuery = {}): Promise<OvertimeRequestProjection> {
+  if (query.employmentId == null && query.view !== 'self' && query.view !== 'team') {
+    throw new ApiError('VALIDATION_FAILED', '请先选择员工或查询范围。', { status: 422 })
+  }
   const raw = await resourceGet<unknown>('/v1/time/overtime/requests', overtimeQueryParams(query))
   const payload = isRecord(raw) ? raw : {}
   const meta = listMeta(raw)
@@ -867,6 +870,9 @@ export async function getOvertimeSettlements(
   employmentId: number | null = null,
   asOf: string | null = null,
 ): Promise<OvertimeSettlementsResult> {
+  if (employmentId === null || employmentId < 1) {
+    throw new ApiError('VALIDATION_FAILED', '请先选择员工。', { status: 422 })
+  }
   const params: Record<string, unknown> = {}
   if (employmentId !== null && employmentId > 0) params.employment_id = employmentId
   if (asOf !== null && asOf !== '') params.as_of = asOf
@@ -880,9 +886,12 @@ export async function getOvertimeSettlements(
 }
 
 export async function getTimeoffBalances(employmentId: number | null = null): Promise<TimeoffBalancesResult> {
+  if (employmentId === null || employmentId < 1) {
+    throw new ApiError('VALIDATION_FAILED', '请先选择员工。', { status: 422 })
+  }
   const raw = await resourceGet<unknown>(
     '/v1/time/overtime/timeoff-balances',
-    employmentId !== null && employmentId > 0 ? { employment_id: employmentId } : {},
+    { employment_id: employmentId },
   )
   const payload = isRecord(raw) ? raw : {}
   const meta = listMeta(raw)

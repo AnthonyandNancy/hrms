@@ -24,6 +24,8 @@ use Illuminate\Support\Str;
 
 final class NotificationService implements NotificationDeliveryRetry
 {
+    private const UNCONFIGURED = 'UNCONFIGURED';
+
     public function __construct(
         private readonly ExternalNotificationChannel $external,
         private readonly OutboxRecorder $outbox,
@@ -37,7 +39,8 @@ final class NotificationService implements NotificationDeliveryRetry
 
     public function supportsChannel(string $channel): bool
     {
-        return hash_equals($this->external->channel(), $channel);
+        return $channel === self::UNCONFIGURED
+            || hash_equals($this->external->channel(), $channel);
     }
 
     /**
@@ -208,7 +211,12 @@ final class NotificationService implements NotificationDeliveryRetry
         // Completion happens only after the provider call. If this write fails,
         // the reservation remains PENDING and no receipt evidence is recorded.
         try {
-            return $ledger->complete($claimed->id, $claimToken, $receipt);
+            return $ledger->complete(
+                $claimed->id,
+                $claimToken,
+                $receipt,
+                $this->external->channel(),
+            );
         } catch (\Throwable $exception) {
             report($exception);
 

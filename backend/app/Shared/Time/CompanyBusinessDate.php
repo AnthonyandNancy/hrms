@@ -6,6 +6,7 @@ namespace App\Shared\Time;
 
 use App\Modules\Organization\Contracts\CompanyProfileReader;
 use App\Shared\Exceptions\ValidationException;
+use DateTimeInterface;
 
 /**
  * Resolves the single company's business date through the Organization
@@ -22,6 +23,11 @@ final class CompanyBusinessDate
     public function today(): BusinessDate
     {
         return BusinessDate::today($this->profiles->current()->timezone, $this->clock);
+    }
+
+    public function fromInstant(DateTimeInterface $instant): BusinessDate
+    {
+        return BusinessDate::fromInstant($instant, $this->profiles->current()->timezone);
     }
 
     public function resolve(?string $value, string $field = 'as_of'): BusinessDate

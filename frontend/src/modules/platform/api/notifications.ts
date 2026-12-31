@@ -1,5 +1,6 @@
 import { resourceGet, resourcePost } from '@/api/resourceClient'
 import { ApiError } from '@/api/errors'
+import type { components } from '@/generated/api'
 import type { PageResult } from './index'
 
 /**
@@ -29,7 +30,10 @@ function isRecord(value: unknown): value is Raw {
 }
 
 function contractError(field: string): never {
-  throw new ApiError('INTERNAL', `服务端返回的数据不符合契约：${field}。`, { status: 502 })
+  throw new ApiError('INTERNAL', `服务端返回的数据不符合契约：${field}。`, {
+    status: 502,
+    details: { reason: 'RESPONSE_CONTRACT_MISMATCH', field },
+  })
 }
 
 function record(value: unknown, field: string): Raw {
@@ -78,13 +82,14 @@ export async function markInboxNotificationRead(id: number): Promise<InboxNotifi
   ))
 }
 
-export type NotificationChannel = 'IN_APP' | 'EMAIL' | 'WECHAT_WORK'
+export type NotificationTemplateChannel = components['schemas']['NotificationTemplate']['channel']
+export type NotificationDeliveryChannel = components['schemas']['NotificationDelivery']['channel']
 export type DeliveryStatus = 'PENDING' | 'SENT' | 'FAILED'
 export type NotificationTemplate = {
-  id: number; code: string; channel: NotificationChannel; subject: string; body: string; version: number; active: boolean
+  id: number; code: string; channel: NotificationTemplateChannel; subject: string; body: string; version: number; active: boolean
 }
 export type NotificationDelivery = {
-  id: number; templateCode: string; recipientUserId: number; channel: NotificationChannel
+  id: number; templateCode: string; recipientUserId: number; channel: NotificationDeliveryChannel
   status: DeliveryStatus; attempts: number; lastError: string | null; sentAt: string | null
 }
 export type NotificationRecipient = { id: number; label: string }
@@ -94,8 +99,30 @@ function text(value: unknown, field: string): string {
   contractError(field)
 }
 
-function channel(value: unknown): NotificationChannel {
-  if (value === 'IN_APP' || value === 'EMAIL' || value === 'WECHAT_WORK') return value
+const templateChannels: Record<NotificationTemplateChannel, true> = {
+  IN_APP: true,
+  EMAIL: true,
+  WECHAT_WORK: true,
+}
+
+const deliveryChannels: Record<NotificationDeliveryChannel, true> = {
+  IN_APP: true,
+  EMAIL: true,
+  WECHAT_WORK: true,
+  UNCONFIGURED: true,
+}
+
+function templateChannel(value: unknown): NotificationTemplateChannel {
+  if (typeof value === 'string' && Object.prototype.hasOwnProperty.call(templateChannels, value)) {
+    return value as NotificationTemplateChannel
+  }
+  contractError('通知渠道')
+}
+
+function deliveryChannel(value: unknown): NotificationDeliveryChannel {
+  if (typeof value === 'string' && Object.prototype.hasOwnProperty.call(deliveryChannels, value)) {
+    return value as NotificationDeliveryChannel
+  }
   contractError('通知渠道')
 }
 
@@ -105,7 +132,7 @@ function templateOf(value: unknown): NotificationTemplate {
   const id = integer(row.id, '模板编号')
   const version = integer(row.version, '模板版本')
   if (id < 1 || version < 1) contractError('模板编号或版本范围')
-  return { id, code: text(row.code, '模板代码'), channel: channel(row.channel),
+  return { id, code: text(row.code, '模板代码'), channel: templateChannel(row.channel),
     subject: text(row.subject, '模板标题'), body: text(row.body, '模板正文'),
     version, active: row.active }
 }
@@ -119,7 +146,7 @@ function deliveryOf(value: unknown): NotificationDelivery {
   if (id < 1 || recipientUserId < 1 || attempts < 0) contractError('投递编号或次数范围')
   if (row.last_error !== null && typeof row.last_error !== 'string') contractError('投递错误')
   if (row.sent_at !== null && typeof row.sent_at !== 'string') contractError('投递时间')
-  return { id, templateCode: text(row.template_code, '模板代码'), recipientUserId, channel: channel(row.channel), status: row.status,
+  return { id, templateCode: text(row.template_code, '模板代码'), recipientUserId, channel: deliveryChannel(row.channel), status: row.status,
     attempts, lastError: row.last_error, sentAt: row.sent_at }
 }
 
@@ -143,7 +170,7 @@ export async function listNotificationTemplates(query: { page: number; pageSize:
   return pageOf(await resourceGet<unknown>('/v1/notification-templates', { page: query.page, page_size: query.pageSize }), templateOf)
 }
 
-export async function createNotificationTemplate(body: { code: string; channel: NotificationChannel; subject: string; body: string }, idempotencyKey: string): Promise<NotificationTemplate> {
+export async function createNotificationTemplate(body: { code: string; channel: NotificationTemplateChannel; subject: string; body: string }, idempotencyKey: string): Promise<NotificationTemplate> {
   return templateOf(await resourcePost<unknown>('/v1/notification-templates', body, { idempotencyKey }))
 }
 

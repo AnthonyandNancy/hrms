@@ -152,6 +152,14 @@ const hasEmployment = computed(() => (session.principal?.employmentId ?? null) !
 const isSelfSubject = computed(() => !canRead.value || !canManage.value)
 const canRead = computed(() => session.can('time.attendance.read'))
 const canManage = computed(() => session.can('time.attendance.manage'))
+const explicitSelfMode = computed(() =>
+  isSelfSubject.value
+  && (route.query.view === 'self' || route.query.tab === 'my')
+  && hasEmployment.value,
+)
+const effectiveEmployeeId = computed(() =>
+  employeeFilter.value ?? (explicitSelfMode.value ? session.principal?.employmentId ?? null : null),
+)
 const canRequestCorrection = computed(() => session.can('time.attendance.correct.request'))
 const canResolveException = computed(() => session.can('time.attendance.manage'))
 const canReadPunches = computed(() => session.can('time.punch.read'))
@@ -269,7 +277,7 @@ async function loadPeriod(): Promise<void> {
   // The month/calendar projection is inherently single-subject. Detail and
   // punch tabs use their own authorized range reads and may omit a subject.
   const monthTab = ['summary', 'calendar'].includes(activeTab.value)
-  if (monthTab && !isSelfSubject.value && currentEmployeeId.value === null) {
+  if (monthTab && !isSelfSubject.value && effectiveEmployeeId.value === null) {
     period.value = null
     managementPeriod.value = null
     exceptions.value = null
@@ -277,7 +285,7 @@ async function loadPeriod(): Promise<void> {
     loaded.value = true
     return
   }
-  if (monthTab && !hasEmployment.value && currentEmployeeId.value === null) {
+  if (monthTab && effectiveEmployeeId.value === null) {
     period.value = null
     managementPeriod.value = null
     exceptions.value = null
@@ -293,9 +301,18 @@ async function loadPeriod(): Promise<void> {
   // SELF actors read their own historical calendar; management actors must
   // explicitly pick an authorized subject. The API preserves this as the
   // explicit employment_id subject query.
-  const employeeId = currentEmployeeId.value
+  const employeeId = effectiveEmployeeId.value
 
   if (!/^\d{4}-\d{2}$/.test(selectedMonth.value)) {
+    period.value = null
+    managementPeriod.value = null
+    exceptions.value = null
+    loading.value = false
+    loaded.value = true
+    return
+  }
+
+  if (employeeId === null) {
     period.value = null
     managementPeriod.value = null
     exceptions.value = null

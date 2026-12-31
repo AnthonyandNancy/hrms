@@ -22,7 +22,7 @@ import {
   listNotificationDeliveries, listNotificationTemplates, listNotificationRecipients,
   createNotificationTemplate, dispatchNotification, retryNotificationDelivery,
   type NotificationDelivery, type NotificationTemplate, type NotificationRecipient,
-  type NotificationChannel, type DeliveryStatus,
+  type NotificationTemplateChannel, type NotificationDeliveryChannel, type DeliveryStatus,
 } from '../api/notifications'
 import { notificationTypeLabel } from '../labels'
 
@@ -82,7 +82,7 @@ const commandKey = ref('')
 const frozenCommand = ref<Record<string, unknown> | null>(null)
 const templateForm = ref<InstanceType<typeof BusinessForm> | null>(null)
 const dispatchForm = ref<InstanceType<typeof BusinessForm> | null>(null)
-const templateDraft = reactive<{ code: string; channel: NotificationChannel; subject: string; body: string }>({ code: '', channel: 'IN_APP', subject: '', body: '' })
+const templateDraft = reactive<{ code: string; channel: NotificationTemplateChannel; subject: string; body: string }>({ code: '', channel: 'IN_APP', subject: '', body: '' })
 const dispatchDraft = reactive({ templateCode: '', recipientUserId: null as number | null, variables: [] as Array<{ name: string; value: string }> })
 const eventKey = ref('')
 const pickerTemplates = ref<NotificationTemplate[]>([])
@@ -109,13 +109,22 @@ const templateColumns: DataTableColumn[] = [
   { key: 'channelLabel', label: '渠道', width: '110px' }, { key: 'version', label: '版本', width: '70px' },
   { key: 'activeLabel', label: '状态', width: '90px' },
 ]
-const channelLabel = (value: NotificationChannel) => ({ IN_APP: '站内', EMAIL: '邮件', WECHAT_WORK: '企业微信' })[value]
+const templateChannelLabel = (value: NotificationTemplateChannel) => ({ IN_APP: '站内', EMAIL: '邮件', WECHAT_WORK: '企业微信' })[value]
+const deliveryChannelLabel = (value: NotificationDeliveryChannel) => ({ IN_APP: '站内', EMAIL: '邮件', WECHAT_WORK: '企业微信', UNCONFIGURED: '未配置渠道' })[value]
 const deliveryRows = computed(() => deliveries.value.map((row) => ({ ...row, recipientLabel: '账号 ' + row.recipientUserId,
-  channelLabel: channelLabel(row.channel), statusLabel: ({ PENDING: '待投递', SENT: '已发送', FAILED: '失败' })[row.status] })))
-const templateRows = computed(() => templates.value.map((row) => ({ ...row, channelLabel: channelLabel(row.channel), activeLabel: row.active ? '启用' : '停用' })))
+  channelLabel: deliveryChannelLabel(row.channel), statusLabel: ({ PENDING: '待投递', SENT: '已发送', FAILED: '失败' })[row.status] })))
+const templateRows = computed(() => templates.value.map((row) => ({ ...row, channelLabel: templateChannelLabel(row.channel), activeLabel: row.active ? '启用' : '停用' })))
 
 function newCommandKey(): string {
   return 'notification-' + (globalThis.crypto?.randomUUID?.() ?? String(Date.now()) + '-' + Math.random().toString(36).slice(2))
+}
+
+function notificationErrorCopy(error: unknown): string {
+  if (error instanceof ApiError && error.serverReason === 'RESPONSE_CONTRACT_MISMATCH') {
+    const field = typeof error.details.field === 'string' ? error.details.field : '通知数据'
+    return `通知数据格式与当前页面版本不一致（${field}），请刷新页面后重试。`
+  }
+  return platformErrorCopy(error)
 }
 
 async function loadDeliveries(): Promise<void> {
@@ -129,7 +138,7 @@ async function loadDeliveries(): Promise<void> {
     deliveries.value = result.items
     deliveryTotal.value = result.total
   } catch (error) {
-    if (generation === managementGeneration) { deliveries.value = []; managedError.value = platformErrorCopy(error) }
+    if (generation === managementGeneration) { deliveries.value = []; managedError.value = notificationErrorCopy(error) }
   } finally { if (generation === managementGeneration) managedLoading.value = false }
 }
 
@@ -144,7 +153,7 @@ async function loadTemplates(): Promise<void> {
     templates.value = result.items
     templateTotal.value = result.total
   } catch (error) {
-    if (generation === managementGeneration) { templates.value = []; managedError.value = platformErrorCopy(error) }
+    if (generation === managementGeneration) { templates.value = []; managedError.value = notificationErrorCopy(error) }
   } finally { if (generation === managementGeneration) managedLoading.value = false }
 }
 
@@ -177,7 +186,7 @@ async function retryDelivery(row: NotificationDelivery): Promise<void> {
     retryKeys.delete(row.id)
     await loadDeliveries()
   } catch (error) {
-    if (area.value === 'deliveries' && canRetryDelivery.value && generation === managementGeneration) managedError.value = platformErrorCopy(error)
+    if (area.value === 'deliveries' && canRetryDelivery.value && generation === managementGeneration) managedError.value = notificationErrorCopy(error)
   }
   finally { retrying.value = null }
 }
@@ -212,7 +221,7 @@ async function saveTemplate(): Promise<void> {
     templateOpen.value = false
     pickerTemplates.value = []; pickerTemplatePage.value = 0
     await loadTemplates()
-  } catch (error) { commandError.value = platformErrorCopy(error) }
+  } catch (error) { commandError.value = notificationErrorCopy(error) }
   finally { commandLoading.value = false }
 }
 
@@ -230,7 +239,7 @@ async function saveDispatch(): Promise<void> {
     await dispatchNotification(frozenCommand.value as Parameters<typeof dispatchNotification>[0], commandKey.value)
     dispatchOpen.value = false
     await loadDeliveries()
-  } catch (error) { commandError.value = platformErrorCopy(error) }
+  } catch (error) { commandError.value = notificationErrorCopy(error) }
   finally { commandLoading.value = false }
 }
 
@@ -243,7 +252,7 @@ async function loadPickerTemplates(visible = true, next = false): Promise<void> 
     if (generation !== pickerTemplateGeneration || !dispatchOpen.value || !canReadTemplates.value) return
     pickerTemplates.value = next ? [...pickerTemplates.value, ...result.items] : result.items
     pickerTemplatePage.value = result.page; pickerTemplateTotal.value = result.total
-  } catch (error) { if (generation === pickerTemplateGeneration) commandError.value = platformErrorCopy(error) }
+  } catch (error) { if (generation === pickerTemplateGeneration) commandError.value = notificationErrorCopy(error) }
   finally { if (generation === pickerTemplateGeneration) pickerTemplateLoading.value = false }
 }
 
@@ -258,7 +267,7 @@ async function loadRecipients(q: string, next = false): Promise<void> {
     const rows = next ? [...recipients.value, ...result.items] : result.items
     recipients.value = selected && !rows.some((row) => row.id === selected.id) ? [selected, ...rows] : rows
     recipientPage.value = result.page; recipientTotal.value = result.total
-  } catch (error) { if (generation === recipientGeneration) commandError.value = platformErrorCopy(error) }
+  } catch (error) { if (generation === recipientGeneration) commandError.value = notificationErrorCopy(error) }
   finally { if (generation === recipientGeneration) recipientLoading.value = false }
 }
 

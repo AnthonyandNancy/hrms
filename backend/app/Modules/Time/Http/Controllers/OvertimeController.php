@@ -51,7 +51,7 @@ final class OvertimeController
             'method' => ['sometimes', 'nullable', 'string', 'in:PAY,TIMEOFF'],
         ]);
 
-        $employmentId = $this->scope->subjectEmployment(
+        $employmentId = $this->scope->selectedSubjectEmployment(
             $actor,
             $asOf,
             isset($data['employment_id']) ? (int) $data['employment_id'] : null,

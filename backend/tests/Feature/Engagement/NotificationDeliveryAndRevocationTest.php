@@ -119,12 +119,105 @@ final class NotificationDeliveryAndRevocationTest extends PeopleTestCase
 
         $delivery = DB::table('notification_deliveries')->first();
         $this->assertNotNull($delivery);
+        $this->assertSame('UNCONFIGURED', (string) $delivery->channel);
         $this->assertSame('FAILED', (string) $delivery->status);
         $this->assertSame('NO_PROVIDER_CONFIGURED', (string) $delivery->last_error);
         $this->assertNull($delivery->provider_message_id);
         $this->assertNull($delivery->sent_at);
         $this->assertSame(1, (int) $delivery->attempts);
         $this->assertSame(1, DB::table('notifications')->count());
+
+        $this->getJson('/v1/notifications/deliveries')
+            ->assertOk()
+            ->assertJsonPath('data.total', 1)
+            ->assertJsonPath('data.items.0.channel', 'UNCONFIGURED')
+            ->assertJsonPath('data.items.0.status', 'FAILED')
+            ->assertJsonPath('data.items.0.last_error', 'NO_PROVIDER_CONFIGURED');
+    }
+
+    public function test_unconfigured_delivery_rebinds_to_the_configured_provider_once(): void
+    {
+        $fixture = $this->workforceFixture();
+        $this->app->make(NotificationService::class)->notify(
+            [$fixture['user_a_id']],
+            'APPROVAL_PENDING',
+            ['case_id' => 96],
+            eventKey: 'case-96-unconfigured-rebind',
+        );
+        $deliveryId = (int) DB::table('notification_deliveries')->value('id');
+
+        $channel = new ReceiptNotificationChannel(
+            [NotificationReceipt::delivered('email-rebind-receipt')],
+            'EMAIL',
+        );
+        $this->app->instance(ExternalNotificationChannel::class, $channel);
+
+        $this->postJson('/v1/notifications/deliveries/'.$deliveryId.'/retry', [], [
+            'Idempotency-Key' => 'notification-unconfigured-rebind',
+        ])->assertOk()
+            ->assertJsonPath('data.channel', 'EMAIL')
+            ->assertJsonPath('data.status', 'SENT')
+            ->assertJsonPath('data.attempts', 2)
+            ->assertJsonPath('data.provider_message_id', 'email-rebind-receipt');
+
+        $delivery = DB::table('notification_deliveries')->where('id', $deliveryId)->first();
+        $this->assertNotNull($delivery);
+        $this->assertSame('EMAIL', (string) $delivery->channel);
+        $this->assertSame('SENT', (string) $delivery->status);
+        $this->assertCount(1, $channel->calls);
+
+        $this->postJson('/v1/notifications/deliveries/'.$deliveryId.'/retry', [], [
+            'Idempotency-Key' => 'notification-unconfigured-rebind',
+        ])->assertOk()
+            ->assertHeader('Idempotency-Replayed', 'true')
+            ->assertJsonPath('data.attempts', 2);
+        $this->assertCount(1, $channel->calls);
+        $this->assertSame(1, DB::table('notification_deliveries')->count());
+
+        $this->postJson('/v1/notifications/deliveries/'.$deliveryId.'/retry', [], [
+            'Idempotency-Key' => 'notification-unconfigured-rebind-again',
+        ])->assertStatus(409)
+            ->assertJsonPath('data.reason', 'DELIVERY_ALREADY_SENT');
+        $this->assertCount(1, $channel->calls);
+    }
+
+    public function test_failed_real_retry_binds_the_delivery_to_the_attempted_provider(): void
+    {
+        $fixture = $this->workforceFixture();
+        $this->app->make(NotificationService::class)->notify(
+            [$fixture['user_a_id']],
+            'APPROVAL_PENDING',
+            ['case_id' => 97],
+            eventKey: 'case-97-failed-rebind',
+        );
+        $deliveryId = (int) DB::table('notification_deliveries')->value('id');
+
+        $email = new ReceiptNotificationChannel(
+            [NotificationReceipt::failed('SYNTHETIC_EMAIL_REJECTED')],
+            'EMAIL',
+        );
+        $this->app->instance(ExternalNotificationChannel::class, $email);
+
+        $this->postJson('/v1/notifications/deliveries/'.$deliveryId.'/retry', [], [
+            'Idempotency-Key' => 'notification-failed-rebind',
+        ])->assertOk()
+            ->assertJsonPath('data.channel', 'EMAIL')
+            ->assertJsonPath('data.status', 'FAILED')
+            ->assertJsonPath('data.last_error', 'SYNTHETIC_EMAIL_REJECTED')
+            ->assertJsonPath('data.attempts', 2);
+        $this->assertSame('EMAIL', (string) DB::table('notification_deliveries')->where('id', $deliveryId)->value('channel'));
+        $this->assertCount(1, $email->calls);
+
+        $wechat = new ReceiptNotificationChannel(
+            [NotificationReceipt::delivered('must-not-send')],
+            'WECHAT_WORK',
+        );
+        $this->app->instance(ExternalNotificationChannel::class, $wechat);
+        $this->postJson('/v1/notifications/deliveries/'.$deliveryId.'/retry', [], [
+            'Idempotency-Key' => 'notification-failed-rebind-switch',
+        ])->assertStatus(409)
+            ->assertJsonPath('data.reason', 'NOTIFICATION_CHANNEL_MISMATCH');
+        $this->assertCount(0, $wechat->calls);
     }
 
     public function test_reentrant_duplicate_notify_only_invokes_the_provider_once(): void
@@ -426,8 +519,10 @@ final class ReceiptNotificationChannel implements ExternalNotificationChannel
     /**
      * @param  list<NotificationReceipt>  $receipts
      */
-    public function __construct(array $receipts = [])
-    {
+    public function __construct(
+        array $receipts = [],
+        private readonly string $channel = 'LOG_STUB',
+    ) {
         $this->receipts = $receipts;
     }
 
@@ -438,7 +533,7 @@ final class ReceiptNotificationChannel implements ExternalNotificationChannel
 
     public function channel(): string
     {
-        return 'LOG_STUB';
+        return $this->channel;
     }
 
     /**

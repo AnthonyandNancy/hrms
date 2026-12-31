@@ -504,7 +504,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** 导出考勤明细 */
+        /**
+         * 导出考勤明细
+         * @description Exports the caller's authorized attendance collection. `from` and `to` are required company business dates. `employment_id` narrows that authorized collection and never selects the acting account.
+         */
         get: operations["exportAttendanceRecords"];
         put?: never;
         post?: never;
@@ -5571,7 +5574,7 @@ export interface paths {
         };
         /**
          * Management attendance month projection for an explicit employee subject
-         * @description Requires capability `time.attendance.read`. Dates are business dates in the company timezone. `employment_id` is required for COMPANY/HR/MANAGED actors; a SELF actor may omit it and is pinned to its session employment. The subject is always scope-checked by the server.
+         * @description Requires capability `time.attendance.read`. Dates are business dates in the company timezone. Every caller must explicitly select `employment_id`; omission never resolves to the acting account's employment. The selected subject is always scope-checked by the server.
          */
         get: operations["timeAttendanceMonth"];
         put?: never;
@@ -5796,7 +5799,7 @@ export interface paths {
         };
         /**
          * Management leave balances derived from the append-only ledger
-         * @description Requires capability `time.leave.read`. Management actors must select an explicit `employment_id`; a SELF actor may omit it and is pinned to its session employment.
+         * @description Requires capability `time.leave.read`. Every caller must explicitly select an `employment_id`; omission never resolves to the acting account's employment.
          */
         get: operations["timeLeaveBalances"];
         put?: never;
@@ -5816,7 +5819,7 @@ export interface paths {
         };
         /**
          * Append-only leave ledger drill-down for the selected employee
-         * @description Requires capability `time.leave.ledger.read`. Management actors must explicitly select employment_id; the subject never defaults to the acting account. SELF actors may omit employment_id to read their existing session employment only. Out-of-scope subjects return 404. Entries and summary explain the balance.
+         * @description Requires capability `time.leave.ledger.read`. Every caller must explicitly select `employment_id`; the subject never defaults to the acting account. Out-of-scope subjects return 404. Entries and summary explain the balance.
          */
         get: operations["timeLeaveLedger"];
         put?: never;
@@ -5874,7 +5877,7 @@ export interface paths {
         };
         /**
          * Management leave request projections linked to Workflow cases
-         * @description Requires capability `time.leave.read`. Management actors must supply an explicit `employment_id` for the unpaged view (the default legacy `scope=self` value). `scope=all` returns the authorized ledger view and permits an optional employment filter. Both views return requests whose inclusive `[from_date, to_date]` interval covers the resolved `as_of` business date (company timezone by default). `from` and `to` apply only to `scope=all` and further intersect that window (`to_date >= from` and `from_date <= to`).
+         * @description Requires capability `time.leave.read`. A direct employee query supplies `employment_id`. `scope=self` is an explicit self mode and still requires existing SELF authority. `scope=all` is bounded by the caller's authorized collection and permits an optional employment filter; the filter only narrows that collection. Omitting both employee and scope is rejected with `SUBJECT_REQUIRED`. Both direct and collection views return requests whose inclusive `[from_date, to_date]` interval covers the resolved `as_of` business date. `from` and `to` apply only to `scope=all` and further intersect that window.
          */
         get: operations["timeLeaveRequestsIndex"];
         put?: never;
@@ -5972,7 +5975,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List overtime request projections for the caller scope */
+        /**
+         * List overtime request projections for the caller scope
+         * @description Supply an explicit employee, `view=self` for an explicit self query using existing SELF authority, or `view=team` for an authorized team collection. An employment_id with view=team narrows that collection by intersection. Omission never resolves to the acting account.
+         */
         get: operations["timeOvertimeRequestsIndex"];
         put?: never;
         /**
@@ -6061,7 +6067,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Derive time-off-in-lieu balance from TIMEOFF settlements */
+        /**
+         * Derive time-off-in-lieu balance from TIMEOFF settlements
+         * @description Requires an explicit employee subject; omission never resolves to the acting account.
+         */
         get: operations["timeOvertimeTimeoffBalancesShow"];
         put?: never;
         post?: never;
@@ -6530,14 +6539,14 @@ export interface paths {
         /**
          * List authorized travel requests for an explicit employee subject or team view
          * @description Lists travel requests visible to the authenticated actor. `view=my` is
-         *     SELF-only (the caller's own employment); a non-SELF actor that
-         *     explicitly sends `view=my` is rejected with 422 `VIEW_NOT_ALLOWED`.
-         *     Management actors must supply an explicit `employment_id` subject or
-         *     select `view=team` or `view=my_approvals`; a management actor that
-         *     supplies an explicit `employment_id` without a `view` defaults to
-         *     `view=team`. A management request with neither an explicit subject nor
-         *     a team/approval view is rejected with 422 `SUBJECT_REQUIRED`. Management
-         *     team and general reads remain bounded by the actor's employment scope.
+         *     an explicit SELF-only mode and uses existing SELF authority; a non-SELF
+         *     actor that sends it is rejected with 422 `VIEW_NOT_ALLOWED`. Other
+         *     callers supply an explicit `employment_id`, `view=team`, or
+         *     `view=my_approvals`. An `employment_id` together with `view=team`
+         *     narrows that authorized team collection by intersection. Omission never
+         *     resolves to the acting account and is rejected with
+         *     `SUBJECT_REQUIRED`. Team and general reads remain bounded by the
+         *     actor's employment scope.
          *     `view=my_approvals` is restricted to real current-node PENDING Workflow
          *     tasks assigned to the server-side actor or covered by a valid existing
          *     delegation, for the initial application or a pending change. Eligibility
@@ -11115,8 +11124,11 @@ export interface components {
             delivery_id: number;
             template_code: string;
             recipient_user_id: number;
-            /** @enum {string} */
-            channel: "IN_APP" | "EMAIL" | "WECHAT_WORK";
+            /**
+             * @description Latest delivery route recorded for this ledger row. UNCONFIGURED means no provider could be resolved for the attempt and is not a creatable template channel; last_error carries the stable failure reason.
+             * @enum {string}
+             */
+            channel: "IN_APP" | "EMAIL" | "WECHAT_WORK" | "UNCONFIGURED";
             /** @enum {string} */
             status: "PENDING" | "SENT" | "FAILED";
             attempts: number;
@@ -12670,7 +12682,11 @@ export interface operations {
     };
     exportAttendanceRecords: {
         parameters: {
-            query?: never;
+            query: {
+                from: string;
+                to: string;
+                employment_id?: number;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -12733,7 +12749,12 @@ export interface operations {
     };
     listOvertimeSettlements: {
         parameters: {
-            query?: never;
+            query: {
+                employment_id: number;
+                method?: "PAY" | "TIMEOFF";
+                /** @description Business date. Defaults to today in the legal entity timezone. */
+                as_of?: components["parameters"]["AsOf"];
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -24346,7 +24367,7 @@ export interface operations {
         parameters: {
             query: {
                 month: string;
-                employment_id?: number;
+                employment_id: number;
             };
             header?: never;
             path?: never;
@@ -24960,10 +24981,10 @@ export interface operations {
     };
     timeLeaveBalances: {
         parameters: {
-            query?: {
+            query: {
                 /** @description Business date. Defaults to today in the legal entity timezone. */
                 as_of?: components["parameters"]["AsOf"];
-                employment_id?: number;
+                employment_id: number;
             };
             header?: never;
             path?: never;
@@ -25018,8 +25039,8 @@ export interface operations {
     timeLeaveLedger: {
         parameters: {
             query: {
-                /** @description Required for management scope; optional only for the existing SELF subject fallback. */
-                employment_id?: number;
+                /** @description Explicit employee subject; omission is rejected. */
+                employment_id: number;
                 leave_type: string;
                 /** @description Business date. Defaults to today in the legal entity timezone. */
                 as_of?: components["parameters"]["AsOf"];
@@ -25251,7 +25272,7 @@ export interface operations {
                 as_of?: components["parameters"]["AsOf"];
                 /** @description Selected employee subject. Required for management actors unless `scope=all`, where it is an optional filter within the authorized ledger scope. */
                 employment_id?: number;
-                /** @description `self` is the legacy enum name for the selected subject's unpaged requests; management actors must provide `employment_id`. `all` returns the authorized ledger view with pagination. */
+                /** @description Explicit query mode. `self` uses the caller's existing SELF authority. `all` selects the authorized collection view with pagination; an accompanying employment_id is an intersection filter, not broader authorization. */
                 scope?: "self" | "all";
                 /** @description Applies only to `scope=all`; keeps requests whose `to_date` is on or after this date. */
                 from?: string;
@@ -25609,6 +25630,7 @@ export interface operations {
                 /** @description Business date. Defaults to today in the legal entity timezone. */
                 as_of?: components["parameters"]["AsOf"];
                 employment_id?: number;
+                view?: "self" | "team";
                 status?: "SUBMITTED" | "APPROVED" | "CONFIRMED" | "REJECTED" | "CANCELLED";
                 page?: number;
                 page_size?: number;
@@ -25777,10 +25799,10 @@ export interface operations {
     };
     timeOvertimeTimeoffBalancesShow: {
         parameters: {
-            query?: {
+            query: {
                 /** @description Business date. Defaults to today in the legal entity timezone. */
                 as_of?: components["parameters"]["AsOf"];
-                employment_id?: number;
+                employment_id: number;
             };
             header?: never;
             path?: never;
@@ -27105,7 +27127,7 @@ export interface operations {
     listTravelRequests: {
         parameters: {
             query?: {
-                /** @description Projection view. `my` applies to SELF callers only. A non-SELF caller with an explicit `employment_id` and no `view` defaults to `team`; without a subject, `team` or `my_approvals` is required. An explicit non-SELF `view=my` is rejected with 422 `VIEW_NOT_ALLOWED`. `my_approvals` uses actual pending task case IDs for initial applications and pending changes; other views retain their existing employment scope. */
+                /** @description Explicit projection mode. `my` applies only with existing SELF authority. A non-SELF `view=my` is rejected with 422 `VIEW_NOT_ALLOWED`. `my_approvals` uses actual pending task case IDs for initial applications and pending changes. `team` is bounded by the actor's authorized collection and may be narrowed by employment_id. */
                 view?: "my" | "my_approvals" | "team";
                 /** @description Explicit employee subject. Management actors must supply this or a team/approval view. */
                 employment_id?: number;

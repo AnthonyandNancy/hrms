@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Shared\Time;
 
 use App\Shared\Exceptions\ValidationException;
+use Carbon\CarbonImmutable;
 use DateTimeImmutable;
+use DateTimeInterface;
 use DateTimeZone;
 use JsonSerializable;
 use Stringable;
@@ -50,12 +52,17 @@ final readonly class BusinessDate implements JsonSerializable, Stringable
      * Parse a date and return the start-of-day instant for code that needs a
      * Carbon value (for example to add days or compare instants).
      */
-    public static function parse(string $date): \Carbon\CarbonImmutable
+    public static function parse(string $date): CarbonImmutable
     {
-        return \Carbon\CarbonImmutable::parse(self::from($date)->value(), 'UTC')->startOfDay();
+        return CarbonImmutable::parse(self::from($date)->value(), 'UTC')->startOfDay();
     }
 
     public static function today(string $timezone, Clock $clock): self
+    {
+        return self::fromInstant($clock->now(), $timezone);
+    }
+
+    public static function fromInstant(DateTimeInterface $instant, string $timezone): self
     {
         try {
             $zone = new DateTimeZone($timezone);
@@ -63,7 +70,7 @@ final readonly class BusinessDate implements JsonSerializable, Stringable
             throw new ValidationException(['timezone' => ["Unsupported timezone [{$timezone}]."]]);
         }
 
-        return self::from($clock->now()->setTimezone($zone)->format('Y-m-d'));
+        return self::from(CarbonImmutable::instance($instant)->setTimezone($zone)->format('Y-m-d'));
     }
 
     public static function openEnd(): self

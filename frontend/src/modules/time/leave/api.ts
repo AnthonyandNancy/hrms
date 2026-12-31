@@ -525,11 +525,12 @@ export async function getLeavePolicies(): Promise<LeavePolicy[]> {
 }
 
 export async function getLeaveBalances(employmentId?: number | null): Promise<LeaveBalance[]> {
+  if (employmentId === null || employmentId === undefined || employmentId < 1) {
+    throw new ApiError('VALIDATION_FAILED', '请先选择员工。', { status: 422 })
+  }
   const raw = await resourceGet<unknown>(
     '/v1/time/leave/balances',
-    employmentId !== null && employmentId !== undefined && employmentId > 0
-      ? { employment_id: employmentId }
-      : {},
+    { employment_id: employmentId },
   )
   return itemsOf(raw)
     .map(normaliseBalance)
@@ -537,6 +538,11 @@ export async function getLeaveBalances(employmentId?: number | null): Promise<Le
 }
 
 export async function getLeaveRequests(params: Record<string, unknown> = {}): Promise<LeaveRequestItem[]> {
+  if (params.employment_id === undefined
+    && params.scope !== 'self'
+    && params.scope !== 'all') {
+    throw new ApiError('VALIDATION_FAILED', '请先选择员工或查询范围。', { status: 422 })
+  }
   const raw = await resourceGet<unknown>('/v1/time/leave/requests', params)
   return itemsOf(raw)
     .map(normaliseRequest)
@@ -698,11 +704,14 @@ export async function getLeaveLedger(
   if (leaveTypeCode.trim() === '') {
     throw new ApiError('VALIDATION_FAILED', '请先选择假期类型。', { status: 422 })
   }
+  if (employmentId === null || employmentId === undefined || employmentId < 1) {
+    throw new ApiError('VALIDATION_FAILED', '请先选择员工。', { status: 422 })
+  }
 
   // No as_of is sent: omitting it asks the server to use the company profile's
   // business date, which is the only source for "today" in this workspace.
   const params: Record<string, unknown> = { leave_type: leaveTypeCode }
-  if (employmentId) params.employment_id = employmentId
+  params.employment_id = employmentId
   const raw = await resourceGet<unknown>('/v1/time/leave/ledger', params)
   return normaliseLedger(raw, standardDayMinutes)
 }

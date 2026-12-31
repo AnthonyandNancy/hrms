@@ -33,11 +33,11 @@ final class LeaveRequestAsOfTest extends TimeHttpTestCase
             capabilities: ['time.leave.read'],
         ));
 
-        $this->assertSame([$singleDay], $this->ids('/v1/time/leave/requests?as_of=2027-01-05'));
-        $this->assertSame([], $this->ids('/v1/time/leave/requests?as_of=2027-01-06'));
-        $this->assertSame([$yearEnd], $this->ids('/v1/time/leave/requests?as_of=2027-01-01'));
-        $this->assertSame([$yearEnd], $this->ids('/v1/time/leave/requests?as_of=2027-01-03'), 'The inclusive end date still covers the request.');
-        $this->assertSame([$future], $this->ids('/v1/time/leave/requests?as_of=2028-03-05'));
+        $this->assertSame([$singleDay], $this->ids('/v1/time/leave/requests?scope=self&as_of=2027-01-05'));
+        $this->assertSame([], $this->ids('/v1/time/leave/requests?scope=self&as_of=2027-01-06'));
+        $this->assertSame([$yearEnd], $this->ids('/v1/time/leave/requests?scope=self&as_of=2027-01-01'));
+        $this->assertSame([$yearEnd], $this->ids('/v1/time/leave/requests?scope=self&as_of=2027-01-03'), 'The inclusive end date still covers the request.');
+        $this->assertSame([$future], $this->ids('/v1/time/leave/requests?scope=self&as_of=2028-03-05'));
     }
 
     public function test_company_scope_leave_ledger_filters_by_business_date_and_date_window_together(): void

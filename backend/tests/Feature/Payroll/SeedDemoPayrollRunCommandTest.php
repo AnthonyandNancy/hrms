@@ -9,6 +9,8 @@ use App\Modules\Payroll\Models\PayrollScheme;
 use App\Modules\Payroll\Services\TaxParameterResolver;
 use App\Modules\People\Models\Employment;
 use App\Modules\People\Models\EmploymentTerms;
+use App\Shared\Time\Clock;
+use App\Shared\Time\FrozenClock;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
 use Tests\Support\PeopleScenario;
@@ -23,6 +25,15 @@ use Tests\TestCase;
 final class SeedDemoPayrollRunCommandTest extends TestCase
 {
     use RefreshDatabase;
+
+    private FrozenClock $clock;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->clock = new FrozenClock('2026-11-15T01:00:00Z');
+        $this->app->instance(Clock::class, $this->clock);
+    }
 
     public function test_it_refuses_without_statutory_parameters(): void
     {
@@ -132,7 +143,7 @@ final class SeedDemoPayrollRunCommandTest extends TestCase
      */
     private function fixture(?int $salaryCents): array
     {
-        $scenario = new PeopleScenario(app(\App\Shared\Time\Clock::class));
+        $scenario = new PeopleScenario(app(Clock::class));
         $unit = $scenario->orgUnit('PAY-UNIT');
         $employment = $scenario->employment($scenario->person(), 'PAY-0001');
         $scenario->assignment($employment, $unit);
@@ -160,7 +171,7 @@ final class SeedDemoPayrollRunCommandTest extends TestCase
             'parameter_set' => 'TAX',
             'version' => 'DEMO-TAX-2026',
             'effective_from' => '2026-01-01',
-            'effective_to' => '2026-12-31',
+            'effective_to' => '2027-01-01',
             'THRESHOLD_CENTS' => 500_000,
             'brackets' => [
                 ['lower_bound_cents' => 0, 'upper_bound_cents' => 1_000_000, 'rate_bps' => 3, 'quick_deduction_cents' => 0],
@@ -174,7 +185,7 @@ final class SeedDemoPayrollRunCommandTest extends TestCase
                 'parameter_set' => $set,
                 'version' => 'DEMO-'.$set.'-2026',
                 'effective_from' => '2026-01-01',
-                'effective_to' => '2026-12-31',
+                'effective_to' => '2027-01-01',
                 'MIN_BASE_CENTS' => 400_000,
                 'MAX_BASE_CENTS' => 3_000_000,
                 'EMPLOYEE_RATE' => $set === 'SOCIAL_INSURANCE' ? '8.000000' : '7.000000',

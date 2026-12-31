@@ -448,6 +448,12 @@ export function stableSubmissionKey(
 }
 
 export async function getTravelRequests(filters: TravelRequestFilters = {}): Promise<TravelRequestsResult> {
+  if (filters.employmentId == null
+    && filters.view !== 'my'
+    && filters.view !== 'team'
+    && filters.view !== 'my_approvals') {
+    throw new ApiError('VALIDATION_FAILED', '请先选择员工或查询范围。', { status: 422 })
+  }
   const params: Record<string, unknown> = {}
   if (filters.view !== undefined) params.view = filters.view
   if (filters.status !== undefined && filters.status !== '') params.status = filters.status

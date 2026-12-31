@@ -241,6 +241,41 @@ describe('notification center workspace', () => {
     await expect(listNotificationTemplates({ page: 1, pageSize: 20 })).rejects.toBeInstanceOf(ApiError)
   })
 
+  it('decodes an unconfigured delivery without widening the template channel contract', async () => {
+    const delivery = {
+      id: 49,
+      template_code: 'IN_APP_UNCONFIGURED',
+      recipient_user_id: 7,
+      channel: 'UNCONFIGURED',
+      status: 'FAILED',
+      attempts: 1,
+      last_error: 'NO_PROVIDER_CONFIGURED',
+      sent_at: null,
+    }
+    resource.get.mockResolvedValue(listResponse([delivery]))
+    await expect(listNotificationDeliveries({ page: 1, pageSize: 20 })).resolves.toEqual({
+      items: [expect.objectContaining({
+        channel: 'UNCONFIGURED',
+        status: 'FAILED',
+        lastError: 'NO_PROVIDER_CONFIGURED',
+      })],
+      page: 1,
+      pageSize: 20,
+      total: 1,
+    })
+
+    resource.get.mockResolvedValue(listResponse([{
+      id: 1,
+      code: 'SYNTHETIC',
+      channel: 'UNCONFIGURED',
+      subject: '合成',
+      body: '合成',
+      version: 1,
+      active: true,
+    }]))
+    await expect(listNotificationTemplates({ page: 1, pageSize: 20 })).rejects.toBeInstanceOf(ApiError)
+  })
+
   it('discards an older authorization page response after a later page completes', async () => {
     let finishOlder!: (value: unknown) => void
     resource.get.mockImplementation((url: string, params?: { page: number }) => {
@@ -292,7 +327,65 @@ describe('notification center workspace', () => {
     await flushPromises()
     await wrapper.get('[data-testid="notification-view-deliveries"]').trigger('click')
     await flushPromises()
-    expect(wrapper.get('[data-testid="notification-delivery-management"] [role="alert"]').text()).toContain('系统暂时无法完成该操作')
+    const management = wrapper.get('[data-testid="notification-delivery-management"]')
+    expect(management.get('[role="alert"]').text()).toContain('通知数据格式与当前页面版本不一致（当前页）')
+    expect(management.text()).not.toContain('共 0 条')
+    expect(management.text()).not.toContain('没有匹配的投递记录')
+    wrapper.unmount()
+  })
+
+  it('shows an unconfigured failed delivery as real ledger data', async () => {
+    const delivery = {
+      id: 49,
+      template_code: 'IN_APP_UNCONFIGURED',
+      recipient_user_id: 7,
+      channel: 'UNCONFIGURED',
+      status: 'FAILED',
+      attempts: 1,
+      last_error: 'NO_PROVIDER_CONFIGURED',
+      sent_at: null,
+    }
+    resource.get.mockImplementation((url: string) => Promise.resolve(
+      url === '/v1/engagement/notifications' ? [] : listResponse([delivery], { total: 49 }),
+    ))
+    const wrapper = await mountPage(NotificationsPage, ['notification.read', 'notification.delivery.manage'])
+    useSessionStore().uiBusinessPermissions = [{ permission_key: 'platform.notification.delivery', page_code: 'notifications', operations: ['read'] }]
+    await flushPromises()
+    await wrapper.get('[data-testid="notification-view-deliveries"]').trigger('click')
+    await flushPromises()
+
+    const row = wrapper.get('[data-testid="notification-delivery-49"]')
+    expect(row.text()).toContain('未配置渠道')
+    expect(row.text()).toContain('失败')
+    expect(row.text()).toContain('NO_PROVIDER_CONFIGURED')
+    expect(wrapper.find('[data-testid="notification-delivery-management"] [role="alert"]').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('keeps contract diagnostics actionable without reporting an unknown total as zero', async () => {
+    const malformed = {
+      id: 49,
+      template_code: 'IN_APP_UNCONFIGURED',
+      recipient_user_id: 7,
+      channel: 'SYNTHETIC_UNKNOWN_CHANNEL',
+      status: 'FAILED',
+      attempts: 1,
+      last_error: 'NO_PROVIDER_CONFIGURED',
+      sent_at: null,
+    }
+    resource.get.mockImplementation((url: string) => Promise.resolve(
+      url === '/v1/engagement/notifications' ? [] : listResponse([malformed], { total: 49 }),
+    ))
+    const wrapper = await mountPage(NotificationsPage, ['notification.read', 'notification.delivery.manage'])
+    useSessionStore().uiBusinessPermissions = [{ permission_key: 'platform.notification.delivery', page_code: 'notifications', operations: ['read'] }]
+    await flushPromises()
+    await wrapper.get('[data-testid="notification-view-deliveries"]').trigger('click')
+    await flushPromises()
+
+    const management = wrapper.get('[data-testid="notification-delivery-management"]')
+    expect(management.get('[role="alert"]').text()).toContain('通知数据格式与当前页面版本不一致（通知渠道）')
+    expect(management.text()).not.toContain('共 0 条')
+    expect(management.text()).not.toContain('没有匹配的投递记录')
     wrapper.unmount()
   })
 

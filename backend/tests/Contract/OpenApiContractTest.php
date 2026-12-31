@@ -139,6 +139,46 @@ class OpenApiContractTest extends TestCase
         }
     }
 
+    public function test_management_query_contracts_express_explicit_subjects_and_collections(): void
+    {
+        $spec = $this->parseSpec();
+        $requiredParameters = [
+            '/v1/time/attendance/records/export' => ['from', 'to'],
+            '/v1/time/overtime/settlements' => ['employment_id'],
+            '/v1/time/attendance' => ['month', 'employment_id'],
+            '/v1/time/leave/balances' => ['employment_id'],
+            '/v1/time/leave/ledger' => ['employment_id', 'leave_type'],
+            '/v1/time/overtime/timeoff-balances' => ['employment_id'],
+        ];
+
+        foreach ($requiredParameters as $path => $names) {
+            $parameters = array_column($this->path($spec, $path)['get']['parameters'], null, 'name');
+
+            foreach ($names as $name) {
+                $this->assertTrue($parameters[$name]['required'] ?? false, "{$path} {$name} must be required.");
+            }
+        }
+
+        foreach ([
+            '/v1/time/leave/requests',
+            '/v1/time/overtime/requests',
+            '/v1/travel/requests',
+        ] as $path) {
+            $query = $this->path($spec, $path)['get']['x-query-schema'];
+
+            $this->assertIsArray($query);
+            $this->assertSame('object', $query['type']);
+            $this->assertNotEmpty($query['anyOf']);
+        }
+
+        $overtime = array_column(
+            $this->path($spec, '/v1/time/overtime/requests')['get']['parameters'],
+            null,
+            'name',
+        );
+        $this->assertSame(['self', 'team'], $overtime['view']['schema']['enum']);
+    }
+
     public function test_dashboard_response_documents_its_bounded_panels(): void
     {
         $spec = $this->parseSpec();

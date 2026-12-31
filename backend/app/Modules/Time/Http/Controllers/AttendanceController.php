@@ -62,7 +62,7 @@ final class AttendanceController
         $actor = $this->scope->actor($request);
         $start = $this->monthStart((string) $request->query('month', ''));
         $requestedEmploymentId = $request->query('employment_id');
-        $employment = $this->scope->subjectEmployment(
+        $employment = $this->scope->selectedSubjectEmployment(
             $actor,
             $start->format('Y-m-d'),
             is_string($requestedEmploymentId) && $requestedEmploymentId !== '' ? (int) $requestedEmploymentId : null,

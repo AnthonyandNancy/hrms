@@ -132,7 +132,7 @@ onUpdated(syncRowAttributes)
     </el-alert>
 
     <div class="data-table__scroller" role="region" aria-label="数据表格，可横向滚动" tabindex="0">
-      <p class="visually-hidden data-table__caption">
+      <p v-if="!error" class="visually-hidden data-table__caption">
         共 {{ total }} 条记录，第 {{ page }} 页，共 {{ pageCount }} 页
       </p>
       <el-table
@@ -146,7 +146,7 @@ onUpdated(syncRowAttributes)
         @sort-change="(payload: { prop: string; order: 'ascending' | 'descending' | null }) => emit('sort-change', payload)"
       >
         <template #empty>
-          <div class="data-table__empty">
+          <div v-if="!error" class="data-table__empty">
             <p>{{ emptyTitle }}</p>
             <slot name="empty-action" />
           </div>
@@ -176,7 +176,7 @@ onUpdated(syncRowAttributes)
       </div>
     </div>
 
-    <div class="data-table__pagination">
+    <div v-if="!error" class="data-table__pagination">
       <span class="data-table__count">共 {{ total }} 条</span>
       <el-pagination
         :current-page="page"

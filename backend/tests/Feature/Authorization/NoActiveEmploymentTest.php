@@ -20,19 +20,18 @@ final class NoActiveEmploymentTest extends AuthorizationTestSupport
 {
     use AuthenticatesRequests;
 
-    public function test_admin_without_employment_gets_explicit_business_error_on_self_pages(): void
+    public function test_admin_without_employment_must_select_a_subject_or_stays_explicit_on_self_payroll(): void
     {
         $admin = $this->adminWithoutEmployment();
         $this->loginAs($admin);
 
         $this->getJson('/v1/time/leave/balances')
-            ->assertConflict()
-            ->assertJsonPath('code', 'NO_ACTIVE_EMPLOYMENT')
-            ->assertJsonPath('data.reason', 'NO_ACTIVE_EMPLOYMENT');
+            ->assertUnprocessable()
+            ->assertJsonPath('data.reason', 'SUBJECT_REQUIRED');
 
         $this->getJson('/v1/time/attendance?month=2026-11')
-            ->assertConflict()
-            ->assertJsonPath('code', 'NO_ACTIVE_EMPLOYMENT');
+            ->assertUnprocessable()
+            ->assertJsonPath('data.reason', 'SUBJECT_REQUIRED');
 
         $this->getJson('/v1/payroll/payslips')
             ->assertConflict()

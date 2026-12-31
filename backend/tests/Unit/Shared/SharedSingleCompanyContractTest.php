@@ -142,6 +142,7 @@ final class SharedSingleCompanyContractTest extends TestCase
         $this->assertFileDoesNotExist(dirname(__DIR__, 3).'/app/Shared/Time/TenantBusinessDate.php');
 
         $this->assertMethod(CompanyBusinessDate::class, 'today', [], BusinessDate::class);
+        $this->assertMethod(CompanyBusinessDate::class, 'fromInstant', ['instant'], BusinessDate::class);
         $this->assertMethod(CompanyBusinessDate::class, 'resolve', ['value', 'field'], BusinessDate::class);
 
         $field = (new ReflectionClass(CompanyBusinessDate::class))->getMethod('resolve')->getParameters()[1];

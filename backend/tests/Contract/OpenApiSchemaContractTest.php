@@ -385,7 +385,7 @@ final class OpenApiSchemaContractTest extends TestCase
         $this->assertArrayHasKey('422', $operation['responses']);
     }
 
-    public function test_leave_ledger_documents_explicit_management_subject_without_requiring_it_for_self(): void
+    public function test_leave_ledger_documents_the_explicit_employee_subject(): void
     {
         $operation = $this->spec['paths']['/v1/time/leave/ledger']['get'];
         $parameters = array_column($operation['parameters'], null, 'name');
@@ -393,10 +393,9 @@ final class OpenApiSchemaContractTest extends TestCase
         $this->assertArrayHasKey('employment_id', $parameters);
         $subject = $parameters['employment_id'];
         $this->assertSame('query', $subject['in']);
-        $this->assertFalse($subject['required']);
+        $this->assertTrue($subject['required']);
         $this->assertSame(['type' => 'integer', 'minimum' => 1], $subject['schema']);
-        $this->assertStringContainsString('Management actors must explicitly select employment_id', $operation['description']);
-        $this->assertStringContainsString('SELF actors may omit', $operation['description']);
+        $this->assertStringContainsString('Every caller must explicitly select `employment_id`', $operation['description']);
         $this->assertStringContainsString('never defaults to the acting account', $operation['description']);
         $this->assertStringNotContainsString('signed-in employee', $operation['summary']);
         $this->assertSame('time.leave.ledger.read', $operation['x-capability']);
@@ -487,6 +486,20 @@ final class OpenApiSchemaContractTest extends TestCase
             $this->assertContains($field, $previewSchema['required']);
             $this->assertArrayHasKey($field, $previewSchema['properties']);
         }
+    }
+
+    public function test_notification_delivery_documents_unconfigured_without_widening_templates(): void
+    {
+        $schemas = $this->spec['components']['schemas'];
+
+        $this->assertSame(
+            ['IN_APP', 'EMAIL', 'WECHAT_WORK', 'UNCONFIGURED'],
+            $schemas['NotificationDelivery']['properties']['channel']['enum'],
+        );
+        $this->assertSame(
+            ['IN_APP', 'EMAIL', 'WECHAT_WORK'],
+            $schemas['NotificationTemplate']['properties']['channel']['enum'],
+        );
     }
 
     public function test_retired_org_unit_create_documents_404_and_never_201(): void

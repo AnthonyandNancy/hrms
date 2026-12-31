@@ -26,7 +26,7 @@ final class TimeHttpAuthorizationTest extends TimeHttpTestCase
             ->assertJsonPath('code', 'FORBIDDEN');
     }
 
-    public function test_employee_sees_only_self_and_other_employment_is_404(): void
+    public function test_employee_must_select_self_explicitly_and_other_employment_is_404(): void
     {
         $this->people->add(TimeTestFixtures::employment(2));
         $type = $this->leaveType();
@@ -35,6 +35,10 @@ final class TimeHttpAuthorizationTest extends TimeHttpTestCase
         $this->actAsHttp(TimeTestFixtures::actor(employmentId: 1, scope: 'SELF'));
 
         $this->getJson('/v1/time/leave/balances')
+            ->assertUnprocessable()
+            ->assertJsonPath('data.reason', 'SUBJECT_REQUIRED');
+
+        $this->getJson('/v1/time/leave/balances?employment_id=1')
             ->assertOk()
             ->assertJsonPath('data.0.leaveTypeCode', 'ANNUAL');
 

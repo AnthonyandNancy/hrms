@@ -115,9 +115,13 @@ final class EloquentNotificationDeliveryLedger implements NotificationDeliveryLe
         });
     }
 
-    public function complete(int $deliveryId, string $claimToken, NotificationReceipt $receipt): ?NotificationDeliveryRecord
-    {
-        return DB::transaction(function () use ($deliveryId, $claimToken, $receipt): ?NotificationDeliveryRecord {
+    public function complete(
+        int $deliveryId,
+        string $claimToken,
+        NotificationReceipt $receipt,
+        string $channel,
+    ): ?NotificationDeliveryRecord {
+        return DB::transaction(function () use ($deliveryId, $claimToken, $receipt, $channel): ?NotificationDeliveryRecord {
             /** @var NotificationDelivery|null $delivery */
             $delivery = NotificationDelivery::query()
                 ->whereKey($deliveryId)
@@ -132,6 +136,7 @@ final class EloquentNotificationDeliveryLedger implements NotificationDeliveryLe
             }
 
             $delivery->forceFill([
+                'channel' => $channel,
                 'status' => $receipt->successful ? NotificationDelivery::STATUS_SENT : NotificationDelivery::STATUS_FAILED,
                 'attempts' => (int) $delivery->attempts + 1,
                 'provider_message_id' => $receipt->providerMessageId,

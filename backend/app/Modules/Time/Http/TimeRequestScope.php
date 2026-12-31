@@ -126,6 +126,28 @@ final class TimeRequestScope
     }
 
     /**
+     * Management reads always select the employee explicitly. This helper is
+     * intentionally separate from session-self convenience used by explicit
+     * self modes and commands.
+     */
+    public function selectedSubjectEmployment(
+        TimeActor $actor,
+        string $businessDate,
+        ?int $requestedEmploymentId,
+        ?string $capability,
+    ): EmploymentSnapshot {
+        if ($requestedEmploymentId === null || $requestedEmploymentId <= 0) {
+            throw new ValidationException([
+                'employment_id' => ['An explicit employee subject is required for management operations.'],
+            ], 'An explicit employee subject is required for management operations.', [
+                'reason' => 'SUBJECT_REQUIRED',
+            ]);
+        }
+
+        return $this->employment($actor, $requestedEmploymentId, $businessDate, $capability);
+    }
+
+    /**
      * Resolve the caller's own employment or fail with the explicit SELF
      * business error. Reserved for genuinely self-only reads (for example the
      * legacy self payslip route); management screens use subjectEmployment().

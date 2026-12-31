@@ -59,7 +59,7 @@ final class TravelController
             && $travelScope === [$actor->employmentId];
         $view = is_string($requestedView) && $requestedView !== ''
             ? $requestedView
-            : (! $isSelf && $hasEmploymentId ? 'team' : 'my');
+            : ($hasEmploymentId ? 'team' : '');
 
         // V2.5 management views must not default to the caller's own
         // employment. The query's explicit employment_id (validated below) is
@@ -100,9 +100,8 @@ final class TravelController
         // Management views require an explicit subject or an explicit team /
         // approval view. A missing subject must not become a company-wide
         // read via the `my` query fallback.
-        if (! $isSelf
-            && ! isset($data['employment_id'])
-            && ! in_array((string) ($data['view'] ?? ''), ['team', 'my_approvals'], true)) {
+        if (! isset($data['employment_id'])
+            && ! in_array((string) ($data['view'] ?? ''), ['my', 'team', 'my_approvals'], true)) {
             throw new ValidationException(
                 ['employment_id' => ['An explicit employee subject or team view is required for management travel reads.']],
                 'An explicit employee subject or team view is required for management travel reads.',

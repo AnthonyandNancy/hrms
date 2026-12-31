@@ -240,9 +240,12 @@ final class CalculationService
         $cutoff = new DateTimeImmutable($cutoffValue, new DateTimeZone('UTC'));
         $roundingMode = RoundingMode::from((string) ($schemeData['rounding_mode'] ?? $scheme->rounding_mode));
 
+        $lockedTimezone = isset($payload['company_timezone']) && is_string($payload['company_timezone'])
+            ? $payload['company_timezone']
+            : $timezone;
         $context = new PayrollContext(
             currency: $currency,
-            timezone: $timezone,
+            timezone: $lockedTimezone,
             rounding: new RoundingConfig($roundingMode),
             prorationDivisor: ProrationDivisor::from((string) ($schemeData['proration_divisor'] ?? $scheme->proration_divisor)),
             allowNegativeNet: (bool) ($schemeData['allow_negative_net'] ?? $scheme->allow_negative_net),
@@ -252,15 +255,14 @@ final class CalculationService
         $taxVersion = (string) ($payload['tax_parameters_version'] ?? '');
         $siVersion = (string) ($payload['social_insurance_parameters_version'] ?? '');
         $hfVersion = (string) ($payload['housing_fund_parameters_version'] ?? '');
-        $on = (string) $run->cutoff_at;
 
-        $taxTable = $this->parameters->taxTable($on);
-        $si = $this->parameters->insuranceRule('SOCIAL_INSURANCE', $on);
-        $hf = $this->parameters->insuranceRule('HOUSING_FUND', $on);
-
-        if ($taxVersion !== '' && $taxTable->version !== $taxVersion) {
-            throw new \InvalidArgumentException('The effective tax table does not match the locked parameter version.');
+        if ($taxVersion === '' || $siVersion === '' || $hfVersion === '') {
+            throw new \InvalidArgumentException('The locked snapshot is missing a statutory parameter version.');
         }
+
+        $taxTable = $this->parameters->taxTableForVersion($taxVersion);
+        $si = $this->parameters->insuranceRuleForVersion('SOCIAL_INSURANCE', $siVersion);
+        $hf = $this->parameters->insuranceRuleForVersion('HOUSING_FUND', $hfVersion);
 
         $allowances = [];
         $oneTimeBonuses = [];

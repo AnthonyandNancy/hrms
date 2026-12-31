@@ -15,6 +15,7 @@ use App\Shared\Money\Percentage;
 use App\Shared\Time\BusinessDate;
 use App\Shared\Time\Clock;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -30,9 +31,9 @@ final class TaxParameterResolver
      * Parameters effective on that business date are selected; an
      * unconfigured set fails closed rather than inventing rates.
      */
-    public function versionFor(string $parameterSet, string $on): string
+    public function versionFor(string $parameterSet, BusinessDate $on): string
     {
-        $date = substr($on, 0, 10);
+        $date = $on->value();
         $row = $this->resolvableParameters()
             ->where('parameter_set', $parameterSet)
             ->where('effective_from', '<=', $date)
@@ -52,20 +53,48 @@ final class TaxParameterResolver
         return (string) $row->version;
     }
 
-    public function taxTable(string $on): TaxTable
+    public function taxTable(BusinessDate $on): TaxTable
     {
-        $date = substr($on, 0, 10);
-        $threshold = $this->parameter(PayrollParameterSet::TAX, 'THRESHOLD_CENTS', $date);
+        $threshold = $this->parameter(PayrollParameterSet::TAX, 'THRESHOLD_CENTS', $on);
         $version = (string) $threshold->version;
 
         $setRows = $this->resolvableParameters()
             ->where('parameter_set', PayrollParameterSet::TAX->value)
             ->where('version', $version)
-            ->where('effective_from', '<=', $date)
-            ->where('effective_to', '>', $date)
+            ->where('effective_from', '<=', $on->value())
+            ->where('effective_to', '>', $on->value())
             ->orderBy('id')
             ->get();
 
+        return $this->taxTableFromRows($version, $threshold, $setRows);
+    }
+
+    public function taxTableForVersion(string $version): TaxTable
+    {
+        $rows = $this->resolvableParameters()
+            ->where('parameter_set', PayrollParameterSet::TAX->value)
+            ->where('version', $version)
+            ->orderBy('id')
+            ->get();
+        $threshold = $rows->firstWhere('code', 'THRESHOLD_CENTS');
+
+        if (! $threshold instanceof StatutoryParameter) {
+            throw new ConflictException('The selected tax parameter version is missing its threshold.', [
+                'reason' => 'STATUTORY_PARAMETER_MISSING',
+                'parameter_set' => PayrollParameterSet::TAX->value,
+                'code' => 'THRESHOLD_CENTS',
+                'parameter_version' => $version,
+            ]);
+        }
+
+        return $this->taxTableFromRows($version, $threshold, $rows);
+    }
+
+    /**
+     * @param  Collection<int, StatutoryParameter>  $setRows
+     */
+    private function taxTableFromRows(string $version, StatutoryParameter $threshold, Collection $setRows): TaxTable
+    {
         $bracketRows = TaxBracket::query()
             ->whereIn('parameter_set_id', $setRows->pluck('id')->all())
             ->orderBy('lower_bound_cents')
@@ -95,14 +124,60 @@ final class TaxParameterResolver
     /**
      * @return array{version: string, employee_rate: Percentage, employer_rate: Percentage, min_base_cents: int, max_base_cents: int}
      */
-    public function insuranceRule(string $set, string $on): array
+    public function insuranceRule(string $set, BusinessDate $on): array
     {
-        $date = substr($on, 0, 10);
         $parameterSet = PayrollParameterSet::from($set);
-        $min = $this->parameter($parameterSet, 'MIN_BASE_CENTS', $date);
-        $max = $this->parameter($parameterSet, 'MAX_BASE_CENTS', $date);
-        $employee = $this->parameter($parameterSet, 'EMPLOYEE_RATE', $date);
-        $employer = $this->parameter($parameterSet, 'EMPLOYER_RATE', $date);
+        $min = $this->parameter($parameterSet, 'MIN_BASE_CENTS', $on);
+        $max = $this->parameter($parameterSet, 'MAX_BASE_CENTS', $on);
+        $employee = $this->parameter($parameterSet, 'EMPLOYEE_RATE', $on);
+        $employer = $this->parameter($parameterSet, 'EMPLOYER_RATE', $on);
+
+        return $this->insuranceRuleFromRows($parameterSet, $min, $max, $employee, $employer);
+    }
+
+    /**
+     * @return array{version: string, employee_rate: Percentage, employer_rate: Percentage, min_base_cents: int, max_base_cents: int}
+     */
+    public function insuranceRuleForVersion(string $set, string $version): array
+    {
+        $parameterSet = PayrollParameterSet::from($set);
+        $rows = $this->resolvableParameters()
+            ->where('parameter_set', $parameterSet->value)
+            ->where('version', $version)
+            ->get()
+            ->keyBy('code');
+        $required = ['MIN_BASE_CENTS', 'MAX_BASE_CENTS', 'EMPLOYEE_RATE', 'EMPLOYER_RATE'];
+
+        foreach ($required as $code) {
+            if (! $rows->get($code) instanceof StatutoryParameter) {
+                throw new ConflictException('The selected statutory parameter version is incomplete.', [
+                    'reason' => 'STATUTORY_PARAMETER_MISSING',
+                    'parameter_set' => $parameterSet->value,
+                    'code' => $code,
+                    'parameter_version' => $version,
+                ]);
+            }
+        }
+
+        return $this->insuranceRuleFromRows(
+            $parameterSet,
+            $rows->get('MIN_BASE_CENTS'),
+            $rows->get('MAX_BASE_CENTS'),
+            $rows->get('EMPLOYEE_RATE'),
+            $rows->get('EMPLOYER_RATE'),
+        );
+    }
+
+    /**
+     * @return array{version: string, employee_rate: Percentage, employer_rate: Percentage, min_base_cents: int, max_base_cents: int}
+     */
+    private function insuranceRuleFromRows(
+        PayrollParameterSet $parameterSet,
+        StatutoryParameter $min,
+        StatutoryParameter $max,
+        StatutoryParameter $employee,
+        StatutoryParameter $employer,
+    ): array {
         $version = (string) $min->version;
 
         foreach ([$max, $employee, $employer] as $row) {
@@ -127,13 +202,13 @@ final class TaxParameterResolver
         ];
     }
 
-    private function parameter(PayrollParameterSet $set, string $code, string $date): StatutoryParameter
+    private function parameter(PayrollParameterSet $set, string $code, BusinessDate $date): StatutoryParameter
     {
         $row = $this->resolvableParameters()
             ->where('parameter_set', $set->value)
             ->where('code', $code)
-            ->where('effective_from', '<=', $date)
-            ->where('effective_to', '>', $date)
+            ->where('effective_from', '<=', $date->value())
+            ->where('effective_to', '>', $date->value())
             ->orderByDesc('effective_from')
             ->orderByDesc('id')
             ->first();
@@ -143,7 +218,7 @@ final class TaxParameterResolver
                 'reason' => 'STATUTORY_PARAMETER_MISSING',
                 'parameter_set' => $set->value,
                 'code' => $code,
-                'on' => $date,
+                'on' => $date->value(),
             ]);
         }
 

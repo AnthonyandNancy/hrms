@@ -8,6 +8,7 @@ use App\Modules\Payroll\Models\StatutoryParameter;
 use App\Modules\Payroll\Models\TaxBracket;
 use App\Modules\Payroll\Services\TaxParameterResolver;
 use App\Shared\Exceptions\ConflictException;
+use App\Shared\Time\BusinessDate;
 use App\Shared\Time\Clock;
 use App\Shared\Time\FrozenClock;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -114,21 +115,21 @@ final class SeedPayrollParametersCommandTest extends TestCase
 
         foreach (['TAX', 'SOCIAL_INSURANCE', 'HOUSING_FUND'] as $set) {
             try {
-                $version = $resolver->versionFor($set, '2026-12-31');
+                $version = $resolver->versionFor($set, BusinessDate::from('2026-12-31'));
             } catch (ConflictException) {
                 $this->fail('The DEMO version must include December 31.');
             }
             $this->assertSame('DEMO-2026-V1', $version);
             try {
-                $resolver->versionFor($set, '2027-01-01');
+                $resolver->versionFor($set, BusinessDate::from('2027-01-01'));
                 $this->fail('The DEMO version must not apply in the next year.');
             } catch (ConflictException $exception) {
                 $this->assertSame('STATUTORY_PARAMETERS_MISSING', $exception->details()['reason']);
             }
         }
-        $this->assertSame('DEMO-2026-V1', $resolver->taxTable('2026-12-31')->version);
-        $this->assertSame('DEMO-2026-V1', $resolver->insuranceRule('SOCIAL_INSURANCE', '2026-12-31')['version']);
-        $this->assertSame('DEMO-2026-V1', $resolver->insuranceRule('HOUSING_FUND', '2026-12-31')['version']);
+        $this->assertSame('DEMO-2026-V1', $resolver->taxTable(BusinessDate::from('2026-12-31'))->version);
+        $this->assertSame('DEMO-2026-V1', $resolver->insuranceRule('SOCIAL_INSURANCE', BusinessDate::from('2026-12-31'))['version']);
+        $this->assertSame('DEMO-2026-V1', $resolver->insuranceRule('HOUSING_FUND', BusinessDate::from('2026-12-31'))['version']);
     }
 
     public function test_direct_demo_seeding_is_refused_in_production_without_changing_history(): void
@@ -152,7 +153,7 @@ final class SeedPayrollParametersCommandTest extends TestCase
         $this->assertDatabaseCount('tax_brackets', 3);
         $before = $this->history();
         $resolver = app(TaxParameterResolver::class);
-        $on = '2026-12-31';
+        $on = BusinessDate::from('2026-12-31');
         $this->app['env'] = 'production';
 
         $outcomes = [];
@@ -247,6 +248,23 @@ final class SeedPayrollParametersCommandTest extends TestCase
         $this->assertSame(500_000, $table->thresholdCents);
         $this->assertCount(3, $table->brackets, 'DEMO rows sharing an official version must not contribute brackets.');
         $this->assertSame($before, $this->history());
+    }
+
+    public function test_parameter_dates_are_typed_and_locked_versions_remain_loadable(): void
+    {
+        $this->artisan('payroll:seed-parameters', $this->seedOptions())->assertSuccessful();
+        $resolver = app(TaxParameterResolver::class);
+
+        $this->assertSame(
+            'DEMO-2026-V1',
+            $resolver->versionFor('TAX', BusinessDate::from('2026-12-31')),
+        );
+        $this->assertSame(
+            'DEMO-2026-V1',
+            $resolver->taxTableForVersion('DEMO-2026-V1')->version,
+        );
+        $this->expectException(ConflictException::class);
+        $resolver->versionFor('TAX', BusinessDate::from('2027-01-01'));
     }
 
     public function test_demo_year_must_have_a_valid_four_digit_exclusive_end(): void

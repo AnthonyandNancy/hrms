@@ -41,7 +41,12 @@ interface NotificationDeliveryLedger
      * Finish a claimed attempt. Only a successful provider receipt yields
      * SENT; any failure clears the claim and stores FAILED on the same row.
      */
-    public function complete(int $deliveryId, string $claimToken, NotificationReceipt $receipt): ?NotificationDeliveryRecord;
+    public function complete(
+        int $deliveryId,
+        string $claimToken,
+        NotificationReceipt $receipt,
+        string $channel,
+    ): ?NotificationDeliveryRecord;
 
     public function findForNotification(int $notificationId, int $recipientUserId): ?NotificationDeliveryRecord;
 

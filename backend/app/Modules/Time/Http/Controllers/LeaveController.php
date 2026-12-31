@@ -53,7 +53,7 @@ final class LeaveController
         if ($requested === null && $request->query('employment_id') !== null) {
             $requested = (int) $request->query('employment_id');
         }
-        $resolved = $this->scope->subjectEmployment($actor, $asOf, $requested, 'time.leave.read')->employmentId;
+        $resolved = $this->scope->selectedSubjectEmployment($actor, $asOf, $requested, 'time.leave.read')->employmentId;
 
         $items = array_map(
             fn (array $balance): array => $this->balancePayload($balance),
@@ -67,7 +67,13 @@ final class LeaveController
     {
         $actor = $this->scope->actor($request);
         $asOf = $this->scope->resolveDate($request->query('as_of') !== null ? (string) $request->query('as_of') : null);
-        $scope = strtolower((string) $request->query('scope', 'self'));
+        $scope = strtolower((string) $request->query('scope', ''));
+
+        if (! in_array($scope, ['', 'self', 'all'], true)) {
+            throw new ValidationException([
+                'scope' => ['The scope must be self or all.'],
+            ]);
+        }
 
         if ($scope === 'all') {
             $leaveReadScope = $actor->scopeFor('time.leave.read');
@@ -121,19 +127,21 @@ final class LeaveController
         ]);
         $requestedEmployment = $employmentId
             ?? (isset($data['employment_id']) ? (int) $data['employment_id'] : null);
-        if ($requestedEmployment === null && ! $actor->isSelfOnly('time.leave.read')) {
+        if ($requestedEmployment === null && $scope !== 'self') {
             throw new ValidationException([
                 'employment_id' => ['An explicit employee subject is required for management operations.'],
             ], 'An explicit employee subject is required for management operations.', [
                 'reason' => 'SUBJECT_REQUIRED',
             ]);
         }
-        $resolved = $this->scope->subjectEmployment(
-            $actor,
-            $asOf,
-            $requestedEmployment,
-            'time.leave.read',
-        )->employmentId;
+        $resolved = $scope === 'self' && $requestedEmployment === null
+            ? $this->scope->subjectEmployment($actor, $asOf, null, 'time.leave.read')->employmentId
+            : $this->scope->selectedSubjectEmployment(
+                $actor,
+                $asOf,
+                $requestedEmployment,
+                'time.leave.read',
+            )->employmentId;
         $items = $this->enrichRows($this->requests->forEmployment($resolved, $asOf));
 
         return ApiResponse::ok([
@@ -384,7 +392,7 @@ final class LeaveController
         if ($requestedEmployment === null && $request->query('employment_id') !== null) {
             $requestedEmployment = (int) $request->query('employment_id');
         }
-        $resolved = $this->scope->subjectEmployment($actor, $asOf, $requestedEmployment, 'time.leave.ledger.read')->employmentId;
+        $resolved = $this->scope->selectedSubjectEmployment($actor, $asOf, $requestedEmployment, 'time.leave.ledger.read')->employmentId;
 
         $typeId = $request->query('leave_type_id');
         $typeCode = $request->query('leave_type');

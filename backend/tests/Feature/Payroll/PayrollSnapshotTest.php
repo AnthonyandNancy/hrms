@@ -80,7 +80,9 @@ final class PayrollSnapshotTest extends PayrollTestCase
         $run = $runs->lockInputs((int) $run->id, 10);
         $payload = (array) PayrollInputSnapshot::query()->where('run_id', $run->id)->firstOrFail()->payload_json;
 
-        $this->assertSame(2, (int) $payload['schema_version']);
+        $this->assertSame(3, (int) $payload['schema_version']);
+        $this->assertSame('Asia/Shanghai', $payload['company_timezone']);
+        $this->assertSame('2026-11-23', $payload['parameter_business_date']);
         $this->assertSame((int) $compensation->id, (int) $payload['compensation']['compensation_id']);
         $this->assertSame(800_000, (int) $payload['compensation']['base_salary_cents']);
         $this->assertSame((int) $scheme->id, (int) $payload['scheme']['scheme_id']);
@@ -109,7 +111,7 @@ final class PayrollSnapshotTest extends PayrollTestCase
         $run = $runs->lockInputs((int) $run->id, 10);
 
         $payload = (array) PayrollInputSnapshot::query()->where('run_id', $run->id)->firstOrFail()->payload_json;
-        $this->assertSame(2, (int) $payload['schema_version']);
+        $this->assertSame(3, (int) $payload['schema_version']);
         $this->assertSame('CLOSED_TIME_FACT_MISSING', (string) ($payload['blockers'][0]['code'] ?? ''));
         $this->assertContains((string) ($payload['attendance']['source_type'] ?? ''), ['live_fallback', 'missing']);
         $this->assertNull($payload['attendance']['fact_version_id'] ?? null);
